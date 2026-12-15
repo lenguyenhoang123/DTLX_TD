@@ -6,7 +6,8 @@ import tseslint from 'typescript-eslint';
 import prettier from 'eslint-config-prettier';
 
 export default tseslint.config(
-  { ignores: ['dist', 'coverage', '.vite', 'public', 'src/api/endpoints', 'src/api/models'] },
+  // Nested Git worktrees are separate checkouts, not part of this repository's lint scope.
+  { ignores: ['dist', 'coverage', '.vite', 'public', 'src/api/endpoints', 'src/api/models', '.kilo/worktrees/**'] },
   { ...js.configs.recommended, files: ['**/*.{js,ts,tsx}'] },
   ...tseslint.configs.recommended,
   {

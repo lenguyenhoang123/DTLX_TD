@@ -77,7 +77,7 @@ const InvestorsPage = lazy(() => import('@/components/features/admin/InvestorsPa
 const InstructorsPage = lazy(() => import('@/components/features/admin/InstructorsPage'));
 const SettingsPage = lazy(() => import('@/components/features/admin/SettingsPage'));
 const StudentsPage = lazy(() => import('@/components/features/admin/StudentsPage'));
-const SchedulesPage = lazy(() => import('@/components/features/admin/SchedulesPage'));
+const TimetablePage = lazy(() => import('@/components/features/admin/scheduling/TimetablePage'));
 const UsersPage = lazy(() => import('@/components/features/admin/UsersPage'));
 const VehiclesPage = lazy(() => import('@/components/features/admin/VehiclesPage'));
 const AuditLogPage = lazy(() =>
@@ -978,7 +978,8 @@ export default function TrainingAdmin({
     !demoMode ? canAccessUserPage(user, id) :
     id !== 'workspace' && canAccessPage(effectivePerms, id) &&
     !(isAggregateOnlyRole(effectiveRole) && aggregateBlockedFor(effectivePerms, id)) &&
-    (!PORTAL_ROLE[id] || PORTAL_ROLE[id] === effectiveRole) &&
+    (!PORTAL_ROLE[id] || PORTAL_ROLE[id] === effectiveRole ||
+      (id === 'my-center' && isAggregateOnlyRole(effectiveRole))) &&
     !(effectiveRole != null && PAGE_ROLE_EXCLUDE[id]?.includes(effectiveRole));
   const homePage = defaultAdminPage(effectiveRole);
   const page = routePage === 'overview' ? homePage : routePage;
@@ -1022,8 +1023,8 @@ export default function TrainingAdmin({
     courses: <CoursesPage />,
     students: <StudentsPage />,
     report1: pageIsReal ? <CoursesPage mode="report1" /> : apiOnly,
-    cabins: <div className="space-y-6"><SchedulesPage type="CABIN" /><SchedulesPage type="DAT" /></div>,
-    dat: <div className="space-y-6"><SchedulesPage type="CABIN" /><SchedulesPage type="DAT" /></div>,
+    cabins: <TimetablePage type="CABIN" />,
+    dat: <TimetablePage type="DAT" />,
     'graduation-sessions': <ExamSessionsPage type="GRADUATION" />,
     'graduation-results': <GraduationResultsPage />,
     report2: pageIsReal ? <Report2Page /> : apiOnly,
@@ -1099,7 +1100,8 @@ export default function TrainingAdmin({
   })).filter((g) => g.items.length > 0);
   if (htmlNav) {
     // Only the role's actual V4 menu belongs in the main sidebar.
-    const primary = htmlNav.map((item) => {
+    const primary = htmlNav.filter((item) => item.routes.length > 0 ||
+      !!unavailableHtmlPage(user, 'pending-' + item.id)).map((item) => {
       const route = item.routes.includes(page) ? page : item.routes[0] ?? 'pending-' + item.id;
       return {
         id: route,

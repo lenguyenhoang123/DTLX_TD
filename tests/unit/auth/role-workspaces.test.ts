@@ -53,17 +53,30 @@ describe('role workspaces', () => {
       expect(canAccessUserPage({ role, linked_entity_id: 'linked' }, defaultAdminPage(role))).toBe(true);
     }
   });
-  it('does not grant workspace access to anonymous, unknown, proposed or unlinked scoped accounts', () => {
+  it('denies anonymous, unknown, preview-only and unlinked scoped accounts', () => {
     expect(canAccessUserPage(undefined, 'workspace')).toBe(false);
     for (const role of [
-      'BOARD_CHAIRMAN',
-      'BOARD_MEMBER',
       'COMPANY_DIRECTOR',
+      'UNKNOWN_ROLE',
       'INVESTOR',
       'TEACHER',
       'STUDENT',
     ]) {
       expect(canAccessUserPage({ role }, 'workspace')).toBe(false);
     }
+  });
+  it.each(['BOARD_CHAIRMAN', 'BOARD_MEMBER'])('keeps %s aggregate-only under the V5.1 contract', (role) => {
+    const user = { role };
+    expect(canAccessUserPage(user, 'workspace')).toBe(true);
+    expect(canAccessUserPage(user, 'my-center')).toBe(true);
+    expect(canAccessUserPage(user, 'allocation')).toBe(true);
+    for (const page of ['students', 'accounts', 'transactions', 'expenses', 'payroll', 'vouchers', 'submissions', 'reconcile', 'yard-bookings']) {
+      expect(canAccessUserPage(user, page)).toBe(false);
+    }
+    expect(unavailableHtmlPage(user, 'pending-payroll')).toBeUndefined();
+    expect(unavailableHtmlPage(user, 'pending-transactions')).toBeUndefined();
+    expect(unavailableHtmlPage(user, 'pending-approvals')).toBeUndefined();
+    expect(ROLE_PERMISSIONS[role as keyof typeof ROLE_PERMISSIONS]).not.toContain('finance:approve');
+    expect(ROLE_PERMISSIONS[role as keyof typeof ROLE_PERMISSIONS]).not.toContain('finance:write');
   });
 });

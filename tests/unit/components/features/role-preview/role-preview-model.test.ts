@@ -19,6 +19,7 @@ import {
 } from '@/configs/html-fidelity';
 import { HTML_SCREEN_SCHEMA } from '@/components/features/role-preview/html-preview-schema';
 import { canAccessUserPage } from '@/auth/permissions';
+import { UserRole } from '@/api/models';
 import { adminReturnPath, adminPagePath } from '@/configs/app-routes';
 
 // Independent transcription of effective HTML NAV L787–800, L807,
@@ -46,10 +47,14 @@ const expected: Record<HtmlRole, string> = {
 };
 
 describe('DEV role preview HTML fidelity', () => {
-  it('covers exactly 14 unique roles and 11 existing role codes', () => {
-    expect(PREVIEW_ROLES).toHaveLength(14);
-    expect(new Set(PREVIEW_ROLES).size).toBe(14);
-    expect(PREVIEW_ROLES.filter((role) => roleDefinition(role).currentRole)).toHaveLength(11);
+  it('covers the 19 school-attached contract roles plus the legacy preview-only company director', () => {
+    // V5.1 UserRole registry has 20 codes; OWNER is independent-only.
+    const schoolRoles = Object.values(UserRole).filter((role) => role !== 'OWNER');
+    expect(schoolRoles).toHaveLength(19);
+    expect(PREVIEW_ROLES).toHaveLength(20);
+    expect(new Set(PREVIEW_ROLES).size).toBe(20);
+    expect(PREVIEW_ROLES.filter((role) => roleDefinition(role).currentRole).sort()).toEqual([...schoolRoles].sort());
+    expect(PREVIEW_ROLES.filter((role) => !roleDefinition(role).currentRole)).toEqual(['COMPANY_DIRECTOR']);
   });
   it.each(Object.entries(expected))(
     'matches effective HTML menu and default home for %s',
@@ -65,8 +70,8 @@ describe('DEV role preview HTML fidelity', () => {
       }
     },
   );
-  it('keeps proposed governance roles out of live permissions', () => {
-    for (const role of ['BOARD_CHAIRMAN', 'BOARD_MEMBER', 'COMPANY_DIRECTOR'] as const) {
+  it('keeps the legacy proposed company director out of live permissions', () => {
+    for (const role of ['COMPANY_DIRECTOR'] as const) {
       expect(isCurrentPreviewPage(role, 'overview')).toBe(false);
       expect(canAccessUserPage({ role }, 'overview')).toBe(false);
       expect(
@@ -112,11 +117,18 @@ describe('DEV role preview HTML fidelity', () => {
     expect(
       permittedHtmlNavigation('STUDENT', () => false).every((item) => !item.routes.length),
     ).toBe(true);
-    expect(
-      permittedHtmlNavigation('BOARD_CHAIRMAN', (route) =>
-        canAccessUserPage({ role: 'BOARD_CHAIRMAN' }, route),
-      ).every((item) => !item.routes.length),
-    ).toBe(true);
+    // Board members are V5.1 contract roles, not preview-only roles.
+    // They may access aggregate pages, never restricted financial rows by default.
+    for (const role of ['BOARD_CHAIRMAN', 'BOARD_MEMBER'] as const) {
+      const routes = permittedHtmlNavigation(role, (route) => canAccessUserPage({ role }, route)).flatMap((item) => item.routes);
+      expect(routes).toContain('my-center');
+      expect(routes).toContain('allocation');
+      for (const restricted of ['transactions', 'expenses', 'payroll', 'vouchers', 'submissions', 'reconcile']) {
+        expect(routes).not.toContain(restricted);
+        expect(canAccessUserPage({ role }, restricted)).toBe(false);
+      }
+    }
+    expect(permittedHtmlNavigation('COMPANY_DIRECTOR', (route) => canAccessUserPage({ role: 'COMPANY_DIRECTOR' }, route)).every((item) => !item.routes.length)).toBe(true);
     expect(permittedHtmlNavigation('OWNER', () => true)).toEqual([]);
   });
   it('covers every HTML page with a structured reference or a specialized layout', () => {

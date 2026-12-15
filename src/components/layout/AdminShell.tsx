@@ -15,7 +15,6 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useActionProgress } from '@/lib/action-progress';
-import { appConfig } from '@/configs/base';
 import { cn } from '@/lib/utils';
 import { organizeAdminNavigation, normalizeNavigationText } from './navigation-presentation';
 import './admin-shell.css';
@@ -40,14 +39,6 @@ type Props = {
   actions?: ReactNode;
   children: ReactNode;
 };
-
-function initialsOf(name?: string) {
-  if (!name) return 'QT';
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return 'QT';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-}
 
 export function AdminShell({
   groups,
@@ -151,49 +142,79 @@ export function AdminShell({
 
   return (
     <div className={cn('ops-shell', collapsed && 'ops-shell-collapsed')}>
-      <aside id="ops-navigation" className={cn('ops-sidebar', open && 'ops-sidebar-open')}>
-        <div className="ops-brand">
-          <Link
-            to={home}
-            className="ops-brand-link"
-            aria-label="DTLX360 - Tổng quan"
-            onClick={() => setOpen(false)}
-          >
-            <span className="ops-brand-mark">
-              <img src={appConfig.logoUrl} alt="" width={38} height={38} />
-            </span>
-            <span>
-              <strong>
-                DTLX<em>360</em>
-              </strong>
-              <small>EXECUTIVE COMMAND</small>
-            </span>
-          </Link>
+      <header className="ops-topbar">
+        <div className="ops-top-left">
           <button
             type="button"
-            className="ops-mobile-close"
-            aria-label="Đóng menu"
-            onClick={() => setOpen(false)}
+            className="ops-icon-button ops-mobile-toggle"
+            aria-label="Mở menu"
+            aria-expanded={open}
+            aria-controls="ops-navigation"
+            onClick={() => setOpen(true)}
           >
-            <X size={20} />
+            <Menu size={20} />
           </button>
+          <button
+            type="button"
+            className="ops-icon-button ops-collapse-toggle"
+            aria-label={collapsed ? 'Mở rộng menu' : 'Thu gọn menu'}
+            aria-expanded={!collapsed}
+            aria-controls="ops-navigation"
+            onClick={() => setCollapsed((v) => !v)}
+          >
+            {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+          </button>
+          <Link to={home} className="ops-brand-link ops-header-brand" aria-label="DTLX360 - Tổng quan" onClick={() => setOpen(false)}>
+            <span className="ops-brand-mark"><img src={import.meta.env.BASE_URL + 'landing/logo.jpg'} alt="" width={44} height={44} /></span>
+            <span><strong>DTLX 360</strong><small>Trung tâm Đào tạo và Sát hạch lái xe – Trường Cao đẳng Long An</small></span>
+          </Link>
+          <nav aria-label="Đường dẫn" className="ops-breadcrumb">
+            <span className="ops-breadcrumb-group">{group}</span>
+            <ChevronRight size={14} />
+            <strong>{title}</strong>
+          </nav>
         </div>
 
-        {identity && (
-          <div className="ops-sidebar-context">
-            <span className="ops-sidebar-avatar" aria-hidden="true">
-              {initialsOf(identity.name)}
-              <i className="ops-context-dot" />
-            </span>
-            <div>
-              <strong>{identity.role}</strong>
-              <small>
-                {identity.name} · {preview ? 'Xem thử' : 'Trực tuyến'}
-              </small>
-            </div>
-          </div>
-        )}
+        <div className="ops-top-actions">
+          <button
+            type="button"
+            className="ops-cmd-trigger"
+            aria-label="Mở bảng lệnh nhanh"
+            onClick={() => setCmdOpen(true)}
+          >
+            <Search size={14} />
+            <span>Chuyển nhanh...</span>
+            <kbd>
+              <Command size={11} />K
+            </kbd>
+          </button>
 
+          {!preview && totalAlerts > 0 && (
+            <span className="ops-alert-pill" title="Tổng cảnh báo cần lưu ý">
+              <i />
+              {totalAlerts} cảnh báo
+            </span>
+          )}
+
+          {!preview && activeActions > 0 && (
+            <span className="ui-action-progress" role="status">
+              <span className="ui-action-spinner" />
+              Đang xử lý {activeActions > 1 ? '(' + activeActions + ')' : ''}
+            </span>
+          )}
+
+          {preview && (
+            <span className="ops-preview-indicator">
+              <Sparkles size={12} />
+              Sandbox
+            </span>
+          )}
+          {!actions && identity && <span className="ops-user-chip" title={identity.name}>{identity.role}</span>}
+          {actions}
+        </div>
+      </header>
+      <aside id="ops-navigation" className={cn('ops-sidebar', open && 'ops-sidebar-open')}>
+        <button type="button" className="ops-mobile-close" aria-label="Đóng menu" onClick={() => setOpen(false)}><X size={20} /></button>
         <div className="ops-nav-filter">
           <Search size={15} aria-hidden="true" />
           <input
@@ -276,73 +297,6 @@ export function AdminShell({
       )}
 
       <div className="ops-workspace">
-        <header className="ops-topbar">
-          <div className="ops-top-left">
-            <button
-              type="button"
-              className="ops-icon-button ops-mobile-toggle"
-              aria-label="Mở menu"
-              aria-expanded={open}
-              aria-controls="ops-navigation"
-              onClick={() => setOpen(true)}
-            >
-              <Menu size={20} />
-            </button>
-            <button
-              type="button"
-              className="ops-icon-button ops-collapse-toggle"
-              aria-label={collapsed ? 'Mở rộng menu' : 'Thu gọn menu'}
-              aria-expanded={!collapsed}
-              aria-controls="ops-navigation"
-              onClick={() => setCollapsed((v) => !v)}
-            >
-              {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
-            </button>
-            <nav aria-label="Đường dẫn" className="ops-breadcrumb">
-              <span className="ops-breadcrumb-group">{group}</span>
-              <ChevronRight size={14} />
-              <strong>{title}</strong>
-            </nav>
-          </div>
-
-          <div className="ops-top-actions">
-            <button
-              type="button"
-              className="ops-cmd-trigger"
-              aria-label="Mở bảng lệnh nhanh"
-              onClick={() => setCmdOpen(true)}
-            >
-              <Search size={14} />
-              <span>Chuyển nhanh...</span>
-              <kbd>
-                <Command size={11} />K
-              </kbd>
-            </button>
-
-            {!preview && totalAlerts > 0 && (
-              <span className="ops-alert-pill" title="Tổng cảnh báo cần lưu ý">
-                <i />
-                {totalAlerts} cảnh báo
-              </span>
-            )}
-
-            {!preview && activeActions > 0 && (
-              <span className="ui-action-progress" role="status">
-                <span className="ui-action-spinner" />
-                Đang xử lý {activeActions > 1 ? '(' + activeActions + ')' : ''}
-              </span>
-            )}
-
-            {preview && (
-              <span className="ops-preview-indicator">
-                <Sparkles size={12} />
-                Sandbox
-              </span>
-            )}
-            {actions}
-          </div>
-        </header>
-
         <main className="ops-main">{children}</main>
       </div>
 
