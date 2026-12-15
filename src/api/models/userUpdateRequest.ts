@@ -26,6 +26,11 @@ export interface UserUpdateRequest {
   role?: UserRole;
   /** @nullable */
   linked_entity_id?: string | null;
+  /**
+   * @maxLength 20
+   * @nullable
+   */
+  campus_code?: string | null;
   extra_permissions?: string[];
   is_active?: boolean;
 }

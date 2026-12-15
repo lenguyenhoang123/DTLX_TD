@@ -48,7 +48,7 @@ export function BudgetsPage() {
     if (!rep) return;
     try {
       await saveMut.mutateAsync({
-        year,
+        year: String(year),
         data: { lines: rep.lines.map((l) => ({
           category: l.category,
           label: l.label,

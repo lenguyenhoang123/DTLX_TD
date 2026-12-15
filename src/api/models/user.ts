@@ -29,6 +29,15 @@ students.id tùy role (INVESTOR / TEACHER / STUDENT).
    * @nullable
    */
   linked_entity_id?: string | null;
+  /**
+   * V5.1 — cơ sở được phân công (admission_campuses.code).
+Chỉ có ý nghĩa với role campus-capable (hiện tại:
+VICE_PRINCIPAL trong SCHOOL_ATTACHED). Role campus-capable
+chưa gán cơ sở bị fail-closed trên dữ liệu có trục campus.
+   * @maxLength 20
+   * @nullable
+   */
+  campus_code?: string | null;
   /** Quyền mở rộng cấp thêm ngoài vai trò (BE validate mã
 hợp lệ). Quyền mở rộng riêng của OWNER (A03 §9 — mỗi
 quyền quản lý độc lập, kiểm tra theo endpoint):

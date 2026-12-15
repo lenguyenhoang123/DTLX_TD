@@ -14,7 +14,9 @@ import { StatusBadge } from '@/components/features/admin/common';
 import { fmtDateTime, fmtMoney, PAYMENT_METHODS } from '@/components/features/admin/format';
 import { PaymentFormDialog } from '@/components/features/admin/finance/payments/PaymentFormDialog';
 import { useApproveVoucher, useCreateVoucher, useListVouchers, usePayVoucher, useRejectVoucher } from '@/api/endpoints/finance/finance';
-import type { VoucherView, CreateVoucherRequestPaymentMethod, ListVouchersDirection } from '@/api/models';
+import type { ListVouchers200DataItem as VoucherView, ListVouchersParams } from '@/api/models';
+type ListVouchersDirection = NonNullable<ListVouchersParams['direction']>;
+type CreateVoucherRequestPaymentMethod = string;
 import { VOUCHER_CATEGORIES, VOUCHER_STATUS } from '@/components/features/admin/finance/vouchers/voucher-meta';
 
 export function VouchersPage() {

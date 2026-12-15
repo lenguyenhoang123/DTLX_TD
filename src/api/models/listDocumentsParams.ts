@@ -46,5 +46,5 @@ sort?: SortParamParameter;
 order?: OrderParamParameter;
 category?: ListDocumentsCategory;
 course_id?: string;
-license_class?: string;
+license_class?: Blob;
 };

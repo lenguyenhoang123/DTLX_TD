@@ -27,6 +27,12 @@ import {
   Headset,
   UsersRound,
   Handshake,
+  School,
+  UserCog,
+  NotebookPen,
+  ClipboardCheck,
+  ClipboardList,
+  Stamp,
   type LucideIcon,
 } from 'lucide-react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
@@ -36,6 +42,7 @@ import { EmptyState, Loading } from '@/components/shared/Feedback';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import {
   aggregateBlockedFor,
+  isAggregateOnlyRole,
   canAccessPage,
   canAccessUserPage,
   defaultAdminPage,
@@ -970,7 +977,7 @@ export default function TrainingAdmin({
   const pageAccessible = (id: string) =>
     !demoMode ? canAccessUserPage(user, id) :
     id !== 'workspace' && canAccessPage(effectivePerms, id) &&
-    !(effectiveRole === 'OWNER' && aggregateBlockedFor(effectivePerms, id)) &&
+    !(isAggregateOnlyRole(effectiveRole) && aggregateBlockedFor(effectivePerms, id)) &&
     (!PORTAL_ROLE[id] || PORTAL_ROLE[id] === effectiveRole) &&
     !(effectiveRole != null && PAGE_ROLE_EXCLUDE[id]?.includes(effectiveRole));
   const homePage = defaultAdminPage(effectiveRole);
@@ -1121,6 +1128,14 @@ export default function TrainingAdmin({
       INVESTOR: Handshake,
       TEACHER: BookOpen,
       STUDENT: UserRound,
+      BOARD_CHAIRMAN: Landmark,
+      BOARD_MEMBER: Landmark,
+      PRINCIPAL: School,
+      VICE_PRINCIPAL: UserCog,
+      ACADEMIC_DEPARTMENT: NotebookPen,
+      INSPECTION_STAFF: ClipboardCheck,
+      ADMISSIONS_STAFF: ClipboardList,
+      EXAM_STAFF: Stamp,
     };
     return (
       <div className="ops-role-launchpad">

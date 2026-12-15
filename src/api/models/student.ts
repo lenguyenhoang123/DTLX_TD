@@ -23,6 +23,8 @@ export interface Student {
   /** @nullable */
   cccd_number?: string | null;
   /** @nullable */
+  date_of_birth?: string | null;
+  /** @nullable */
   birth_year?: number | null;
   /** @nullable */
   phone?: string | null;

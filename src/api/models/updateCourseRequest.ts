@@ -20,7 +20,10 @@ export interface UpdateCourseRequest {
   name?: string;
   /** @maxLength 30 */
   license_class?: string;
-  /** @maxLength 20 @nullable */
+  /**
+   * @maxLength 20
+   * @nullable
+   */
   campus_code?: string | null;
   /** @nullable */
   start_date?: string | null;

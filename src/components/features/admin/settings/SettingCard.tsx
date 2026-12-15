@@ -23,6 +23,7 @@ import { DocumentsRulesForm } from '@/components/features/admin/settings/forms/D
 import { QualityTargetsForm } from '@/components/features/admin/settings/forms/QualityTargetsForm';
 import { InstructorCodeForm } from '@/components/features/admin/settings/forms/InstructorCodeForm';
 import { EkycRoadmapForm } from '@/components/features/admin/settings/forms/EkycRoadmapForm';
+import { OrgModelForm } from '@/components/features/admin/settings/forms/OrgModelForm';
 
 const FORM_BY_KEY: Record<SettingKey, (p: FormProps) => React.ReactNode> = {
   'center.info': (p) => <CenterInfoForm {...p} />,
@@ -36,6 +37,7 @@ const FORM_BY_KEY: Record<SettingKey, (p: FormProps) => React.ReactNode> = {
   'quality.targets': (p) => <QualityTargetsForm {...p} />,
   'ekyc.roadmap': (p) => <EkycRoadmapForm {...p} />,
   'instructor.code': (p) => <InstructorCodeForm {...p} />,
+  'org.model': (p) => <OrgModelForm {...p} />,
 };
 
 export function SettingCard({ settingKey, configured }: { settingKey: SettingKey; configured: boolean }) {
@@ -44,7 +46,10 @@ export function SettingCard({ settingKey, configured }: { settingKey: SettingKey
     query: { enabled: configured, retry: false },
   });
   const upsert = useUpsertSetting();
-  const meta = KEY_META[settingKey];
+  const meta = KEY_META[settingKey] ?? {
+    title: settingKey,
+    description: 'Nhóm cấu hình chưa được khai báo trên giao diện.',
+  };
 
   const detailError = detail.isError ? toApiError(detail.error) : null;
   // 404 = key hợp lệ nhưng chưa cấu hình → trạng thái riêng, không phải lỗi.

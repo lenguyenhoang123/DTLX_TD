@@ -58,6 +58,11 @@ export const KEY_META: Record<SettingKey, { title: string; description: string }
     description:
       'Tiền tố sinh mã giáo viên nội bộ tự động theo định dạng đơn vị–năm–số thứ tự (khác với mã chứng chỉ do Sở cấp).',
   },
+  'org.model': {
+    title: 'Mô hình tổ chức',
+    description:
+      'INDEPENDENT — trung tâm độc lập (12 vai trò) hoặc SCHOOL_ATTACHED — trung tâm trực thuộc trường (19 vai trò). Chuyển đổi bị chặn khi hệ thống đã có dữ liệu nghiệp vụ.',
+  },
 };
 
 export function num(v: unknown, fallback = 0): number {
@@ -120,6 +125,7 @@ export const SETTING_TAB_BY_KEY: Record<SettingKey, 'center' | 'training' | 'exa
   'center.info': 'center',
   'instructor.code': 'center',
   'ekyc.roadmap': 'center',
+  'org.model': 'center',
   'training.programs': 'training',
   'documents.rules': 'training',
   'quota.config': 'training',

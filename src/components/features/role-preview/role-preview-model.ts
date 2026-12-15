@@ -101,6 +101,14 @@ const scopes: Record<ExistingRole, string> = {
   TEACHER: 'Học viên được phân công cho giáo viên đã liên kết',
   STUDENT: 'Hồ sơ của chính học viên đã liên kết',
   SYSTEM_ADMIN: 'Quản trị tài khoản và cấu hình; không mặc định toàn quyền nghiệp vụ',
+  BOARD_CHAIRMAN: 'Dữ liệu tổng hợp toàn trung tâm (aggregate-only)',
+  BOARD_MEMBER: 'Dữ liệu tổng hợp toàn trung tâm (aggregate-only)',
+  PRINCIPAL: 'Đọc toàn bộ vận hành trung tâm cấp trường + ký báo cáo',
+  VICE_PRINCIPAL: 'Đọc vận hành trong phạm vi cơ sở được gán',
+  ACADEMIC_DEPARTMENT: 'Chương trình, khóa và lịch đào tạo theo quyền',
+  INSPECTION_STAFF: 'Đọc toàn bộ nghiệp vụ + nhật ký; không ghi',
+  ADMISSIONS_STAFF: 'Hồ sơ tuyển sinh trực tuyến; không ghi danh',
+  EXAM_STAFF: 'Kỳ thi, thí sinh và kết quả sát hạch theo quyền',
 };
 const existing = (role: ExistingRole): RoleDefinition => ({
   label: ROLE_LABELS[role],

@@ -17,6 +17,8 @@ import type { PageParamParameter } from './pageParamParameter';
 import type { PerPageParamParameter } from './perPageParamParameter';
 import type { SortParamParameter } from './sortParamParameter';
 import type { ListSchedulesScheduleType } from './listSchedulesScheduleType';
+import type { SearchParamParameter } from './searchParamParameter';
+import type { OrderParamParameter } from './orderParamParameter';
 
 export type ListSchedulesParams = {
 /**
@@ -40,4 +42,12 @@ instructor_id?: string;
 vehicle_id?: string;
 from?: string;
 to?: string;
+/**
+ * Từ khóa tìm kiếm.
+ */
+search?: SearchParamParameter;
+/**
+ * Thứ tự sắp xếp.
+ */
+order?: OrderParamParameter;
 };

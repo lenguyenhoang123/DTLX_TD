@@ -462,9 +462,10 @@ export const exportVehicles = (
 ) => {
       
       
-      return customInstance<string>(
+      return customInstance<Blob>(
       {url: `/api/v1/vehicles/export`, method: 'GET',
-        params, signal
+        params,
+        responseType: 'blob', signal
     },
       options);
     }

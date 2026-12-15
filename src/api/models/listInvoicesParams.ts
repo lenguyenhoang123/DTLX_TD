@@ -18,6 +18,8 @@ import type { PerPageParamParameter } from './perPageParamParameter';
 import type { SearchParamParameter } from './searchParamParameter';
 import type { ListInvoicesKind } from './listInvoicesKind';
 import type { ListInvoicesStatus } from './listInvoicesStatus';
+import type { SortParamParameter } from './sortParamParameter';
+import type { OrderParamParameter } from './orderParamParameter';
 
 export type ListInvoicesParams = {
 /**
@@ -41,4 +43,12 @@ vehicle_id?: string;
 investor_id?: string;
 from?: string;
 to?: string;
+/**
+ * Trường sắp xếp (theo whitelist của từng endpoint).
+ */
+sort?: SortParamParameter;
+/**
+ * Thứ tự sắp xếp.
+ */
+order?: OrderParamParameter;
 };

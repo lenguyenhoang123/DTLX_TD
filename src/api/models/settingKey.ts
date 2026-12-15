@@ -30,4 +30,5 @@ export const SettingKey = {
   qualitytargets: 'quality.targets',
   ekycroadmap: 'ekyc.roadmap',
   instructorcode: 'instructor.code',
+  orgmodel: 'org.model',
 } as const;

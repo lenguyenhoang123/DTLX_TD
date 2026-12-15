@@ -6,7 +6,7 @@ import { FormDialog } from '@/components/shared/FormDialog';
 import { getErrorMessage } from '@/utils/error';
 import { queryClient } from '@/lib/query-client';
 import { useUpdateEnrollmentGplx } from '@/api/endpoints/enrollments/enrollments';
-import type { GplxIssuanceInfo } from '@/api/models';
+import type { GplxIssuanceInfo } from '@/types/gplx';
 
 export function GplxIssuanceDialog({
   target,

@@ -21,7 +21,7 @@ export type DashboardQualityParams = {
 from?: string;
 to?: string;
 course_id?: string;
-license_class?: string;
+license_class?: Blob;
 instructor_id?: string;
 /**
  * Chỉ vai trò trung tâm; scoped role bị ép scope

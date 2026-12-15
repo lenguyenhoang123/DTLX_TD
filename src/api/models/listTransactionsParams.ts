@@ -19,6 +19,8 @@ import type { SearchParamParameter } from './searchParamParameter';
 import type { ListTransactionsTxType } from './listTransactionsTxType';
 import type { ListTransactionsDirection } from './listTransactionsDirection';
 import type { ListTransactionsPaymentMethod } from './listTransactionsPaymentMethod';
+import type { SortParamParameter } from './sortParamParameter';
+import type { OrderParamParameter } from './orderParamParameter';
 
 export type ListTransactionsParams = {
 /**
@@ -45,4 +47,12 @@ ref_id?: string;
 from?: string;
 to?: string;
 min_amount?: number;
+/**
+ * Trường sắp xếp (theo whitelist của từng endpoint).
+ */
+sort?: SortParamParameter;
+/**
+ * Thứ tự sắp xếp.
+ */
+order?: OrderParamParameter;
 };

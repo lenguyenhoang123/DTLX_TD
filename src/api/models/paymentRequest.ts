@@ -16,7 +16,6 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 import type { PaymentRequestPaymentMethod } from './paymentRequestPaymentMethod';
 
 export interface PaymentRequest {
-  allow_overpay?: boolean;
   /** @minimum 1 */
   amount: number;
   payment_method?: PaymentRequestPaymentMethod;
@@ -34,4 +33,6 @@ export interface PaymentRequest {
   paid_at?: string;
   /** @maxLength 300 */
   note?: string;
+  /** V4 IV.3 — cho phép ghi nhận thu dư khi NĐT chuyển thừa. */
+  allow_overpay?: boolean;
 }

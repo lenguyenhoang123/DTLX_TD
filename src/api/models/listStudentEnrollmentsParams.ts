@@ -15,6 +15,7 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
  */
 import type { PageParamParameter } from './pageParamParameter';
 import type { PerPageParamParameter } from './perPageParamParameter';
+import type { SearchParamParameter } from './searchParamParameter';
 import type { SortParamParameter } from './sortParamParameter';
 import type { OrderParamParameter } from './orderParamParameter';
 
@@ -30,6 +31,10 @@ page?: PageParamParameter;
  * @maximum 100
  */
 per_page?: PerPageParamParameter;
+/**
+ * Từ khóa tìm kiếm.
+ */
+search?: SearchParamParameter;
 /**
  * Trường sắp xếp (theo whitelist của từng endpoint).
  */

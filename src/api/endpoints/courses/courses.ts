@@ -33,6 +33,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  BadRequestResponse,
   ConflictResponse,
   CourseListResponse,
   CourseProgressStatsResponse,
@@ -59,7 +60,7 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
 /**
- * Tìm kiếm (code/name), lọc `status`, `license_class`,
+ * Tìm kiếm (code/name), lọc `status`, `license_class`, `campus_code`,
 `quota_locked`; phân trang + sắp xếp.
 _Trạng thái: đã triển khai._
 
@@ -156,13 +157,12 @@ export function useListCourses<TData = Awaited<ReturnType<typeof listCourses>>, 
 
 
 /**
- * Đọc `training.programs` theo `license_class` và đóng băng vào
-`program_snapshot` — sau đó không phụ thuộc cấu hình hiện
-hành. Nếu chương trình của hạng chưa cấu hình →
-`400 VALIDATION_FAILED`. `code` duy nhất → `409 CONFLICT`.
+ * Tự động cấp `code` theo quy chuẩn `[HẠNG]-[NĂM]-K[STT]-[CƠ SỞ]`
+(ví dụ `B01-2026-K01-TA` hoặc `B-2026-K01`) khi không truyền `code`.
+Đọc định mức theo `license_class` và đóng băng vào `program_snapshot`.
 Perm: `course:manage`. _Trạng thái: đã triển khai._
 
- * @summary Tạo khóa học (snapshot định mức)
+ * @summary Tạo khóa học (tự sinh mã khóa quy chuẩn + snapshot định mức)
  */
 export const createCourse = (
     createCourseRequest: CreateCourseRequest,
@@ -210,7 +210,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CreateCourseMutationError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | ConflictResponse
 
     /**
- * @summary Tạo khóa học (snapshot định mức)
+ * @summary Tạo khóa học (tự sinh mã khóa quy chuẩn + snapshot định mức)
  */
 export const useCreateCourse = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | ConflictResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCourse>>, TError,{data: CreateCourseRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
@@ -887,6 +887,99 @@ export function useGetCourseProgressStats<TData = Awaited<ReturnType<typeof getC
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetCourseProgressStatsQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+/**
+ * @summary GET /courses/:id/dossiers/download (V4 IV.7 / II.6)
+ */
+export const downloadCourseDossiers = (
+    id: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<Blob>(
+      {url: `/api/v1/courses/${id}/dossiers/download`, method: 'GET',
+        responseType: 'blob', signal
+    },
+      options);
+    }
+  
+
+
+
+export const getDownloadCourseDossiersQueryKey = (id?: string,) => {
+    return [
+    `/api/v1/courses/${id}/dossiers/download`
+    ] as const;
+    }
+
+    
+export const getDownloadCourseDossiersQueryOptions = <TData = Awaited<ReturnType<typeof downloadCourseDossiers>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadCourseDossiers>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getDownloadCourseDossiersQueryKey(id);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof downloadCourseDossiers>>> = ({ signal }) => downloadCourseDossiers(id, requestOptions, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof downloadCourseDossiers>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type DownloadCourseDossiersQueryResult = NonNullable<Awaited<ReturnType<typeof downloadCourseDossiers>>>
+export type DownloadCourseDossiersQueryError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+
+
+export function useDownloadCourseDossiers<TData = Awaited<ReturnType<typeof downloadCourseDossiers>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadCourseDossiers>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadCourseDossiers>>,
+          TError,
+          Awaited<ReturnType<typeof downloadCourseDossiers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDownloadCourseDossiers<TData = Awaited<ReturnType<typeof downloadCourseDossiers>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadCourseDossiers>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadCourseDossiers>>,
+          TError,
+          Awaited<ReturnType<typeof downloadCourseDossiers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDownloadCourseDossiers<TData = Awaited<ReturnType<typeof downloadCourseDossiers>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadCourseDossiers>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary GET /courses/:id/dossiers/download (V4 IV.7 / II.6)
+ */
+
+export function useDownloadCourseDossiers<TData = Awaited<ReturnType<typeof downloadCourseDossiers>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadCourseDossiers>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getDownloadCourseDossiersQueryOptions(id,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

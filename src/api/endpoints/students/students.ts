@@ -36,6 +36,7 @@ import type {
   ConflictResponse,
   CreateStudentRequest,
   EnrollmentListResponse,
+  ExportStudentsExcelParams,
   ForbiddenResponse,
   ListStudentEnrollmentsParams,
   ListStudentsParams,
@@ -229,6 +230,104 @@ export const useCreateStudent = <TError = ValidationErrorResponse | Unauthorized
       return useMutation(mutationOptions, queryClient);
     }
     /**
+ * - `bundle=xlsx` (mặc định): nhúng sẵn ảnh chân dung vào ô Excel và xuất các cột Link tải ảnh gốc có hiệu lực 7 ngày.
+- `bundle=zip`: đóng gói tệp Excel kèm thư mục `hinh_anh/` đặt tên chuẩn theo CCCD và Mã HV, cột đường dẫn tương đối để import offline.
+Quyền `student:read`.
+
+ * @summary Xuất danh sách hồ sơ học viên ra tệp Excel (.xlsx) hoặc gói Excel kèm thư mục ảnh (.zip)
+ */
+export const exportStudentsExcel = (
+    params?: ExportStudentsExcelParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<Blob>(
+      {url: `/api/v1/students/export`, method: 'GET',
+        params,
+        responseType: 'blob', signal
+    },
+      options);
+    }
+  
+
+
+
+export const getExportStudentsExcelQueryKey = (params?: ExportStudentsExcelParams,) => {
+    return [
+    `/api/v1/students/export`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getExportStudentsExcelQueryOptions = <TData = Awaited<ReturnType<typeof exportStudentsExcel>>, TError = UnauthorizedResponse | ForbiddenResponse>(params?: ExportStudentsExcelParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportStudentsExcel>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getExportStudentsExcelQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof exportStudentsExcel>>> = ({ signal }) => exportStudentsExcel(params, requestOptions, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exportStudentsExcel>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ExportStudentsExcelQueryResult = NonNullable<Awaited<ReturnType<typeof exportStudentsExcel>>>
+export type ExportStudentsExcelQueryError = UnauthorizedResponse | ForbiddenResponse
+
+
+export function useExportStudentsExcel<TData = Awaited<ReturnType<typeof exportStudentsExcel>>, TError = UnauthorizedResponse | ForbiddenResponse>(
+ params: undefined |  ExportStudentsExcelParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportStudentsExcel>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof exportStudentsExcel>>,
+          TError,
+          Awaited<ReturnType<typeof exportStudentsExcel>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useExportStudentsExcel<TData = Awaited<ReturnType<typeof exportStudentsExcel>>, TError = UnauthorizedResponse | ForbiddenResponse>(
+ params?: ExportStudentsExcelParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportStudentsExcel>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof exportStudentsExcel>>,
+          TError,
+          Awaited<ReturnType<typeof exportStudentsExcel>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useExportStudentsExcel<TData = Awaited<ReturnType<typeof exportStudentsExcel>>, TError = UnauthorizedResponse | ForbiddenResponse>(
+ params?: ExportStudentsExcelParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportStudentsExcel>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Xuất danh sách hồ sơ học viên ra tệp Excel (.xlsx) hoặc gói Excel kèm thư mục ảnh (.zip)
+ */
+
+export function useExportStudentsExcel<TData = Awaited<ReturnType<typeof exportStudentsExcel>>, TError = UnauthorizedResponse | ForbiddenResponse>(
+ params?: ExportStudentsExcelParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportStudentsExcel>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getExportStudentsExcelQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+/**
  * _Trạng thái: đã triển khai._
  * @summary Chi tiết học viên
  */

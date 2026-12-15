@@ -213,6 +213,130 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'document:read',
     'alert:read',
   ],
+  // ---- V5.1 SCHOOL_ATTACHED roles — mirror internal/shared/role.go ----
+  // HĐ trường: aggregate-only như OWNER (BE Aggregate flag). Quyền chi
+  // tiết tài chính CHƯA xác nhận → fail-closed, cấp sau qua extra_permissions.
+  [UserRole.BOARD_CHAIRMAN]: [
+    'dashboard:read',
+    'report:read',
+    'quality:read',
+    'setting:read',
+    'alert:read',
+    'quota:read',
+    'finance:read',
+    'document:read',
+  ],
+  [UserRole.BOARD_MEMBER]: [
+    'dashboard:read',
+    'report:read',
+    'quality:read',
+    'setting:read',
+    'alert:read',
+    'quota:read',
+    'finance:read',
+    'document:read',
+  ],
+  // Hiệu trưởng — cấp trường, đọc toàn bộ + ký báo cáo gửi Sở;
+  // KHÔNG finance:approve (duyệt chi cấp trường chờ policy V5.6).
+  [UserRole.PRINCIPAL]: [
+    'user:read',
+    'setting:read',
+    'investor:read',
+    'vehicle:read',
+    'instructor:read',
+    'course:read',
+    'quota:read',
+    'student:read',
+    'enrollment:read',
+    'schedule:read',
+    'exam:read',
+    'finance:read',
+    'submission:read',
+    'document:read',
+    'report:read',
+    'report:approve',
+    'alert:read',
+    'quality:read',
+    'dashboard:read',
+    'audit:read',
+  ],
+  // Phó Hiệu trưởng — campus-capable, đọc + theo dõi, không ghi.
+  [UserRole.VICE_PRINCIPAL]: [
+    'setting:read',
+    'vehicle:read',
+    'instructor:read',
+    'course:read',
+    'quota:read',
+    'student:read',
+    'enrollment:read',
+    'schedule:read',
+    'exam:read',
+    'document:read',
+    'report:read',
+    'alert:read',
+    'quality:read',
+    'dashboard:read',
+  ],
+  [UserRole.ACADEMIC_DEPARTMENT]: [
+    'setting:read',
+    'instructor:read',
+    'course:read',
+    'course:manage',
+    'quota:read',
+    'student:read',
+    'enrollment:read',
+    'schedule:read',
+    'schedule:manage',
+    'exam:read',
+    'document:read',
+    'document:write',
+    'report:read',
+    'alert:read',
+    'quality:read',
+    'dashboard:read',
+  ],
+  [UserRole.INSPECTION_STAFF]: [
+    'setting:read',
+    'course:read',
+    'student:read',
+    'enrollment:read',
+    'schedule:read',
+    'exam:read',
+    'document:read',
+    'report:read',
+    'alert:read',
+    'quality:read',
+    'dashboard:read',
+    'audit:read',
+  ],
+  [UserRole.ADMISSIONS_STAFF]: [
+    'setting:read',
+    'course:read',
+    'quota:read',
+    'student:read',
+    'admission:read',
+    'admission:write',
+    'submission:read',
+    'document:read',
+    'document:write',
+    'alert:read',
+  ],
+  [UserRole.EXAM_STAFF]: [
+    'setting:read',
+    'course:read',
+    'quota:read',
+    'student:read',
+    'enrollment:read',
+    'schedule:read',
+    'exam:read',
+    'exam:manage',
+    'submission:read',
+    'document:read',
+    'document:write',
+    'report:read',
+    'alert:read',
+    'dashboard:read',
+  ],
 };
 
 /**
@@ -260,6 +384,8 @@ export const PERMISSION_LABELS: Readonly<Record<string, string>> = {
   'yard:book': 'Đăng ký giờ tập sân',
   'yard:collect': 'Ghi nhận thu hộ tiền tập sân',
   'yard:remit': 'Khai báo nộp tiền tập sân',
+  'admission:read': 'Xem hồ sơ tuyển sinh trực tuyến',
+  'admission:write': 'Xem xét & yêu cầu bổ sung hồ sơ tuyển sinh',
   'exam:read': 'Xem kỳ xét tốt nghiệp & sát hạch',
   'exam:manage': 'Quản lý kỳ thi & kết quả',
   'submission:read': 'Xem phiếu nộp hồ sơ',
@@ -306,6 +432,14 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   [UserRole.INVESTOR]: 'Nhà đầu tư',
   [UserRole.TEACHER]: 'Giáo viên',
   [UserRole.STUDENT]: 'Học viên',
+  [UserRole.BOARD_CHAIRMAN]: 'Chủ tịch Hội đồng trường',
+  [UserRole.BOARD_MEMBER]: 'Thành viên Hội đồng trường',
+  [UserRole.PRINCIPAL]: 'Hiệu trưởng',
+  [UserRole.VICE_PRINCIPAL]: 'Phó Hiệu trưởng',
+  [UserRole.ACADEMIC_DEPARTMENT]: 'Phòng Đào tạo',
+  [UserRole.INSPECTION_STAFF]: 'Phòng Thanh tra – Khảo thí – BĐCL',
+  [UserRole.ADMISSIONS_STAFF]: 'Bộ phận tuyển sinh',
+  [UserRole.EXAM_STAFF]: 'Bộ phận thi và sát hạch',
 };
 
 /**
@@ -397,6 +531,17 @@ export function aggregateBlockedFor(perms: ReadonlySet<string>, page: string): b
   return !!overrides && !overrides.some((p) => perms.has(p));
 }
 
+/** Roles có DataScope AggregateOnly phía BE (Aggregate flag trong
+ * role.go): OWNER + các ghế Hội đồng trường SCHOOL_ATTACHED. */
+const AGGREGATE_ONLY_ROLES: ReadonlySet<string> = new Set([
+  'OWNER',
+  'BOARD_CHAIRMAN',
+  'BOARD_MEMBER',
+]);
+export function isAggregateOnlyRole(role: string | undefined | null): boolean {
+  return !!role && AGGREGATE_ONLY_ROLES.has(role);
+}
+
 export function hasPermission(perms: ReadonlySet<string>, perm: string): boolean {
   return perms.has(perm);
 }
@@ -422,7 +567,8 @@ export const PAGE_ROLE_EXCLUDE: Record<string, readonly string[]> = {
   'finance-alerts': ['INVESTOR', 'TECHNICIAN'],
   submissions: ['TECHNICIAN'],
   'yard-bookings': ['INVESTOR'],
-  // Trang Cài đặt hệ thống chỉ dành cho Quản trị hệ thống, Chủ sở hữu và Giám đốc trung tâm.
+  // Trang Cài đặt hệ thống chỉ dành cho Quản trị hệ thống, Chủ sở hữu,
+  // Giám đốc trung tâm và Hiệu trưởng (cấp trường SCHOOL_ATTACHED).
   settings: [
     'TRAINING_DIRECTOR',
     'DOCUMENT_STAFF',
@@ -433,6 +579,13 @@ export const PAGE_ROLE_EXCLUDE: Record<string, readonly string[]> = {
     'INVESTOR',
     'TEACHER',
     'STUDENT',
+    'BOARD_CHAIRMAN',
+    'BOARD_MEMBER',
+    'VICE_PRINCIPAL',
+    'ACADEMIC_DEPARTMENT',
+    'INSPECTION_STAFF',
+    'ADMISSIONS_STAFF',
+    'EXAM_STAFF',
   ],
 };
 
@@ -463,7 +616,7 @@ export function isPageAccessibleForRole(
 ): boolean {
   return (
     canAccessPage(perms, page) &&
-    !(role === 'OWNER' && aggregateBlockedFor(perms, page)) &&
+    !(isAggregateOnlyRole(role) && aggregateBlockedFor(perms, page)) &&
     (!PORTAL_ROLE[page] || PORTAL_ROLE[page] === role) &&
     !(role != null && PAGE_ROLE_EXCLUDE[page]?.includes(role))
   );
@@ -493,6 +646,16 @@ export const ROLE_ADDITIONAL_PAGES: Readonly<Record<UserRole, readonly string[]>
   INVESTOR: ['regulations'],
   TEACHER: [],
   STUDENT: [],
+  // V5.1 SCHOOL_ATTACHED — menu chính đi từ HTML_MENUS; đây là các
+  // trang mở rộng thêm ngoài menu V4 cho đúng phạm vi quyền.
+  BOARD_CHAIRMAN: ['my-center', 'alerts', 'documents'],
+  BOARD_MEMBER: ['my-center', 'alerts', 'documents'],
+  PRINCIPAL: ['quality', 'evaluations', 'report2'],
+  VICE_PRINCIPAL: ['quality', 'regulations'],
+  ACADEMIC_DEPARTMENT: ['quality', 'evaluations', 'report2'],
+  INSPECTION_STAFF: ['quality', 'report2'],
+  ADMISSIONS_STAFF: ['regulations', 'documents', 'violations'],
+  EXAM_STAFF: ['regulations', 'documents', 'report2'],
 };
 
 export type AdminRoleUser = {
@@ -513,7 +676,7 @@ export function canAccessUserPage(user: AdminRoleUser | null | undefined, page: 
   if (!Object.hasOwn(PAGE_PERMISSIONS, page) && page !== 'overview') return false;
   const perms = resolvePermissions(role as UserRole, user?.extra_permissions);
   return canAccessPage(perms, page) &&
-    !(role === 'OWNER' && aggregateBlockedFor(perms, page)) &&
+    !(isAggregateOnlyRole(role) && aggregateBlockedFor(perms, page)) &&
     !PAGE_ROLE_EXCLUDE[page]?.includes(role);
 }
 
@@ -539,6 +702,14 @@ export function defaultAdminPage(role?: string | null): string {
     INVESTOR: 'my-group',
     TEACHER: 'my-teaching',
     STUDENT: 'my-learning',
+    BOARD_CHAIRMAN: 'my-center',
+    BOARD_MEMBER: 'my-center',
+    PRINCIPAL: 'overview',
+    VICE_PRINCIPAL: 'overview',
+    ACADEMIC_DEPARTMENT: 'workflow',
+    INSPECTION_STAFF: 'quality',
+    ADMISSIONS_STAFF: 'students',
+    EXAM_STAFF: 'exams',
   };
   return role && Object.hasOwn(homes, role) ? homes[role as UserRole] : 'overview';
 }

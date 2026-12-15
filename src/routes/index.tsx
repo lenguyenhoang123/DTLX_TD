@@ -36,7 +36,7 @@ function PublicHomeRoute() {
   if (normalizedHash === '#tracuu') {
     return <Navigate to={appRoutes.admissionsLookup} replace />;
   }
-  return <PracticePage />;
+  return <Navigate to={appRoutes.login} replace />;
 }
 
 function LegacyWorkspaceRedirect({ demoMode = false }: { demoMode?: boolean }) {
@@ -131,7 +131,7 @@ export function AppRoutes() {
 
           {/* Public Driving Theory Practice Portal */}
           <Route path="/" element={<PublicHomeRoute />} />
-          <Route path="/practice" element={<Navigate to="/" replace />} />
+          <Route path="/practice" element={<PracticePage />} />
           <Route path="/403" element={<ErrorPage code={403} />} />
           <Route path="/500" element={<ErrorPage code={500} />} />
           <Route path="*" element={<ErrorPage code={404} />} />

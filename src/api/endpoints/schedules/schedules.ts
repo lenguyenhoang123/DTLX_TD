@@ -232,9 +232,10 @@ export const exportSchedules = (
 ) => {
       
       
-      return customInstance<string>(
+      return customInstance<Blob>(
       {url: `/api/v1/schedules/export`, method: 'GET',
-        params, signal
+        params,
+        responseType: 'blob', signal
     },
       options);
     }

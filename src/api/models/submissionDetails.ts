@@ -26,7 +26,8 @@ export interface SubmissionDetails {
   fee_configured?: boolean;
   /** BC-05 — nhiều khoản thu theo biểu phí */
   fee_items?: SubmissionFeeItem[];
-  refunds?: PaymentEntry[];
   payments?: PaymentEntry[];
+  /** Hoàn trả thu vượt (mỗi mục là một PaymentEntry). */
+  refunds?: PaymentEntry[];
   note?: string;
 }

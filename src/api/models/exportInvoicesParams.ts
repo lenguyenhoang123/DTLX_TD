@@ -18,4 +18,6 @@ export type ExportInvoicesParams = {
 kind?: string;
 status?: string;
 vehicle_id?: string;
+from?: string;
+to?: string;
 };

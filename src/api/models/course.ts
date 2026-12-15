@@ -23,7 +23,10 @@ export interface Course {
   code?: string;
   name?: string;
   license_class?: string;
-  /** @nullable */
+  /**
+   * Cơ sở ghi danh của khóa (a11 — null = không gắn cơ sở).
+   * @nullable
+   */
   campus_code?: string | null;
   /** @nullable */
   start_date?: string | null;

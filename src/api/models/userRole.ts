@@ -15,7 +15,14 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
  */
 
 /**
- * 12 vai trò cố định kiểm soát trong code Go.
+ * 20 role codes trong registry (V5.1). Role nào được ACTIVE phụ
+thuộc org.model của deployment (xem GET /meta/organization):
+  INDEPENDENT     — 12 roles baseline (OWNER included).
+  SCHOOL_ATTACHED — 19 roles (11 baseline chung + 8 school
+                    roles; OWNER không active/assign được).
+8 roles SCHOOL_ATTACHED: BOARD_CHAIRMAN, BOARD_MEMBER,
+PRINCIPAL, VICE_PRINCIPAL, ACADEMIC_DEPARTMENT,
+INSPECTION_STAFF, ADMISSIONS_STAFF, EXAM_STAFF.
  */
 export type UserRole = typeof UserRole[keyof typeof UserRole];
 
@@ -34,4 +41,12 @@ export const UserRole = {
   INVESTOR: 'INVESTOR',
   TEACHER: 'TEACHER',
   STUDENT: 'STUDENT',
+  BOARD_CHAIRMAN: 'BOARD_CHAIRMAN',
+  BOARD_MEMBER: 'BOARD_MEMBER',
+  PRINCIPAL: 'PRINCIPAL',
+  VICE_PRINCIPAL: 'VICE_PRINCIPAL',
+  ACADEMIC_DEPARTMENT: 'ACADEMIC_DEPARTMENT',
+  INSPECTION_STAFF: 'INSPECTION_STAFF',
+  ADMISSIONS_STAFF: 'ADMISSIONS_STAFF',
+  EXAM_STAFF: 'EXAM_STAFF',
 } as const;

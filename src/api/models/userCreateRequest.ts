@@ -30,5 +30,13 @@ export interface UserCreateRequest {
   role: UserRole;
   /** @nullable */
   linked_entity_id?: string | null;
+  /**
+   * Cơ sở phân công (admission_campuses.code) — chỉ chấp nhận
+cho role campus-capable; null = chưa phân cơ sở
+(fail-closed trên dữ liệu có trục campus).
+   * @maxLength 20
+   * @nullable
+   */
+  campus_code?: string | null;
   extra_permissions?: string[];
 }

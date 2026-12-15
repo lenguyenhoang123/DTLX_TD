@@ -19,6 +19,12 @@ import {
   BookOpen,
   UserRound,
   ShieldCheck,
+  School,
+  UserCog,
+  NotebookPen,
+  ClipboardCheck,
+  ClipboardList,
+  Stamp,
   type LucideIcon,
 } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
@@ -56,12 +62,19 @@ const roleIcons: Record<PreviewRole, LucideIcon> = {
   TEACHER: BookOpen,
   STUDENT: UserRound,
   SYSTEM_ADMIN: ShieldCheck,
+  PRINCIPAL: School,
+  VICE_PRINCIPAL: UserCog,
+  ACADEMIC_DEPARTMENT: NotebookPen,
+  INSPECTION_STAFF: ClipboardCheck,
+  ADMISSIONS_STAFF: ClipboardList,
+  EXAM_STAFF: Stamp,
 };
 const directoryGroups = [
   { title: 'Quản trị doanh nghiệp', roles: PREVIEW_ROLES.slice(0, 3) },
   { title: 'Điều hành trung tâm', roles: PREVIEW_ROLES.slice(3, 10) },
   { title: 'Cổng cá nhân', roles: PREVIEW_ROLES.slice(10, 13) },
-  { title: 'Quản trị hệ thống', roles: PREVIEW_ROLES.slice(13) },
+  { title: 'Quản trị hệ thống', roles: PREVIEW_ROLES.slice(13, 14) },
+  { title: 'Trung tâm trực thuộc trường', roles: PREVIEW_ROLES.slice(14) },
 ];
 
 export default function RolePreviewCenter() {

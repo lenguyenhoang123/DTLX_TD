@@ -107,7 +107,7 @@ export default function VehiclesPage() {
         dat_status: (list.filters.dat_status || undefined) as DatStatus | undefined,
         dossier: list.filters.dossier === 'true' ? true : undefined,
       });
-      const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });
+      const blob = new Blob(['﻿', csv], { type: 'text/csv;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;

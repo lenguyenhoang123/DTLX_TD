@@ -46,6 +46,9 @@ sort?: SortParamParameter;
 order?: OrderParamParameter;
 status?: ListCoursesStatus;
 license_class?: string;
+/**
+ * Mã cơ sở / nơi ghi danh cần lọc khóa học.
+ */
 campus_code?: string;
 /**
  * true/false — lọc khóa đã chốt lưu lượng.

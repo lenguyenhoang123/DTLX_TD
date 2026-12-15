@@ -50,6 +50,7 @@ export interface AdmissionProgram {
   seniorityYears?: number;
   safeKm?: number;
   trainingDays?: number;
+  tuitionFee?: number | null;
   allowedExistingClasses?: string[];
   isUpgrade?: boolean;
   campusCodes?: string[];
@@ -433,6 +434,7 @@ export function mapApiPrograms(list?: readonly ApiTrainingClass[]): AdmissionPro
       trainingDays: tc.training_days,
       allowedExistingClasses: allowed,
       isUpgrade: tc.is_upgrade,
+      tuitionFee: tc.tuition_fee ?? null,
       campusCodes: Array.isArray(tc.campus_codes) ? tc.campus_codes : undefined,
     };
   });

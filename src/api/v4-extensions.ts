@@ -3,12 +3,14 @@
  * Contract: docs/openapi.backend.yaml, generated via pnpm gen:api.
  */
 import {
-  confirmCabinImport, confirmC08Import, confirmDatImport,
-  confirmInstructorImport, confirmTheoryImport, confirmVehicleImport,
-  getImportTemplate, previewCabinImport, previewC08Import, previewDatImport,
-  previewInstructorImport, previewTheoryImport, previewVehicleImport,
+  confirmC08Import, confirmDatImport,
+  confirmTheoryImport, confirmVehicleImport,
+  getImportTemplate, previewC08Import, previewDatImport,
+  previewTheoryImport, previewVehicleImport,
+  importCabinConfirm, importCabinPreview,
+  importInstructorsConfirm, importInstructorsPreview,
 } from './endpoints/imports/imports';
-import { downloadCourseDossiers } from './endpoints/enrollments/enrollments';
+import { downloadCourseDossiers } from './endpoints/courses/courses';
 import type { ImportReport, VehicleImportReport } from './models';
 
 export type ImportKind = Parameters<typeof getImportTemplate>[0];
@@ -16,9 +18,9 @@ export type GenericImportReport = ImportReport & VehicleImportReport;
 
 const importHandlers = {
   vehicles: [previewVehicleImport, confirmVehicleImport],
-  instructors: [previewInstructorImport, confirmInstructorImport],
+  instructors: [importInstructorsPreview, importInstructorsConfirm],
   theory: [previewTheoryImport, confirmTheoryImport],
-  cabin: [previewCabinImport, confirmCabinImport],
+  cabin: [importCabinPreview, importCabinConfirm],
   dat: [previewDatImport, confirmDatImport],
   c08: [previewC08Import, confirmC08Import],
 } as const satisfies Record<ImportKind, readonly [unknown, unknown]>;

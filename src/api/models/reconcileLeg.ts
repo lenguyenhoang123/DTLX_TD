@@ -27,5 +27,7 @@ vào total_disbursed vận hành, A03 §6). */
   recorded?: number;
   /** GV thu hộ — chỉ practice_yard */
   third_leg?: number;
+  /** Khai báo chờ kế toán xác nhận (tiền đang trên đường) */
+  pending_confirm?: number;
   outstanding?: number;
 }

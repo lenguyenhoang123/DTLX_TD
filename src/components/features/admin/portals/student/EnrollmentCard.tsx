@@ -11,7 +11,7 @@ import { Loading } from '@/components/shared/Feedback';
 import { getErrorMessage } from '@/utils/error';
 import { useSetSatisfaction, useGetEnrollmentProgress, useGetEnrollmentDossierStatus } from '@/api/endpoints/enrollments/enrollments';
 import { useExamHistory, useGetExamSession } from '@/api/endpoints/examination/examination';
-import type { GplxIssuanceInfo } from '@/api/models';
+import type { GplxIssuanceInfo } from '@/types/gplx';
 import type { Enrollment, ProgressView } from '@/api/models';
 import { domainLabel, fmtDate, fmtMoney } from '@/components/features/admin/format';
 import { DomainsTable } from '@/components/features/admin/ProgressDomains';

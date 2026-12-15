@@ -802,8 +802,9 @@ export const exportExamCandidates = (
 ) => {
       
       
-      return customInstance<string>(
-      {url: `/api/v1/exam-sessions/${id}/candidates/export`, method: 'GET', signal
+      return customInstance<Blob>(
+      {url: `/api/v1/exam-sessions/${id}/candidates/export`, method: 'GET',
+        responseType: 'blob', signal
     },
       options);
     }

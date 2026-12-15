@@ -15,5 +15,5 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
  */
 
 export type ListPayrollMonthsParams = {
-year?: string;
+year?: number;
 };

@@ -14,7 +14,7 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
  * OpenAPI spec version: 1.0.0
  */
 import type { OwnerDashboardByWorkflowStep } from './ownerDashboardByWorkflowStep';
-import type { PassRateRow } from './passRateRow';
+import type { OwnerDashboardLatestSession } from './ownerDashboardLatestSession';
 
 /**
  * HDSD §19.1 — chỉ số tổng hợp, không thông tin cá nhân. Ánh xạ bước: đang học = 1–5, chờ sát hạch = 6–7, thi lại = 8, đạt/chờ GPLX = 9 (hiển thị riêng, không gộp "đang học"). latest_session = kỳ OFFICIAL_EXAM mới nhất CÓ kết quả — khác tỷ lệ đạt lần đầu ở /dashboard/quality.
@@ -26,7 +26,7 @@ export interface OwnerDashboard {
   students_waiting_gplx?: number;
   by_workflow_step?: OwnerDashboardByWorkflowStep;
   /** @nullable */
-  latest_session?: PassRateRow;
+  latest_session?: OwnerDashboardLatestSession;
   /**
    * quota.config.dept_max_quota — null khi chưa cấu hình (FE hiển thị "chưa xác nhận", không tự đặt trần).
    * @nullable
