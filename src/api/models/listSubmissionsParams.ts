@@ -17,6 +17,8 @@ import type { PageParamParameter } from './pageParamParameter';
 import type { PerPageParamParameter } from './perPageParamParameter';
 import type { SearchParamParameter } from './searchParamParameter';
 import type { ListSubmissionsStatus } from './listSubmissionsStatus';
+import type { SortParamParameter } from './sortParamParameter';
+import type { OrderParamParameter } from './orderParamParameter';
 
 export type ListSubmissionsParams = {
 /**
@@ -38,4 +40,12 @@ status?: ListSubmissionsStatus;
 investor_id?: string;
 from?: string;
 to?: string;
+/**
+ * Trường sắp xếp (theo whitelist của từng endpoint).
+ */
+sort?: SortParamParameter;
+/**
+ * Thứ tự sắp xếp.
+ */
+order?: OrderParamParameter;
 };

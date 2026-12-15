@@ -15,6 +15,14 @@ export const HTML_ROLE_ORDER = [
   'TEACHER',
   'STUDENT',
   'SYSTEM_ADMIN',
+  // V5.1 SCHOOL_ATTACHED roles (BE baseline — active khi
+  // org.model = SCHOOL_ATTACHED).
+  'PRINCIPAL',
+  'VICE_PRINCIPAL',
+  'ACADEMIC_DEPARTMENT',
+  'INSPECTION_STAFF',
+  'ADMISSIONS_STAFF',
+  'EXAM_STAFF',
 ] as const;
 export type HtmlRole = (typeof HTML_ROLE_ORDER)[number];
 
@@ -199,6 +207,91 @@ export const HTML_MENUS: Readonly<Record<HtmlRole, readonly HtmlPage[]>> = {
     'documents',
     'settings',
     'accounts',
+  ],
+  // ---- V5.1 SCHOOL_ATTACHED (baseline internal/shared/role.go) ----
+  // Hiệu trưởng: đọc toàn bộ + ký báo cáo; finance chỉ xem.
+  PRINCIPAL: [
+    'overview',
+    'workflow',
+    'alerts',
+    'courses',
+    'students',
+    'certificates',
+    'cabins',
+    'exams',
+    'yard-bookings',
+    'teachers',
+    'vehicles',
+    'inspections',
+    'investors',
+    'allocation',
+    'submissions',
+    'finance',
+    'reports',
+    'audit',
+    'documents',
+    'settings',
+    'accounts',
+  ],
+  // Phó Hiệu trưởng: theo dõi một cơ sở — đọc, không ghi.
+  VICE_PRINCIPAL: [
+    'overview',
+    'workflow',
+    'alerts',
+    'courses',
+    'students',
+    'certificates',
+    'cabins',
+    'exams',
+    'teachers',
+    'vehicles',
+    'allocation',
+    'documents',
+  ],
+  // Phòng Đào tạo: chương trình, khoá, lịch, tiến độ.
+  ACADEMIC_DEPARTMENT: [
+    'overview',
+    'workflow',
+    'alerts',
+    'courses',
+    'students',
+    'cabins',
+    'exams',
+    'teachers',
+    'allocation',
+    'documents',
+  ],
+  // Thanh tra–Khảo thí–BĐCL: giám sát chất lượng, nhật ký, vi phạm.
+  INSPECTION_STAFF: [
+    'overview',
+    'alerts',
+    'courses',
+    'students',
+    'certificates',
+    'exams',
+    'documents',
+    'audit',
+  ],
+  // Tuyển sinh: tiếp nhận / xem xét hồ sơ online (trong trang Học viên).
+  ADMISSIONS_STAFF: [
+    'workflow',
+    'alerts',
+    'courses',
+    'students',
+    'allocation',
+    'submissions',
+    'documents',
+  ],
+  // Bộ phận thi & sát hạch: kỳ thi, thí sinh, kết quả, thi lại.
+  EXAM_STAFF: [
+    'overview',
+    'alerts',
+    'courses',
+    'students',
+    'certificates',
+    'exams',
+    'submissions',
+    'documents',
   ],
 };
 

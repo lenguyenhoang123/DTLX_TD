@@ -1,285 +1,51 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { customInstance } from '@/api/mutator/custom-instance';
-import type { PageMeta } from '@/api/models';
+import type {
+  AdmissionCampus,
+  AdmissionDocSpec,
+  AdmissionHistoryEntry,
+  AdmissionListPayload,
+  AdmissionSummaryCounts,
+  DocEntry,
+  DocFileItem,
+  EligibilityEvaluation,
+  OnlineAdmission,
+  OnlineAdmissionStatus,
+  PublicAdmissionCatalog,
+  PublicAdmissionLookup,
+  PublicAdmissionReceipt,
+  PublicCatalogCourse,
+  PublicDocSlotStatus,
+  ReviewAdmissionRequest,
+  ReviewAdmissionRequestAction,
+  TrainingClass,
+  UpsertAdmissionCampusRequest,
+  UpsertTrainingClassRequest,
+} from '@/api/models';
+import type { ListOnlineAdmissionsParams as GeneratedListParams } from '@/api/models';
 
-export type ApiAdmissionStatus =
-  | 'PENDING'
-  | 'REVIEWING'
-  | 'NEED_SUPPLEMENT'
-  | 'SUPPLEMENTED'
-  | 'APPROVED'
-  | 'ENROLLED'
-  | 'REJECTED';
-
-export type ApiReviewAction =
-  | 'MARK_REVIEWING'
-  | 'REQUEST_SUPPLEMENT'
-  | 'APPROVE'
-  | 'ENROLL'
-  | 'REJECT';
-
-export interface ApiAdmissionCampus {
-  code: string;
-  short_name: string;
-  name: string;
-  address: string;
-  phone: string;
-  is_active: boolean;
-  sort_order: number;
-  class_codes?: string[];
-}
-
-export interface ApiUpsertAdmissionCampusRequest {
-  short_name: string;
-  name: string;
-  address: string;
-  phone: string;
-  is_active?: boolean;
-  sort_order?: number;
-  class_codes?: string[];
-}
-
-export interface ApiAdmissionDocSpec {
-  doc_type: string;
-  ui_slot: string;
-  label: string;
-  hint?: string;
-  always_required: boolean;
-  upgrade_required: boolean;
-}
-
-export interface ApiAdmissionHistoryEntry {
-  at: string;
-  actor: string;
-  action: string;
-}
-
-export interface ApiTrainingClass {
-  code: string;
-  name: string;
-  short_label?: string | null;
-  license_class: string;
-  legal_basis?: string | null;
-  min_age: number;
-  seniority_years: number;
-  safe_km: number;
-  training_days: number;
-  allowed_existing_classes?: string | null;
-  exam_condition?: string | null;
-  vehicle_desc?: string | null;
-  duration_label?: string | null;
-  curriculum_desc?: string | null;
-  note?: string | null;
-  tuition_fee?: number | null;
-  is_active: boolean;
-  online_enabled: boolean;
-  sort_order: number;
-  is_upgrade: boolean;
-  campus_codes?: string[];
-}
-
-export interface ApiUpsertTrainingClassRequest {
-  name: string;
-  short_label?: string | null;
-  license_class: string;
-  legal_basis?: string | null;
-  min_age: number;
-  seniority_years?: number;
-  safe_km?: number;
-  training_days?: number;
-  allowed_existing_classes?: string | null;
-  exam_condition?: string | null;
-  vehicle_desc?: string | null;
-  duration_label?: string | null;
-  curriculum_desc?: string | null;
-  note?: string | null;
-  tuition_fee?: number | null;
-  is_active?: boolean;
-  online_enabled?: boolean;
-  sort_order?: number;
-}
-
-export interface ApiEligibilityEvaluation {
-  reference_date: string;
-  reference_label: string;
-  applicant_age: number;
-  min_age: number;
-  eligible_from_date: string;
-  age_ok: boolean;
-  is_upgrade: boolean;
-  required_seniority_years: number;
-  actual_seniority_years?: number;
-  seniority_ok: boolean;
-  required_safe_km: number;
-  safe_km_ok: boolean;
-  existing_class_ok: boolean;
-  passed: boolean;
-  reasons?: string[];
-}
-
-export interface ApiPublicCatalogCourse {
-  id: string;
-  code: string;
-  name: string;
-  license_class: string;
-  campus_code?: string;
-  start_date?: string | null;
-  end_date?: string | null;
-  target_students?: number | null;
-  enrolled_count: number;
-  is_open: boolean;
-}
-
-export interface ApiPublicAdmissionCatalog {
-  center: Record<string, unknown>;
-  campuses: ApiAdmissionCampus[];
-  classes: ApiTrainingClass[];
-  courses: ApiPublicCatalogCourse[];
-  doc_slots: ApiAdmissionDocSpec[];
-  max_upload_mb: number;
-}
-
-export interface ApiPublicAdmissionReceipt {
-  id: string;
-  code: string;
-  status: ApiAdmissionStatus;
-  status_label: string;
-  full_name: string;
-  phone: string;
-  cccd_last4: string;
-  campus_code?: string;
-  campus?: ApiAdmissionCampus;
-  training_class_code: string;
-  training_class_name: string;
-  license_class: string;
-  course_id?: string | null;
-  intake_code?: string;
-  course_code?: string;
-  course_name?: string;
-  eligibility?: ApiEligibilityEvaluation;
-  created_at: string;
-}
-
-export interface ApiPublicDocSlotStatus {
-  doc_type: string;
-  ui_slot?: string;
-  label: string;
-  hint?: string;
-  required: boolean;
-  uploaded: boolean;
-  file_name?: string;
-  preview_url?: string;
-  uploaded_at?: string | null;
-}
-
-export interface ApiPublicAdmissionLookup {
-  code: string;
-  status: ApiAdmissionStatus;
-  status_label: string;
-  full_name: string;
-  masked_cccd: string;
-  masked_phone: string;
-  date_of_birth: string;
-  campus_code?: string;
-  campus?: ApiAdmissionCampus;
-  training_class_code: string;
-  training_class_name: string;
-  license_class: string;
-  intake_code?: string;
-  course_code?: string;
-  course_name?: string;
-  existing_license_class?: string | null;
-  existing_license_no?: string | null;
-  existing_license_issued_at?: string | null;
-  existing_license_expires_at?: string | null;
-  review_note?: string | null;
-  supplement_request?: string;
-  rejection_reason?: string;
-  reviewed_at?: string | null;
-  student_code?: string;
-  can_supplement: boolean;
-  documents: ApiPublicDocSlotStatus[];
-  history: ApiAdmissionHistoryEntry[];
-  created_at: string;
-  updated_at: string;
-}
-
-export interface ApiAdmissionDocFileItem {
-  file_key: string;
-  title: string;
-  file_size?: number;
-  uploaded_at: string;
-}
-
-export interface ApiAdmissionDocEntry {
-  file_key?: string;
-  title?: string;
-  files?: ApiAdmissionDocFileItem[];
-  updated_at?: string;
-}
-
-export interface ApiOnlineAdmission {
-  id: string;
-  code: string;
-  full_name: string;
-  date_of_birth: string;
-  gender?: string | null;
-  cccd_number: string;
-  cccd_issued_at?: string | null;
-  cccd_issued_place?: string | null;
-  phone: string;
-  email?: string | null;
-  address: string;
-  health_check_date?: string | null;
-  campus_code?: string | null;
-  campus?: ApiAdmissionCampus;
-  training_class_code: string;
-  training_class_name?: string;
-  license_class: string;
-  course_id?: string | null;
-  intake_code?: string | null;
-  course_code?: string;
-  course_name?: string;
-  existing_license_class?: string | null;
-  existing_license_no?: string | null;
-  existing_license_issued_at?: string | null;
-  existing_license_expires_at?: string | null;
-  declared_safe_km?: number | null;
-  referrer?: string | null;
-  applicant_note?: string | null;
-  documents: Record<string, ApiAdmissionDocEntry>;
-  history: ApiAdmissionHistoryEntry[];
-  status: ApiAdmissionStatus;
-  status_label: string;
-  review_note?: string | null;
-  supplement_request?: string;
-  rejection_reason?: string;
-  reviewed_by?: string | null;
-  reviewed_at?: string | null;
-  student_id?: string | null;
-  student_code?: string;
-  enrollment_id?: string | null;
-  eligibility?: ApiEligibilityEvaluation;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface ApiAdmissionSummaryCounts {
-  total: number;
-  pending: number;
-  reviewing: number;
-  need_supplement: number;
-  supplemented: number;
-  approved: number;
-  enrolled: number;
-  rejected: number;
-}
-
-export interface ApiAdmissionListPayload {
-  items: ApiOnlineAdmission[];
-  summary: ApiAdmissionSummaryCounts;
-  meta: PageMeta;
-}
+// Domain types — re-exported from generated Orval models so the hand-written
+// hooks below can never drift from docs/openapi.yaml.
+export type ApiAdmissionStatus = OnlineAdmissionStatus;
+export type ApiReviewAction = ReviewAdmissionRequestAction;
+export type ApiAdmissionCampus = AdmissionCampus;
+export type ApiUpsertAdmissionCampusRequest = UpsertAdmissionCampusRequest;
+export type ApiAdmissionDocSpec = AdmissionDocSpec;
+export type ApiAdmissionHistoryEntry = AdmissionHistoryEntry;
+export type ApiTrainingClass = TrainingClass;
+export type ApiUpsertTrainingClassRequest = UpsertTrainingClassRequest;
+export type ApiEligibilityEvaluation = EligibilityEvaluation;
+export type ApiPublicCatalogCourse = PublicCatalogCourse;
+export type ApiPublicAdmissionCatalog = PublicAdmissionCatalog;
+export type ApiPublicAdmissionReceipt = PublicAdmissionReceipt;
+export type ApiPublicDocSlotStatus = PublicDocSlotStatus;
+export type ApiPublicAdmissionLookup = PublicAdmissionLookup;
+export type ApiAdmissionDocFileItem = DocFileItem;
+export type ApiAdmissionDocEntry = DocEntry;
+export type ApiOnlineAdmission = OnlineAdmission;
+export type ApiAdmissionSummaryCounts = AdmissionSummaryCounts;
+export type ApiAdmissionListPayload = AdmissionListPayload;
+export type ApiReviewAdmissionRequest = ReviewAdmissionRequest;
 
 export interface ListOnlineAdmissionsParams {
   page?: number;
@@ -293,17 +59,10 @@ export interface ListOnlineAdmissionsParams {
   course_id?: string;
 }
 
-export interface ApiReviewAdmissionRequest {
-  action: ApiReviewAction;
-  review_note?: string | null;
-  enroll_now?: boolean;
-  student_code?: string | null;
-  course_id?: string | null;
-  investor_id?: string | null;
-  instructor_id?: string | null;
-  contact_instructor_id?: string | null;
-  health_check_date?: string | null;
-}
+// Compile-time check: generated list params must stay assignable to the
+// hand-written shape consumers use (catch if a key is dropped upstream).
+const _paramsCheck: ListOnlineAdmissionsParams = {} as GeneratedListParams;
+void _paramsCheck;
 
 // ==================== PUBLIC ENDPOINTS ====================
 

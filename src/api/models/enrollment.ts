@@ -20,7 +20,9 @@ export interface Enrollment {
   id?: string;
   student_id?: string;
   course_id?: string;
+  /** Mã khóa học (join — read-only). */
   course_code?: string;
+  /** Tên khóa học (join — read-only). */
   course_name?: string;
   /** @nullable */
   investor_id?: string | null;
@@ -30,13 +32,25 @@ export interface Enrollment {
   contact_instructor_id?: string | null;
   /** @nullable */
   health_check_date?: string | null;
-  /** @nullable */
+  /**
+   * Hạng GPLX đã có (bắt buộc với khóa nâng hạng).
+   * @nullable
+   */
   existing_license_class?: string | null;
-  /** @nullable */
+  /**
+   * Số GPLX đã có (bắt buộc với khóa nâng hạng).
+   * @nullable
+   */
   existing_license_no?: string | null;
-  /** @nullable */
+  /**
+   * Ngày cấp GPLX đã có.
+   * @nullable
+   */
   existing_license_issued_at?: string | null;
-  /** @nullable */
+  /**
+   * Ngày hết hạn GPLX đã có.
+   * @nullable
+   */
   existing_license_expires_at?: string | null;
   /**
    * Hệ thống quản lý — FE không ghi trực tiếp.

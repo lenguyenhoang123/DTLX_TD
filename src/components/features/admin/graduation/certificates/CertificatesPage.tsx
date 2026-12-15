@@ -13,7 +13,7 @@ import { StatusBadge } from '@/components/features/admin/common';
 import { useListCertificates } from '@/api/endpoints/report2/report2';
 import { useListEnrollments } from '@/api/endpoints/enrollments/enrollments';
 import { downloadCourseDossiersZip } from '@/api/v4-extensions';
-import type { GplxIssuanceInfo } from '@/api/models';
+import type { GplxIssuanceInfo } from '@/types/gplx';
 import { fmtDate } from '@/components/features/admin/format';
 import type { CertificateView } from '@/api/models';
 import { panel, STEP_LABELS } from '@/components/features/admin/graduation/graduation-meta';

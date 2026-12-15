@@ -253,7 +253,7 @@ export function AdminShell({
         </div>
 
         <div className="ops-sidebar-bottom">
-          {showPublicLink && <Link to="/" className="ops-public-link" title="Trang học viên">
+          {showPublicLink && <Link to="/practice" className="ops-public-link" title="Trang học viên">
             <span className="ops-public-link-icon">
               <ArrowUpRight size={16} />
             </span>

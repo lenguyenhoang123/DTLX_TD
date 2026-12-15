@@ -13,10 +13,9 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 
  * OpenAPI spec version: 1.0.0
  */
-import type { PeriodGranularity } from './periodGranularity';
 
 export type PeriodFinanceReportParams = {
 year?: number;
 compare_year?: number;
-granularity?: PeriodGranularity;
+granularity?: string;
 };

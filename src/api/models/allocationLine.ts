@@ -39,4 +39,6 @@ chưa cấu hình — KHÔNG hiển thị giả lập hệ số 1.
   next_remainder?: number;
   /** Chỉ có trong kết quả đã chốt. */
   submitted_slots?: number;
+  /** Giá trị điểm quy đổi = points × coefficient (G1 pending). */
+  points_value?: number;
 }

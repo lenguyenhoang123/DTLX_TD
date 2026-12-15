@@ -26,6 +26,10 @@ export interface Vehicle {
   ownership_type?: OwnershipType;
   /** @nullable */
   investor_id?: string | null;
+  /** Mã NĐT sở hữu xe (join — read-only). */
+  investor_code?: string;
+  /** Tên NĐT sở hữu xe (join — read-only). */
+  investor_name?: string;
   /** @nullable */
   permit_no?: string | null;
   /** @nullable */
@@ -60,8 +64,6 @@ map[hạng mục]bool · `dossier_complete` cờ suy ra
   compliance?: VehicleCompliance;
   /** @nullable */
   note?: string | null;
-  investor_code?: string;
-  investor_name?: string;
   created_at?: string;
   updated_at?: string;
 }

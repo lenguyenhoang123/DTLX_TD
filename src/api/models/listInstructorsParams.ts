@@ -48,4 +48,8 @@ order?: OrderParamParameter;
 status?: ListInstructorsStatus;
 instructor_type?: ListInstructorsInstructorType;
 license_class?: string;
+/**
+ * Lọc GV gắn xe thuộc NĐT (gián tiếp qua xe gắn).
+ */
+investor_id?: string;
 };

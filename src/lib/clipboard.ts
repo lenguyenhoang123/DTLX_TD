@@ -10,17 +10,21 @@ export type ClipboardRow = readonly (string | number | null | undefined)[];
 
 /** Ký tự mở đầu ô nguy hiểm khi dán vào Excel (=, +, -, @ → công thức). */
 const FORMULA_PREFIX = /^[=+\-@]/;
+/** Số âm là dữ liệu, không phải công thức — không thêm nháy đơn. */
+const NEGATIVE_NUMBER = /^-\d/;
 
 /**
  * Vệ ô dữ liệu cho clipboard TSV:
  * - TAB/xuống dòng trong ô → khoảng trắng (không vỡ cột/dòng khi dán)
  * - Chuỗi mở đầu = + - @ → thêm dấu nháy đơn ' để Excel coi là text
- *   (chống spreadsheet formula injection — [A04 §12]).
+ *   (chống spreadsheet formula injection — [A04 §12]). Số âm giữ
+ *   nguyên.
  */
 export function sanitizeCell(value: string | number | null | undefined): string {
   if (value === null || value === undefined) return '';
-  let s = String(value).replace(/[\t\r\n]+/g, ' ').trim();
-  if (FORMULA_PREFIX.test(s)) s = "'" + s;
+  // eslint-disable-next-line no-control-regex -- ký tự điều khiển cần loại
+  let s = String(value).replace(/[\x00-\x1f]+/g, ' ').trim();
+  if (FORMULA_PREFIX.test(s) && !NEGATIVE_NUMBER.test(s)) s = "'" + s;
   return s;
 }
 

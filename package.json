@@ -17,7 +17,8 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage.enabled --coverage.provider=v8 --coverage.reporter=text --coverage.reporter=lcov --coverage.reportsDirectory=coverage",
     "test:watch": "vitest",
-    "gen:api": "orval --config orval.config.ts"
+    "gen:api": "orval --config orval.config.ts",
+    "check:api": "node scripts/check-api.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

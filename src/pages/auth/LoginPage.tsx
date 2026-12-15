@@ -1,27 +1,26 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  ArrowLeft,
-  ArrowRight,
-  CarFront,
-  Eye,
-  EyeOff,
-  LockKeyhole,
-  ShieldCheck,
-  Wallet,
-  Workflow,
-} from 'lucide-react';
-import { useState } from 'react';
+import { Phone } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { Link } from 'react-router-dom';
 import { z } from 'zod';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 import { appConfig } from '@/configs/base';
 import { appRoutes, canPreviewAdmin } from '@/configs/app-routes';
+import {
+  LAC_GALLERY,
+  LAC_INFO,
+  TRAINING_PROGRAMS,
+} from '@/configs/center-info';
 import { useLogin } from '@/hooks/use-auth';
 import { toApiError, validationDetails, normalizeFieldName } from '@/lib/api-error';
 import { useAuthStore } from '@/stores/auth';
-import '@/components/layout/admin-shell.css';
+import {
+  V10LacBanner,
+  V10Footer,
+  v10Btn as btn,
+  v10BtnPri as btnPri,
+  v10Card as card,
+} from '@/components/shared/v10-landing';
 
 const schema = z.object({
   username: z.string().trim().min(1, 'Vui lòng nhập tên đăng nhập.'),
@@ -64,11 +63,32 @@ function loginErrorMessage(error: unknown): string {
   }
 }
 
-export default function LoginPage() {
+function WheelIcon() {
+  return (
+    <span
+      aria-hidden
+      className="grid h-11 w-11 flex-none place-items-center rounded-xl bg-[#E8F1FC] text-[#1565C0]"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        className="h-[22px] w-[22px]"
+      >
+        <circle cx="12" cy="12" r="9" />
+        <circle cx="12" cy="12" r="2.5" />
+        <path d="M12 3v6.5M4.5 15.5l5.3-2.3M19.5 15.5l-5.3-2.3" />
+      </svg>
+    </span>
+  );
+}
+
+function LoginCardInner() {
   const login = useLogin();
   const endReason = useAuthStore((s) => s.sessionEndReason);
   const notice = endReason ? SESSION_NOTICES[endReason] : undefined;
-  const [showPassword, setShowPassword] = useState(false);
   const {
     register,
     handleSubmit,
@@ -90,178 +110,264 @@ export default function LoginPage() {
     });
   });
 
+  const fieldCls = 'flex flex-col gap-1 text-[12.5px] text-[#5A6676]';
+  const inputCls =
+    'w-full rounded-lg border border-[#C9D2DE] bg-white px-2.5 py-2 text-sm text-[#14202E] focus:border-[#1565C0] focus:outline-none focus:ring-2 focus:ring-[#1565C0]/25';
+
   return (
-    <main className="ops-login">
-      <aside className="ops-login-brand">
-        <Link to="/" className="ops-login-wordmark">
-          <img src={appConfig.logoUrl} alt="" width={48} height={48} />
-          <span>
-            DTLX360<small>EXECUTIVE COMMAND</small>
-          </span>
-        </Link>
-        <div className="ops-login-brand-copy">
-          <span className="ops-login-gold-line" />
-          <h2>
-            Quản trị chuẩn xác.
-            <br />
-            <em>Điều hành toàn diện.</em>
-          </h2>
-          <p>
-            Hệ điều hành quản trị trung tâm đào tạo &amp; sát hạch lái xe hợp nhất từ tiếp nhận hồ
-            sơ, phân bổ lưu lượng đến đối soát tài chính đa tầng.
-          </p>
-          <div className="ops-login-pillars">
-            <div className="ops-login-pillar">
-              <span className="ops-login-pillar-icon">
-                <Workflow size={18} />
-              </span>
-              <div>
-                <strong>Quy trình 9 bước khép kín</strong>
-                <span>Theo dõi xuyên suốt từ tiếp nhận hồ sơ đến cấp GPLX</span>
-              </div>
-            </div>
-            <div className="ops-login-pillar">
-              <span className="ops-login-pillar-icon">
-                <CarFront size={18} />
-              </span>
-              <div>
-                <strong>Nguồn lực, Cabin &amp; DAT</strong>
-                <span>Kiểm soát lưu lượng nhà đầu tư, hạn giấy tờ xe &amp; chứng chỉ GV</span>
-              </div>
-            </div>
-            <div className="ops-login-pillar">
-              <span className="ops-login-pillar-icon">
-                <Wallet size={18} />
-              </span>
-              <div>
-                <strong>Tài chính &amp; Đối soát minh bạch</strong>
-                <span>Phê duyệt đa tầng, quản lý thu hộ tập sân &amp; công nợ lệ phí</span>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div className="ops-login-foot">
-          <span className="inline-flex items-center gap-1.5">
-            <ShieldCheck size={14} className="text-[#c8f09c]" />
-            PHÂN QUYỀN THEO VAI TRÒ (RBAC)
-          </span>
-          <span>DTLX360 · GOVERNANCE SUITE</span>
-        </div>
-      </aside>
-      <section className="ops-login-content">
-        <div className="ops-login-card">
-          <Link to="/" className="ops-login-back">
-            <ArrowLeft size={15} /> Về cổng ôn thi học viên
-          </Link>
-          <div className="ops-login-mobile-brand">
-            <img src={appConfig.logoUrl} alt="" width={42} height={42} />
-            DTLX360
-          </div>
-          <div className="mb-7">
-            <div className="ops-login-lock">
-              <LockKeyhole size={23} />
-            </div>
-            <h1 className="text-2xl font-extrabold tracking-tight">Đăng nhập điều hành</h1>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Sử dụng tài khoản nội bộ được trung tâm cấp quyền để truy cập phân hệ nghiệp vụ.
-            </p>
-          </div>
-          <form className="space-y-5" onSubmit={onSubmit}>
-            <div>
-              <label htmlFor="username" className="mb-1.5 block text-sm font-semibold">
-                Tên đăng nhập
-              </label>
-              <Input
-                id="username"
-                autoComplete="username"
-                placeholder="Nhập tên đăng nhập"
-                aria-invalid={!!errors.username}
-                aria-describedby={errors.username ? 'username-error' : undefined}
-                {...register('username')}
-              />
-              {errors.username && (
-                <p id="username-error" className="mt-1 text-sm text-destructive">
-                  {errors.username.message}
-                </p>
-              )}
-            </div>
-            <div>
-              <label htmlFor="password" className="mb-1.5 block text-sm font-semibold">
-                Mật khẩu
-              </label>
-              <div className="relative">
-                <Input
-                  id="password"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  placeholder="Nhập mật khẩu"
-                  className="pr-11"
-                  aria-invalid={!!errors.password}
-                  aria-describedby={errors.password ? 'password-error' : undefined}
-                  {...register('password')}
-                />
-                <button
-                  type="button"
-                  className="absolute inset-y-0 right-0 grid w-11 place-items-center text-muted-foreground hover:text-foreground"
-                  aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                  aria-pressed={showPassword}
-                  onClick={() => setShowPassword((v) => !v)}
-                >
-                  {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
-                </button>
-              </div>
-              {errors.password && (
-                <p id="password-error" className="mt-1 text-sm text-destructive">
-                  {errors.password.message}
-                </p>
-              )}
-            </div>
-            {notice && (
-              <p
-                role="status"
-                className={
-                  notice.tone === 'ok'
-                    ? 'rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs font-medium leading-relaxed text-emerald-900'
-                    : 'rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs font-medium leading-relaxed text-amber-900'
-                }
-              >
-                {notice.text}
-              </p>
-            )}
-            {login.isError && (
-              <p
-                role="alert"
-                className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-medium text-destructive"
-              >
-                {loginErrorMessage(login.error)}
-              </p>
-            )}
-            <Button
-              type="submit"
-              className="w-full min-h-11 text-sm font-bold"
-              disabled={login.isPending || !appConfig.apiBaseUrl}
-            >
-              {login.isPending ? 'Đang xác thực...' : 'Đăng nhập hệ thống'}
-            </Button>
-          </form>
-          {canPreviewAdmin(!!appConfig.apiBaseUrl, appConfig.adminDemo) && (
-            <div className="mt-5 border-t pt-5">
-              <Button
-                asChild
-                variant="outline"
-                className="w-full min-h-11 border-emerald-700/40 bg-emerald-50/50 font-semibold text-emerald-900 hover:bg-emerald-100/60"
-              >
-                <Link to={appRoutes.demo}>
-                  Khám phá Không gian Xem thử (Demo) <ArrowRight size={16} />
-                </Link>
-              </Button>
-              <p className="mt-2 text-center text-xs text-muted-foreground">
-                Trải nghiệm theo từng vai trò · Dữ liệu mô phỏng độc lập
-              </p>
-            </div>
+    <>
+      <h2 className="mb-2.5 text-base font-semibold">Đăng nhập</h2>
+      <form onSubmit={onSubmit} noValidate>
+        <label className={fieldCls} htmlFor="username">
+          Tên đăng nhập
+          <input
+            id="username"
+            autoComplete="username"
+            className={inputCls}
+            aria-invalid={!!errors.username}
+            aria-describedby={errors.username ? 'username-error' : undefined}
+            {...register('username')}
+          />
+          {errors.username && (
+            <span id="username-error" role="alert" className="text-[#A3271A]">
+              {errors.username.message}
+            </span>
           )}
+        </label>
+        <label className={cn(fieldCls, 'mt-2.5')} htmlFor="password">
+          Mật khẩu
+          <input
+            id="password"
+            type="password"
+            autoComplete="current-password"
+            className={inputCls}
+            aria-invalid={!!errors.password}
+            aria-describedby={errors.password ? 'password-error' : undefined}
+            {...register('password')}
+          />
+          {errors.password && (
+            <span id="password-error" role="alert" className="text-[#A3271A]">
+              {errors.password.message}
+            </span>
+          )}
+        </label>
+        {notice && (
+          <p
+            role="status"
+            className={cn(
+              'mt-2.5 rounded-[10px] p-2.5 text-[12.5px]',
+              notice.tone === 'ok'
+                ? 'border border-[#BFE0C9] bg-[#E3F4E8] text-[#17703A]'
+                : 'border border-[#F1D3A6] bg-[#FFF2DF] text-[#8A4B08]',
+            )}
+          >
+            {notice.text}
+          </p>
+        )}
+        {login.isError && (
+          <p
+            role="alert"
+            className="mt-2.5 rounded-[10px] border border-[#EBC3BC] bg-[#FCE7E3] p-2.5 text-[12.5px] text-[#A3271A]"
+          >
+            {loginErrorMessage(login.error)}
+          </p>
+        )}
+        <button
+          type="submit"
+          className={cn(btnPri, 'mt-3.5 w-full')}
+          disabled={login.isPending || !appConfig.apiBaseUrl}
+        >
+          {login.isPending ? 'Đang xác thực...' : 'Đăng nhập'}
+        </button>
+      </form>
+      {canPreviewAdmin(!!appConfig.apiBaseUrl, appConfig.adminDemo) && (
+        <>
+          <div className="mb-0.5 mt-3.5 flex items-center gap-2.5 text-[12.5px] text-[#6B7A8C]">
+            <span className="h-px flex-1 bg-[#D5DCE4]" />
+            hoặc
+            <span className="h-px flex-1 bg-[#D5DCE4]" />
+          </div>
+          <Link
+            to={appRoutes.demo}
+            className={cn(btn, 'mt-3 block w-full text-center font-semibold')}
+          >
+            Xem thử không cần đăng nhập
+          </Link>
+        </>
+      )}
+      <p className="mt-3 text-[12.5px] text-[#5A6676]">
+        Bản dùng thử: dữ liệu là minh hoạ, lưu trong trình duyệt của bạn. Tài khoản do quản
+        trị hệ thống cấp. Quên mật khẩu: liên hệ quản trị để đặt lại.
+      </p>
+    </>
+  );
+}
+
+function ProgramsSection() {
+  return (
+    <>
+      <h2 className="mb-3 mt-1.5 text-[19px] font-semibold">
+        Chương trình đào tạo (TT 14/2025/TT-BXD, sửa bởi TT 17/2026/TT-BXD)
+      </h2>
+      <div className="grid grid-cols-4 gap-3.5 max-[860px]:grid-cols-2">
+        {TRAINING_PROGRAMS.map((c) => (
+          <div className={cn(card, 'flex flex-col gap-1.5')} key={c.ten}>
+            <WheelIcon />
+            <b className="text-base">{`Hạng ${c.ten}`}</b>
+            <div className="text-[13px] text-[#5A6676]">
+              {c.thang} tháng · {c.tong} giờ
+            </div>
+            <div className="text-[12.5px]">
+              Lý thuyết {c.lt} giờ · thực hành {c.th} giờ ·{' '}
+              {c.kmKhoa.toLocaleString('vi-VN')} km
+            </div>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function OrgSection() {
+  const li = (items: readonly (readonly [string, string] | string)[]) => (
+    <ul className="ml-[18px] mt-1 list-disc text-[13px] leading-[1.65]">
+      {items.map((x, i) => (
+        <li key={i}>{Array.isArray(x) ? `${x[0]}: ${x[1]}` : x}</li>
+      ))}
+    </ul>
+  );
+  const dGrid = (items: readonly string[], prefix = '') => (
+    <div className="mt-1 grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-1.5 text-[12.5px]">
+      {items.map((x) => (
+        <span key={x} className="text-[#5A6676]">
+          {prefix}
+          {x}
+        </span>
+      ))}
+    </div>
+  );
+  return (
+    <>
+      <h2 className="mb-3 mt-6 text-[19px] font-semibold">
+        Trung tâm đào tạo lái xe – Trường Cao đẳng Long An
+      </h2>
+      <p className="-mt-1.5 mb-3 font-semibold italic text-[#0D47A1]">{LAC_INFO.slogan}</p>
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3">
+        {LAC_GALLERY.map((g) => (
+          <figure
+            key={g.img}
+            className="m-0 overflow-hidden rounded-xl border border-[#DDE3EB] bg-white"
+          >
+            <img
+              src={import.meta.env.BASE_URL + 'landing/' + g.img + '.jpg'}
+              alt={g.caption}
+              loading="lazy"
+              className="block h-[170px] w-full object-cover"
+            />
+            <figcaption className="px-2.5 py-2 text-[12.5px] text-[#5A6676]">
+              {g.caption}
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+      <div className="mt-3.5 grid grid-cols-3 gap-3.5 max-[900px]:grid-cols-2">
+        <div className={card}>
+          <b>{LAC_INFO.ten}</b>
+          <div className="text-[12.5px] text-[#5A6676]">
+            Cơ quan chủ quản: {LAC_INFO.chuquan}
+          </div>
+          <div className="mt-1.5 text-[13px]">
+            {LAC_INFO.tru}
+            <br />
+            ĐT {LAC_INFO.dt} · {LAC_INFO.email}
+            <br />
+            <a href={LAC_INFO.web} target="_blank" rel="noopener" className="text-[#1565C0]">
+              lac.edu.vn
+            </a>{' '}
+            ·{' '}
+            <a href={LAC_INFO.fb} target="_blank" rel="noopener" className="text-[#1565C0]">
+              Fanpage
+            </a>
+          </div>
+          <div className="mt-2.5 text-[13px] font-semibold">Ban Giám hiệu</div>
+          {li(LAC_INFO.bgh)}
         </div>
-      </section>
-    </main>
+        <div className={card}>
+          <b>Cơ cấu tổ chức</b>
+          <div className="mt-1.5 text-[13px] font-semibold">Phòng, trung tâm</div>
+          {dGrid(LAC_INFO.phong)}
+          <div className="mt-2 text-[13px] font-semibold">7 khoa</div>
+          {dGrid(LAC_INFO.khoa, 'Khoa ')}
+        </div>
+        <div className={card}>
+          <b>Trung tâm Đào tạo lái xe</b>
+          <div className="mt-1 text-[13px]">
+            Đào tạo: <b>{LAC_INFO.daotao}</b>
+            <br />
+            {LAC_INFO.sathach}
+            <br />
+            Phòng tuyển sinh: {LAC_INFO.tsDt} · 0393 121 280
+          </div>
+          <div className="mt-1 text-[12.5px] text-[#5A6676]">
+            Hai điểm ghi danh: 740 Đỗ Trình Thoại (Phường Long An) và 277 QL1A (Bến Lức)
+          </div>
+          <div className="mt-1.5 text-[13px] font-semibold">Bộ phận (theo phần mềm)</div>
+          {li(LAC_INFO.ttlx)}
+          <div className="mt-2 text-[13px] font-semibold">Các cơ sở của trường</div>
+          {li(LAC_INFO.coso.map((x) => `${x[0]} – ${x[1]} – ${x[2]}`))}
+        </div>
+      </div>
+      <div className="mt-3.5 grid grid-cols-2 gap-3.5 max-[900px]:grid-cols-1">
+        <div className={card}>
+          <b>Cơ quan quản lý</b>
+          {li(LAC_INFO.quanly)}
+          <p className="m-0 mt-1.5 text-xs text-[#5A6676]">
+            Địa chỉ theo đơn vị hành chính 2 cấp (từ 01/7/2025). Số máy bàn mã 0272 vẫn dùng
+            song song với 0276 trong thời gian chuyển tiếp.
+          </p>
+        </div>
+        <div className={card}>
+          <b>Căn cứ pháp lý</b>
+          {li(LAC_INFO.cancu)}
+        </div>
+      </div>
+      <div className={cn(card, 'mt-[22px] flex flex-wrap items-center gap-4 border-l-4 border-l-[#1565C0]')}>
+        <span
+          aria-hidden
+          className="grid h-11 w-11 flex-none place-items-center rounded-xl bg-[#E8F1FC] text-[#1565C0]"
+        >
+          <Phone size={22} />
+        </span>
+        <div className="min-w-[220px] flex-1">
+          <div className="text-[12.5px] text-[#5A6676]">
+            Đơn vị nhận thiết kế, triển khai và quản lý phần mềm
+          </div>
+          <div className="text-[17px] font-bold">Liên hệ Thầy Thành CN</div>
+        </div>
+        <a className={btnPri} href="tel:0916668839">
+          Gọi 0916.66.88.39
+        </a>
+      </div>
+    </>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <div className="min-h-screen bg-[#F3F6FA] font-sans text-[14px] leading-[1.45] text-[#14202E]">
+      <V10LacBanner
+        pos="center 55%"
+        side={
+          <div className={cn(card, 'text-[#14202E]')}>
+            <LoginCardInner />
+          </div>
+        }
+      />
+      <div className="mx-auto max-w-[1180px] px-5 pb-7">
+        <ProgramsSection />
+        <OrgSection />
+      </div>
+      <V10Footer />
+    </div>
   );
 }

@@ -15,6 +15,8 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
  */
 
 export interface HistoryEntry {
+  /** Loại bản ghi lịch sử (hướng đi/khối lịch sử). */
+  kind?: string;
   from?: string;
   to?: string;
   at?: string;

@@ -21,8 +21,12 @@ export interface CreateEnrollmentRequest {
   instructor_id?: string;
   contact_instructor_id?: string;
   health_check_date?: string;
+  /** @nullable */
   existing_license_class?: string | null;
+  /** @nullable */
   existing_license_no?: string | null;
+  /** @nullable */
   existing_license_issued_at?: string | null;
+  /** @nullable */
   existing_license_expires_at?: string | null;
 }

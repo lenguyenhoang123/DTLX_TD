@@ -313,4 +313,108 @@ export const ROLE_WORKSPACES: Readonly<Record<UserRole, RoleWorkspace>> = {
       ),
     ],
   },
+  // ---- V5.1 SCHOOL_ATTACHED roles (BE role.go) ----
+  BOARD_CHAIRMAN: {
+    purpose:
+      'Giám sát hoạt động trung tâm ở mức tổng hợp từ ghế quản trị trường; không xem hồ sơ cá nhân.',
+    steps: [
+      step('my-center', 'Tổng quan điều hành', 'Số liệu tổng hợp từ các bộ phận.'),
+      step('reports', 'Báo cáo tài chính tổng hợp', 'Theo dõi thu chi ở mức tổng hợp.'),
+      step('allocation', 'Lưu lượng được phân bổ', 'Chỉ tiêu Sở cấp theo khóa.'),
+    ],
+  },
+  BOARD_MEMBER: {
+    purpose: 'Giám sát hoạt động trung tâm ở mức tổng hợp; không xem hồ sơ cá nhân.',
+    steps: [
+      step('my-center', 'Tổng quan điều hành', 'Số liệu tổng hợp từ các bộ phận.'),
+      step('reports', 'Báo cáo tài chính tổng hợp', 'Theo dõi thu chi ở mức tổng hợp.'),
+      step('allocation', 'Lưu lượng được phân bổ', 'Chỉ tiêu Sở cấp theo khóa.'),
+    ],
+  },
+  PRINCIPAL: {
+    purpose:
+      'Chỉ đạo toàn bộ vận hành trung tâm ở cấp trường; ký báo cáo gửi Sở GD&ĐT.',
+    steps: [
+      step('overview', 'Tổng quan vận hành trung tâm', 'Số liệu điều hành xuyên các cơ sở.'),
+      step('workflow', 'Giám sát quy trình đào tạo', 'Theo dõi các giai đoạn của khóa.'),
+      step(
+        'report1',
+        'Ký duyệt Báo cáo 1',
+        'Báo cáo được trình Sở theo quy trình.',
+        'report:approve',
+      ),
+      step('accounts', 'Kiểm tra tài khoản và phân quyền', 'Tài khoản do quản trị viên cấp.'),
+    ],
+  },
+  VICE_PRINCIPAL: {
+    purpose: 'Phụ trách một cơ sở đào tạo; theo dõi vận hành trong phạm vi cơ sở được gán.',
+    steps: [
+      step('overview', 'Tổng quan cơ sở phụ trách', 'Số liệu lọc theo cơ sở đã gán.'),
+      step('courses', 'Theo dõi khóa học của cơ sở', 'Khóa và báo cáo trong phạm vi cơ sở.'),
+      step('exams', 'Theo dõi kỳ sát hạch', 'Thí sinh của cơ sở trong các kỳ chung.'),
+    ],
+  },
+  ACADEMIC_DEPARTMENT: {
+    purpose:
+      'Quản lý chương trình, khoá học và lịch đào tạo; không đụng tài chính hay sát hạch.',
+    steps: [
+      step(
+        'courses',
+        'Tạo khóa và kế hoạch đào tạo',
+        'Khóa được dùng để phân bổ chỉ tiêu và tiếp nhận học viên.',
+        'course:manage',
+      ),
+      step(
+        'cabins',
+        'Xếp lịch Cabin & DAT',
+        'Lịch chính thức dùng cho giáo viên và học viên.',
+        'schedule:manage',
+      ),
+      step('workflow', 'Giám sát tiến độ khóa', 'Điều phối theo quy trình đào tạo.'),
+      step('exams', 'Theo dõi kỳ thi', 'Nắm lịch thi để bố trí kế hoạch.'),
+    ],
+  },
+  INSPECTION_STAFF: {
+    purpose:
+      'Giám sát chất lượng, nhật ký và vi phạm; đọc toàn bộ nghiệp vụ, không ghi.',
+    steps: [
+      step('quality', 'Chỉ số chất lượng đào tạo', 'Đánh giá kết quả theo báo cáo tổng hợp.'),
+      step('exams', 'Kiểm tra kỳ thi và kết quả', 'Đối chiếu hồ sơ thi với kết quả.'),
+      step('audit', 'Kiểm tra nhật ký hệ thống', 'Truy vết thao tác và thay đổi.'),
+      step('students', 'Đối chiếu hồ sơ học viên', 'Kiểm tra vi phạm và tiến độ.'),
+    ],
+  },
+  ADMISSIONS_STAFF: {
+    purpose:
+      'Tiếp nhận, xem xét và yêu cầu bổ sung hồ sơ tuyển sinh trực tuyến; không ghi danh.',
+    steps: [
+      step(
+        'students',
+        'Xem xét hồ sơ online',
+        'Hồ sơ đạt chuyển bộ phận hồ sơ ghi danh.',
+        'admission:write',
+      ),
+      step('submissions', 'Đối chiếu phiếu nộp hồ sơ', 'Phiếu nộp do bộ phận hồ sơ lập.'),
+      step('courses', 'Theo dõi khóa đang tuyển', 'Khoá và chỉ tiêu quyết định điều kiện nhận.'),
+    ],
+  },
+  EXAM_STAFF: {
+    purpose:
+      'Tổ chức kỳ thi, quản lý thí sinh và kết quả sát hạch; lệ phí thuộc Kế toán.',
+    steps: [
+      step(
+        'exams',
+        'Lập kỳ thi và danh sách thí sinh',
+        'Kỳ thi ghép thí sinh đủ điều kiện từ các khóa.',
+        'exam:manage',
+      ),
+      step(
+        'candidates',
+        'Cập nhật kết quả sát hạch',
+        'Kết quả đi vào hồ sơ học viên và chứng chỉ.',
+        'exam:manage',
+      ),
+      step('submissions', 'Đối chiếu lệ phí thi', 'Lệ phí do kế toán thu theo danh sách.'),
+    ],
+  },
 };

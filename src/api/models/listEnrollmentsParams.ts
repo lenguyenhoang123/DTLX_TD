@@ -17,6 +17,7 @@ import type { PageParamParameter } from './pageParamParameter';
 import type { PerPageParamParameter } from './perPageParamParameter';
 import type { SortParamParameter } from './sortParamParameter';
 import type { OrderParamParameter } from './orderParamParameter';
+import type { SearchParamParameter } from './searchParamParameter';
 
 export type ListEnrollmentsParams = {
 /**
@@ -50,4 +51,8 @@ instructor_id?: string;
  * @maximum 9
  */
 workflow_step?: number;
+/**
+ * Từ khóa tìm kiếm.
+ */
+search?: SearchParamParameter;
 };

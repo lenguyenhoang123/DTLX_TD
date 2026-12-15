@@ -223,7 +223,7 @@ export const approveReport1 = (
 ) => {
       
       
-      return customInstance<Report1PreviewResponse>(
+      return customInstance<CourseResponse>(
       {url: `/api/v1/courses/${id}/report1/approve`, method: 'POST', signal
     },
       options);
@@ -355,8 +355,9 @@ export const exportReport1 = (
 ) => {
       
       
-      return customInstance<string>(
-      {url: `/api/v1/courses/${id}/report1/export`, method: 'GET', signal
+      return customInstance<Blob>(
+      {url: `/api/v1/courses/${id}/report1/export`, method: 'GET',
+        responseType: 'blob', signal
     },
       options);
     }

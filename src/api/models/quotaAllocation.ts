@@ -24,5 +24,7 @@ export interface QuotaAllocation {
   allocated_slots?: number;
   submitted_slots?: number;
   next_remainder?: number;
+  /** Giá trị điểm quy đổi theo hệ số quota.config (G1 pending). */
+  points_value?: number;
   created_at?: string;
 }

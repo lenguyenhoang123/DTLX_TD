@@ -20,6 +20,8 @@ export interface UpdateStudentRequest {
   full_name?: string;
   /** @maxLength 20 */
   cccd_number?: string;
+  /** @nullable */
+  date_of_birth?: string | null;
   /** @minimum 1900 */
   birth_year?: number;
   /**

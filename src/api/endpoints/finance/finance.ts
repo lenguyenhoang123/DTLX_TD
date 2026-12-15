@@ -33,12 +33,13 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
-  AnnualBudgetReportEnvelope,
+  ApproveVoucher200,
   BadRequestResponse,
   ConflictResponse,
   CreateInvoiceRequest,
   CreateSubmissionRequest,
-  CreateVoucherRequest,
+  CreateVoucher201,
+  CreateVoucherBody,
   CreateYardBookingRequest,
   DownloadUrlResponse,
   EligibleEnrollmentListResponse,
@@ -52,34 +53,44 @@ import type {
   FinanceReportResponse,
   FinancialAlertListResponse,
   ForbiddenResponse,
-  GeneratePayrollRequest,
+  GeneratePayroll200,
+  GeneratePayrollBody,
+  GetBudgetReport200,
   GetBudgetReportParams,
-  InternalErrorResponse,
+  GetPayrollRoster200,
   InvoiceListResponse,
   InvoicePaymentRequest,
   InvoiceResponse,
   ListEligibleEnrollmentsParams,
   ListInvoicesParams,
+  ListPayrollMonths200,
   ListPayrollMonthsParams,
   ListSubmissionsParams,
   ListTransactionsParams,
+  ListVouchers200,
   ListVouchersParams,
   ListYardBookingsParams,
   NotFoundResponse,
-  PayPayrollMonthRequest,
+  PayPayrollMonth200,
+  PayPayrollMonthBody,
+  PayVoucher200,
+  PayVoucherBody,
   PaymentRequest,
-  PayrollMonthListEnvelope,
-  PayrollMonthSummaryEnvelope,
-  PayrollRosterConfig,
-  PayrollRosterResponseEnvelope,
-  PeriodFinanceReportEnvelope,
+  PeriodFinanceReport200,
   PeriodFinanceReportParams,
   ReconcileExamFeesParams,
   ReconcileResponse,
+  RefundSubmission200,
+  RefundSubmissionBody,
   RejectInvoiceRequest,
+  RejectVoucher200,
+  RejectVoucherBody,
   RemitExamFee200,
   RemitExamFeeRequest,
-  SaveBudgetRequest,
+  SaveBudget200,
+  SaveBudgetBody,
+  SavePayrollRoster200,
+  SavePayrollRosterBody,
   SubmissionListResponse,
   SubmissionPreviewResponse,
   SubmissionResponse,
@@ -87,9 +98,6 @@ import type {
   TransactionResponse,
   UnauthorizedResponse,
   UploadInvoiceFileBody,
-  ValidationErrorResponse,
-  VoucherListEnvelope,
-  VoucherViewEnvelope,
   YardBookingListResponse,
   YardBookingResponse,
   YardFeeSummaryResponse,
@@ -2320,9 +2328,10 @@ export const exportSubmissions = (
 ) => {
       
       
-      return customInstance<string>(
+      return customInstance<Blob>(
       {url: `/api/v1/finance/export/submissions`, method: 'GET',
-        params, signal
+        params,
+        responseType: 'blob', signal
     },
       options);
     }
@@ -2413,9 +2422,10 @@ export const exportTransactions = (
 ) => {
       
       
-      return customInstance<string>(
+      return customInstance<Blob>(
       {url: `/api/v1/finance/export/transactions`, method: 'GET',
-        params, signal
+        params,
+        responseType: 'blob', signal
     },
       options);
     }
@@ -2506,9 +2516,10 @@ export const exportInvoices = (
 ) => {
       
       
-      return customInstance<string>(
+      return customInstance<Blob>(
       {url: `/api/v1/finance/export/invoices`, method: 'GET',
-        params, signal
+        params,
+        responseType: 'blob', signal
     },
       options);
     }
@@ -2599,9 +2610,10 @@ export const exportPayments = (
 ) => {
       
       
-      return customInstance<string>(
+      return customInstance<Blob>(
       {url: `/api/v1/finance/export/payments`, method: 'GET',
-        params, signal
+        params,
+        responseType: 'blob', signal
     },
       options);
     }
@@ -2692,8 +2704,9 @@ export const exportDebt = (
 ) => {
       
       
-      return customInstance<string>(
-      {url: `/api/v1/finance/export/debt`, method: 'GET', signal
+      return customInstance<Blob>(
+      {url: `/api/v1/finance/export/debt`, method: 'GET',
+        responseType: 'blob', signal
     },
       options);
     }
@@ -2784,9 +2797,10 @@ export const exportReconcile = (
 ) => {
       
       
-      return customInstance<string>(
+      return customInstance<Blob>(
       {url: `/api/v1/finance/export/reconcile`, method: 'GET',
-        params, signal
+        params,
+        responseType: 'blob', signal
     },
       options);
     }
@@ -3060,29 +3074,655 @@ export function useFinanceReport<TData = Awaited<ReturnType<typeof financeReport
 
 
 /**
- * A07 (finance:write). Center staff; refund cannot exceed overpaid amount.
- * @summary refundSubmission
+ * @summary GET /api/v1/finance/budgets
  */
-export const refundSubmission = (
-    id: string,
-    paymentRequest: PaymentRequest,
+export const getBudgetReport = (
+    params?: GetBudgetReportParams,
  options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
 ) => {
       
       
-      return customInstance<SubmissionResponse>(
-      {url: `/api/v1/finance/submissions/${id}/refund`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: paymentRequest, signal
+      return customInstance<GetBudgetReport200>(
+      {url: `/api/v1/finance/budgets`, method: 'GET',
+        params, signal
     },
       options);
     }
   
 
 
-export const getRefundSubmissionMutationOptions = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof refundSubmission>>, TError,{id: string;data: PaymentRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof refundSubmission>>, TError,{id: string;data: PaymentRequest}, TContext> => {
+
+export const getGetBudgetReportQueryKey = (params?: GetBudgetReportParams,) => {
+    return [
+    `/api/v1/finance/budgets`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getGetBudgetReportQueryOptions = <TData = Awaited<ReturnType<typeof getBudgetReport>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(params?: GetBudgetReportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBudgetReport>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetBudgetReportQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getBudgetReport>>> = ({ signal }) => getBudgetReport(params, requestOptions, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getBudgetReport>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetBudgetReportQueryResult = NonNullable<Awaited<ReturnType<typeof getBudgetReport>>>
+export type GetBudgetReportQueryError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse
+
+
+export function useGetBudgetReport<TData = Awaited<ReturnType<typeof getBudgetReport>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+ params: undefined |  GetBudgetReportParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBudgetReport>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getBudgetReport>>,
+          TError,
+          Awaited<ReturnType<typeof getBudgetReport>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetBudgetReport<TData = Awaited<ReturnType<typeof getBudgetReport>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+ params?: GetBudgetReportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBudgetReport>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getBudgetReport>>,
+          TError,
+          Awaited<ReturnType<typeof getBudgetReport>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetBudgetReport<TData = Awaited<ReturnType<typeof getBudgetReport>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+ params?: GetBudgetReportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBudgetReport>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary GET /api/v1/finance/budgets
+ */
+
+export function useGetBudgetReport<TData = Awaited<ReturnType<typeof getBudgetReport>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+ params?: GetBudgetReportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBudgetReport>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetBudgetReportQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+/**
+ * @summary PUT /api/v1/finance/budgets/{year}
+ */
+export const saveBudget = (
+    year: string,
+    saveBudgetBody: SaveBudgetBody,
+ options?: SecondParameter<typeof customInstance>,) => {
+      
+      
+      return customInstance<SaveBudget200>(
+      {url: `/api/v1/finance/budgets/${year}`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: saveBudgetBody
+    },
+      options);
+    }
+  
+
+
+export const getSaveBudgetMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveBudget>>, TError,{year: string;data: SaveBudgetBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveBudget>>, TError,{year: string;data: SaveBudgetBody}, TContext> => {
+
+const mutationKey = ['saveBudget'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveBudget>>, {year: string;data: SaveBudgetBody}> = (props) => {
+          const {year,data} = props ?? {};
+
+          return  saveBudget(year,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveBudgetMutationResult = NonNullable<Awaited<ReturnType<typeof saveBudget>>>
+    export type SaveBudgetMutationBody = SaveBudgetBody
+    export type SaveBudgetMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+
+    /**
+ * @summary PUT /api/v1/finance/budgets/{year}
+ */
+export const useSaveBudget = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveBudget>>, TError,{year: string;data: SaveBudgetBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveBudget>>,
+        TError,
+        {year: string;data: SaveBudgetBody},
+        TContext
+      > => {
+
+      const mutationOptions = getSaveBudgetMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * @summary POST /api/v1/finance/payroll/generate
+ */
+export const generatePayroll = (
+    generatePayrollBody: GeneratePayrollBody,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<GeneratePayroll200>(
+      {url: `/api/v1/finance/payroll/generate`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: generatePayrollBody, signal
+    },
+      options);
+    }
+  
+
+
+export const getGeneratePayrollMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generatePayroll>>, TError,{data: GeneratePayrollBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof generatePayroll>>, TError,{data: GeneratePayrollBody}, TContext> => {
+
+const mutationKey = ['generatePayroll'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof generatePayroll>>, {data: GeneratePayrollBody}> = (props) => {
+          const {data} = props ?? {};
+
+          return  generatePayroll(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GeneratePayrollMutationResult = NonNullable<Awaited<ReturnType<typeof generatePayroll>>>
+    export type GeneratePayrollMutationBody = GeneratePayrollBody
+    export type GeneratePayrollMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse
+
+    /**
+ * @summary POST /api/v1/finance/payroll/generate
+ */
+export const useGeneratePayroll = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generatePayroll>>, TError,{data: GeneratePayrollBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof generatePayroll>>,
+        TError,
+        {data: GeneratePayrollBody},
+        TContext
+      > => {
+
+      const mutationOptions = getGeneratePayrollMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * @summary GET /api/v1/finance/payroll/months
+ */
+export const listPayrollMonths = (
+    params?: ListPayrollMonthsParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<ListPayrollMonths200>(
+      {url: `/api/v1/finance/payroll/months`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+  
+
+
+
+export const getListPayrollMonthsQueryKey = (params?: ListPayrollMonthsParams,) => {
+    return [
+    `/api/v1/finance/payroll/months`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getListPayrollMonthsQueryOptions = <TData = Awaited<ReturnType<typeof listPayrollMonths>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(params?: ListPayrollMonthsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPayrollMonths>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPayrollMonthsQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPayrollMonths>>> = ({ signal }) => listPayrollMonths(params, requestOptions, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPayrollMonths>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListPayrollMonthsQueryResult = NonNullable<Awaited<ReturnType<typeof listPayrollMonths>>>
+export type ListPayrollMonthsQueryError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse
+
+
+export function useListPayrollMonths<TData = Awaited<ReturnType<typeof listPayrollMonths>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+ params: undefined |  ListPayrollMonthsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPayrollMonths>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPayrollMonths>>,
+          TError,
+          Awaited<ReturnType<typeof listPayrollMonths>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListPayrollMonths<TData = Awaited<ReturnType<typeof listPayrollMonths>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+ params?: ListPayrollMonthsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPayrollMonths>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPayrollMonths>>,
+          TError,
+          Awaited<ReturnType<typeof listPayrollMonths>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListPayrollMonths<TData = Awaited<ReturnType<typeof listPayrollMonths>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+ params?: ListPayrollMonthsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPayrollMonths>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary GET /api/v1/finance/payroll/months
+ */
+
+export function useListPayrollMonths<TData = Awaited<ReturnType<typeof listPayrollMonths>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+ params?: ListPayrollMonthsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPayrollMonths>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListPayrollMonthsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+/**
+ * @summary GET /api/v1/finance/payroll/staff
+ */
+export const getPayrollRoster = (
+    
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<GetPayrollRoster200>(
+      {url: `/api/v1/finance/payroll/staff`, method: 'GET', signal
+    },
+      options);
+    }
+  
+
+
+
+export const getGetPayrollRosterQueryKey = () => {
+    return [
+    `/api/v1/finance/payroll/staff`
+    ] as const;
+    }
+
+    
+export const getGetPayrollRosterQueryOptions = <TData = Awaited<ReturnType<typeof getPayrollRoster>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPayrollRoster>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPayrollRosterQueryKey();
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPayrollRoster>>> = ({ signal }) => getPayrollRoster(requestOptions, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPayrollRoster>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPayrollRosterQueryResult = NonNullable<Awaited<ReturnType<typeof getPayrollRoster>>>
+export type GetPayrollRosterQueryError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse
+
+
+export function useGetPayrollRoster<TData = Awaited<ReturnType<typeof getPayrollRoster>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPayrollRoster>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPayrollRoster>>,
+          TError,
+          Awaited<ReturnType<typeof getPayrollRoster>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPayrollRoster<TData = Awaited<ReturnType<typeof getPayrollRoster>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPayrollRoster>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPayrollRoster>>,
+          TError,
+          Awaited<ReturnType<typeof getPayrollRoster>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPayrollRoster<TData = Awaited<ReturnType<typeof getPayrollRoster>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPayrollRoster>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary GET /api/v1/finance/payroll/staff
+ */
+
+export function useGetPayrollRoster<TData = Awaited<ReturnType<typeof getPayrollRoster>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPayrollRoster>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPayrollRosterQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+/**
+ * @summary PUT /api/v1/finance/payroll/staff
+ */
+export const savePayrollRoster = (
+    savePayrollRosterBody: SavePayrollRosterBody,
+ options?: SecondParameter<typeof customInstance>,) => {
+      
+      
+      return customInstance<SavePayrollRoster200>(
+      {url: `/api/v1/finance/payroll/staff`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: savePayrollRosterBody
+    },
+      options);
+    }
+  
+
+
+export const getSavePayrollRosterMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof savePayrollRoster>>, TError,{data: SavePayrollRosterBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof savePayrollRoster>>, TError,{data: SavePayrollRosterBody}, TContext> => {
+
+const mutationKey = ['savePayrollRoster'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof savePayrollRoster>>, {data: SavePayrollRosterBody}> = (props) => {
+          const {data} = props ?? {};
+
+          return  savePayrollRoster(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SavePayrollRosterMutationResult = NonNullable<Awaited<ReturnType<typeof savePayrollRoster>>>
+    export type SavePayrollRosterMutationBody = SavePayrollRosterBody
+    export type SavePayrollRosterMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse
+
+    /**
+ * @summary PUT /api/v1/finance/payroll/staff
+ */
+export const useSavePayrollRoster = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof savePayrollRoster>>, TError,{data: SavePayrollRosterBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof savePayrollRoster>>,
+        TError,
+        {data: SavePayrollRosterBody},
+        TContext
+      > => {
+
+      const mutationOptions = getSavePayrollRosterMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * @summary POST /api/v1/finance/payroll/{month}/pay
+ */
+export const payPayrollMonth = (
+    month: string,
+    payPayrollMonthBody: PayPayrollMonthBody,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<PayPayrollMonth200>(
+      {url: `/api/v1/finance/payroll/${month}/pay`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: payPayrollMonthBody, signal
+    },
+      options);
+    }
+  
+
+
+export const getPayPayrollMonthMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof payPayrollMonth>>, TError,{month: string;data: PayPayrollMonthBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof payPayrollMonth>>, TError,{month: string;data: PayPayrollMonthBody}, TContext> => {
+
+const mutationKey = ['payPayrollMonth'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof payPayrollMonth>>, {month: string;data: PayPayrollMonthBody}> = (props) => {
+          const {month,data} = props ?? {};
+
+          return  payPayrollMonth(month,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PayPayrollMonthMutationResult = NonNullable<Awaited<ReturnType<typeof payPayrollMonth>>>
+    export type PayPayrollMonthMutationBody = PayPayrollMonthBody
+    export type PayPayrollMonthMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+
+    /**
+ * @summary POST /api/v1/finance/payroll/{month}/pay
+ */
+export const usePayPayrollMonth = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof payPayrollMonth>>, TError,{month: string;data: PayPayrollMonthBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof payPayrollMonth>>,
+        TError,
+        {month: string;data: PayPayrollMonthBody},
+        TContext
+      > => {
+
+      const mutationOptions = getPayPayrollMonthMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * @summary GET /api/v1/finance/period-report
+ */
+export const periodFinanceReport = (
+    params?: PeriodFinanceReportParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<PeriodFinanceReport200>(
+      {url: `/api/v1/finance/period-report`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+  
+
+
+
+export const getPeriodFinanceReportQueryKey = (params?: PeriodFinanceReportParams,) => {
+    return [
+    `/api/v1/finance/period-report`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getPeriodFinanceReportQueryOptions = <TData = Awaited<ReturnType<typeof periodFinanceReport>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(params?: PeriodFinanceReportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof periodFinanceReport>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPeriodFinanceReportQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof periodFinanceReport>>> = ({ signal }) => periodFinanceReport(params, requestOptions, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof periodFinanceReport>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PeriodFinanceReportQueryResult = NonNullable<Awaited<ReturnType<typeof periodFinanceReport>>>
+export type PeriodFinanceReportQueryError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse
+
+
+export function usePeriodFinanceReport<TData = Awaited<ReturnType<typeof periodFinanceReport>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+ params: undefined |  PeriodFinanceReportParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof periodFinanceReport>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof periodFinanceReport>>,
+          TError,
+          Awaited<ReturnType<typeof periodFinanceReport>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePeriodFinanceReport<TData = Awaited<ReturnType<typeof periodFinanceReport>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+ params?: PeriodFinanceReportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof periodFinanceReport>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof periodFinanceReport>>,
+          TError,
+          Awaited<ReturnType<typeof periodFinanceReport>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePeriodFinanceReport<TData = Awaited<ReturnType<typeof periodFinanceReport>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+ params?: PeriodFinanceReportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof periodFinanceReport>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary GET /api/v1/finance/period-report
+ */
+
+export function usePeriodFinanceReport<TData = Awaited<ReturnType<typeof periodFinanceReport>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+ params?: PeriodFinanceReportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof periodFinanceReport>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPeriodFinanceReportQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+/**
+ * @summary POST /api/v1/finance/submissions/{id}/refund
+ */
+export const refundSubmission = (
+    id: string,
+    refundSubmissionBody: RefundSubmissionBody,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<RefundSubmission200>(
+      {url: `/api/v1/finance/submissions/${id}/refund`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: refundSubmissionBody, signal
+    },
+      options);
+    }
+  
+
+
+export const getRefundSubmissionMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof refundSubmission>>, TError,{id: string;data: RefundSubmissionBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof refundSubmission>>, TError,{id: string;data: RefundSubmissionBody}, TContext> => {
 
 const mutationKey = ['refundSubmission'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
@@ -3094,7 +3734,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof refundSubmission>>, {id: string;data: PaymentRequest}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof refundSubmission>>, {id: string;data: RefundSubmissionBody}> = (props) => {
           const {id,data} = props ?? {};
 
           return  refundSubmission(id,data,requestOptions)
@@ -3106,18 +3746,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type RefundSubmissionMutationResult = NonNullable<Awaited<ReturnType<typeof refundSubmission>>>
-    export type RefundSubmissionMutationBody = PaymentRequest
-    export type RefundSubmissionMutationError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse
+    export type RefundSubmissionMutationBody = RefundSubmissionBody
+    export type RefundSubmissionMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
 
     /**
- * @summary refundSubmission
+ * @summary POST /api/v1/finance/submissions/{id}/refund
  */
-export const useRefundSubmission = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof refundSubmission>>, TError,{id: string;data: PaymentRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
+export const useRefundSubmission = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof refundSubmission>>, TError,{id: string;data: RefundSubmissionBody}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof refundSubmission>>,
         TError,
-        {id: string;data: PaymentRequest},
+        {id: string;data: RefundSubmissionBody},
         TContext
       > => {
 
@@ -3126,8 +3766,7 @@ export const useRefundSubmission = <TError = ValidationErrorResponse | Unauthori
       return useMutation(mutationOptions, queryClient);
     }
     /**
- * A07 (finance:read). Center scope only; owner detail/approval permission required for aggregate-only owner. Backend sorts created_at DESC.
- * @summary listVouchers
+ * @summary GET /api/v1/finance/vouchers
  */
 export const listVouchers = (
     params?: ListVouchersParams,
@@ -3135,7 +3774,7 @@ export const listVouchers = (
 ) => {
       
       
-      return customInstance<VoucherListEnvelope>(
+      return customInstance<ListVouchers200>(
       {url: `/api/v1/finance/vouchers`, method: 'GET',
         params, signal
     },
@@ -3152,7 +3791,7 @@ export const getListVouchersQueryKey = (params?: ListVouchersParams,) => {
     }
 
     
-export const getListVouchersQueryOptions = <TData = Awaited<ReturnType<typeof listVouchers>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse>(params?: ListVouchersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listVouchers>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+export const getListVouchersQueryOptions = <TData = Awaited<ReturnType<typeof listVouchers>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(params?: ListVouchersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listVouchers>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -3171,10 +3810,10 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type ListVouchersQueryResult = NonNullable<Awaited<ReturnType<typeof listVouchers>>>
-export type ListVouchersQueryError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse
+export type ListVouchersQueryError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse
 
 
-export function useListVouchers<TData = Awaited<ReturnType<typeof listVouchers>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse>(
+export function useListVouchers<TData = Awaited<ReturnType<typeof listVouchers>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
  params: undefined |  ListVouchersParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listVouchers>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof listVouchers>>,
@@ -3184,7 +3823,7 @@ export function useListVouchers<TData = Awaited<ReturnType<typeof listVouchers>>
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useListVouchers<TData = Awaited<ReturnType<typeof listVouchers>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse>(
+export function useListVouchers<TData = Awaited<ReturnType<typeof listVouchers>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
  params?: ListVouchersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listVouchers>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof listVouchers>>,
@@ -3194,15 +3833,15 @@ export function useListVouchers<TData = Awaited<ReturnType<typeof listVouchers>>
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useListVouchers<TData = Awaited<ReturnType<typeof listVouchers>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse>(
+export function useListVouchers<TData = Awaited<ReturnType<typeof listVouchers>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
  params?: ListVouchersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listVouchers>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary listVouchers
+ * @summary GET /api/v1/finance/vouchers
  */
 
-export function useListVouchers<TData = Awaited<ReturnType<typeof listVouchers>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse>(
+export function useListVouchers<TData = Awaited<ReturnType<typeof listVouchers>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
  params?: ListVouchersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listVouchers>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient 
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
@@ -3220,28 +3859,27 @@ export function useListVouchers<TData = Awaited<ReturnType<typeof listVouchers>>
 
 
 /**
- * A07 (finance:write). Center finance staff; spending limits govern approval.
- * @summary createVoucher
+ * @summary POST /api/v1/finance/vouchers
  */
 export const createVoucher = (
-    createVoucherRequest: CreateVoucherRequest,
+    createVoucherBody: CreateVoucherBody,
  options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
 ) => {
       
       
-      return customInstance<VoucherViewEnvelope>(
+      return customInstance<CreateVoucher201>(
       {url: `/api/v1/finance/vouchers`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
-      data: createVoucherRequest, signal
+      data: createVoucherBody, signal
     },
       options);
     }
   
 
 
-export const getCreateVoucherMutationOptions = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createVoucher>>, TError,{data: CreateVoucherRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof createVoucher>>, TError,{data: CreateVoucherRequest}, TContext> => {
+export const getCreateVoucherMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createVoucher>>, TError,{data: CreateVoucherBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof createVoucher>>, TError,{data: CreateVoucherBody}, TContext> => {
 
 const mutationKey = ['createVoucher'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
@@ -3253,7 +3891,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createVoucher>>, {data: CreateVoucherRequest}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createVoucher>>, {data: CreateVoucherBody}> = (props) => {
           const {data} = props ?? {};
 
           return  createVoucher(data,requestOptions)
@@ -3265,18 +3903,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type CreateVoucherMutationResult = NonNullable<Awaited<ReturnType<typeof createVoucher>>>
-    export type CreateVoucherMutationBody = CreateVoucherRequest
-    export type CreateVoucherMutationError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse
+    export type CreateVoucherMutationBody = CreateVoucherBody
+    export type CreateVoucherMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse
 
     /**
- * @summary createVoucher
+ * @summary POST /api/v1/finance/vouchers
  */
-export const useCreateVoucher = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createVoucher>>, TError,{data: CreateVoucherRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
+export const useCreateVoucher = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createVoucher>>, TError,{data: CreateVoucherBody}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof createVoucher>>,
         TError,
-        {data: CreateVoucherRequest},
+        {data: CreateVoucherBody},
         TContext
       > => {
 
@@ -3285,8 +3923,7 @@ export const useCreateVoucher = <TError = ValidationErrorResponse | Unauthorized
       return useMutation(mutationOptions, queryClient);
     }
     /**
- * A07 (finance:approve OR owner:approve_large).
- * @summary approveVoucher
+ * @summary POST /api/v1/finance/vouchers/{id}/approve
  */
 export const approveVoucher = (
     id: string,
@@ -3294,7 +3931,7 @@ export const approveVoucher = (
 ) => {
       
       
-      return customInstance<VoucherViewEnvelope>(
+      return customInstance<ApproveVoucher200>(
       {url: `/api/v1/finance/vouchers/${id}/approve`, method: 'POST', signal
     },
       options);
@@ -3302,7 +3939,7 @@ export const approveVoucher = (
   
 
 
-export const getApproveVoucherMutationOptions = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse,
+export const getApproveVoucherMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approveVoucher>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof approveVoucher>>, TError,{id: string}, TContext> => {
 
@@ -3329,12 +3966,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type ApproveVoucherMutationResult = NonNullable<Awaited<ReturnType<typeof approveVoucher>>>
     
-    export type ApproveVoucherMutationError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse
+    export type ApproveVoucherMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
 
     /**
- * @summary approveVoucher
+ * @summary POST /api/v1/finance/vouchers/{id}/approve
  */
-export const useApproveVoucher = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse,
+export const useApproveVoucher = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approveVoucher>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof approveVoucher>>,
@@ -3348,95 +3985,28 @@ export const useApproveVoucher = <TError = ValidationErrorResponse | Unauthorize
       return useMutation(mutationOptions, queryClient);
     }
     /**
- * A07 (finance:approve OR owner:approve_large).
- * @summary rejectVoucher
- */
-export const rejectVoucher = (
-    id: string,
-    rejectInvoiceRequest?: RejectInvoiceRequest,
- options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
-) => {
-      
-      
-      return customInstance<VoucherViewEnvelope>(
-      {url: `/api/v1/finance/vouchers/${id}/reject`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: rejectInvoiceRequest, signal
-    },
-      options);
-    }
-  
-
-
-export const getRejectVoucherMutationOptions = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rejectVoucher>>, TError,{id: string;data: RejectInvoiceRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof rejectVoucher>>, TError,{id: string;data: RejectInvoiceRequest}, TContext> => {
-
-const mutationKey = ['rejectVoucher'];
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-      
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof rejectVoucher>>, {id: string;data: RejectInvoiceRequest}> = (props) => {
-          const {id,data} = props ?? {};
-
-          return  rejectVoucher(id,data,requestOptions)
-        }
-
-        
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type RejectVoucherMutationResult = NonNullable<Awaited<ReturnType<typeof rejectVoucher>>>
-    export type RejectVoucherMutationBody = RejectInvoiceRequest
-    export type RejectVoucherMutationError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse
-
-    /**
- * @summary rejectVoucher
- */
-export const useRejectVoucher = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rejectVoucher>>, TError,{id: string;data: RejectInvoiceRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof rejectVoucher>>,
-        TError,
-        {id: string;data: RejectInvoiceRequest},
-        TContext
-      > => {
-
-      const mutationOptions = getRejectVoucherMutationOptions(options);
-
-      return useMutation(mutationOptions, queryClient);
-    }
-    /**
- * A07 (finance:write).
- * @summary payVoucher
+ * @summary POST /api/v1/finance/vouchers/{id}/payments
  */
 export const payVoucher = (
     id: string,
-    invoicePaymentRequest: InvoicePaymentRequest,
+    payVoucherBody: PayVoucherBody,
  options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
 ) => {
       
       
-      return customInstance<VoucherViewEnvelope>(
+      return customInstance<PayVoucher200>(
       {url: `/api/v1/finance/vouchers/${id}/payments`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
-      data: invoicePaymentRequest, signal
+      data: payVoucherBody, signal
     },
       options);
     }
   
 
 
-export const getPayVoucherMutationOptions = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof payVoucher>>, TError,{id: string;data: InvoicePaymentRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof payVoucher>>, TError,{id: string;data: InvoicePaymentRequest}, TContext> => {
+export const getPayVoucherMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof payVoucher>>, TError,{id: string;data: PayVoucherBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof payVoucher>>, TError,{id: string;data: PayVoucherBody}, TContext> => {
 
 const mutationKey = ['payVoucher'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
@@ -3448,7 +4018,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof payVoucher>>, {id: string;data: InvoicePaymentRequest}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof payVoucher>>, {id: string;data: PayVoucherBody}> = (props) => {
           const {id,data} = props ?? {};
 
           return  payVoucher(id,data,requestOptions)
@@ -3460,18 +4030,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type PayVoucherMutationResult = NonNullable<Awaited<ReturnType<typeof payVoucher>>>
-    export type PayVoucherMutationBody = InvoicePaymentRequest
-    export type PayVoucherMutationError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse
+    export type PayVoucherMutationBody = PayVoucherBody
+    export type PayVoucherMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
 
     /**
- * @summary payVoucher
+ * @summary POST /api/v1/finance/vouchers/{id}/payments
  */
-export const usePayVoucher = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof payVoucher>>, TError,{id: string;data: InvoicePaymentRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
+export const usePayVoucher = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof payVoucher>>, TError,{id: string;data: PayVoucherBody}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof payVoucher>>,
         TError,
-        {id: string;data: InvoicePaymentRequest},
+        {id: string;data: PayVoucherBody},
         TContext
       > => {
 
@@ -3480,122 +4050,30 @@ export const usePayVoucher = <TError = ValidationErrorResponse | UnauthorizedRes
       return useMutation(mutationOptions, queryClient);
     }
     /**
- * A07 (finance:read). Center scope; individual fields restricted for aggregate-only OWNER.
- * @summary getPayrollRoster
+ * @summary POST /api/v1/finance/vouchers/{id}/reject
  */
-export const getPayrollRoster = (
-    
+export const rejectVoucher = (
+    id: string,
+    rejectVoucherBody: RejectVoucherBody,
  options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
 ) => {
       
       
-      return customInstance<PayrollRosterResponseEnvelope>(
-      {url: `/api/v1/finance/payroll/staff`, method: 'GET', signal
-    },
-      options);
-    }
-  
-
-
-
-export const getGetPayrollRosterQueryKey = () => {
-    return [
-    `/api/v1/finance/payroll/staff`
-    ] as const;
-    }
-
-    
-export const getGetPayrollRosterQueryOptions = <TData = Awaited<ReturnType<typeof getPayrollRoster>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPayrollRoster>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getGetPayrollRosterQueryKey();
-
-  
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPayrollRoster>>> = ({ signal }) => getPayrollRoster(requestOptions, signal);
-
-      
-
-      
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPayrollRoster>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type GetPayrollRosterQueryResult = NonNullable<Awaited<ReturnType<typeof getPayrollRoster>>>
-export type GetPayrollRosterQueryError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse
-
-
-export function useGetPayrollRoster<TData = Awaited<ReturnType<typeof getPayrollRoster>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPayrollRoster>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getPayrollRoster>>,
-          TError,
-          Awaited<ReturnType<typeof getPayrollRoster>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetPayrollRoster<TData = Awaited<ReturnType<typeof getPayrollRoster>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPayrollRoster>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getPayrollRoster>>,
-          TError,
-          Awaited<ReturnType<typeof getPayrollRoster>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetPayrollRoster<TData = Awaited<ReturnType<typeof getPayrollRoster>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPayrollRoster>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary getPayrollRoster
- */
-
-export function useGetPayrollRoster<TData = Awaited<ReturnType<typeof getPayrollRoster>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPayrollRoster>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient 
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getGetPayrollRosterQueryOptions(options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  query.queryKey = queryOptions.queryKey ;
-
-  return query;
-}
-
-
-
-
-/**
- * A07 (finance:write).
- * @summary savePayrollRoster
- */
-export const savePayrollRoster = (
-    payrollRosterConfig: PayrollRosterConfig,
- options?: SecondParameter<typeof customInstance>,) => {
-      
-      
-      return customInstance<PayrollRosterResponseEnvelope>(
-      {url: `/api/v1/finance/payroll/staff`, method: 'PUT',
+      return customInstance<RejectVoucher200>(
+      {url: `/api/v1/finance/vouchers/${id}/reject`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
-      data: payrollRosterConfig
+      data: rejectVoucherBody, signal
     },
       options);
     }
   
 
 
-export const getSavePayrollRosterMutationOptions = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof savePayrollRoster>>, TError,{data: PayrollRosterConfig}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof savePayrollRoster>>, TError,{data: PayrollRosterConfig}, TContext> => {
+export const getRejectVoucherMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rejectVoucher>>, TError,{id: string;data: RejectVoucherBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof rejectVoucher>>, TError,{id: string;data: RejectVoucherBody}, TContext> => {
 
-const mutationKey = ['savePayrollRoster'];
+const mutationKey = ['rejectVoucher'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -3605,10 +4083,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof savePayrollRoster>>, {data: PayrollRosterConfig}> = (props) => {
-          const {data} = props ?? {};
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof rejectVoucher>>, {id: string;data: RejectVoucherBody}> = (props) => {
+          const {id,data} = props ?? {};
 
-          return  savePayrollRoster(data,requestOptions)
+          return  rejectVoucher(id,data,requestOptions)
         }
 
         
@@ -3616,501 +4094,24 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type SavePayrollRosterMutationResult = NonNullable<Awaited<ReturnType<typeof savePayrollRoster>>>
-    export type SavePayrollRosterMutationBody = PayrollRosterConfig
-    export type SavePayrollRosterMutationError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse
+    export type RejectVoucherMutationResult = NonNullable<Awaited<ReturnType<typeof rejectVoucher>>>
+    export type RejectVoucherMutationBody = RejectVoucherBody
+    export type RejectVoucherMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
 
     /**
- * @summary savePayrollRoster
+ * @summary POST /api/v1/finance/vouchers/{id}/reject
  */
-export const useSavePayrollRoster = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof savePayrollRoster>>, TError,{data: PayrollRosterConfig}, TContext>, request?: SecondParameter<typeof customInstance>}
+export const useRejectVoucher = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rejectVoucher>>, TError,{id: string;data: RejectVoucherBody}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof savePayrollRoster>>,
+        Awaited<ReturnType<typeof rejectVoucher>>,
         TError,
-        {data: PayrollRosterConfig},
+        {id: string;data: RejectVoucherBody},
         TContext
       > => {
 
-      const mutationOptions = getSavePayrollRosterMutationOptions(options);
+      const mutationOptions = getRejectVoucherMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }
-    /**
- * A07 (finance:read).
- * @summary listPayrollMonths
- */
-export const listPayrollMonths = (
-    params?: ListPayrollMonthsParams,
- options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
-) => {
-      
-      
-      return customInstance<PayrollMonthListEnvelope>(
-      {url: `/api/v1/finance/payroll/months`, method: 'GET',
-        params, signal
-    },
-      options);
-    }
-  
-
-
-
-export const getListPayrollMonthsQueryKey = (params?: ListPayrollMonthsParams,) => {
-    return [
-    `/api/v1/finance/payroll/months`, ...(params ? [params]: [])
-    ] as const;
-    }
-
     
-export const getListPayrollMonthsQueryOptions = <TData = Awaited<ReturnType<typeof listPayrollMonths>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse>(params?: ListPayrollMonthsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPayrollMonths>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getListPayrollMonthsQueryKey(params);
-
-  
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPayrollMonths>>> = ({ signal }) => listPayrollMonths(params, requestOptions, signal);
-
-      
-
-      
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPayrollMonths>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type ListPayrollMonthsQueryResult = NonNullable<Awaited<ReturnType<typeof listPayrollMonths>>>
-export type ListPayrollMonthsQueryError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse
-
-
-export function useListPayrollMonths<TData = Awaited<ReturnType<typeof listPayrollMonths>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse>(
- params: undefined |  ListPayrollMonthsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPayrollMonths>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listPayrollMonths>>,
-          TError,
-          Awaited<ReturnType<typeof listPayrollMonths>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useListPayrollMonths<TData = Awaited<ReturnType<typeof listPayrollMonths>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse>(
- params?: ListPayrollMonthsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPayrollMonths>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listPayrollMonths>>,
-          TError,
-          Awaited<ReturnType<typeof listPayrollMonths>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useListPayrollMonths<TData = Awaited<ReturnType<typeof listPayrollMonths>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse>(
- params?: ListPayrollMonthsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPayrollMonths>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary listPayrollMonths
- */
-
-export function useListPayrollMonths<TData = Awaited<ReturnType<typeof listPayrollMonths>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse>(
- params?: ListPayrollMonthsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPayrollMonths>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient 
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getListPayrollMonthsQueryOptions(params,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  query.queryKey = queryOptions.queryKey ;
-
-  return query;
-}
-
-
-
-
-/**
- * A07 (finance:write).
- * @summary generatePayroll
- */
-export const generatePayroll = (
-    generatePayrollRequest: GeneratePayrollRequest,
- options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
-) => {
-      
-      
-      return customInstance<PayrollMonthSummaryEnvelope>(
-      {url: `/api/v1/finance/payroll/generate`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: generatePayrollRequest, signal
-    },
-      options);
-    }
-  
-
-
-export const getGeneratePayrollMutationOptions = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generatePayroll>>, TError,{data: GeneratePayrollRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof generatePayroll>>, TError,{data: GeneratePayrollRequest}, TContext> => {
-
-const mutationKey = ['generatePayroll'];
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-      
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof generatePayroll>>, {data: GeneratePayrollRequest}> = (props) => {
-          const {data} = props ?? {};
-
-          return  generatePayroll(data,requestOptions)
-        }
-
-        
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type GeneratePayrollMutationResult = NonNullable<Awaited<ReturnType<typeof generatePayroll>>>
-    export type GeneratePayrollMutationBody = GeneratePayrollRequest
-    export type GeneratePayrollMutationError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse
-
-    /**
- * @summary generatePayroll
- */
-export const useGeneratePayroll = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generatePayroll>>, TError,{data: GeneratePayrollRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof generatePayroll>>,
-        TError,
-        {data: GeneratePayrollRequest},
-        TContext
-      > => {
-
-      const mutationOptions = getGeneratePayrollMutationOptions(options);
-
-      return useMutation(mutationOptions, queryClient);
-    }
-    /**
- * A07 (finance:write). Pays full month and locks payroll; amount determined by server.
- * @summary payPayrollMonth
- */
-export const payPayrollMonth = (
-    month: string,
-    payPayrollMonthRequest?: PayPayrollMonthRequest,
- options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
-) => {
-      
-      
-      return customInstance<PayrollMonthSummaryEnvelope>(
-      {url: `/api/v1/finance/payroll/${month}/pay`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: payPayrollMonthRequest, signal
-    },
-      options);
-    }
-  
-
-
-export const getPayPayrollMonthMutationOptions = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof payPayrollMonth>>, TError,{month: string;data: PayPayrollMonthRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof payPayrollMonth>>, TError,{month: string;data: PayPayrollMonthRequest}, TContext> => {
-
-const mutationKey = ['payPayrollMonth'];
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-      
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof payPayrollMonth>>, {month: string;data: PayPayrollMonthRequest}> = (props) => {
-          const {month,data} = props ?? {};
-
-          return  payPayrollMonth(month,data,requestOptions)
-        }
-
-        
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type PayPayrollMonthMutationResult = NonNullable<Awaited<ReturnType<typeof payPayrollMonth>>>
-    export type PayPayrollMonthMutationBody = PayPayrollMonthRequest
-    export type PayPayrollMonthMutationError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse
-
-    /**
- * @summary payPayrollMonth
- */
-export const usePayPayrollMonth = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof payPayrollMonth>>, TError,{month: string;data: PayPayrollMonthRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof payPayrollMonth>>,
-        TError,
-        {month: string;data: PayPayrollMonthRequest},
-        TContext
-      > => {
-
-      const mutationOptions = getPayPayrollMonthMutationOptions(options);
-
-      return useMutation(mutationOptions, queryClient);
-    }
-    /**
- * A07 (finance:read).
- * @summary getBudgetReport
- */
-export const getBudgetReport = (
-    params?: GetBudgetReportParams,
- options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
-) => {
-      
-      
-      return customInstance<AnnualBudgetReportEnvelope>(
-      {url: `/api/v1/finance/budgets`, method: 'GET',
-        params, signal
-    },
-      options);
-    }
-  
-
-
-
-export const getGetBudgetReportQueryKey = (params?: GetBudgetReportParams,) => {
-    return [
-    `/api/v1/finance/budgets`, ...(params ? [params]: [])
-    ] as const;
-    }
-
-    
-export const getGetBudgetReportQueryOptions = <TData = Awaited<ReturnType<typeof getBudgetReport>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse>(params?: GetBudgetReportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBudgetReport>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getGetBudgetReportQueryKey(params);
-
-  
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getBudgetReport>>> = ({ signal }) => getBudgetReport(params, requestOptions, signal);
-
-      
-
-      
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getBudgetReport>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type GetBudgetReportQueryResult = NonNullable<Awaited<ReturnType<typeof getBudgetReport>>>
-export type GetBudgetReportQueryError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse
-
-
-export function useGetBudgetReport<TData = Awaited<ReturnType<typeof getBudgetReport>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse>(
- params: undefined |  GetBudgetReportParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBudgetReport>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getBudgetReport>>,
-          TError,
-          Awaited<ReturnType<typeof getBudgetReport>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetBudgetReport<TData = Awaited<ReturnType<typeof getBudgetReport>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse>(
- params?: GetBudgetReportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBudgetReport>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getBudgetReport>>,
-          TError,
-          Awaited<ReturnType<typeof getBudgetReport>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetBudgetReport<TData = Awaited<ReturnType<typeof getBudgetReport>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse>(
- params?: GetBudgetReportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBudgetReport>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary getBudgetReport
- */
-
-export function useGetBudgetReport<TData = Awaited<ReturnType<typeof getBudgetReport>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse>(
- params?: GetBudgetReportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBudgetReport>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient 
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getGetBudgetReportQueryOptions(params,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  query.queryKey = queryOptions.queryKey ;
-
-  return query;
-}
-
-
-
-
-/**
- * A07 (finance:write).
- * @summary saveBudget
- */
-export const saveBudget = (
-    year: number,
-    saveBudgetRequest: SaveBudgetRequest,
- options?: SecondParameter<typeof customInstance>,) => {
-      
-      
-      return customInstance<AnnualBudgetReportEnvelope>(
-      {url: `/api/v1/finance/budgets/${year}`, method: 'PUT',
-      headers: {'Content-Type': 'application/json', },
-      data: saveBudgetRequest
-    },
-      options);
-    }
-  
-
-
-export const getSaveBudgetMutationOptions = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveBudget>>, TError,{year: number;data: SaveBudgetRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof saveBudget>>, TError,{year: number;data: SaveBudgetRequest}, TContext> => {
-
-const mutationKey = ['saveBudget'];
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-      
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveBudget>>, {year: number;data: SaveBudgetRequest}> = (props) => {
-          const {year,data} = props ?? {};
-
-          return  saveBudget(year,data,requestOptions)
-        }
-
-        
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type SaveBudgetMutationResult = NonNullable<Awaited<ReturnType<typeof saveBudget>>>
-    export type SaveBudgetMutationBody = SaveBudgetRequest
-    export type SaveBudgetMutationError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse
-
-    /**
- * @summary saveBudget
- */
-export const useSaveBudget = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveBudget>>, TError,{year: number;data: SaveBudgetRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof saveBudget>>,
-        TError,
-        {year: number;data: SaveBudgetRequest},
-        TContext
-      > => {
-
-      const mutationOptions = getSaveBudgetMutationOptions(options);
-
-      return useMutation(mutationOptions, queryClient);
-    }
-    /**
- * A07 (finance:read).
- * @summary periodFinanceReport
- */
-export const periodFinanceReport = (
-    params?: PeriodFinanceReportParams,
- options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
-) => {
-      
-      
-      return customInstance<PeriodFinanceReportEnvelope>(
-      {url: `/api/v1/finance/period-report`, method: 'GET',
-        params, signal
-    },
-      options);
-    }
-  
-
-
-
-export const getPeriodFinanceReportQueryKey = (params?: PeriodFinanceReportParams,) => {
-    return [
-    `/api/v1/finance/period-report`, ...(params ? [params]: [])
-    ] as const;
-    }
-
-    
-export const getPeriodFinanceReportQueryOptions = <TData = Awaited<ReturnType<typeof periodFinanceReport>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse>(params?: PeriodFinanceReportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof periodFinanceReport>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getPeriodFinanceReportQueryKey(params);
-
-  
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof periodFinanceReport>>> = ({ signal }) => periodFinanceReport(params, requestOptions, signal);
-
-      
-
-      
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof periodFinanceReport>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type PeriodFinanceReportQueryResult = NonNullable<Awaited<ReturnType<typeof periodFinanceReport>>>
-export type PeriodFinanceReportQueryError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse
-
-
-export function usePeriodFinanceReport<TData = Awaited<ReturnType<typeof periodFinanceReport>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse>(
- params: undefined |  PeriodFinanceReportParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof periodFinanceReport>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof periodFinanceReport>>,
-          TError,
-          Awaited<ReturnType<typeof periodFinanceReport>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function usePeriodFinanceReport<TData = Awaited<ReturnType<typeof periodFinanceReport>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse>(
- params?: PeriodFinanceReportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof periodFinanceReport>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof periodFinanceReport>>,
-          TError,
-          Awaited<ReturnType<typeof periodFinanceReport>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function usePeriodFinanceReport<TData = Awaited<ReturnType<typeof periodFinanceReport>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse>(
- params?: PeriodFinanceReportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof periodFinanceReport>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary periodFinanceReport
- */
-
-export function usePeriodFinanceReport<TData = Awaited<ReturnType<typeof periodFinanceReport>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse>(
- params?: PeriodFinanceReportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof periodFinanceReport>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient 
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getPeriodFinanceReportQueryOptions(params,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  query.queryKey = queryOptions.queryKey ;
-
-  return query;
-}
-
-
-
-

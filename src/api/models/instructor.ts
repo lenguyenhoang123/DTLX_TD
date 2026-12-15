@@ -35,7 +35,9 @@ export interface Instructor {
 (ORM-031/[D] §8); không lưu trên row.
  */
   investor_code?: string;
+  /** Tên NĐT sở hữu xe gắn (join — read-only). */
   investor_name?: string;
+  /** Biển số xe được phân công (join — read-only). */
   vehicle_plate?: string;
   /** @nullable */
   cert_expires_at?: string | null;

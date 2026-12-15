@@ -13,7 +13,7 @@ import { getErrorMessage } from '@/utils/error';
 import { StatusBadge } from '@/components/features/admin/common';
 import { fmtMoney } from '@/components/features/admin/format';
 import { useGeneratePayroll, useGetPayrollRoster, useListPayrollMonths, usePayPayrollMonth, useSavePayrollRoster } from '@/api/endpoints/finance/finance';
-import type { StaffEmployee } from '@/api/models';
+import type { GetPayrollRoster200DataEmployeesItem as StaffEmployee } from '@/api/models';
 import { panel } from '@/components/features/admin/finance/extended-shared';
 
 export function PayrollPage() {
@@ -281,13 +281,19 @@ export function PayrollPage() {
                               disabled={payMut.isPending}
                               onClick={() =>
                                 payMut.mutate(
-                                  { month: m.month, data: { payment_method: 'TRANSFER' } },
+                                  { month: m.month, data: { amount: m.total_amount, payment_method: 'TRANSFER' } },
                                   {
                                     onSuccess: () => {
                                       toast.success(`Đã thực chi và khóa kỳ lương ${m.month}`);
                                       invalidate();
                                     },
-                                    onError: (e) => toast.error(getErrorMessage(e)),
+                                    onError: (e) => {
+                                      toast.error(getErrorMessage(e));
+                                      // 409 = số tiền xác nhận lệch tổng
+                                      // hiện tại → refetch để người dùng
+                                      // xác nhận lại trên số liệu mới.
+                                      invalidate();
+                                    },
                                   },
                                 )
                               }

@@ -15,13 +15,22 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
  */
 
 export interface CreateCourseRequest {
-  /** @maxLength 50 */
+  /**
+   * Tùy chọn — bỏ trống hệ thống tự sinh mã khóa quy chuẩn theo hạng, năm và cơ sở.
+   * @maxLength 50
+   */
   code?: string;
   /** @maxLength 200 */
   name: string;
-  /** @maxLength 30 */
+  /**
+   * Mã hạng đào tạo theo danh mục hạng của cơ sở (ví dụ B, B.01, C1, D, B-C1).
+   * @maxLength 30
+   */
   license_class: string;
-  /** @maxLength 20 */
+  /**
+   * Mã cơ sở ghi danh áp dụng cho khóa học (để trống nếu nhận ở mọi cơ sở).
+   * @maxLength 20
+   */
   campus_code?: string;
   start_date?: string;
   end_date?: string;

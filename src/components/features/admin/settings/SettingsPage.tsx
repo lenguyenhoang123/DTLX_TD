@@ -5,7 +5,7 @@ import { EmptyState, Loading } from '@/components/shared/Feedback';
 import { getErrorMessage } from '@/utils/error';
 import { useListSettings } from '@/api/endpoints/settings/settings';
 import { type SettingKey } from '@/api/models';
-import { panel, SETTING_TAB_BY_KEY } from '@/components/features/admin/settings/settings-meta';
+import { KEY_META, panel, SETTING_TAB_BY_KEY } from '@/components/features/admin/settings/settings-meta';
 import { SettingCard } from '@/components/features/admin/settings/SettingCard';
 import { AdmissionCatalogManager } from '@/components/features/admin/students/admissions/AdmissionCatalogConfigDialog';
 
@@ -18,10 +18,11 @@ export default function SettingsPage() {
   );
   const items = list.data?.data ?? [];
   const centerInfoMeta = items.find((i) => i.key === 'center.info');
+  const knownItems = items.filter((info) => info.key != null && info.key in KEY_META);
   const filteredItems =
     tab === 'admissions'
       ? []
-      : items.filter((info) => (SETTING_TAB_BY_KEY[info.key as SettingKey] ?? 'center') === tab);
+      : knownItems.filter((info) => (SETTING_TAB_BY_KEY[info.key as SettingKey] ?? 'center') === tab);
 
   return (
     <section className="space-y-4">

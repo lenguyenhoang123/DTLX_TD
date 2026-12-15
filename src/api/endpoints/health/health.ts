@@ -14,25 +14,46 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
  * OpenAPI spec version: 1.0.0
  */
 import {
+  useMutation,
   useQuery
 } from '@tanstack/react-query';
 import type {
   DataTag,
   DefinedInitialDataOptions,
   DefinedUseQueryResult,
+  MutationFunction,
   QueryClient,
   QueryFunction,
   QueryKey,
   UndefinedInitialDataOptions,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult
 } from '@tanstack/react-query';
 
 import type {
+  BadRequestResponse,
+  CreateRuleVersion201,
+  CreateRuleVersionBody,
+  DeleteRuleVersion200,
+  ForbiddenResponse,
   GetPing200,
   GetRoot200,
+  GetRuleVersion200,
   HealthResponse,
-  HealthzResponse
+  HealthzResponse,
+  ListRuleVersions200,
+  ListRuleVersionsParams,
+  NotFoundResponse,
+  OrgMeta200,
+  ResolveRulePreview200,
+  ResolveRulePreviewBody,
+  TransitionRuleStatus200,
+  TransitionRuleStatusBody,
+  UnauthorizedResponse,
+  UpdateRuleVersion200,
+  UpdateRuleVersionBody
 } from '../../models';
 
 import { customInstance } from '../../mutator/custom-instance';
@@ -414,3 +435,598 @@ export function useGetReadiness<TData = Awaited<ReturnType<typeof getReadiness>>
 
 
 
+/**
+ * @summary GET /meta/organization (V5.1). Returns the active
+ */
+export const orgMeta = (
+    
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<OrgMeta200>(
+      {url: `/api/v1/meta/organization`, method: 'GET', signal
+    },
+      options);
+    }
+  
+
+
+
+export const getOrgMetaQueryKey = () => {
+    return [
+    `/api/v1/meta/organization`
+    ] as const;
+    }
+
+    
+export const getOrgMetaQueryOptions = <TData = Awaited<ReturnType<typeof orgMeta>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof orgMeta>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getOrgMetaQueryKey();
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof orgMeta>>> = ({ signal }) => orgMeta(requestOptions, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof orgMeta>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type OrgMetaQueryResult = NonNullable<Awaited<ReturnType<typeof orgMeta>>>
+export type OrgMetaQueryError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse
+
+
+export function useOrgMeta<TData = Awaited<ReturnType<typeof orgMeta>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof orgMeta>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof orgMeta>>,
+          TError,
+          Awaited<ReturnType<typeof orgMeta>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useOrgMeta<TData = Awaited<ReturnType<typeof orgMeta>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof orgMeta>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof orgMeta>>,
+          TError,
+          Awaited<ReturnType<typeof orgMeta>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useOrgMeta<TData = Awaited<ReturnType<typeof orgMeta>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof orgMeta>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary GET /meta/organization (V5.1). Returns the active
+ */
+
+export function useOrgMeta<TData = Awaited<ReturnType<typeof orgMeta>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof orgMeta>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getOrgMetaQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+/**
+ * @summary GET /api/v1/rule-versions
+ */
+export const listRuleVersions = (
+    params?: ListRuleVersionsParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<ListRuleVersions200>(
+      {url: `/api/v1/rule-versions`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+  
+
+
+
+export const getListRuleVersionsQueryKey = (params?: ListRuleVersionsParams,) => {
+    return [
+    `/api/v1/rule-versions`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getListRuleVersionsQueryOptions = <TData = Awaited<ReturnType<typeof listRuleVersions>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(params?: ListRuleVersionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRuleVersions>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListRuleVersionsQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listRuleVersions>>> = ({ signal }) => listRuleVersions(params, requestOptions, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listRuleVersions>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListRuleVersionsQueryResult = NonNullable<Awaited<ReturnType<typeof listRuleVersions>>>
+export type ListRuleVersionsQueryError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse
+
+
+export function useListRuleVersions<TData = Awaited<ReturnType<typeof listRuleVersions>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+ params: undefined |  ListRuleVersionsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRuleVersions>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listRuleVersions>>,
+          TError,
+          Awaited<ReturnType<typeof listRuleVersions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListRuleVersions<TData = Awaited<ReturnType<typeof listRuleVersions>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+ params?: ListRuleVersionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRuleVersions>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listRuleVersions>>,
+          TError,
+          Awaited<ReturnType<typeof listRuleVersions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListRuleVersions<TData = Awaited<ReturnType<typeof listRuleVersions>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+ params?: ListRuleVersionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRuleVersions>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary GET /api/v1/rule-versions
+ */
+
+export function useListRuleVersions<TData = Awaited<ReturnType<typeof listRuleVersions>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+ params?: ListRuleVersionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRuleVersions>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListRuleVersionsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+/**
+ * @summary POST /api/v1/rule-versions
+ */
+export const createRuleVersion = (
+    createRuleVersionBody: CreateRuleVersionBody,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<CreateRuleVersion201>(
+      {url: `/api/v1/rule-versions`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: createRuleVersionBody, signal
+    },
+      options);
+    }
+  
+
+
+export const getCreateRuleVersionMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createRuleVersion>>, TError,{data: CreateRuleVersionBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof createRuleVersion>>, TError,{data: CreateRuleVersionBody}, TContext> => {
+
+const mutationKey = ['createRuleVersion'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createRuleVersion>>, {data: CreateRuleVersionBody}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createRuleVersion(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateRuleVersionMutationResult = NonNullable<Awaited<ReturnType<typeof createRuleVersion>>>
+    export type CreateRuleVersionMutationBody = CreateRuleVersionBody
+    export type CreateRuleVersionMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse
+
+    /**
+ * @summary POST /api/v1/rule-versions
+ */
+export const useCreateRuleVersion = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createRuleVersion>>, TError,{data: CreateRuleVersionBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createRuleVersion>>,
+        TError,
+        {data: CreateRuleVersionBody},
+        TContext
+      > => {
+
+      const mutationOptions = getCreateRuleVersionMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * @summary dry-run resolver cho FE/test: trả version
+ */
+export const resolveRulePreview = (
+    resolveRulePreviewBody: ResolveRulePreviewBody,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<ResolveRulePreview200>(
+      {url: `/api/v1/rule-versions/resolve`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: resolveRulePreviewBody, signal
+    },
+      options);
+    }
+  
+
+
+export const getResolveRulePreviewMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resolveRulePreview>>, TError,{data: ResolveRulePreviewBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof resolveRulePreview>>, TError,{data: ResolveRulePreviewBody}, TContext> => {
+
+const mutationKey = ['resolveRulePreview'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resolveRulePreview>>, {data: ResolveRulePreviewBody}> = (props) => {
+          const {data} = props ?? {};
+
+          return  resolveRulePreview(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResolveRulePreviewMutationResult = NonNullable<Awaited<ReturnType<typeof resolveRulePreview>>>
+    export type ResolveRulePreviewMutationBody = ResolveRulePreviewBody
+    export type ResolveRulePreviewMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse
+
+    /**
+ * @summary dry-run resolver cho FE/test: trả version
+ */
+export const useResolveRulePreview = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resolveRulePreview>>, TError,{data: ResolveRulePreviewBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof resolveRulePreview>>,
+        TError,
+        {data: ResolveRulePreviewBody},
+        TContext
+      > => {
+
+      const mutationOptions = getResolveRulePreviewMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * @summary GET /api/v1/rule-versions/{id}
+ */
+export const getRuleVersion = (
+    id: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<GetRuleVersion200>(
+      {url: `/api/v1/rule-versions/${id}`, method: 'GET', signal
+    },
+      options);
+    }
+  
+
+
+
+export const getGetRuleVersionQueryKey = (id?: string,) => {
+    return [
+    `/api/v1/rule-versions/${id}`
+    ] as const;
+    }
+
+    
+export const getGetRuleVersionQueryOptions = <TData = Awaited<ReturnType<typeof getRuleVersion>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRuleVersion>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetRuleVersionQueryKey(id);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getRuleVersion>>> = ({ signal }) => getRuleVersion(id, requestOptions, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getRuleVersion>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetRuleVersionQueryResult = NonNullable<Awaited<ReturnType<typeof getRuleVersion>>>
+export type GetRuleVersionQueryError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+
+
+export function useGetRuleVersion<TData = Awaited<ReturnType<typeof getRuleVersion>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRuleVersion>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getRuleVersion>>,
+          TError,
+          Awaited<ReturnType<typeof getRuleVersion>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetRuleVersion<TData = Awaited<ReturnType<typeof getRuleVersion>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRuleVersion>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getRuleVersion>>,
+          TError,
+          Awaited<ReturnType<typeof getRuleVersion>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetRuleVersion<TData = Awaited<ReturnType<typeof getRuleVersion>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRuleVersion>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary GET /api/v1/rule-versions/{id}
+ */
+
+export function useGetRuleVersion<TData = Awaited<ReturnType<typeof getRuleVersion>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRuleVersion>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetRuleVersionQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+/**
+ * @summary PATCH /api/v1/rule-versions/{id}
+ */
+export const updateRuleVersion = (
+    id: string,
+    updateRuleVersionBody: UpdateRuleVersionBody,
+ options?: SecondParameter<typeof customInstance>,) => {
+      
+      
+      return customInstance<UpdateRuleVersion200>(
+      {url: `/api/v1/rule-versions/${id}`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: updateRuleVersionBody
+    },
+      options);
+    }
+  
+
+
+export const getUpdateRuleVersionMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateRuleVersion>>, TError,{id: string;data: UpdateRuleVersionBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateRuleVersion>>, TError,{id: string;data: UpdateRuleVersionBody}, TContext> => {
+
+const mutationKey = ['updateRuleVersion'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateRuleVersion>>, {id: string;data: UpdateRuleVersionBody}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateRuleVersion(id,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateRuleVersionMutationResult = NonNullable<Awaited<ReturnType<typeof updateRuleVersion>>>
+    export type UpdateRuleVersionMutationBody = UpdateRuleVersionBody
+    export type UpdateRuleVersionMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+
+    /**
+ * @summary PATCH /api/v1/rule-versions/{id}
+ */
+export const useUpdateRuleVersion = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateRuleVersion>>, TError,{id: string;data: UpdateRuleVersionBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateRuleVersion>>,
+        TError,
+        {id: string;data: UpdateRuleVersionBody},
+        TContext
+      > => {
+
+      const mutationOptions = getUpdateRuleVersionMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * @summary DELETE /api/v1/rule-versions/{id}
+ */
+export const deleteRuleVersion = (
+    id: string,
+ options?: SecondParameter<typeof customInstance>,) => {
+      
+      
+      return customInstance<DeleteRuleVersion200>(
+      {url: `/api/v1/rule-versions/${id}`, method: 'DELETE'
+    },
+      options);
+    }
+  
+
+
+export const getDeleteRuleVersionMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteRuleVersion>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteRuleVersion>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['deleteRuleVersion'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteRuleVersion>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteRuleVersion(id,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteRuleVersionMutationResult = NonNullable<Awaited<ReturnType<typeof deleteRuleVersion>>>
+    
+    export type DeleteRuleVersionMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+
+    /**
+ * @summary DELETE /api/v1/rule-versions/{id}
+ */
+export const useDeleteRuleVersion = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteRuleVersion>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteRuleVersion>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+
+      const mutationOptions = getDeleteRuleVersionMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * @summary PATCH /api/v1/rule-versions/{id}/status
+ */
+export const transitionRuleStatus = (
+    id: string,
+    transitionRuleStatusBody: TransitionRuleStatusBody,
+ options?: SecondParameter<typeof customInstance>,) => {
+      
+      
+      return customInstance<TransitionRuleStatus200>(
+      {url: `/api/v1/rule-versions/${id}/status`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: transitionRuleStatusBody
+    },
+      options);
+    }
+  
+
+
+export const getTransitionRuleStatusMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof transitionRuleStatus>>, TError,{id: string;data: TransitionRuleStatusBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof transitionRuleStatus>>, TError,{id: string;data: TransitionRuleStatusBody}, TContext> => {
+
+const mutationKey = ['transitionRuleStatus'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof transitionRuleStatus>>, {id: string;data: TransitionRuleStatusBody}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  transitionRuleStatus(id,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TransitionRuleStatusMutationResult = NonNullable<Awaited<ReturnType<typeof transitionRuleStatus>>>
+    export type TransitionRuleStatusMutationBody = TransitionRuleStatusBody
+    export type TransitionRuleStatusMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+
+    /**
+ * @summary PATCH /api/v1/rule-versions/{id}/status
+ */
+export const useTransitionRuleStatus = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof transitionRuleStatus>>, TError,{id: string;data: TransitionRuleStatusBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof transitionRuleStatus>>,
+        TError,
+        {id: string;data: TransitionRuleStatusBody},
+        TContext
+      > => {
+
+      const mutationOptions = getTransitionRuleStatusMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    
