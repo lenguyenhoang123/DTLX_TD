@@ -121,9 +121,11 @@ export function isPreviewRole(value: unknown): value is PreviewRole {
   return typeof value === 'string' && PREVIEW_ROLES.some((role) => role === value);
 }
 export function roleDefinition(role: PreviewRole): RoleDefinition {
-  return Object.hasOwn(governance, role)
-    ? governance[role as GovernanceRole]
-    : existing(role as ExistingRole);
+  // Only COMPANY_DIRECTOR is absent from the generated V5.1 role registry.
+  // A preview descriptor is still never an authenticated session or a grant.
+  return role === 'COMPANY_DIRECTOR'
+    ? governance.COMPANY_DIRECTOR
+    : existing(role);
 }
 export function rolePreviewPath(role?: PreviewRole, page?: string): string {
   return appRoutes.rolePreview + (role ? '/' + role + (page ? '/' + page : '') : '');

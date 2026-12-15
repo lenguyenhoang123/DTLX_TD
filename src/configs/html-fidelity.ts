@@ -27,7 +27,7 @@ export const HTML_ROLE_ORDER = [
 export type HtmlRole = (typeof HTML_ROLE_ORDER)[number];
 
 export const HTML_PAGES = {
-  hdqt: { label: 'Tổng quan HĐQT', routes: [], source: '1327–1341' },
+  hdqt: { label: 'Tổng quan HĐQT', routes: ['my-center'], source: '1327–1341' },
   overview: { label: 'Tổng quan', routes: ['overview'], source: '363–378' },
   workflow: { label: 'Quy trình khoá học', routes: ['workflow'], source: '1123–1134' },
   alerts: { label: 'Cảnh báo hồ sơ', routes: ['alerts', 'violations'], source: '1135–1147' },
@@ -38,7 +38,7 @@ export const HTML_PAGES = {
     routes: ['certificates', 'report2'],
     source: '1447–1474',
   },
-  cabins: { label: 'Lịch cabin – DAT', routes: ['cabins', 'dat'], source: '1498–1545' },
+  cabins: { label: 'Thời khoá biểu', routes: ['cabins', 'dat'], source: '1498–1545' },
   exams: {
     label: 'Kỳ sát hạch',
     routes: ['exams', 'candidates', 'graduation', 'graduation-sessions', 'graduation-results'],

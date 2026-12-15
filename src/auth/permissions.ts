@@ -617,7 +617,8 @@ export function isPageAccessibleForRole(
   return (
     canAccessPage(perms, page) &&
     !(isAggregateOnlyRole(role) && aggregateBlockedFor(perms, page)) &&
-    (!PORTAL_ROLE[page] || PORTAL_ROLE[page] === role) &&
+    (!PORTAL_ROLE[page] || PORTAL_ROLE[page] === role ||
+      (page === 'my-center' && isAggregateOnlyRole(role))) &&
     !(role != null && PAGE_ROLE_EXCLUDE[page]?.includes(role))
   );
 }
@@ -685,7 +686,15 @@ export function unavailableHtmlPage(user: AdminRoleUser | null | undefined, page
   if (!page.startsWith('pending-') || !canAccessUserPage(user, 'workspace')) return undefined;
   const id = (htmlMenuForRole(user?.role) ?? []).find((key) => 'pending-' + key === page);
   if (!id) return undefined;
-  return (HTML_PAGES[id].routes as readonly string[]).some((route) => canAccessUserPage(user, route)) ? undefined : id;
+  const routes = HTML_PAGES[id].routes as readonly string[];
+  if (routes.some((route) => canAccessUserPage(user, route))) return undefined;
+  // A placeholder for a missing implementation must not advertise a restricted
+  // row-level finance module to an aggregate-only account.
+  if (isAggregateOnlyRole(user?.role)) {
+    const perms = resolvePermissions(user?.role as UserRole, user?.extra_permissions);
+    if (routes.length && routes.every((route) => aggregateBlockedFor(perms, route))) return undefined;
+  }
+  return id;
 }
 
 export function defaultAdminPage(role?: string | null): string {
