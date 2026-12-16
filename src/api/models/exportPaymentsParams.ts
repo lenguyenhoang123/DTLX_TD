@@ -13,8 +13,16 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 
  * OpenAPI spec version: 1.0.0
  */
+import type { ExportPaymentsDirection } from './exportPaymentsDirection';
 
 export type ExportPaymentsParams = {
+tx_type?: string;
+direction?: ExportPaymentsDirection;
+status?: string;
+payment_method?: string;
+ref_type?: string;
+ref_id?: string;
+min_amount?: number;
 from?: string;
 to?: string;
 };

@@ -31,6 +31,27 @@ describe('auth store', () => {
     expect(permissions.has('user:manage')).toBe(false); // not in role baseline
   });
 
+  // V5.6-A3: set BE-resolved phải thắng mirror cục bộ — mirror không
+  // bao giờ rộng hơn effective perms của BE (sau REVOKE override).
+  it('prefers BE-resolved permissions over the local role mirror', () => {
+    // BE đã revoke course:manage của DIRECTOR → field permissions
+    // phản ánh đúng effective set.
+    useAuthStore.getState().setAuthenticated({
+      ...director,
+      permissions: ['course:read', 'data:import'],
+    });
+    const { permissions } = useAuthStore.getState();
+    expect(permissions.has('course:read')).toBe(true);
+    expect(permissions.has('data:import')).toBe(true);
+    // Mirror cục bộ sẽ cấp course:manage — BE-resolved không được.
+    expect(permissions.has('course:manage')).toBe(false);
+  });
+
+  it('falls back to the local mirror when BE omits permissions', () => {
+    useAuthStore.getState().setAuthenticated({ ...director });
+    expect(useAuthStore.getState().permissions.has('course:manage')).toBe(true);
+  });
+
   it('marks password change required without dropping the session', () => {
     useAuthStore.getState().setAuthenticated({ ...director });
     useAuthStore.getState().markPasswordChangeRequired();

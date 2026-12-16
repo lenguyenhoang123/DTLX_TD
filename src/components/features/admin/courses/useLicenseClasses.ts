@@ -215,7 +215,9 @@ export function buildTrainingClassOptions({
 }
 
 export function useTrainingClassOptions(campusCode?: string, preserveCode?: string) {
-  const programsQuery = useGetSetting('training.programs');
+  const programsQuery = useGetSetting('training.programs', {
+    query: { retry: false },
+  });
   const classesQuery = useListTrainingClasses({ active_only: true });
   const campusesQuery = useListAdmissionCampuses();
 
@@ -225,8 +227,8 @@ export function useTrainingClassOptions(campusCode?: string, preserveCode?: stri
     return programSettingKeys(value as Record<string, unknown>);
   }, [programsQuery.data]);
 
-  const trainingClasses = classesQuery.data?.data ?? [];
-  const campuses = campusesQuery.data?.data ?? [];
+  const trainingClasses = useMemo(() => classesQuery.data?.data ?? [], [classesQuery.data]);
+  const campuses = useMemo(() => campusesQuery.data?.data ?? [], [campusesQuery.data]);
 
   const options = useMemo(
     () =>

@@ -32,8 +32,18 @@ export function approvalBadge(s?: string) {
 
 const TIER_LABELS: Record<string, { label: string; tone: 'warn' | 'bad' | 'muted' }> = {
   DIRECTOR: { label: 'Chờ GĐ duyệt', tone: 'warn' },
+  PRINCIPAL: { label: 'Chờ Hiệu trưởng duyệt', tone: 'warn' },
   OWNER: { label: 'Cần CSH duyệt', tone: 'bad' },
+  BOARD_CHAIRMAN: { label: 'Cần Chủ tịch HĐ duyệt', tone: 'bad' },
   BLOCKED: { label: 'Vượt trần duyệt', tone: 'bad' },
+};
+
+// Nhãn ngắn trên nút duyệt theo tầng (CN-G03 §10).
+export const TIER_APPROVE_LABEL: Record<string, string> = {
+  DIRECTOR: 'Duyệt',
+  PRINCIPAL: 'Duyệt (HT)',
+  OWNER: 'Duyệt (CSH)',
+  BOARD_CHAIRMAN: 'Duyệt (CT HĐ)',
 };
 
 export function tierBadge(r: InvoiceView) {

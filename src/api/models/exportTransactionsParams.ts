@@ -18,6 +18,11 @@ import type { ExportTransactionsDirection } from './exportTransactionsDirection'
 export type ExportTransactionsParams = {
 tx_type?: string;
 direction?: ExportTransactionsDirection;
+status?: string;
+payment_method?: string;
+ref_type?: string;
+ref_id?: string;
+min_amount?: number;
 from?: string;
 to?: string;
 };

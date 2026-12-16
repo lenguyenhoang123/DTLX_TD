@@ -16,6 +16,7 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 import type { ResourceAlertsResponseDataCounts } from './resourceAlertsResponseDataCounts';
 import type { VehicleAlert } from './vehicleAlert';
 import type { InstructorAlert } from './instructorAlert';
+import type { MaintenanceAlert } from './maintenanceAlert';
 
 export type ResourceAlertsResponseData = {
   /** Số lượng theo loại: vehicle_permit,
@@ -25,4 +26,8 @@ vehicle_rental, instructor_cert.
   counts?: ResourceAlertsResponseDataCounts;
   vehicles?: VehicleAlert[];
   instructors?: InstructorAlert[];
+  /** Xe sắp đến hạn/đến hạn/quá hạn bảo dưỡng theo số km
+(V5.4 — CN-F03 §8; rỗng với vai trò AggregateOnly).
+ */
+  maintenance?: MaintenanceAlert[];
 };

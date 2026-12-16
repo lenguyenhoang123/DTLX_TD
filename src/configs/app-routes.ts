@@ -43,6 +43,7 @@ export const WORKSPACE_PAGE_SLUGS: ReadonlySet<string> = new Set([
   'accounts',
   'investors',
   'vehicles',
+  'maintenance',
   'teachers',
   'courses',
   'students',
@@ -62,11 +63,17 @@ export const WORKSPACE_PAGE_SLUGS: ReadonlySet<string> = new Set([
   'payroll',
   'budgets',
   'finance-reports',
+  'candidate-report',
   'data-hub',
   'transactions',
   'reconcile',
   'finance-alerts',
   'yard-bookings',
+  // V5.5 — Quản trị & hội đồng.
+  'org-units',
+  'resolutions',
+  'tasks',
+  'governance',
   ...Object.keys(HTML_PAGES).map((id) => `pending-${id}`),
 ]);
 

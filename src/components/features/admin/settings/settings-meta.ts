@@ -63,6 +63,11 @@ export const KEY_META: Record<SettingKey, { title: string; description: string }
     description:
       'INDEPENDENT — trung tâm độc lập (12 vai trò) hoặc SCHOOL_ATTACHED — trung tâm trực thuộc trường (19 vai trò). Chuyển đổi bị chặn khi hệ thống đã có dữ liệu nghiệp vụ.',
   },
+  'legal.faq': {
+    title: 'FAQ pháp lý',
+    description:
+      'Nội dung hỏi đáp pháp lý tham khảo hiển thị trên trang Quy định — 7 nhóm chủ đề cố định, mục "đã xác nhận" do quản trị viên đánh dấu.',
+  },
 };
 
 export function num(v: unknown, fallback = 0): number {
@@ -134,4 +139,5 @@ export const SETTING_TAB_BY_KEY: Record<SettingKey, 'center' | 'training' | 'exa
   'alerts.config': 'exam',
   'fees.schedule': 'finance',
   'spending.limits': 'finance',
+  'legal.faq': 'center',
 };

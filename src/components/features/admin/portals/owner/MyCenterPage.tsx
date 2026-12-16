@@ -269,17 +269,17 @@ export function MyCenterPage() {
           {hasSalaryView && (
             <Section title="Lương & ngân sách">
               <div className="flex flex-wrap gap-2 text-sm">
-                {canAccessUserPage(user, 'payroll') && (
+                {canAccessUserPage(user, 'payroll', perms) && (
                   <Button asChild variant="outline">
                     <Link to="/payroll">Bảng lương & bảo hiểm nhân viên</Link>
                   </Button>
                 )}
-                {canAccessUserPage(user, 'budgets') && (
+                {canAccessUserPage(user, 'budgets', perms) && (
                   <Button asChild variant="outline">
                     <Link to="/budgets">Ngân sách & dự toán năm</Link>
                   </Button>
                 )}
-                {canAccessUserPage(user, 'finance-reports') && (
+                {canAccessUserPage(user, 'finance-reports', perms) && (
                   <Button asChild variant="outline">
                     <Link to="/finance-reports">Báo cáo tài chính tổng hợp</Link>
                   </Button>

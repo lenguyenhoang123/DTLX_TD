@@ -28,6 +28,9 @@ export type CreateVoucher201Data = {
   outstanding: number;
   required_tier?: string;
   tier_configured: boolean;
+  can_approve: boolean;
+  can_reject: boolean;
+  can_pay: boolean;
   tx_type: string;
   direction: string;
   amount: number;

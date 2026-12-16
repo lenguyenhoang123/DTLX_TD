@@ -9,6 +9,10 @@ import { downloadEnrollmentsExcel } from '@/api/student-exports';
 import { cn } from '@/lib/utils';
 import { DetailRow, StatusBadge } from '@/components/features/admin/common';
 import { fmtDate } from '@/components/features/admin/format';
+import { Button } from '@/components/ui/button';
+import { useGetRuleVersion } from '@/api/endpoints/settings/settings';
+import { RuleVersionDetailDialog } from '@/components/features/admin/settings/rules/RuleVersionDetailDialog';
+import { RULE_STATUS_LABELS, RULE_STATUS_TONES } from '@/components/features/admin/settings/rules/rule-meta';
 import { REPORT1_LABELS, SNAPSHOT_FIELDS } from '@/components/features/admin/courses/course-meta';
 import { SnapshotValue } from '@/components/features/admin/courses/SnapshotValue';
 import { PlanTab } from '@/components/features/admin/courses/plan/PlanTab';
@@ -22,8 +26,14 @@ export function CourseDetail({ courseId }: { courseId: string }) {
   const [tab, setTab] = useState<'info' | 'plan' | 'quota' | 'report1' | 'progress' | 'imports'>(
     'info',
   );
+  const [ruleOpen, setRuleOpen] = useState(false);
   const permissions = useAuthStore((s) => s.permissions);
   const canExportCourseStudents = hasPermission(permissions, 'student:read');
+  // Quy tắc nghiệp vụ đã pin lúc tạo khoá (V5.2/V5.3) — hook phải
+  // gọi trước mọi early-return.
+  const ruleId = q.data?.data?.rule_version_id ?? '';
+  const ruleQ = useGetRuleVersion(ruleId, { query: { enabled: !!ruleId } });
+  const ruleVersion = ruleQ.data?.data ?? null;
   if (q.isPending) return <Loading label="Đang tải khoá học..." />;
   if (q.isError || !q.data?.data)
     return (
@@ -115,6 +125,34 @@ export function CourseDetail({ courseId }: { courseId: string }) {
               'Chưa chốt'
             )}
           </DetailRow>
+          <DetailRow label="Quy tắc nghiệp vụ">
+            {c.rule_version_id ? (
+              ruleVersion ? (
+                <span className="inline-flex items-center gap-2">
+                  <span className="font-medium">{ruleVersion.version_code}</span>
+                  <StatusBadge
+                    label={RULE_STATUS_LABELS[ruleVersion.status] ?? ruleVersion.status}
+                    tone={RULE_STATUS_TONES[ruleVersion.status] ?? 'muted'}
+                  />
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setRuleOpen(true)}
+                  >
+                    Xem quy tắc
+                  </Button>
+                </span>
+              ) : ruleQ.isPending ? (
+                'Đang tải quy tắc…'
+              ) : (
+                <span className="text-muted-foreground">
+                  {c.rule_version_id.slice(0, 8)}… (không tải được)
+                </span>
+              )
+            ) : (
+              'Mặc định hệ thống'
+            )}
+          </DetailRow>
           <h3 className="mb-2 mt-4 text-sm font-semibold">
             Định mức snapshot (read-only — đóng băng lúc tạo)
           </h3>
@@ -137,6 +175,14 @@ export function CourseDetail({ courseId }: { courseId: string }) {
       {tab === 'report1' && <Report1Tab course={c} />}
       {tab === 'progress' && <ProgressTab course={c} />}
       {tab === 'imports' && <ImportsTab course={c} />}
+      {ruleOpen && (
+        <RuleVersionDetailDialog
+          open={ruleOpen}
+          onClose={() => setRuleOpen(false)}
+          version={ruleVersion}
+          canManage={false}
+        />
+      )}
     </div>
   );
 }

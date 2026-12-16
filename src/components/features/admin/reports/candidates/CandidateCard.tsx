@@ -1,0 +1,409 @@
+import { Printer } from 'lucide-react';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { EmptyState, Loading } from '@/components/shared/Feedback';
+import { StatusBadge } from '@/components/features/admin/common';
+import { fmtDate, fmtMoney } from '@/components/features/admin/format';
+import { workflowStepLabel } from '@/lib/workflow-steps';
+import { escapeHtml, printPages, printTableHtml } from '@/lib/print';
+import type {
+  Card200Data,
+  Card200DataGraduationEntriesItem,
+  Card200DataOfficialEntriesItem,
+} from '@/api/models';
+import {
+  CANDIDATE_SOURCES,
+  PART_RESULT,
+  RESULT_STATUS,
+  SESSION_TYPES,
+  panel,
+  partLabel,
+} from './report-meta';
+
+function Field2({ label, value }: { label: string; value?: string | number | null }) {
+  return (
+    <div>
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="text-sm font-medium">{value ?? '—'}</p>
+    </div>
+  );
+}
+
+function examEntryRows(
+  e: Card200DataGraduationEntriesItem | Card200DataOfficialEntriesItem,
+): (string | number | null | undefined)[] {
+  const parts = (e.parts ?? [])
+    .map((p) => {
+      const lbl = partLabel(p.code);
+      const res = PART_RESULT[p.result ?? '']?.label ?? p.result ?? '—';
+      const score = p.score === null || p.score === undefined ? '—' : p.score;
+      return `${lbl}: ${score} (${res})${p.retained ? ' · bảo lưu' : ''}`;
+    })
+    .join(' | ');
+  return [
+    e.session_code,
+    SESSION_TYPES[e.session_type] ?? e.session_type,
+    e.exam_date ? fmtDate(e.exam_date) : '—',
+    e.sbd ?? '—',
+    parts || (e.exam_parts ?? []).map(partLabel).join(', ') || '—',
+    RESULT_STATUS[e.result_status ?? '']?.label ?? e.result_status ?? '—',
+    e.rule_version_code ?? '—',
+  ];
+}
+
+const EXAM_HEADERS = ['Kỳ', 'Loại', 'Ngày thi', 'SBD', 'Phần thi', 'Kết quả', 'Rule'] as const;
+
+/** Phiếu thí sinh — CN-C15 §3 mục I–VII. Fields PII/tài chính chỉ có
+ * mặt khi BE cho phép (student:read / finance:read) — hiển thị thiếu
+ * = thiếu quyền, không phải lỗi dữ liệu. */
+export function CandidateCardView({
+  card,
+  isPending,
+}: {
+  card: Card200Data | undefined;
+  isPending: boolean;
+}) {
+  if (isPending) return <Loading label="Đang tải phiếu thí sinh..." />;
+  if (!card) return null;
+  const s = card.student;
+  const docs = card.documents;
+  const training = card.training?.enrollments ?? [];
+  const graduation = card.graduation?.entries ?? [];
+  const official = card.official?.entries ?? [];
+  const finance = card.finance;
+  const warnings = card.warnings ?? [];
+
+  const print = () => {
+    if (!s) return;
+    const pages: string[] = [];
+    pages.push(`<div class="print-page">
+  <h2 style="margin:0 0 4px;font-size:18px">PHIẾU THÍ SINH — ${escapeHtml(s.full_name ?? '')}</h2>
+  <p class="print-meta">${escapeHtml(s.code)} · ${escapeHtml(
+    CANDIDATE_SOURCES[s.source] ?? s.source,
+  )} · in nội bộ</p>
+  <table class="print-table"><tbody>
+    <tr><th>Mã HV</th><td>${escapeHtml(s.code)}</td><th>Họ tên</th><td>${escapeHtml(s.full_name ?? '')}</td></tr>
+    <tr><th>CCCD</th><td>${escapeHtml(s.cccd_masked ?? '—')}</td><th>Ngày sinh</th><td>${escapeHtml(
+      s.date_of_birth ? fmtDate(s.date_of_birth) : s.birth_year ? String(s.birth_year) : '—',
+    )}</td></tr>
+    <tr><th>Điện thoại</th><td>${escapeHtml(s.phone ?? '—')}</td><th>Địa chỉ</th><td>${escapeHtml(s.address ?? '—')}</td></tr>
+    <tr><th>Nguồn hồ sơ</th><td>${escapeHtml(
+      CANDIDATE_SOURCES[s.source] ?? s.source,
+    )}</td><th>Nhập học</th><td>${escapeHtml(fmtDate(s.enrolled_at))}</td></tr>
+  </tbody></table>
+</div>`);
+    if (docs) {
+      pages.push(
+        printTableHtml({
+          title: 'II. Hồ sơ và giấy tờ',
+          subtitle: `${docs.total} loại · ${docs.with_file} có tệp · ${docs.with_paper} có bản giấy`,
+          headers: ['Giấy tờ', 'Tệp', 'Bản giấy', 'Ngày nộp'],
+          rows: (docs.items ?? []).map((d) => [
+            d.title,
+            d.has_file ? 'Có' : '—',
+            d.has_paper ? 'Có' : '—',
+            d.paper_at ? fmtDate(d.paper_at) : '—',
+          ]),
+        }),
+      );
+    }
+    if (training.length) {
+      pages.push(
+        printTableHtml({
+          title: 'III. Tiến độ đào tạo',
+          headers: ['Khoá', 'Hạng', 'Cơ sở', 'Đối tác', 'Bước', 'Số CC'],
+          rows: training.map((t) => [
+            `${t.course_code ?? ''} ${t.course_name ?? ''}`.trim(),
+            t.license_class ?? '—',
+            t.campus_code ?? '—',
+            t.investor_name ?? '—',
+            workflowStepLabel(t.workflow_step),
+            t.cert_no ?? '—',
+          ]),
+        }),
+      );
+    }
+    if (graduation.length) {
+      pages.push(
+        printTableHtml({
+          title: 'IV. Kiểm tra tốt nghiệp',
+          headers: EXAM_HEADERS,
+          rows: graduation.map(examEntryRows),
+        }),
+      );
+    }
+    if (official.length) {
+      pages.push(
+        printTableHtml({
+          title: 'V. Kết quả sát hạch',
+          headers: EXAM_HEADERS,
+          rows: official.map(examEntryRows),
+        }),
+      );
+    }
+    if (finance) {
+      pages.push(
+        printTableHtml({
+          title: 'VI. Lệ phí và công nợ',
+          subtitle: `Phải thu ${fmtMoney(finance.expected_total)} · Đã thu ${fmtMoney(
+            finance.paid_total,
+          )} · Còn nợ ${fmtMoney(finance.outstanding)}`,
+          headers: ['Nghiệp vụ', 'Chiều', 'Số tiền', 'Đã thu/chi', 'Còn lại', 'Trạng thái'],
+          rows: (finance.items ?? []).map((f) => [
+            f.ref_label ?? f.tx_type,
+            f.direction,
+            fmtMoney(f.amount),
+            fmtMoney(f.paid_amount ?? 0),
+            fmtMoney(f.outstanding),
+            f.status ?? '—',
+          ]),
+        }),
+      );
+    }
+    if (warnings.length) {
+      pages.push(
+        printTableHtml({
+          title: 'VII. Cảnh báo',
+          headers: ['Mã', 'Nội dung'],
+          rows: warnings.map((w) => [w.code, w.message]),
+        }),
+      );
+    }
+    void printPages(pages.join(''));
+    toast.success('Đã chuẩn bị bản in phiếu thí sinh');
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className={panel}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-base font-semibold">
+              Phiếu thí sinh — {s?.full_name ?? '—'}
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              {s?.code} · {CANDIDATE_SOURCES[s?.source ?? ''] ?? s?.source}
+            </p>
+          </div>
+          {card.print_allowed && (
+            <Button variant="outline" onClick={print}>
+              <Printer size={15} /> In phiếu
+            </Button>
+          )}
+        </div>
+      </div>
+
+      <section className={panel}>
+        <h3 className="mb-3 text-sm font-semibold">I. Thông tin thí sinh</h3>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <Field2 label="Mã học viên" value={s?.code} />
+          <Field2 label="Họ tên" value={s?.full_name} />
+          <Field2 label="CCCD" value={s?.cccd_masked} />
+          <Field2
+            label="Ngày sinh"
+            value={
+              s?.date_of_birth
+                ? fmtDate(s.date_of_birth)
+                : s?.birth_year
+                  ? String(s.birth_year)
+                  : '—'
+            }
+          />
+          <Field2 label="Điện thoại" value={s?.phone} />
+          <Field2 label="Địa chỉ" value={s?.address} />
+          <Field2
+            label="Nguồn hồ sơ"
+            value={s?.source ? (CANDIDATE_SOURCES[s.source] ?? s.source) : '—'}
+          />
+          <Field2 label="Ngày nhập học" value={s ? fmtDate(s.enrolled_at) : '—'} />
+        </div>
+      </section>
+
+      {docs && (
+        <section className={panel}>
+          <h3 className="mb-3 text-sm font-semibold">
+            II. Hồ sơ và giấy tờ{' '}
+            <span className="text-xs font-normal text-muted-foreground">
+              {docs.total} loại · {docs.with_file} có tệp · {docs.with_paper} có bản giấy
+            </span>
+          </h3>
+          <ul className="grid gap-1 text-sm sm:grid-cols-2">
+            {(docs.items ?? []).map((d, i) => (
+              <li key={i} className="flex items-center justify-between gap-2 border-b py-1">
+                <span>{d.title}</span>
+                <span className="flex gap-1">
+                  {d.has_file && <StatusBadge label="Tệp" tone="good" />}
+                  {d.has_paper && <StatusBadge label="Giấy" tone="muted" />}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className={panel}>
+        <h3 className="mb-3 text-sm font-semibold">III. Tiến độ đào tạo</h3>
+        {training.length ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-muted">
+                <tr>
+                  {['Khoá học', 'Hạng', 'Cơ sở', 'Đối tác xe', 'Bước', 'Số CC'].map((h) => (
+                    <th key={h} className="whitespace-nowrap p-2">
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {training.map((t) => (
+                  <tr key={t.enrollment_id} className="border-t">
+                    <td className="p-2">
+                      <p className="font-medium">{t.course_code}</p>
+                      <p className="text-xs text-muted-foreground">{t.course_name}</p>
+                    </td>
+                    <td className="p-2">{t.license_class ?? '—'}</td>
+                    <td className="p-2">{t.campus_code ?? '—'}</td>
+                    <td className="p-2">{t.investor_name ?? '—'}</td>
+                    <td className="p-2">{workflowStepLabel(t.workflow_step)}</td>
+                    <td className="p-2 font-mono text-xs">{t.cert_no ?? '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">Chưa có ghi danh.</p>
+        )}
+      </section>
+
+      {[
+        { title: 'IV. Kiểm tra tốt nghiệp', rows: graduation },
+        { title: 'V. Kết quả sát hạch', rows: official },
+      ].map(({ title, rows }) => (
+        <section key={title} className={panel}>
+          <h3 className="mb-3 text-sm font-semibold">{title}</h3>
+          {rows.length ? (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-muted">
+                  <tr>
+                    {EXAM_HEADERS.map((h) => (
+                      <th key={h} className="whitespace-nowrap p-2">
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((e) => (
+                    <tr key={e.candidate_id} className="border-t align-top">
+                      <td className="p-2">{e.session_code}</td>
+                      <td className="p-2">{SESSION_TYPES[e.session_type] ?? e.session_type}</td>
+                      <td className="p-2">{e.exam_date ? fmtDate(e.exam_date) : '—'}</td>
+                      <td className="p-2 font-mono text-xs">{e.sbd ?? '—'}</td>
+                      <td className="p-2 text-xs">
+                        {(e.parts ?? []).length ? (
+                          <ul className="space-y-0.5">
+                            {(e.parts ?? []).map((p) => (
+                              <li key={p.code} className="flex flex-wrap items-center gap-1">
+                                <span className="font-medium">{partLabel(p.code)}</span>
+                                <span>
+                                  {p.score ?? '—'}
+                                  {p.max_score ? `/${p.max_score}` : ''}
+                                </span>
+                                <StatusBadge
+                                  label={PART_RESULT[p.result ?? '']?.label ?? p.result ?? '—'}
+                                  tone={PART_RESULT[p.result ?? '']?.tone ?? 'muted'}
+                                />
+                                {p.retained && <StatusBadge label="Bảo lưu" tone="warn" />}
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          (e.exam_parts ?? []).map(partLabel).join(', ') || '—'
+                        )}
+                      </td>
+                      <td className="p-2">
+                        <StatusBadge
+                          label={RESULT_STATUS[e.result_status ?? '']?.label ?? e.result_status ?? '—'}
+                          tone={RESULT_STATUS[e.result_status ?? '']?.tone ?? 'muted'}
+                        />
+                      </td>
+                      <td className="p-2 text-xs">{e.rule_version_code ?? '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">Chưa có dữ liệu.</p>
+          )}
+        </section>
+      ))}
+
+      {finance && (
+        <section className={panel}>
+          <h3 className="mb-3 text-sm font-semibold">VI. Lệ phí và công nợ</h3>
+          <div className="mb-3 flex flex-wrap gap-2">
+            <StatusBadge label={`Phải thu ${fmtMoney(finance.expected_total)}`} tone="muted" />
+            <StatusBadge label={`Đã thu ${fmtMoney(finance.paid_total)}`} tone="good" />
+            <StatusBadge
+              label={`Còn nợ ${fmtMoney(finance.outstanding)}`}
+              tone={finance.outstanding > 0 ? 'bad' : 'good'}
+            />
+          </div>
+          {(finance.items ?? []).length ? (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-muted">
+                  <tr>
+                    {['Nghiệp vụ', 'Chiều', 'Số tiền', 'Đã thu/chi', 'Còn lại', 'Trạng thái'].map(
+                      (h) => (
+                        <th key={h} className="whitespace-nowrap p-2">
+                          {h}
+                        </th>
+                      ),
+                    )}
+                  </tr>
+                </thead>
+                <tbody>
+                  {(finance.items ?? []).map((f) => (
+                    <tr key={f.tx_id} className="border-t">
+                      <td className="p-2">{f.ref_label ?? f.tx_type}</td>
+                      <td className="p-2">{f.direction}</td>
+                      <td className="p-2">{fmtMoney(f.amount)}</td>
+                      <td className="p-2">{fmtMoney(f.paid_amount ?? 0)}</td>
+                      <td className="p-2">{fmtMoney(f.outstanding)}</td>
+                      <td className="p-2">{f.status ?? '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">Không có giao dịch liên quan.</p>
+          )}
+        </section>
+      )}
+
+      {warnings.length > 0 && (
+        <section className={panel}>
+          <h3 className="mb-3 text-sm font-semibold">VII. Cảnh báo</h3>
+          <ul className="space-y-1 text-sm">
+            {warnings.map((w, i) => (
+              <li key={i} className="flex items-center gap-2">
+                <StatusBadge label={w.code} tone="warn" />
+                <span>{w.message}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}
+
+export function CandidateCardEmpty() {
+  return <EmptyState title="Chọn học viên để xem phiếu thí sinh" />;
+}

@@ -1,4 +1,4 @@
-import { FileText, Pencil } from 'lucide-react';
+import { FileText, FolderOpen, Pencil } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth';
 import { hasPermission } from '@/auth/permissions';
 import { EnrollmentDocumentsPanel } from '../EnrollmentDocumentsPanel';
@@ -13,6 +13,7 @@ import type { DocEntry } from '@/api/models';
 import { fmtDate } from '@/components/features/admin/format';
 import { stepLabel } from '@/components/features/admin/students/student-shared';
 import { EnrollmentExamHistory } from '@/components/features/admin/enrollments/EnrollmentExamHistory';
+import { EnrollmentRecordDrawer } from '@/components/features/admin/enrollments/EnrollmentRecordDrawer';
 
 export function EnrollmentRows({ studentId }: { studentId: string }) {
   const perms = useAuthStore((s) => s.permissions);
@@ -24,6 +25,7 @@ export function EnrollmentRows({ studentId }: { studentId: string }) {
   const [expanded, setExpanded] = useState<string | null>(null);
   const [docsOpenId, setDocsOpenId] = useState<string | null>(null);
   const [editingMetaId, setEditingMetaId] = useState<string>('');
+  const [recordOpenId, setRecordOpenId] = useState<string | null>(null);
   const courseName = (id?: string) =>
     (courses.data?.data ?? []).find((c) => c.id === id)?.code ?? id ?? '—';
   if (q.isPending) return <Loading label="Đang tải ghi danh..." />;
@@ -92,6 +94,14 @@ export function EnrollmentRows({ studentId }: { studentId: string }) {
                         >
                           {open ? 'Thu gọn' : 'Kết quả thi'}
                         </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setRecordOpenId(e.id!)}
+                        >
+                          <FolderOpen className="h-3.5 w-3.5" />
+                          Hồ sơ
+                        </Button>
                       </div>
                     )}
                   </td>
@@ -118,6 +128,11 @@ export function EnrollmentRows({ studentId }: { studentId: string }) {
       {editingMetaId && (
         <EnrollmentEditDialog id={editingMetaId} onClose={() => setEditingMetaId('')} />
       )}
+      <EnrollmentRecordDrawer
+        enrollmentId={recordOpenId}
+        studentId={studentId}
+        onClose={() => setRecordOpenId(null)}
+      />
     </div>
   );
 }

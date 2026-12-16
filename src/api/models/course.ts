@@ -50,6 +50,14 @@ Giá trị 0 ≠ "không áp dụng"; trường vắng = chưa cấu hình.
   report1_status?: CourseReport1Status;
   /** @nullable */
   report1_submitted_at?: string | null;
+  /**
+   * TRAINING_PROGRAM rule version resolve được lúc tạo khóa
+(V5.2) — nguồn của program_snapshot; null = khóa cũ/
+không có rule áp dụng.
+
+   * @nullable
+   */
+  rule_version_id?: string | null;
   quota_locked?: boolean;
   status?: CourseStatus;
   created_at?: string;

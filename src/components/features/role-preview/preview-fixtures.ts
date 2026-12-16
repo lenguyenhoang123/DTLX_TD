@@ -282,6 +282,60 @@ const rows: Record<string, readonly Cells[]> = {
     t.name,
     5,
   ]),
+  'Bảo dưỡng phương tiện': teachers.map((t, i) => {
+    const state = i % 4;
+    return [
+      t.vehicle,
+      t.grade,
+      `${(42000 + i * 3500).toLocaleString('vi-VN')} km`,
+      '5.000 km',
+      `${(40000 + i * 3500).toLocaleString('vi-VN')} km · 10/01/2026`,
+      `${(45000 + i * 3500).toLocaleString('vi-VN')} km`,
+      state === 0
+        ? '3.000 km'
+        : state === 1
+          ? '480 km'
+          : state === 2
+            ? '0 km'
+            : '-1.200 km',
+      state === 0
+        ? 'Chưa đến hạn'
+        : state === 1
+          ? 'Sắp đến hạn'
+          : state === 2
+            ? 'Đến hạn'
+            : 'Quá hạn',
+      '31/12/2026',
+      '15/09/2026',
+    ];
+  }),
+  'Việc cần xử lý': [
+    ['Nghị quyết', 'NQ-01/2026 — Kế hoạch tuyển sinh quý I', 'Trung tâm ĐTLX', '15/02/2027', 'Đang thực hiện'],
+    ['Công việc', 'Rà soát hồ sơ học viên thiếu GKS', 'Phòng Đào tạo', '20/01/2027', 'Đang thực hiện'],
+    ['Công việc', 'Báo cáo lưu lượng tháng 12', 'Phòng Đào tạo', '05/01/2027', 'Quá hạn'],
+  ],
+  'Đơn vị tổ chức': [
+    ['HD-TRUONG', 'Hội đồng trường', 'Hội đồng', '—'],
+    ['BGH', 'Ban Giám hiệu', 'Ban lãnh đạo', 'Hội đồng trường'],
+    ['P-DT', 'Phòng Đào tạo', 'Phòng ban', 'Ban Giám hiệu'],
+    ['P-KHTC', 'Phòng Kế hoạch – Tài chính', 'Phòng ban', 'Ban Giám hiệu'],
+    ['TT-DTLX', 'Trung tâm ĐTLX', 'Trung tâm', 'Ban Giám hiệu'],
+  ],
+  'Nhân sự & RACI': [
+    [teachers[0].name, 'Giám đốc trung tâm', 'A', 'Điều hành chung'],
+    [teachers[1].name, 'Trưởng phòng Đào tạo', 'R', 'Đào tạo – sát hạch'],
+    [teachers[2].name, 'Trưởng phòng KH–TC', 'C', 'Tài chính'],
+  ],
+  'Nghị quyết': [
+    ['NQ-01/2026', '10/01/2026', 'Kế hoạch tuyển sinh quý I', 'Trung tâm ĐTLX', teachers[0].name, '15/02/2027', 'Đang thực hiện'],
+    ['NQ-02/2026', '20/01/2026', 'Đầu tư 2 xe tập lái mới', 'Phòng KH–TC', teachers[2].name, '30/03/2027', 'Đã ban hành'],
+    ['NQ-03/2026', '02/12/2025', 'Nâng cấp sân tập khu B', 'Trung tâm ĐTLX', teachers[3].name, '30/12/2025', 'Hoàn thành'],
+  ],
+  'Công việc': [
+    ['Rà soát hồ sơ học viên thiếu GKS', teachers[0].name, 'Phòng Đào tạo', teachers[1].name, '10/01/2027', '20/01/2027', '60%', 'Đang thực hiện'],
+    ['Báo cáo lưu lượng tháng 12', teachers[0].name, 'Phòng Đào tạo', teachers[1].name, '28/12/2026', '05/01/2027', '80%', 'Quá hạn'],
+    ['Lập dự toán sửa chữa xe DEMO-XE-002', teachers[2].name, 'Phòng KH–TC', teachers[2].name, '15/01/2027', '25/01/2027', '0%', 'Đã giao'],
+  ],
   'Xét xe – giấy phép xe tập lái': teachers.map((t, i) => [
     t.vehicle,
     t.investor,

@@ -3,15 +3,9 @@ import { getErrorMessage } from '@/utils/error';
 import { useExamHistory, useListExamSessions } from '@/api/endpoints/examination/examination';
 import { StatusBadge } from '@/components/features/admin/common';
 import { fmtDate } from '@/components/features/admin/format';
+import { partLabel } from '@/components/features/admin/examination/exam-meta';
 
-const EXAM_PART_LABELS: Record<string, string> = {
-  LT: 'Lý thuyết',
-  SH: 'Sa hình',
-  DT: 'Đường trường',
-  MP: 'Mô phỏng',
-};
-
-const examPartLabel = (code: string) => EXAM_PART_LABELS[code] ?? code;
+const examPartLabel = partLabel;
 
 const PART_RESULT_LABELS: Record<string, string> = {
   PASS: 'Đạt',
@@ -20,7 +14,14 @@ const PART_RESULT_LABELS: Record<string, string> = {
   NOT_TAKEN: 'Chưa thi',
 };
 
-export function EnrollmentExamHistory({ enrollmentId }: { enrollmentId: string }) {
+export function EnrollmentExamHistory({
+  enrollmentId,
+  kind = 'all',
+}: {
+  enrollmentId: string;
+  /** 'all' (mặc định) hiển thị cả hai nhóm; lọc riêng cho tab Tốt nghiệp/Sát hạch. */
+  kind?: 'all' | 'GRADUATION' | 'OFFICIAL_EXAM';
+}) {
   const q = useExamHistory(enrollmentId, { query: { retry: false } });
   const sessions = useListExamSessions({ per_page: 100 });
   const sessionById = new Map(
@@ -96,34 +97,38 @@ export function EnrollmentExamHistory({ enrollmentId }: { enrollmentId: string }
   const feePaid = official.reduce((s, c) => s + (c.fee_paid ?? 0), 0);
   return (
     <div className="space-y-3">
-      <div>
-        <h4 className="text-sm font-semibold">Tốt nghiệp</h4>
-        {grad.length ? (
-          grad.map(renderRow)
-        ) : (
-          <p className="text-sm text-muted-foreground">Chưa có.</p>
-        )}
-      </div>
-      <div>
-        <h4 className="text-sm font-semibold">Sát hạch</h4>
-        {official.length ? (
-          official.map(renderRow)
-        ) : (
-          <p className="text-sm text-muted-foreground">Chưa có.</p>
-        )}
-        {official.length > 0 && (
-          <p className="mt-1 text-sm">
-            Tiền thi lại: phải nộp <b>{feeDue.toLocaleString('vi-VN')}đ</b> · đã nộp{' '}
-            <b>{feePaid.toLocaleString('vi-VN')}đ</b>
-            {feeDue > feePaid && (
-              <span className="text-amber-700">
-                {' '}
-                — còn thiếu {(feeDue - feePaid).toLocaleString('vi-VN')}đ
-              </span>
-            )}
-          </p>
-        )}
-      </div>
+      {kind !== 'OFFICIAL_EXAM' && (
+        <div>
+          <h4 className="text-sm font-semibold">Tốt nghiệp</h4>
+          {grad.length ? (
+            grad.map(renderRow)
+          ) : (
+            <p className="text-sm text-muted-foreground">Chưa có.</p>
+          )}
+        </div>
+      )}
+      {kind !== 'GRADUATION' && (
+        <div>
+          <h4 className="text-sm font-semibold">Sát hạch</h4>
+          {official.length ? (
+            official.map(renderRow)
+          ) : (
+            <p className="text-sm text-muted-foreground">Chưa có.</p>
+          )}
+          {official.length > 0 && (
+            <p className="mt-1 text-sm">
+              Tiền thi lại: phải nộp <b>{feeDue.toLocaleString('vi-VN')}đ</b> · đã nộp{' '}
+              <b>{feePaid.toLocaleString('vi-VN')}đ</b>
+              {feeDue > feePaid && (
+                <span className="text-amber-700">
+                  {' '}
+                  — còn thiếu {(feeDue - feePaid).toLocaleString('vi-VN')}đ
+                </span>
+              )}
+            </p>
+          )}
+        </div>
+      )}
     </div>
   );
 }

@@ -30,7 +30,13 @@ export function MyTeachingPage() {
   const me = useDashboardMe();
   const dash = me.data?.data as TeacherDashboard | undefined;
   const today = new Date().toISOString().slice(0, 10);
-  const schedules = useListSchedules({ per_page: 20, sort: 'start_at', from: today });
+  const weekEnd = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
+  const schedules = useListSchedules({
+    per_page: 50,
+    sort: 'start_at',
+    from: today,
+    to: weekEnd,
+  });
   const docs = useListDocuments({ per_page: 10, sort: 'updated_at', order: 'desc' });
   const enrollments = useListEnrollments({ per_page: 50 });
   const students = useListStudents({ per_page: 200 });
@@ -192,7 +198,7 @@ export function MyTeachingPage() {
 
       {tab === 'schedule' && (
         <div className="space-y-4">
-          <Section title="Lịch dạy sắp tới">
+          <Section title="Lịch dạy 7 ngày tới">
             {schedules.isPending ? (
               <Loading />
             ) : schedules.isError ? (

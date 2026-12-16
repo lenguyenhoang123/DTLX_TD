@@ -16,6 +16,7 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 import type { ExamCandidateScores } from './examCandidateScores';
 import type { ExamCandidateRetainedResults } from './examCandidateRetainedResults';
 import type { ExamResultStatus } from './examResultStatus';
+import type { ExamCandidateRuleSnapshot } from './examCandidateRuleSnapshot';
 
 export interface ExamCandidate {
   id?: string;
@@ -30,6 +31,20 @@ export interface ExamCandidate {
   fee_amount?: number;
   fee_paid?: number;
   result_status?: ExamResultStatus;
+  /**
+   * Version quy tắc sát hạch được pin lúc tiếp nhận (V5.2) —
+null = candidate cũ trước era rule-pin.
+
+   * @nullable
+   */
+  rule_version_id?: string | null;
+  /** Snapshot rule đã pin: {rule_version_id, rule_version_code,
+effective_from, legal_ref?, payload{parts, passing_scores,
+fee_codes, retention, not_applicable}} — freeze tại thời
+điểm tiếp nhận, V5.3 dùng làm catalog/biểu điểm/bảo lưu
+của riêng thí sinh này.
+ */
+  rule_snapshot?: ExamCandidateRuleSnapshot;
   created_at?: string;
   updated_at?: string;
 }

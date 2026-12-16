@@ -33,6 +33,8 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  ApprovalPreview200,
+  ApprovalPreviewParams,
   ApproveVoucher200,
   BadRequestResponse,
   ConflictResponse,
@@ -3062,6 +3064,99 @@ export function useFinanceReport<TData = Awaited<ReturnType<typeof financeReport
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getFinanceReportQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+/**
+ * @summary GET /finance/approval-preview?amount=N
+ */
+export const approvalPreview = (
+    params?: ApprovalPreviewParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<ApprovalPreview200>(
+      {url: `/api/v1/finance/approval-preview`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+  
+
+
+
+export const getApprovalPreviewQueryKey = (params?: ApprovalPreviewParams,) => {
+    return [
+    `/api/v1/finance/approval-preview`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getApprovalPreviewQueryOptions = <TData = Awaited<ReturnType<typeof approvalPreview>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(params?: ApprovalPreviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalPreview>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getApprovalPreviewQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof approvalPreview>>> = ({ signal }) => approvalPreview(params, requestOptions, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof approvalPreview>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ApprovalPreviewQueryResult = NonNullable<Awaited<ReturnType<typeof approvalPreview>>>
+export type ApprovalPreviewQueryError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse
+
+
+export function useApprovalPreview<TData = Awaited<ReturnType<typeof approvalPreview>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+ params: undefined |  ApprovalPreviewParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalPreview>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof approvalPreview>>,
+          TError,
+          Awaited<ReturnType<typeof approvalPreview>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useApprovalPreview<TData = Awaited<ReturnType<typeof approvalPreview>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+ params?: ApprovalPreviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalPreview>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof approvalPreview>>,
+          TError,
+          Awaited<ReturnType<typeof approvalPreview>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useApprovalPreview<TData = Awaited<ReturnType<typeof approvalPreview>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+ params?: ApprovalPreviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalPreview>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary GET /finance/approval-preview?amount=N
+ */
+
+export function useApprovalPreview<TData = Awaited<ReturnType<typeof approvalPreview>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+ params?: ApprovalPreviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalPreview>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getApprovalPreviewQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

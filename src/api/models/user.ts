@@ -48,6 +48,11 @@ owner:debt_view (công nợ từng NĐT),
 owner:approve_large (duyệt khoản chi lớn),
 owner:report_download (tải báo cáo/export). */
   extra_permissions?: string[];
+  /** V5.6 — effective permission set BE-resolved (defaults +
+RBAC overrides + extra_permissions) tại thời điểm trả lời.
+FE dùng làm nguồn thẩm quyền: mirror ROLE_PERMISSIONS
+cục bộ không bao giờ rộng hơn set này. */
+  permissions?: string[];
   is_active?: boolean;
   /** true = bắt buộc đổi mật khẩu lần đăng nhập đầu. */
   must_change_pwd?: boolean;

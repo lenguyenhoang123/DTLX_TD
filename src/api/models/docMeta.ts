@@ -13,6 +13,7 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 
  * OpenAPI spec version: 1.0.0
  */
+import type { DocMetaEffectivenessStatus } from './docMetaEffectivenessStatus';
 import type { DocMetaLegalStatus } from './docMetaLegalStatus';
 import type { DocMetaMilestonesItem } from './docMetaMilestonesItem';
 
@@ -27,15 +28,19 @@ export interface DocMeta {
   license_class?: string;
   /** Số hiệu văn bản (REGULATION) */
   doc_no?: string;
+  /** Cơ quan ban hành (CN-I05) */
+  issuing_authority?: string;
   /** Ngày ban hành YYYY-MM-DD */
   issued_date?: string;
   /** Ngày hiệu lực YYYY-MM-DD */
   effective_date?: string;
+  /** Tình trạng hiệu lực theo dữ liệu đã xác minh (CN-I05); UNKNOWN mặc định khi chưa xác minh — không giả định văn bản đang có hiệu lực. */
+  effectiveness_status?: DocMetaEffectivenessStatus;
   /** Nguồn tham chiếu */
   source?: string;
   /** Nội dung tóm tắt */
   summary?: string;
   legal_status?: DocMetaLegalStatus;
-  /** Mốc triển khai/lộ trình liên quan */
+  /** Mốc triển khai/lộ trình liên quan (CN-I05): ngày, nội dung, căn cứ, người phụ trách, trạng thái sẵn sàng. */
   milestones?: DocMetaMilestonesItem[];
 }

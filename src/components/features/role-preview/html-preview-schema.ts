@@ -302,6 +302,77 @@ export const HTML_SCREEN_SCHEMA: Partial<Record<HtmlPage, ScreenSchema>> = {
     ],
     actions: ['Hồ sơ'],
   },
+  maintenance: {
+    filters: ['Tìm biển số', 'Hạng', 'Nhà đầu tư', 'Trạng thái bảo dưỡng'],
+    sections: [
+      table('Bảo dưỡng phương tiện', [
+        'Biển số',
+        'Hạng',
+        'Km hiện tại',
+        'Chu kỳ bảo dưỡng',
+        'Lần bảo dưỡng cuối',
+        'Đến hạn ở km',
+        'Km còn lại',
+        'Trạng thái',
+        'Hạn đăng kiểm',
+        'Hạn bảo hiểm',
+      ]),
+    ],
+    actions: [
+      'Cập nhật km',
+      'Cập nhật km nhiều xe',
+      'Cấu hình chu kỳ',
+      'Ghi bảo dưỡng',
+      'Xem lịch sử',
+      'Hiệu chỉnh km',
+    ],
+  },
+  governance: {
+    filters: [],
+    sections: [
+      table('Việc cần xử lý', ['Loại', 'Tiêu đề', 'Đơn vị', 'Thời hạn', 'Trạng thái']),
+    ],
+    actions: ['Xem nghị quyết', 'Xem công việc', 'Xem cảnh báo'],
+  },
+  'org-units': {
+    filters: ['Loại đơn vị'],
+    sections: [
+      table('Đơn vị tổ chức', ['Mã', 'Tên đơn vị', 'Loại', 'Đơn vị trực thuộc']),
+      table('Nhân sự & RACI', ['Họ tên', 'Chức danh', 'RACI', 'Lĩnh vực phụ trách']),
+    ],
+    actions: ['Thêm đơn vị', 'Thêm nhân sự', 'Cập nhật RACI'],
+  },
+  resolutions: {
+    filters: ['Trạng thái', 'Đơn vị thực hiện', 'Quá hạn'],
+    sections: [
+      table('Nghị quyết', [
+        'Số nghị quyết',
+        'Ngày ban hành',
+        'Tiêu đề',
+        'Đơn vị thực hiện',
+        'Người phụ trách',
+        'Thời hạn',
+        'Trạng thái',
+      ]),
+    ],
+    actions: ['Tạo nghị quyết', 'Cập nhật kết quả', 'Xem lịch sử'],
+  },
+  tasks: {
+    filters: ['Trạng thái', 'Đơn vị', 'Quá hạn', 'Việc của tôi'],
+    sections: [
+      table('Công việc', [
+        'Tiêu đề',
+        'Người giao',
+        'Đơn vị thực hiện',
+        'Người phụ trách',
+        'Ngày giao',
+        'Thời hạn',
+        'Tiến độ',
+        'Trạng thái',
+      ]),
+    ],
+    actions: ['Giao việc', 'Cập nhật tiến độ', 'Ghi nhận hoàn thành', 'Xem lịch sử'],
+  },
   vehicles: {
     filters: ['Tìm biển số, hiệu xe', 'Nhà đầu tư', 'Nguồn gốc', 'Hạn giấy phép'],
     sections: [

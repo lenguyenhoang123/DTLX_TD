@@ -11,6 +11,11 @@ import { Field, Input, Select } from '@/components/shared/Field';
 import { FormDialog } from '@/components/shared/FormDialog';
 import { ServerTable, type ServerColumn } from '@/components/shared/ServerTable';
 import { Can } from '@/auth/PermissionGuard';
+import {
+  useActiveRoles,
+  useAssignableRoles,
+  useIsCampusCapable,
+} from '@/auth/org-meta';
 import { KNOWN_PERMISSIONS, PERMISSION_LABELS, ROLE_LABELS } from '@/auth/permissions';
 import { useServerList } from '@/hooks/use-server-list';
 import { applyServerValidation } from '@/lib/api-validation';
@@ -29,9 +34,11 @@ import {
 import { useListInvestors } from '@/api/endpoints/investors/investors';
 import { useListInstructors } from '@/api/endpoints/instructors/instructors';
 import { useListStudents } from '@/api/endpoints/students/students';
+import { useListAdmissionCampuses } from '@/api/endpoints/admissions/admissions';
 import { UserRole, type User, type UserCreateRequest, type UserUpdateRequest } from '@/api/models';
 import { DetailRow, StatusBadge } from './common';
 import { fmtDateTime } from './format';
+import RolePermissionsPanel from './RolePermissionsPanel';
 
 const ROLE_VALUES = Object.values(UserRole);
 
@@ -67,6 +74,9 @@ const PERM_GROUPS: [string, string][] = [
   // A03 §9 (HDSD hình 5 tr.11): quyền mở rộng riêng của OWNER —
   // quản lý độc lập, chỉ có hiệu lực trên tài khoản role OWNER.
   ['owner', 'Chủ sở hữu — quyền mở rộng'],
+  // CN-B05 (V5.6): quyền mở rộng Hội đồng trường — chỉ có hiệu lực
+  // trên tài khoản BOARD_CHAIRMAN / BOARD_MEMBER.
+  ['board', 'Hội đồng trường — quyền mở rộng'],
 ];
 
 const formSchema = z
@@ -82,6 +92,7 @@ const formSchema = z
     phone: z.string().max(20, 'Tối đa 20 ký tự').nullable().optional(),
     role: z.enum(ROLE_VALUES as [UserRole, ...UserRole[]]),
     linked_entity_id: z.string().nullable().optional(),
+    campus_code: z.string().nullable().optional(),
     extra_permissions: z.array(z.string()),
     is_active: z.boolean(),
   })
@@ -198,6 +209,7 @@ function UserFormDialog({ user, onClose }: { user: User | null | 'new'; onClose:
       phone: editing?.phone ?? '',
       role: editing?.role ?? UserRole.ADMIN_STAFF,
       linked_entity_id: editing?.linked_entity_id ?? null,
+      campus_code: editing?.campus_code ?? null,
       extra_permissions: editing?.extra_permissions ?? [],
       is_active: editing?.is_active ?? true,
     },
@@ -205,6 +217,20 @@ function UserFormDialog({ user, onClose }: { user: User | null | 'new'; onClose:
   const role = watch('role');
   const extra = watch('extra_permissions');
   const scope = SCOPED_ROLE[role];
+  // V5.1: danh sách role gán được lấy từ BE /meta/organization —
+  // OWNER không hiển thị trong SCHOOL_ATTACHED; khi sửa user có
+  // role ngoài danh sách assignable (ví dụ OWNER cũ), giữ option
+  // đó để không mất giá trị hiện tại.
+  const assignableRoles = useAssignableRoles();
+  const roleOptions = useMemo(() => {
+    const opts = [...assignableRoles];
+    if (editing?.role && !opts.includes(editing.role)) opts.push(editing.role);
+    return opts;
+  }, [assignableRoles, editing?.role]);
+  const campusCapable = useIsCampusCapable(role);
+  const campuses = useListAdmissionCampuses(undefined, {
+    query: { enabled: campusCapable, staleTime: 5 * 60_000 },
+  });
 
   const onSubmit = handleSubmit((values) => {
     if (pending) return;
@@ -227,6 +253,9 @@ function UserFormDialog({ user, onClose }: { user: User | null | 'new'; onClose:
         role: values.role,
         ...(values.phone ? { phone: values.phone } : {}),
         ...(scope ? { linked_entity_id: values.linked_entity_id } : {}),
+        ...(campusCapable && values.campus_code
+          ? { campus_code: values.campus_code }
+          : {}),
         ...(values.extra_permissions.length ? { extra_permissions: values.extra_permissions } : {}),
       };
       create.mutate(
@@ -251,6 +280,7 @@ function UserFormDialog({ user, onClose }: { user: User | null | 'new'; onClose:
           : {
               role: values.role,
               linked_entity_id: scope ? values.linked_entity_id : null,
+              campus_code: campusCapable ? values.campus_code : null,
               extra_permissions: values.extra_permissions,
             }),
         is_active: values.is_active,
@@ -311,17 +341,42 @@ function UserFormDialog({ user, onClose }: { user: User | null | 'new'; onClose:
               value={role}
               disabled={isSelf}
               onChange={(e) => {
-                setValue('role', e.target.value as UserRole);
-                if (!SCOPED_ROLE[e.target.value as UserRole]) setValue('linked_entity_id', null);
+                const next = e.target.value as UserRole;
+                setValue('role', next);
+                if (!SCOPED_ROLE[next]) setValue('linked_entity_id', null);
+                setValue('campus_code', null);
               }}
             >
-              {ROLE_VALUES.map((r) => (
+              {roleOptions.map((r) => (
                 <option key={r} value={r}>
                   {ROLE_LABELS[r]}
                 </option>
               ))}
             </Select>
           </Field>
+          {campusCapable && (
+            <Field
+              label="Cơ sở phân công"
+              error={errors.campus_code?.message}
+            >
+              <Select
+                value={watch('campus_code') ?? ''}
+                disabled={isSelf}
+                onChange={(e) =>
+                  setValue('campus_code', e.target.value || null)
+                }
+              >
+                <option value="">Chưa phân cơ sở</option>
+                {(campuses.data?.data ?? [])
+                  .filter((cp) => cp.is_active)
+                  .map((cp) => (
+                    <option key={cp.code} value={cp.code}>
+                      {cp.short_name} — {cp.name}
+                    </option>
+                  ))}
+              </Select>
+            </Field>
+          )}
           {scope && (
             <LinkedEntityField
               scope={scope}
@@ -345,6 +400,12 @@ function UserFormDialog({ user, onClose }: { user: User | null | 'new'; onClose:
               // AggregateOnly) — ẩn khỏi các vai trò khác để tránh
               // cấp quyền không tác dụng.
               if (prefix === 'owner' && role !== UserRole.OWNER) return null;
+              if (
+                prefix === 'board' &&
+                role !== UserRole.BOARD_CHAIRMAN &&
+                role !== UserRole.BOARD_MEMBER
+              )
+                return null;
               const codes = [...KNOWN_PERMISSIONS].filter((c) => c.startsWith(prefix + ':'));
               if (!codes.length) return null;
               return (
@@ -476,6 +537,11 @@ function ResetPasswordDialog({ user, onClose }: { user: User; onClose: () => voi
 }
 
 export default function UsersPage() {
+  // V5.5 CN-I02 — trang gộp 2 tab: Tài khoản | Phân quyền theo vai trò
+  // (tab thứ hai yêu cầu rbac:read — quyền nhạy cảm).
+  const [tab, setTab] = useState<'accounts' | 'permissions'>('accounts');
+  // V5.1: filter role theo active_roles của org model (BE meta).
+  const activeRoles = useActiveRoles();
   const list = useServerList<{ role?: UserRole; is_active?: boolean }>({
     perPage: 10,
     sort: 'username',
@@ -596,16 +662,52 @@ export default function UsersPage() {
         <div>
           <h1 className="text-2xl font-semibold">Tài khoản và phân quyền</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Quản lý tài khoản đăng nhập, vai trò nghiệp vụ và quyền mở rộng.
+            Quản lý tài khoản đăng nhập, vai trò nghiệp vụ, phân quyền và phạm vi dữ liệu.
           </p>
         </div>
-        <Can permission="user:manage">
-          <Button onClick={() => setFormUser('new')}>
-            <Plus className="h-4 w-4" />
-            Tạo tài khoản
-          </Button>
-        </Can>
+        {tab === 'accounts' && (
+          <Can permission="user:manage">
+            <Button onClick={() => setFormUser('new')}>
+              <Plus className="h-4 w-4" />
+              Tạo tài khoản
+            </Button>
+          </Can>
+        )}
       </header>
+      <div className="mb-4 flex gap-1 border-b" role="tablist" aria-label="Nhóm chức năng">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'accounts'}
+          onClick={() => setTab('accounts')}
+          className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium ${
+            tab === 'accounts'
+              ? 'border-primary text-primary'
+              : 'border-transparent text-muted-foreground hover:text-foreground'
+          }`}
+        >
+          Tài khoản
+        </button>
+        <Can permission="rbac:read">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'permissions'}
+            onClick={() => setTab('permissions')}
+            className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium ${
+              tab === 'permissions'
+                ? 'border-primary text-primary'
+                : 'border-transparent text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            Phân quyền theo vai trò
+          </button>
+        </Can>
+      </div>
+      {tab === 'permissions' ? (
+        <RolePermissionsPanel />
+      ) : (
+      <>
       <ServerTable
         data={query.data?.data}
         meta={query.data?.meta}
@@ -660,7 +762,7 @@ export default function UsersPage() {
               className="w-52"
             >
               <option value="">Tất cả vai trò</option>
-              {ROLE_VALUES.map((r) => (
+              {activeRoles.map((r) => (
                 <option key={r} value={r}>
                   {ROLE_LABELS[r]}
                 </option>
@@ -782,6 +884,8 @@ export default function UsersPage() {
           );
         }}
       />
+      </>
+      )}
     </section>
   );
 }

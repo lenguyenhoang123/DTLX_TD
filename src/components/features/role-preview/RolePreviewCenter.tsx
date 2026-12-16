@@ -42,8 +42,10 @@ import {
   isPreviewRole,
   previewGroups,
   previewHome,
+  roleActiveInModel,
   roleDefinition,
   rolePreviewPath,
+  type OrgModelKind,
   type PreviewRole,
 } from './role-preview-model';
 
@@ -81,15 +83,21 @@ export default function RolePreviewCenter() {
   const { role, page } = useParams();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<'all' | 'available' | 'pending'>('all');
+  const [model, setModel] = useState<OrgModelKind>('INDEPENDENT');
   const matching = PREVIEW_ROLES.filter((id) => {
     const d = roleDefinition(id);
+    const available = !!d.currentRole && roleActiveInModel(id, model);
     return (
-      (filter === 'all' || (filter === 'available' ? !!d.currentRole : !d.currentRole)) &&
+      (filter === 'all' || (filter === 'available' ? available : !available)) &&
       normalizeNavigationText(id + ' ' + d.label + ' ' + d.purpose).includes(
         normalizeNavigationText(query.trim()),
       )
     );
   });
+  const activeCount = PREVIEW_ROLES.filter(
+    (id) => !!roleDefinition(id).currentRole && roleActiveInModel(id, model),
+  ).length;
+  const pendingCount = PREVIEW_ROLES.length - activeCount;
   if (!import.meta.env.DEV) return null;
   const selected = isPreviewRole(role) ? role : undefined;
   const definition = selected ? roleDefinition(selected) : undefined;
@@ -108,7 +116,12 @@ export default function RolePreviewCenter() {
   groups.unshift({
     title: 'Role Preview Center',
     items: [
-      { id: 'role-preview', label: 'Danh sách 14 vai trò', to: rolePreviewPath(), icon: Eye },
+      {
+        id: 'role-preview',
+        label: `Danh sách ${PREVIEW_ROLES.length} vai trò`,
+        to: rolePreviewPath(),
+        icon: Eye,
+      },
     ],
   });
   return (
@@ -194,11 +207,11 @@ export default function RolePreviewCenter() {
               <p>Khám phá chức năng, quy trình và phạm vi nghiệp vụ của từng bộ phận.</p>
             </div>
             <div className="ops-directory-counter">
-              <strong>14</strong>
+              <strong>{PREVIEW_ROLES.length}</strong>
               <span>
                 vai trò
                 <br />
-                11 hiện có · 3 chờ BE
+                {activeCount} active · {pendingCount} chờ BE
               </span>
             </div>
           </header>
@@ -211,6 +224,23 @@ export default function RolePreviewCenter() {
                 placeholder="Tìm vai trò..."
                 aria-label="Tìm vai trò"
               />
+            </div>
+            <div className="ops-view-switch" aria-label="Mô hình tổ chức">
+              {(
+                [
+                  { id: 'INDEPENDENT', label: 'Trung tâm độc lập' },
+                  { id: 'SCHOOL_ATTACHED', label: 'Trực thuộc trường' },
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-pressed={model === item.id}
+                  onClick={() => setModel(item.id)}
+                >
+                  {item.label}
+                </button>
+              ))}
             </div>
             <div className="ops-view-switch" aria-label="Lọc vai trò">
               {(
@@ -246,11 +276,14 @@ export default function RolePreviewCenter() {
                       const item = roleDefinition(id);
                       const Icon = roleIcons[id];
                       const pageCount = previewGroups(id).reduce((n, g) => n + g.pages.length, 0);
+                      const modelActive = roleActiveInModel(id, model);
+                      const available = !!item.currentRole && modelActive;
                       return (
                         <Link
                           key={id}
                           className="ops-role-row"
                           to={rolePreviewPath(id, previewHome(id))}
+                          style={available ? undefined : { opacity: 0.55 }}
                         >
                           <span className="ops-role-icon">
                             <Icon size={21} strokeWidth={1.7} />
@@ -259,8 +292,12 @@ export default function RolePreviewCenter() {
                             <h3>{item.label}</h3>
                             <p>{item.purpose}</p>
                           </div>
-                          <span className="ops-role-status" data-pending={!item.currentRole}>
-                            {item.currentRole ? pageCount + ' phân hệ' : 'Chờ BE bổ sung'}
+                          <span className="ops-role-status" data-pending={!available}>
+                            {available
+                              ? pageCount + ' phân hệ'
+                              : !item.currentRole
+                                ? 'Chờ BE bổ sung'
+                                : 'Chỉ ' + (model === 'INDEPENDENT' ? 'SCHOOL_ATTACHED' : 'INDEPENDENT')}
                           </span>
                           <ArrowRight className="ops-role-arrow" size={18} />
                         </Link>
@@ -273,8 +310,8 @@ export default function RolePreviewCenter() {
           </div>
           {!matching.length && <p className="ops-empty-state">Không tìm thấy vai trò phù hợp.</p>}
           <p className="text-xs text-muted-foreground">
-            Ba vai trò quản trị cấp công ty đang chờ BE; OWNER hiện hành vẫn được giữ nguyên trong
-            hệ thống thật.
+            COMPANY_DIRECTOR là vai trò đề xuất chờ BE; OWNER chỉ active trong mô hình Trung tâm
+            độc lập và không nằm trong Preview. Vai trò mờ = không active trong mô hình đã chọn.
           </p>
         </section>
       )}

@@ -13,11 +13,19 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 
  * OpenAPI spec version: 1.0.0
  */
+import type { RuleType } from './ruleType';
+import type { ExamSessionType } from './examSessionType';
+import type { RuleStatus } from './ruleStatus';
 
 export type ListRuleVersionsParams = {
-rule_type?: string;
+rule_type?: RuleType;
 license_class?: string;
+source_class?: string;
 campus_code?: string;
-session_type?: string;
-status?: string;
+session_type?: ExamSessionType;
+status?: RuleStatus;
+/**
+ * Lọc version có hiệu lực tại ngày.
+ */
+effective_on?: string;
 };

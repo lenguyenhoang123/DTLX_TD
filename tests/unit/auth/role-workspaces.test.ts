@@ -48,13 +48,17 @@ describe('role workspaces', () => {
     expect(canAccessUserPage({ role: 'ACCOUNTANT' }, 'payroll')).toBe(true);
     expect(canAccessUserPage(student, 'payroll')).toBe(false);
     expect(canAccessUserPage({ role: 'SYSTEM_ADMIN' }, 'data-hub')).toBe(true);
-    expect(unavailableHtmlPage({ role: 'BOARD_CHAIRMAN' }, 'pending-payroll')).toBeUndefined();
+    // BOARD_CHAIRMAN là role thật (V5.1) — payroll nằm trong menu HĐ
+    // nhưng bị chặn aggregate-only → hiển thị pending placeholder.
+    expect(unavailableHtmlPage({ role: 'BOARD_CHAIRMAN' }, 'pending-payroll')).toBe('payroll');
     for (const role of Object.keys(ROLE_PERMISSIONS)) {
       expect(canAccessUserPage({ role, linked_entity_id: 'linked' }, defaultAdminPage(role))).toBe(true);
     }
   });
   it('denies anonymous, unknown, preview-only and unlinked scoped accounts', () => {
     expect(canAccessUserPage(undefined, 'workspace')).toBe(false);
+    // BOARD_CHAIRMAN/BOARD_MEMBER là role thật từ V5.1 → vào được
+    // workspace; chỉ vai trò đề xuất/không rõ/scoped chưa liên kết bị chặn.
     for (const role of [
       'COMPANY_DIRECTOR',
       'UNKNOWN_ROLE',
@@ -63,6 +67,9 @@ describe('role workspaces', () => {
       'STUDENT',
     ]) {
       expect(canAccessUserPage({ role }, 'workspace')).toBe(false);
+    }
+    for (const role of ['BOARD_CHAIRMAN', 'BOARD_MEMBER']) {
+      expect(canAccessUserPage({ role }, 'workspace')).toBe(true);
     }
   });
   it.each(['BOARD_CHAIRMAN', 'BOARD_MEMBER'])('keeps %s aggregate-only under the V5.1 contract', (role) => {

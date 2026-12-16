@@ -9,7 +9,7 @@ import { getErrorMessage } from '@/utils/error';
 import { queryClient } from '@/lib/query-client';
 import { useSetExamResult } from '@/api/endpoints/examination/examination';
 import type { ExamCandidateView, ExamSession } from '@/api/models';
-import { RESULT_LABELS, PART_RESULT_LABELS, partLabel, parseParts } from '@/components/features/admin/examination/exam-meta';
+import { RESULT_LABELS, PART_RESULT_LABELS, partLabel, parseParts, ruleSnapshotView } from '@/components/features/admin/examination/exam-meta';
 
 export function ResultDialog({
   session,
@@ -21,6 +21,7 @@ export function ResultDialog({
   onClose: () => void;
 }) {
   const parts = parseParts(candidate?.exam_parts);
+  const snap = ruleSnapshotView(candidate?.rule_snapshot ?? undefined);
   const [overall, setOverall] = useState<string>(candidate?.result_status ?? 'PASS');
   const [reason, setReason] = useState('');
   const [rows, setRows] = useState<Record<string, { score: string; result: string }>>(() => {
@@ -82,6 +83,14 @@ export function ResultDialog({
           Chỉ xem kết quả: kỳ đã đóng hoặc tài khoản không có quyền ghi.
         </p>
       )}
+      {snap && (
+        <p className="mb-3 text-xs text-muted-foreground">
+          Quy tắc áp dụng: <b>{snap.versionCode ?? '—'}</b>
+          {snap.effectiveFrom ? ` · hiệu lực từ ${snap.effectiveFrom.slice(0, 10)}` : ''}
+          {snap.legalRef ? ` · ${snap.legalRef}` : ''}
+          {snap.retentionMonths ? ` · bảo lưu ${snap.retentionMonths} tháng` : ''}
+        </p>
+      )}
       <div className="space-y-3">
         <table className="w-full text-sm">
           <thead>
@@ -96,12 +105,20 @@ export function ResultDialog({
               <tr key={p} className="border-b last:border-none">
                 <td className="p-2 font-medium">
                   {partLabel(p)} <span className="text-xs text-muted-foreground">({p})</span>
+                  {(snap?.maxScore[p] !== undefined || snap?.passScore[p] !== undefined) && (
+                    <span className="ml-1 block text-[11px] font-normal text-muted-foreground">
+                      {snap?.maxScore[p] !== undefined ? `tối đa ${snap.maxScore[p]}` : ''}
+                      {snap?.passScore[p] !== undefined ? ` · đạt ≥ ${snap.passScore[p]}` : ''}
+                    </span>
+                  )}
                 </td>
                 <td className="p-2">
                   <Input
                     type="number"
                     className="w-24"
                     disabled={!editable}
+                    min={0}
+                    {...(snap?.maxScore[p] !== undefined ? { max: snap.maxScore[p] } : {})}
                     value={rows[p]?.score ?? ''}
                     onChange={(e) =>
                       setRows((r) => ({ ...r, [p]: { ...r[p], score: e.target.value } }))
@@ -125,7 +142,20 @@ export function ResultDialog({
                 </td>
               </tr>
             ))}
-            {!parts.length && (
+            {snap?.notApplicable
+              .filter((p) => !parts.includes(p))
+              .map((p) => (
+                <tr key={`na-${p}`} className="border-b last:border-none opacity-50">
+                  <td className="p-2 font-medium">
+                    {partLabel(p)}{' '}
+                    <span className="text-xs text-muted-foreground">({p})</span>
+                  </td>
+                  <td colSpan={2} className="p-2 text-xs text-muted-foreground">
+                    Không áp dụng cho hạng này (theo quy tắc {snap.versionCode ?? 'hiện hành'})
+                  </td>
+                </tr>
+              ))}
+            {!parts.length && !snap?.notApplicable.length && (
               <tr>
                 <td colSpan={3} className="p-3 text-center text-muted-foreground">
                   Thí sinh chưa đăng ký phần thi nào.

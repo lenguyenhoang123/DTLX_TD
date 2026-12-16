@@ -7,8 +7,9 @@ import { getErrorMessage } from '@/utils/error';
 import { useAuthStore } from '@/stores/auth';
 import { useListInstructors } from '@/api/endpoints/instructors/instructors';
 import { useDashboardQuality } from '@/api/endpoints/dashboard/dashboard';
-import type { QualityBreakdownRow } from '@/api/models';
+import type { QualityBreakdownRow, QualityPartRow } from '@/api/models';
 import { useCourseOptions } from '@/components/features/admin/documents/useCourseOptions';
+import { partLabel } from '@/components/features/admin/examination/exam-meta';
 
 function pct(v?: number | null): string {
   return v == null ? '—' : `${(v * 100).toFixed(1)}%`;
@@ -105,7 +106,9 @@ export function QualityDashboardPage() {
   const a = r?.attempts;
   const s = r?.satisfaction;
   const t = r?.targets;
-  const [qualityTab, setQualityTab] = useState<'overview' | 'instructors' | 'courses' | 'classes'>('overview');
+  const [qualityTab, setQualityTab] = useState<
+    'overview' | 'instructors' | 'courses' | 'classes' | 'parts'
+  >('overview');
 
   return (
     <div className="space-y-4">
@@ -162,6 +165,7 @@ export function QualityDashboardPage() {
               },
               { value: 'courses', label: 'Thống kê theo khóa' },
               { value: 'classes', label: 'Thống kê theo hạng' },
+              { value: 'parts', label: 'Theo phần thi' },
             ]}
           />
 
@@ -325,8 +329,63 @@ export function QualityDashboardPage() {
               <QualityBreakdownTable rows={r.by_license_class ?? []} />
             </>
           )}
+
+          {qualityTab === 'parts' && (
+            <>
+              <h2 className="text-sm font-semibold uppercase text-muted-foreground">
+                Tỷ lệ đạt theo phần thi
+              </h2>
+              <QualityPartTable rows={r.by_part ?? []} />
+              <p className="text-xs text-muted-foreground">
+                Mã phần thi động theo rule snapshot — không hardcode LT/SH/DT. Mẫu số tỷ lệ đạt
+                = lượt Đạt + Không đạt; Vắng / Chưa thi / Miễn / Bảo lưu loại khỏi mẫu số.
+              </p>
+            </>
+          )}
         </>
       )}
+    </div>
+  );
+}
+
+/** Bảng tỷ lệ đạt theo phần thi (V5.6/CN-D02) — part codes dynamic. */
+function QualityPartTable({ rows }: { rows: QualityPartRow[] }) {
+  if (!rows.length)
+    return <p className="text-sm text-muted-foreground">Chưa có dữ liệu phần thi.</p>;
+  return (
+    <div className="ops-data-table">
+      <div className="ops-table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Phần thi</th>
+              <th className="text-right">Đã thi</th>
+              <th className="text-right">Đạt</th>
+              <th className="text-right">Không đạt</th>
+              <th className="text-right">Tỷ lệ đạt</th>
+              <th className="text-right">Vắng</th>
+              <th className="text-right">Chưa thi</th>
+              <th className="text-right">Miễn</th>
+              <th className="text-right">Bảo lưu</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.part}>
+                <td className="font-medium">{partLabel(r.part ?? '')}</td>
+                <td className="text-right tabular-nums">{r.attempted ?? 0}</td>
+                <td className="text-right tabular-nums">{r.pass ?? 0}</td>
+                <td className="text-right tabular-nums">{r.fail ?? 0}</td>
+                <td className="text-right tabular-nums">{pct(r.pass_rate)}</td>
+                <td className="text-right tabular-nums">{r.absent ?? 0}</td>
+                <td className="text-right tabular-nums">{r.not_taken ?? 0}</td>
+                <td className="text-right tabular-nums">{r.not_applicable ?? 0}</td>
+                <td className="text-right tabular-nums">{r.retained ?? 0}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

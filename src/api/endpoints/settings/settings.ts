@@ -34,9 +34,17 @@ import type {
 
 import type {
   AuditLogListResponse,
+  BadRequestResponse,
+  ConflictResponse,
   ForbiddenResponse,
   ListAuditLogsParams,
+  ListRuleVersionsParams,
   NotFoundResponse,
+  RuleResolveRequest,
+  RuleStatusRequest,
+  RuleVersionListResponse,
+  RuleVersionRequest,
+  RuleVersionResponse,
   SettingKeyListResponse,
   SettingResponse,
   SettingUpsertRequest,
@@ -152,7 +160,7 @@ export function useListSettings<TData = Awaited<ReturnType<typeof listSettings>>
 `fees.schedule`, `spending.limits`, `alerts.config`,
 `quota.config`, `exam.config`, `documents.rules`,
 `quality.targets`, `ekyc.roadmap`, `instructor.code`,
-`org.model`
+`org.model`, `legal.faq`
 (`documents.rules`/`quality.targets`/`ekyc.roadmap` —
 cấu trúc cài đặt trống = chưa xác nhận nghiệp vụ, xem
 BUSINESS_PENDING; `instructor.code` — mã đơn vị
@@ -166,7 +174,7 @@ _Trạng thái: đã triển khai._
  * @summary Đọc một nhóm cấu hình
  */
 export const getSetting = (
-    key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'instructor.code' | 'org.model',
+    key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'instructor.code' | 'org.model' | 'legal.faq',
  options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
 ) => {
       
@@ -180,14 +188,14 @@ export const getSetting = (
 
 
 
-export const getGetSettingQueryKey = (key?: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'instructor.code' | 'org.model',) => {
+export const getGetSettingQueryKey = (key?: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'instructor.code' | 'org.model' | 'legal.faq',) => {
     return [
     `/api/v1/settings/${key}`
     ] as const;
     }
 
     
-export const getGetSettingQueryOptions = <TData = Awaited<ReturnType<typeof getSetting>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'instructor.code' | 'org.model', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSetting>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+export const getGetSettingQueryOptions = <TData = Awaited<ReturnType<typeof getSetting>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'instructor.code' | 'org.model' | 'legal.faq', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSetting>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -210,7 +218,7 @@ export type GetSettingQueryError = ValidationErrorResponse | UnauthorizedRespons
 
 
 export function useGetSetting<TData = Awaited<ReturnType<typeof getSetting>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
- key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'instructor.code' | 'org.model', options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSetting>>, TError, TData>> & Pick<
+ key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'instructor.code' | 'org.model' | 'legal.faq', options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSetting>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getSetting>>,
           TError,
@@ -220,7 +228,7 @@ export function useGetSetting<TData = Awaited<ReturnType<typeof getSetting>>, TE
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetSetting<TData = Awaited<ReturnType<typeof getSetting>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
- key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'instructor.code' | 'org.model', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSetting>>, TError, TData>> & Pick<
+ key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'instructor.code' | 'org.model' | 'legal.faq', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSetting>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getSetting>>,
           TError,
@@ -230,7 +238,7 @@ export function useGetSetting<TData = Awaited<ReturnType<typeof getSetting>>, TE
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetSetting<TData = Awaited<ReturnType<typeof getSetting>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
- key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'instructor.code' | 'org.model', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSetting>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'instructor.code' | 'org.model' | 'legal.faq', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSetting>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
@@ -238,7 +246,7 @@ export function useGetSetting<TData = Awaited<ReturnType<typeof getSetting>>, TE
  */
 
 export function useGetSetting<TData = Awaited<ReturnType<typeof getSetting>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
- key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'instructor.code' | 'org.model', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSetting>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'instructor.code' | 'org.model' | 'legal.faq', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSetting>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient 
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
@@ -263,7 +271,7 @@ _Trạng thái: đã triển khai._
  * @summary Tạo/cập nhật cấu hình (có validation)
  */
 export const upsertSetting = (
-    key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'instructor.code' | 'org.model',
+    key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'instructor.code' | 'org.model' | 'legal.faq',
     settingUpsertRequest: SettingUpsertRequest,
  options?: SecondParameter<typeof customInstance>,) => {
       
@@ -279,8 +287,8 @@ export const upsertSetting = (
 
 
 export const getUpsertSettingMutationOptions = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof upsertSetting>>, TError,{key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'instructor.code' | 'org.model';data: SettingUpsertRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof upsertSetting>>, TError,{key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'instructor.code' | 'org.model';data: SettingUpsertRequest}, TContext> => {
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof upsertSetting>>, TError,{key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'instructor.code' | 'org.model' | 'legal.faq';data: SettingUpsertRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof upsertSetting>>, TError,{key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'instructor.code' | 'org.model' | 'legal.faq';data: SettingUpsertRequest}, TContext> => {
 
 const mutationKey = ['upsertSetting'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
@@ -292,7 +300,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof upsertSetting>>, {key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'instructor.code' | 'org.model';data: SettingUpsertRequest}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof upsertSetting>>, {key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'instructor.code' | 'org.model' | 'legal.faq';data: SettingUpsertRequest}> = (props) => {
           const {key,data} = props ?? {};
 
           return  upsertSetting(key,data,requestOptions)
@@ -311,11 +319,11 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  * @summary Tạo/cập nhật cấu hình (có validation)
  */
 export const useUpsertSetting = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof upsertSetting>>, TError,{key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'instructor.code' | 'org.model';data: SettingUpsertRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof upsertSetting>>, TError,{key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'instructor.code' | 'org.model' | 'legal.faq';data: SettingUpsertRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof upsertSetting>>,
         TError,
-        {key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'instructor.code' | 'org.model';data: SettingUpsertRequest},
+        {key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'instructor.code' | 'org.model' | 'legal.faq';data: SettingUpsertRequest},
         TContext
       > => {
 
@@ -423,3 +431,529 @@ export function useListAuditLogs<TData = Awaited<ReturnType<typeof listAuditLogs
 
 
 
+/**
+ * Trả {items, total} — không phân trang (bảng version nhỏ).
+Lọc theo rule_type / license_class / campus_code /
+session_type / status.
+
+ * @summary Danh sách phiên bản quy tắc (V5.2)
+ */
+export const listRuleVersions = (
+    params?: ListRuleVersionsParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<RuleVersionListResponse>(
+      {url: `/api/v1/rule-versions`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+  
+
+
+
+export const getListRuleVersionsQueryKey = (params?: ListRuleVersionsParams,) => {
+    return [
+    `/api/v1/rule-versions`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getListRuleVersionsQueryOptions = <TData = Awaited<ReturnType<typeof listRuleVersions>>, TError = UnauthorizedResponse | ForbiddenResponse>(params?: ListRuleVersionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRuleVersions>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListRuleVersionsQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listRuleVersions>>> = ({ signal }) => listRuleVersions(params, requestOptions, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listRuleVersions>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListRuleVersionsQueryResult = NonNullable<Awaited<ReturnType<typeof listRuleVersions>>>
+export type ListRuleVersionsQueryError = UnauthorizedResponse | ForbiddenResponse
+
+
+export function useListRuleVersions<TData = Awaited<ReturnType<typeof listRuleVersions>>, TError = UnauthorizedResponse | ForbiddenResponse>(
+ params: undefined |  ListRuleVersionsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRuleVersions>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listRuleVersions>>,
+          TError,
+          Awaited<ReturnType<typeof listRuleVersions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListRuleVersions<TData = Awaited<ReturnType<typeof listRuleVersions>>, TError = UnauthorizedResponse | ForbiddenResponse>(
+ params?: ListRuleVersionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRuleVersions>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listRuleVersions>>,
+          TError,
+          Awaited<ReturnType<typeof listRuleVersions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListRuleVersions<TData = Awaited<ReturnType<typeof listRuleVersions>>, TError = UnauthorizedResponse | ForbiddenResponse>(
+ params?: ListRuleVersionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRuleVersions>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Danh sách phiên bản quy tắc (V5.2)
+ */
+
+export function useListRuleVersions<TData = Awaited<ReturnType<typeof listRuleVersions>>, TError = UnauthorizedResponse | ForbiddenResponse>(
+ params?: ListRuleVersionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRuleVersions>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListRuleVersionsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+/**
+ * Version mới luôn DRAFT — phải VERIFY trước khi resolver
+áp dụng. Overlap cùng phạm vi (axes + hiệu lực) → 409.
+
+ * @summary Tạo phiên bản quy tắc (luôn DRAFT)
+ */
+export const createRuleVersion = (
+    ruleVersionRequest: RuleVersionRequest,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<RuleVersionResponse>(
+      {url: `/api/v1/rule-versions`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: ruleVersionRequest, signal
+    },
+      options);
+    }
+  
+
+
+export const getCreateRuleVersionMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | ConflictResponse | ValidationErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createRuleVersion>>, TError,{data: RuleVersionRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof createRuleVersion>>, TError,{data: RuleVersionRequest}, TContext> => {
+
+const mutationKey = ['createRuleVersion'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createRuleVersion>>, {data: RuleVersionRequest}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createRuleVersion(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateRuleVersionMutationResult = NonNullable<Awaited<ReturnType<typeof createRuleVersion>>>
+    export type CreateRuleVersionMutationBody = RuleVersionRequest
+    export type CreateRuleVersionMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | ConflictResponse | ValidationErrorResponse
+
+    /**
+ * @summary Tạo phiên bản quy tắc (luôn DRAFT)
+ */
+export const useCreateRuleVersion = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | ConflictResponse | ValidationErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createRuleVersion>>, TError,{data: RuleVersionRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createRuleVersion>>,
+        TError,
+        {data: RuleVersionRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getCreateRuleVersionMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * Trả version VERIFIED thắng specificity cho context
+(rule_type + axes + date). Không candidate → 404;
+ambiguous → 409 kèm candidates. Date axis bắt buộc —
+không dùng today làm fallback.
+
+ * @summary Dry-run resolver — version sẽ áp dụng cho context
+ */
+export const resolveRulePreview = (
+    ruleResolveRequest: RuleResolveRequest,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<RuleVersionResponse>(
+      {url: `/api/v1/rule-versions/resolve`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: ruleResolveRequest, signal
+    },
+      options);
+    }
+  
+
+
+export const getResolveRulePreviewMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | ValidationErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resolveRulePreview>>, TError,{data: RuleResolveRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof resolveRulePreview>>, TError,{data: RuleResolveRequest}, TContext> => {
+
+const mutationKey = ['resolveRulePreview'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resolveRulePreview>>, {data: RuleResolveRequest}> = (props) => {
+          const {data} = props ?? {};
+
+          return  resolveRulePreview(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResolveRulePreviewMutationResult = NonNullable<Awaited<ReturnType<typeof resolveRulePreview>>>
+    export type ResolveRulePreviewMutationBody = RuleResolveRequest
+    export type ResolveRulePreviewMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | ValidationErrorResponse
+
+    /**
+ * @summary Dry-run resolver — version sẽ áp dụng cho context
+ */
+export const useResolveRulePreview = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | ValidationErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resolveRulePreview>>, TError,{data: RuleResolveRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof resolveRulePreview>>,
+        TError,
+        {data: RuleResolveRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getResolveRulePreviewMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * @summary Chi tiết phiên bản quy tắc
+ */
+export const getRuleVersion = (
+    id: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<RuleVersionResponse>(
+      {url: `/api/v1/rule-versions/${id}`, method: 'GET', signal
+    },
+      options);
+    }
+  
+
+
+
+export const getGetRuleVersionQueryKey = (id?: string,) => {
+    return [
+    `/api/v1/rule-versions/${id}`
+    ] as const;
+    }
+
+    
+export const getGetRuleVersionQueryOptions = <TData = Awaited<ReturnType<typeof getRuleVersion>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRuleVersion>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetRuleVersionQueryKey(id);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getRuleVersion>>> = ({ signal }) => getRuleVersion(id, requestOptions, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getRuleVersion>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetRuleVersionQueryResult = NonNullable<Awaited<ReturnType<typeof getRuleVersion>>>
+export type GetRuleVersionQueryError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+
+
+export function useGetRuleVersion<TData = Awaited<ReturnType<typeof getRuleVersion>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRuleVersion>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getRuleVersion>>,
+          TError,
+          Awaited<ReturnType<typeof getRuleVersion>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetRuleVersion<TData = Awaited<ReturnType<typeof getRuleVersion>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRuleVersion>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getRuleVersion>>,
+          TError,
+          Awaited<ReturnType<typeof getRuleVersion>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetRuleVersion<TData = Awaited<ReturnType<typeof getRuleVersion>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRuleVersion>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Chi tiết phiên bản quy tắc
+ */
+
+export function useGetRuleVersion<TData = Awaited<ReturnType<typeof getRuleVersion>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRuleVersion>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetRuleVersionQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+/**
+ * Chỉ DRAFT được sửa nội dung; VERIFIED chỉ đổi status qua
+/status; version đang được snapshot tham chiếu → 409.
+Overlap re-check → 409.
+
+ * @summary Sửa phiên bản quy tắc (chỉ DRAFT)
+ */
+export const updateRuleVersion = (
+    id: string,
+    ruleVersionRequest: RuleVersionRequest,
+ options?: SecondParameter<typeof customInstance>,) => {
+      
+      
+      return customInstance<RuleVersionResponse>(
+      {url: `/api/v1/rule-versions/${id}`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: ruleVersionRequest
+    },
+      options);
+    }
+  
+
+
+export const getUpdateRuleVersionMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | ValidationErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateRuleVersion>>, TError,{id: string;data: RuleVersionRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateRuleVersion>>, TError,{id: string;data: RuleVersionRequest}, TContext> => {
+
+const mutationKey = ['updateRuleVersion'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateRuleVersion>>, {id: string;data: RuleVersionRequest}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateRuleVersion(id,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateRuleVersionMutationResult = NonNullable<Awaited<ReturnType<typeof updateRuleVersion>>>
+    export type UpdateRuleVersionMutationBody = RuleVersionRequest
+    export type UpdateRuleVersionMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | ValidationErrorResponse
+
+    /**
+ * @summary Sửa phiên bản quy tắc (chỉ DRAFT)
+ */
+export const useUpdateRuleVersion = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | ValidationErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateRuleVersion>>, TError,{id: string;data: RuleVersionRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateRuleVersion>>,
+        TError,
+        {id: string;data: RuleVersionRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getUpdateRuleVersionMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * Cấm khi snapshot đang tham chiếu version (course/
+exam_candidates đang pin) → 409.
+
+ * @summary Xoá (soft-delete) phiên bản quy tắc
+ */
+export const deleteRuleVersion = (
+    id: string,
+ options?: SecondParameter<typeof customInstance>,) => {
+      
+      
+      return customInstance<void>(
+      {url: `/api/v1/rule-versions/${id}`, method: 'DELETE'
+    },
+      options);
+    }
+  
+
+
+export const getDeleteRuleVersionMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteRuleVersion>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteRuleVersion>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['deleteRuleVersion'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteRuleVersion>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteRuleVersion(id,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteRuleVersionMutationResult = NonNullable<Awaited<ReturnType<typeof deleteRuleVersion>>>
+    
+    export type DeleteRuleVersionMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse
+
+    /**
+ * @summary Xoá (soft-delete) phiên bản quy tắc
+ */
+export const useDeleteRuleVersion = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteRuleVersion>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteRuleVersion>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+
+      const mutationOptions = getDeleteRuleVersionMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * DRAFT→VERIFIED→RETIRED (một chiều). DRAFT→VERIFIED re-check
+overlap → 409 nếu chồng lấn. Snapshot cũ giữ nguyên khi
+RETIRE (rule_snapshot freeze).
+
+ * @summary Chuyển trạng thái version (một chiều)
+ */
+export const transitionRuleStatus = (
+    id: string,
+    ruleStatusRequest: RuleStatusRequest,
+ options?: SecondParameter<typeof customInstance>,) => {
+      
+      
+      return customInstance<RuleVersionResponse>(
+      {url: `/api/v1/rule-versions/${id}/status`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: ruleStatusRequest
+    },
+      options);
+    }
+  
+
+
+export const getTransitionRuleStatusMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof transitionRuleStatus>>, TError,{id: string;data: RuleStatusRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof transitionRuleStatus>>, TError,{id: string;data: RuleStatusRequest}, TContext> => {
+
+const mutationKey = ['transitionRuleStatus'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof transitionRuleStatus>>, {id: string;data: RuleStatusRequest}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  transitionRuleStatus(id,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TransitionRuleStatusMutationResult = NonNullable<Awaited<ReturnType<typeof transitionRuleStatus>>>
+    export type TransitionRuleStatusMutationBody = RuleStatusRequest
+    export type TransitionRuleStatusMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse
+
+    /**
+ * @summary Chuyển trạng thái version (một chiều)
+ */
+export const useTransitionRuleStatus = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof transitionRuleStatus>>, TError,{id: string;data: RuleStatusRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof transitionRuleStatus>>,
+        TError,
+        {id: string;data: RuleStatusRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getTransitionRuleStatusMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    

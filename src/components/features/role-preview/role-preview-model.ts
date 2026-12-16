@@ -12,8 +12,12 @@ import {
 import { appRoutes } from '@/configs/app-routes';
 
 type ExistingRole = Exclude<UserRole, 'OWNER'>;
-export type GovernanceRole = 'BOARD_CHAIRMAN' | 'BOARD_MEMBER' | 'COMPANY_DIRECTOR';
+// BOARD_CHAIRMAN/BOARD_MEMBER là role thật từ V5.1 (SCHOOL_ATTACHED)
+// → đi qua `existing()`. Chỉ COMPANY_DIRECTOR còn là vai trò đề xuất
+// (chưa có trong BE UserRole enum).
+export type GovernanceRole = 'COMPANY_DIRECTOR';
 export type PreviewRole = ExistingRole | GovernanceRole;
+export type OrgModelKind = 'INDEPENDENT' | 'SCHOOL_ATTACHED';
 interface RoleDefinition {
   label: string;
   scope: string;
@@ -65,18 +69,6 @@ const approval = (title: string): WorkflowLink => ({
   write: ['finance:approve'],
 });
 const governance: Record<GovernanceRole, RoleDefinition> = {
-  BOARD_CHAIRMAN: {
-    label: 'Chủ tịch HĐQT',
-    scope: 'Tổng hợp cấp công ty; quyền tài chính chi tiết theo cấu hình',
-    purpose: 'Giám sát điều hành và duyệt chi cấp Chủ tịch theo hạn mức.',
-    steps: [...governanceSteps, ledger, payroll, approval('Duyệt chi theo thẩm quyền Chủ tịch')],
-  },
-  BOARD_MEMBER: {
-    label: 'Thành viên HĐQT',
-    scope: 'Tổng hợp cấp công ty; mặc định không xem lương cá nhân, sổ chi tiết hoặc duyệt chi',
-    purpose: 'Giám sát báo cáo, ngân sách và công nợ theo quyền được cấp.',
-    steps: governanceSteps,
-  },
   COMPANY_DIRECTOR: {
     label: 'Giám đốc công ty',
     scope: 'Tổng hợp cấp công ty; duyệt chi trong hạn mức',
@@ -117,6 +109,33 @@ const existing = (role: ExistingRole): RoleDefinition => ({
   ...ROLE_WORKSPACES[role],
 });
 export const PREVIEW_ROLES: readonly PreviewRole[] = HTML_ROLE_ORDER;
+
+// Mirror internal/shared/role.go RoleDef.Models — 12 role active trong
+// INDEPENDENT (OWNER không preview), 19 trong SCHOOL_ATTACHED.
+// COMPANY_DIRECTOR (GovernanceRole) chưa triển khai ở mô hình nào.
+const INDEPENDENT_ACTIVE: ReadonlySet<PreviewRole> = new Set([
+  'DIRECTOR',
+  'TRAINING_DIRECTOR',
+  'DOCUMENT_STAFF',
+  'ACCOUNTANT',
+  'ADMIN_STAFF',
+  'TECHNICIAN',
+  'TEACHER_LEADER',
+  'INVESTOR',
+  'TEACHER',
+  'STUDENT',
+  'SYSTEM_ADMIN',
+]);
+
+/** Role active trong org model đã chọn — SCHOOL_ATTACHED = mọi
+ * ExistingRole trừ OWNER (OWNER chỉ thuộc INDEPENDENT và không nằm
+ * trong PREVIEW_ROLES). GovernanceRole (COMPANY_DIRECTOR) chưa được
+ * triển khai → không active ở mô hình nào. */
+export function roleActiveInModel(role: PreviewRole, model: OrgModelKind): boolean {
+  if (model === 'SCHOOL_ATTACHED') return role !== 'COMPANY_DIRECTOR';
+  return INDEPENDENT_ACTIVE.has(role);
+}
+
 export function isPreviewRole(value: unknown): value is PreviewRole {
   return typeof value === 'string' && PREVIEW_ROLES.some((role) => role === value);
 }
