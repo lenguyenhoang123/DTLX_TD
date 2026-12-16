@@ -72,6 +72,21 @@ describe('admissions route & domain rules', () => {
     });
   });
 
+  it('accepts an empty old ID and optional issue date, including separated dates', () => {
+    expect(parseCccdQrPayload('000000000001||NGUYỄN THỊ MẪU|29/02/2000|Nữ|Địa chỉ mẫu|')).toMatchObject({ birthDate: '2000-02-29', gender: 'Nữ', oldCmnd: '', issueDate: '' });
+  });
+  it.each([
+    'https://example.com',
+    '123||NGUYỄN VĂN MẪU|01012000|Nam|Địa chỉ mẫu',
+    '000000000001||NGUYỄN VĂN MẪU|31022000|Nam|Địa chỉ mẫu',
+    '000000000001||NGUYỄN VĂN MẪU|29022001|Nam|Địa chỉ mẫu',
+    '000000000001||NGUYỄN VĂN MẪU|01012000|unknown|Địa chỉ mẫu',
+    '000000000001|||01012000|Nam|Địa chỉ mẫu',
+    '000000000001||NGUYỄN VĂN MẪU|01012000|Nam|Địa chỉ mẫu|31022022',
+    '000000000001||NGUYỄN VĂN MẪU|01012000|Nam|Địa chỉ mẫu|01011999',
+  ])('rejects invalid QR content instead of filling inaccurate identity fields', (payload) => {
+    expect(parseCccdQrPayload(payload)).toBeNull();
+  });
   it('validates age, required photos, duplicate CCCD, and safe driving years for upgrades', () => {
     const now = new Date('2026-12-10T00:00:00Z');
     expect(validateAdmissionApplication(baseInput, requiredDocs, [], now)).toBeNull();

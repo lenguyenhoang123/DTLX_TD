@@ -65,6 +65,16 @@ describe('SEO configuration', () => {
     expect(data['@graph'][0].url).toBe(origin + '/');
     expect(JSON.stringify(data)).not.toMatch(/aggregateRating|localhost/);
   });
+  it('uses admissions branding instead of the legacy practice-site branding', () => {
+    const data = structuredData(origin);
+    expect(HOME_TITLE).toContain('Tuyển sinh học lái xe');
+    expect(HOME_TITLE).toContain('Trường Cao đẳng Long An');
+    expect(data['@graph'][0].description).toContain('đăng ký và tra cứu hồ sơ trực tuyến');
+    expect(data['@graph'][1]).toMatchObject({ primaryImageOfPage: { url: origin + '/landing/san.jpg' } });
+    expect(robotsDirective('/tuyen-sinh/tra-cuu', true)).toBe(PRIVATE_ROBOTS);
+    expect(robotsDirective('/role-preview', true)).toBe(PRIVATE_ROBOTS);
+    expect(robotsDirective('/students', true)).toBe(PRIVATE_ROBOTS);
+  });
   it('distinguishes route titles and validates verification tokens', () => {
     expect(pageTitle('/')).toBe(HOME_TITLE);
     expect(pageTitle('/login')).toContain('Đăng nhập');

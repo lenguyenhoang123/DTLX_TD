@@ -735,25 +735,35 @@ function toVietnameseTitleCase(input: string): string {
 }
 
 function parseDmyCompact(raw: string | undefined): string {
-  const digits = digitsOnly(raw);
-  if (digits.length !== 8) return '';
-  return `${digits.slice(4, 8)}-${digits.slice(2, 4)}-${digits.slice(0, 2)}`;
+  const value = raw?.trim() ?? '';
+  if (!/^\d{8}$|^\d{2}[/-]\d{2}[/-]\d{4}$/.test(value)) return '';
+  const digits = value.replace(/[/-]/g, '');
+  const year = Number(digits.slice(4));
+  const month = Number(digits.slice(2, 4));
+  const day = Number(digits.slice(0, 2));
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (year < 1900 || date.getUTCFullYear() !== year ||
+      date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return '';
+  return `${digits.slice(4)}-${digits.slice(2, 4)}-${digits.slice(0, 2)}`;
 }
 
 export function parseCccdQrPayload(raw: string): ParsedCccdQr | null {
-  const parts = String(raw ?? '')
-    .trim()
-    .split('|');
-  if (parts.length < 6 || !/^\d{12}$/.test(parts[0].trim())) return null;
-  const genderRaw = parts[4].trim().toLocaleLowerCase('vi');
+  const parts = String(raw ?? '').trim().normalize('NFC').split('|').map((part) => part.trim());
+  if (parts.length < 6 || !/^\d{12}$/.test(parts[0])) return null;
+  const fullName = toVietnameseTitleCase(parts[2] ?? '');
+  const birthDate = parseDmyCompact(parts[3]);
+  const issueDate = parseDmyCompact(parts[6]);
+  const genderRaw = parts[4].toLocaleLowerCase('vi');
+  const gender = genderRaw === 'nữ' || genderRaw === 'nu' ? 'Nữ' : genderRaw === 'nam' ? 'Nam' : null;
+  if (!fullName || !birthDate || !gender || (parts[6] && !issueDate) || (issueDate && issueDate < birthDate)) return null;
   return {
-    cccd: parts[0].trim(),
-    oldCmnd: parts[1]?.trim() ?? '',
-    fullName: toVietnameseTitleCase(parts[2] ?? ''),
-    birthDate: parseDmyCompact(parts[3]),
-    gender: genderRaw === 'nữ' || genderRaw === 'nu' ? 'Nữ' : 'Nam',
-    address: parts[5]?.trim() ?? '',
-    issueDate: parseDmyCompact(parts[6]),
+    cccd: parts[0],
+    oldCmnd: parts[1] ?? '',
+    fullName,
+    birthDate,
+    gender,
+    address: parts[5] ?? '',
+    issueDate,
   };
 }
 
@@ -971,25 +981,6 @@ export function readImageAsDataUrl(file: File): Promise<string> {
 }
 
 export async function detectQrFromDataUrl(dataUrl: string): Promise<string | null> {
-  if (typeof window === 'undefined' || !('BarcodeDetector' in window)) return null;
-  try {
-    const Detector = (
-      window as unknown as {
-        BarcodeDetector: new (opts?: { formats: string[] }) => {
-          detect: (source: HTMLImageElement) => Promise<Array<{ rawValue?: string }>>;
-        };
-      }
-    ).BarcodeDetector;
-    const detector = new Detector({ formats: ['qr_code'] });
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const el = new Image();
-      el.onload = () => resolve(el);
-      el.onerror = () => reject(new Error('Invalid image'));
-      el.src = dataUrl;
-    });
-    const results = await detector.detect(img);
-    return results[0]?.rawValue ?? null;
-  } catch {
-    return null;
-  }
+  const { readCccdQrImage } = await import('./cccd-qr-reader');
+  return readCccdQrImage(dataUrl, (value) => parseCccdQrPayload(value) !== null);
 }

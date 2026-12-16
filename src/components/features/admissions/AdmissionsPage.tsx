@@ -600,7 +600,7 @@ export default function AdmissionsPage({
     }));
     setQrNotice({
       tone: 'ok',
-      text: `Đã tự động điền họ tên, số căn cước, ngày sinh và địa chỉ từ ${sourceLabel}. Vui lòng kiểm tra lại trước khi gửi.`,
+      text: `Đã tự động điền thông tin từ ${sourceLabel}. Vui lòng kiểm tra ngày sinh, giới tính, ngày cấp và cập nhật nơi cư trú hiện tại nếu khác địa chỉ trên căn cước.`,
     });
     toast.success('Đã điền thông tin từ mã QR căn cước');
     return true;
@@ -659,7 +659,7 @@ export default function AdmissionsPage({
         } else {
           setQrNotice({
             tone: 'warn',
-            text: 'Đã lưu ảnh vào mục Căn cước – mặt trước, nhưng trình duyệt chưa tách được mã QR trên ảnh. Bạn có thể dán chuỗi QR hoặc nhập tay thông tin.',
+            text: 'Đã lưu ảnh vào mục Căn cước – mặt trước. Chưa đọc được mã QR căn cước hợp lệ. Hãy chụp rõ mã QR, tránh lóa, không che góc mã, hoặc dán chuỗi QR để điền thông tin.',
           });
         }
       }
@@ -689,7 +689,12 @@ export default function AdmissionsPage({
         if (slot === 'cccdT' && !wrapped.isPdf && !form.cccd.trim()) {
           const dataUrl = await readImageAsDataUrl(file);
           const rawQr = await detectQrFromDataUrl(dataUrl);
-          if (rawQr) applyParsedQr(rawQr, 'ảnh căn cước mặt trước');
+          if (rawQr) {
+            setQrRawInput(rawQr);
+            applyParsedQr(rawQr, 'ảnh căn cước mặt trước');
+          } else {
+            setQrNotice({ tone: 'warn', text: 'Đã lưu ảnh căn cước. Chưa đọc được QR hợp lệ; vui lòng chọn ảnh rõ mã QR hoặc nhập tay.' });
+          }
         }
       } else {
         setSupplementFiles((prev) => {
@@ -1261,7 +1266,7 @@ export default function AdmissionsPage({
                       </div>
                       <p className="m-0 text-xs text-[#5A6676]">
                         Chọn ảnh có mã QR rõ nét hoặc dán dữ liệu từ máy quét. Mã QR được
-                        đọc trên thiết bị này, không phải xác thực danh tính.
+                        đọc trên thiết bị này, không phải xác thực danh tính. Hãy dùng ảnh đầy đủ mặt trước căn cước, rõ mã QR, để ảnh hồ sơ cũng hợp lệ.
                       </p>
                       <input
                         ref={qrFileRef}

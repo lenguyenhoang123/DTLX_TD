@@ -1,11 +1,11 @@
 import { isWorkspacePageSlug } from '../configs/app-routes';
 
 export const SITE_NAME = 'DTLX360';
-export const HOME_TITLE = 'Ôn thi GPLX 600 câu hỏi, thi thử sát hạch | DTLX360';
+export const HOME_TITLE = 'Tuyển sinh học lái xe | Trường Cao đẳng Long An – DTLX360';
 export const HOME_DESCRIPTION =
-  'Ôn thi giấy phép lái xe trực tuyến với bộ 600 câu hỏi, 60 câu điểm liệt, thi thử theo hạng GPLX và hướng dẫn sa hình, đường trường. Học ngay không cần đăng nhập.';
-export const SOCIAL_IMAGE_PATH = '/og-image.jpg';
-export const LOGO_PATH = '/practice/v16j/img/logo-t51.jpg';
+  'Trung tâm Đào tạo và Sát hạch lái xe – Trường Cao đẳng Long An. Xem thông báo tuyển sinh, học phí, lịch khai giảng, đăng ký và tra cứu hồ sơ trực tuyến.';
+export const SOCIAL_IMAGE_PATH = '/landing/san.jpg';
+export const LOGO_PATH = '/landing/logo.jpg';
 export const PRIVATE_ROBOTS = 'noindex, nofollow';
 export const PUBLIC_ROBOTS = 'index, follow, max-image-preview:large';
 

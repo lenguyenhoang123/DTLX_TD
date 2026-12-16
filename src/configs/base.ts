@@ -1,6 +1,6 @@
 export const appConfig = {
   name: 'DTLX360',
-  logoUrl: import.meta.env.BASE_URL + 'practice/v16j/img/logo-t51.jpg',
+  logoUrl: import.meta.env.BASE_URL + 'landing/logo.jpg',
   // Backend origin only — endpoints carry their own /api/v1 prefix.
   apiBaseUrl: (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, ''),
   apiTimeout: 30_000,
