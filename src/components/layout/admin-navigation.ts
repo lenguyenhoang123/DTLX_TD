@@ -25,6 +25,7 @@ import {
   Users,
   Wallet,
   Workflow,
+  Wrench,
   Upload,
   type LucideIcon,
 } from 'lucide-react';
@@ -37,6 +38,7 @@ export const adminNavigationIcons: Record<string, LucideIcon> = {
   alerts: AlertTriangle,
   investors: Building2,
   vehicles: CarFront,
+  maintenance: Wrench,
   inspections: ClipboardCheck,
   teachers: UserRoundCheck,
   allocation: ChartNoAxesColumnIncreasing,
@@ -76,5 +78,10 @@ export const adminNavigationIcons: Record<string, LucideIcon> = {
   'my-group': Building2,
   'my-teaching': GraduationCap,
   'my-learning': BookOpen,
+  // V5.5 — Quản trị & hội đồng.
+  'org-units': Building2,
+  resolutions: FileCheck,
+  tasks: ListChecks,
+  governance: Landmark,
   profile: UserRound,
 };

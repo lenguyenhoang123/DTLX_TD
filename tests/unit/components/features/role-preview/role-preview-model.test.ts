@@ -25,25 +25,35 @@ import { adminReturnPath, adminPagePath } from '@/configs/app-routes';
 // Independent transcription of effective HTML NAV L787–800, L807,
 // L1444–1445, L1496. Includes the default HĐQT member filter.
 const expected: Record<HtmlRole, string> = {
-  BOARD_CHAIRMAN: 'hdqt allocation transactions budgets payroll approvals reports',
-  BOARD_MEMBER: 'hdqt allocation budgets reports',
+  BOARD_CHAIRMAN: 'hdqt allocation transactions budgets payroll approvals reports governance org-units resolutions',
+  BOARD_MEMBER: 'hdqt allocation budgets reports governance org-units resolutions',
   COMPANY_DIRECTOR: 'hdqt allocation transactions budgets payroll approvals reports',
   DIRECTOR:
-    'overview workflow alerts courses students certificates cabins exams yard-bookings teachers vehicles inspections investors allocation submissions finance transactions approvals budgets reports imports audit documents',
+    'overview workflow alerts courses students certificates cabins exams yard-bookings teachers vehicles maintenance inspections investors allocation submissions finance transactions approvals budgets reports imports audit documents governance org-units resolutions tasks',
   TRAINING_DIRECTOR:
-    'overview workflow alerts courses students certificates cabins exams yard-bookings teachers vehicles allocation imports documents',
+    'overview workflow alerts courses students certificates cabins exams yard-bookings teachers vehicles maintenance allocation imports documents governance org-units resolutions tasks',
   DOCUMENT_STAFF:
-    'workflow alerts students courses certificates exams submissions imports documents',
+    'workflow alerts students courses certificates exams submissions imports documents org-units resolutions tasks',
   ACCOUNTANT:
-    'finance transactions submissions exams yard-bookings payroll budgets approvals reports',
-  ADMIN_STAFF: 'alerts students exams',
-  TECHNICIAN: 'inspections vehicles teachers yard-bookings imports cabins',
-  TEACHER_LEADER: 'teachers students certificates cabins exams yard-bookings documents',
+    'finance transactions submissions exams yard-bookings payroll budgets approvals reports org-units resolutions tasks',
+  ADMIN_STAFF: 'alerts students exams org-units resolutions tasks',
+  TECHNICIAN: 'inspections vehicles maintenance teachers yard-bookings imports cabins org-units resolutions tasks',
+  TEACHER_LEADER: 'teachers students certificates cabins exams yard-bookings documents org-units resolutions tasks',
+  PRINCIPAL:
+    'overview workflow alerts courses students certificates cabins exams yard-bookings teachers vehicles maintenance inspections investors allocation submissions finance approvals reports audit documents settings accounts governance org-units resolutions tasks',
+  VICE_PRINCIPAL:
+    'overview workflow alerts courses students certificates cabins exams teachers vehicles maintenance allocation documents governance org-units resolutions tasks',
+  ACADEMIC_DEPARTMENT:
+    'overview workflow alerts courses students cabins exams teachers allocation documents governance org-units resolutions tasks',
+  INSPECTION_STAFF:
+    'overview alerts courses students certificates exams documents audit governance org-units resolutions tasks',
+  ADMISSIONS_STAFF: 'workflow alerts courses students allocation submissions documents org-units resolutions tasks',
+  EXAM_STAFF: 'overview alerts courses students certificates exams submissions documents governance org-units resolutions tasks',
   INVESTOR: 'my-group',
   TEACHER: 'my-teaching documents',
   STUDENT: 'my-learning',
   SYSTEM_ADMIN:
-    'overview workflow alerts courses students certificates cabins exams yard-bookings teachers vehicles inspections investors allocation submissions finance transactions payroll budgets approvals reports imports audit documents settings accounts',
+    'overview workflow alerts courses students certificates cabins exams yard-bookings teachers vehicles maintenance inspections investors allocation submissions finance transactions payroll budgets approvals reports imports audit documents settings accounts governance org-units resolutions tasks',
 };
 
 describe('DEV role preview HTML fidelity', () => {

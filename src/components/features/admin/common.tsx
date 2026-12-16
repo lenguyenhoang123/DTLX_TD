@@ -1,5 +1,5 @@
 import { cn } from '@/lib/utils';
-import { DocMetaLegalStatus } from '@/api/models';
+import { DocMetaLegalStatus, DocMetaEffectivenessStatus } from '@/api/models';
 
 export function StatusBadge({
   label,
@@ -17,6 +17,21 @@ export function LegalStatusBadge({ status }: { status?: DocMetaLegalStatus | str
     return <span className="ops-badge ops-badge-ok">Đã xác nhận</span>;
   }
   return <span className="ops-badge">Chưa xác nhận — tham khảo</span>;
+}
+
+/** Badge tình trạng hiệu lực văn bản quy định (CN-I05) — UNKNOWN
+ * mặc định khi chưa xác minh, không giả định còn hiệu lực. */
+export function EffectivenessBadge({ status }: { status?: DocMetaEffectivenessStatus | string }) {
+  switch (status) {
+    case DocMetaEffectivenessStatus.EFFECTIVE:
+      return <StatusBadge label="Còn hiệu lực" tone="good" />;
+    case DocMetaEffectivenessStatus.AMENDED:
+      return <StatusBadge label="Đã sửa đổi/bổ sung" tone="warn" />;
+    case DocMetaEffectivenessStatus.EXPIRED:
+      return <StatusBadge label="Hết hiệu lực" tone="bad" />;
+    default:
+      return <StatusBadge label="Chưa xác minh" tone="muted" />;
+  }
 }
 
 /** Label/value row used inside detail dialogs. */

@@ -11,6 +11,7 @@ import {
   importInstructorsConfirm, importInstructorsPreview,
 } from './endpoints/imports/imports';
 import { downloadCourseDossiers } from './endpoints/courses/courses';
+import { backupExport } from './endpoints/health/health';
 import type { ImportReport, VehicleImportReport } from './models';
 
 export type ImportKind = Parameters<typeof getImportTemplate>[0];
@@ -53,4 +54,19 @@ export async function downloadCourseDossiersZip(
 ): Promise<void> {
   const blob = await downloadCourseDossiers(courseId);
   saveBlob(blob, `ho-so-khoa-${(courseCode || courseId.slice(0, 8)).replace(/[^a-zA-Z0-9_-]/g, '_')}.zip`);
+}
+
+/**
+ * CN-I04 sao lưu — GET /data-hub/backup trả JSON dump thuần (không
+ * blob responseType), serialize lại thành file tải xuống.
+ */
+export async function downloadDataBackup(): Promise<void> {
+  const dump = await backupExport();
+  const blob = new Blob([JSON.stringify(dump, null, 2)], {
+    type: 'application/json;charset=utf-8',
+  });
+  const stamp = (dump.exported_at ?? new Date().toISOString())
+    .replace(/[:.]/g, '-')
+    .slice(0, 19);
+  saveBlob(blob, `dtlx360-backup-${stamp}.json`);
 }

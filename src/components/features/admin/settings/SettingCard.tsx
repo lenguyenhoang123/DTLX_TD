@@ -7,6 +7,7 @@ import { getErrorMessage } from '@/utils/error';
 import { queryClient } from '@/lib/query-client';
 import { useAuthStore } from '@/stores/auth';
 import { useGetSetting, useUpsertSetting } from '@/api/endpoints/settings/settings';
+import { getOrgMetaQueryKey } from '@/api/endpoints/health/health';
 import { PUBLIC_ADMISSION_CATALOG_KEY } from '@/api/admissions';
 import { type SettingKey } from '@/api/models';
 import { StatusBadge } from '@/components/features/admin/common';
@@ -24,6 +25,7 @@ import { QualityTargetsForm } from '@/components/features/admin/settings/forms/Q
 import { InstructorCodeForm } from '@/components/features/admin/settings/forms/InstructorCodeForm';
 import { EkycRoadmapForm } from '@/components/features/admin/settings/forms/EkycRoadmapForm';
 import { OrgModelForm } from '@/components/features/admin/settings/forms/OrgModelForm';
+import { LegalFaqForm } from '@/components/features/admin/settings/forms/LegalFaqForm';
 
 const FORM_BY_KEY: Record<SettingKey, (p: FormProps) => React.ReactNode> = {
   'center.info': (p) => <CenterInfoForm {...p} />,
@@ -38,6 +40,7 @@ const FORM_BY_KEY: Record<SettingKey, (p: FormProps) => React.ReactNode> = {
   'ekyc.roadmap': (p) => <EkycRoadmapForm {...p} />,
   'instructor.code': (p) => <InstructorCodeForm {...p} />,
   'org.model': (p) => <OrgModelForm {...p} />,
+  'legal.faq': (p) => <LegalFaqForm {...p} />,
 };
 
 export function SettingCard({ settingKey, configured }: { settingKey: SettingKey; configured: boolean }) {
@@ -69,6 +72,13 @@ export function SettingCard({ settingKey, configured }: { settingKey: SettingKey
           void queryClient.invalidateQueries({ queryKey: ['/api/v1/settings'] });
           if (settingKey === 'center.info') {
             void queryClient.invalidateQueries({ queryKey: PUBLIC_ADMISSION_CATALOG_KEY });
+          }
+          if (settingKey === 'org.model') {
+            // V5.1: đổi mô hình tổ chức → role catalog/menus đổi
+            // theo — invalidate org meta cho mọi nơi đang đọc.
+            void queryClient.invalidateQueries({
+              queryKey: getOrgMetaQueryKey(),
+            });
           }
           toast.success(`Đã lưu cấu hình ${meta.title}`);
         },

@@ -13,17 +13,23 @@ import { getErrorMessage } from '@/utils/error';
 import { StatusBadge } from '@/components/features/admin/common';
 import { fmtDateTime, fmtMoney, PAYMENT_METHODS } from '@/components/features/admin/format';
 import { PaymentFormDialog } from '@/components/features/admin/finance/payments/PaymentFormDialog';
-import { useApproveVoucher, useCreateVoucher, useListVouchers, usePayVoucher, useRejectVoucher } from '@/api/endpoints/finance/finance';
+import { useApprovalPreview, useApproveVoucher, useCreateVoucher, useListVouchers, usePayVoucher, useRejectVoucher } from '@/api/endpoints/finance/finance';
 import type { ListVouchers200DataItem as VoucherView, ListVouchersParams } from '@/api/models';
 type ListVouchersDirection = NonNullable<ListVouchersParams['direction']>;
 type CreateVoucherRequestPaymentMethod = string;
 import { VOUCHER_CATEGORIES, VOUCHER_STATUS } from '@/components/features/admin/finance/vouchers/voucher-meta';
+import { TIER_APPROVE_LABEL } from '@/components/features/admin/finance/invoices/invoice-meta';
+
+const TIER_BADGE: Record<string, string> = {
+  DIRECTOR: 'Chờ GĐ duyệt',
+  PRINCIPAL: 'Chờ Hiệu trưởng duyệt',
+  OWNER: 'Cần CSH duyệt',
+  BOARD_CHAIRMAN: 'Cần Chủ tịch HĐ duyệt',
+};
 
 export function VouchersPage() {
   const perms = useAuthStore((s) => s.permissions);
   const canWrite = hasPermission(perms, 'finance:write');
-  const canApproveDir = hasPermission(perms, 'finance:approve');
-  const canApproveOwner = hasPermission(perms, 'owner:approve_large');
 
   const list = useServerList<{
     direction?: ListVouchersDirection;
@@ -61,11 +67,8 @@ export function VouchersPage() {
     void queryClient.invalidateQueries({ queryKey: ['/api/v1/finance/period-report'] });
   };
 
-  const canActApprove = (r: VoucherView) => {
-    if (r.direction !== 'OUT' || r.approval_status !== 'PENDING') return false;
-    if (r.required_tier === 'OWNER') return canApproveOwner;
-    return canApproveDir || canApproveOwner;
-  };
+  // CN-G03 §10 — hành động được phép đọc từ can_approve/can_reject/
+  // can_pay của BE (thẩm quyền tầng + SoD đã enforce server-side).
 
   const columns: ServerColumn<VoucherView>[] = [
     {
@@ -138,8 +141,12 @@ export function VouchersPage() {
             <StatusBadge label={st.label} tone={st.tone} />
             {r.approval_status === 'PENDING' && r.required_tier && (
               <StatusBadge
-                label={r.required_tier === 'OWNER' ? 'Cần CSH duyệt' : 'Chờ GĐ duyệt'}
-                tone={r.required_tier === 'OWNER' ? 'bad' : 'warn'}
+                label={TIER_BADGE[r.required_tier] ?? r.required_tier}
+                tone={
+                  r.required_tier === 'OWNER' || r.required_tier === 'BOARD_CHAIRMAN'
+                    ? 'bad'
+                    : 'warn'
+                }
               />
             )}
           </div>
@@ -151,44 +158,41 @@ export function VouchersPage() {
       header: 'Thao tác',
       cell: (r) => (
         <div className="flex flex-wrap gap-1.5">
-          {canActApprove(r) && (
-            <>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={approve.isPending}
-                onClick={() =>
-                  approve.mutate({ id: r.id }, {
-                    onSuccess: () => {
-                      toast.success('Đã phê duyệt phiếu chi');
-                      invalidate();
-                    },
-                    onError: (e) => toast.error(getErrorMessage(e)),
-                  })
-                }
-              >
-                <Check size={14} /> Duyệt
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setRejecting(r);
-                  setRejectReason('');
-                }}
-              >
-                <X size={14} /> Từ chối
-              </Button>
-            </>
+          {r.can_approve && (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={approve.isPending}
+              onClick={() =>
+                approve.mutate({ id: r.id }, {
+                  onSuccess: () => {
+                    toast.success('Đã phê duyệt phiếu chi');
+                    invalidate();
+                  },
+                  onError: (e) => toast.error(getErrorMessage(e)),
+                })
+              }
+            >
+              <Check size={14} /> {TIER_APPROVE_LABEL[r.required_tier ?? ''] ?? 'Duyệt'}
+            </Button>
           )}
-          {canWrite &&
-            r.direction === 'OUT' &&
-            r.approval_status === 'APPROVED' &&
-            r.outstanding > 0 && (
-              <Button variant="outline" size="sm" onClick={() => setPaying(r)}>
-                Thực chi
-              </Button>
-            )}
+          {r.can_reject && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setRejecting(r);
+                setRejectReason('');
+              }}
+            >
+              <X size={14} /> Từ chối
+            </Button>
+          )}
+          {r.can_pay && (
+            <Button variant="outline" size="sm" onClick={() => setPaying(r)}>
+              Thực chi
+            </Button>
+          )}
         </div>
       ),
     },
@@ -351,6 +355,7 @@ export function VouchersPage() {
               onChange={(e) => setAmount(e.target.value)}
               placeholder="VD: 5000000"
             />
+            {dir === 'OUT' && <ApprovalTierHint amount={amount} />}
           </Field>
           <Field label="Phương thức">
             <Select value={method} onChange={(e) => setMethod(e.target.value as CreateVoucherRequestPaymentMethod)}>
@@ -449,6 +454,36 @@ export function VouchersPage() {
         </div>
       </FormDialog>
     </section>
+  );
+}
+
+/** Hint tầng duyệt dự kiến cho số tiền đang nhập — đọc trực tiếp
+ * từ GET /finance/approval-preview (CN-G03), hiển thị khi đã cấu
+ * hình hạn mức; chưa cấu hình → cảnh báo cần cấu hình trước. */
+function ApprovalTierHint({ amount }: { amount: string }) {
+  const n = Number(amount);
+  const valid = Number.isFinite(n) && n > 0;
+  const q = useApprovalPreview(
+    { amount: valid ? String(n) : undefined },
+    { query: { enabled: valid } },
+  );
+  if (!valid || !q.data?.data) return null;
+  const d = q.data.data;
+  if (!d.configured) {
+    return (
+      <p className="mt-1 text-xs text-amber-700">
+        Chưa cấu hình hạn mức duyệt chi — khoản chi này sẽ không thể phê duyệt cho tới khi quản
+        trị thiết lập <code>spending.limits</code>.
+      </p>
+    );
+  }
+  return (
+    <p className="mt-1 text-xs text-muted-foreground">
+      Tầng duyệt dự kiến:{' '}
+      <span className="font-medium text-foreground">
+        {TIER_BADGE[d.required_tier ?? ''] ?? d.required_tier ?? '—'}
+      </span>
+    </p>
   );
 }
 

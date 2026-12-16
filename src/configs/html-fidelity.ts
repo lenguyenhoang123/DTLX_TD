@@ -51,6 +51,7 @@ export const HTML_PAGES = {
   },
   teachers: { label: 'Giáo viên', routes: ['teachers'], source: '1377–1389' },
   vehicles: { label: 'Xe tập lái', routes: ['vehicles'], source: '381–406' },
+  maintenance: { label: 'Bảo dưỡng phương tiện', routes: ['maintenance'], source: 'CN-F03' },
   inspections: {
     label: 'Xét xe – giấy phép tập lái',
     routes: ['inspections'],
@@ -68,7 +69,11 @@ export const HTML_PAGES = {
   payroll: { label: 'Lương và bảo hiểm', routes: ['payroll'], source: '631–642' },
   budgets: { label: 'Ngân sách', routes: ['budgets'], source: '643–650' },
   approvals: { label: 'Duyệt chi', routes: ['vouchers'], source: '1342–1349' },
-  reports: { label: 'Báo cáo', routes: ['finance-reports'], source: '1350–1360' },
+  reports: {
+    label: 'Báo cáo',
+    routes: ['finance-reports', 'candidate-report'],
+    source: '1350–1360, CN-C15',
+  },
   imports: { label: 'Nhập và kết nối dữ liệu', routes: ['data-hub'], source: '478–487, 1616–1632' },
   audit: { label: 'Nhật ký', routes: ['audit'], source: '1038–1049' },
   documents: {
@@ -85,6 +90,12 @@ export const HTML_PAGES = {
   },
   settings: { label: 'Cài đặt', routes: ['settings'], source: '1426–1441' },
   accounts: { label: 'Tài khoản và phân quyền', routes: ['accounts'], source: '1073–1095' },
+  // V5.5 — Governance & cơ cấu tổ chức (CN-B01…B06). Route bị chặn bởi
+  // effective permissions thì item trỏ pending- placeholder.
+  governance: { label: 'Điều hành trung tâm', routes: ['governance'], source: 'CN-B01/CN-B03' },
+  'org-units': { label: 'Cơ cấu tổ chức', routes: ['org-units'], source: 'CN-B02' },
+  resolutions: { label: 'Nghị quyết', routes: ['resolutions'], source: 'CN-B04' },
+  tasks: { label: 'Giao việc', routes: ['tasks'], source: 'CN-B06' },
 } as const satisfies Record<string, { label: string; routes: readonly string[]; source: string }>;
 
 export type HtmlPage = keyof typeof HTML_PAGES;
@@ -98,8 +109,8 @@ const board = [
   'reports',
 ] as const;
 export const HTML_MENUS: Readonly<Record<HtmlRole, readonly HtmlPage[]>> = {
-  BOARD_CHAIRMAN: board,
-  BOARD_MEMBER: ['hdqt', 'allocation', 'budgets', 'reports'],
+  BOARD_CHAIRMAN: [...board, 'governance', 'org-units', 'resolutions'],
+  BOARD_MEMBER: ['hdqt', 'allocation', 'budgets', 'reports', 'governance', 'org-units', 'resolutions'],
   COMPANY_DIRECTOR: board,
   DIRECTOR: [
     'overview',
@@ -113,6 +124,7 @@ export const HTML_MENUS: Readonly<Record<HtmlRole, readonly HtmlPage[]>> = {
     'yard-bookings',
     'teachers',
     'vehicles',
+    'maintenance',
     'inspections',
     'investors',
     'allocation',
@@ -125,6 +137,10 @@ export const HTML_MENUS: Readonly<Record<HtmlRole, readonly HtmlPage[]>> = {
     'imports',
     'audit',
     'documents',
+    'governance',
+    'org-units',
+    'resolutions',
+    'tasks',
   ],
   TRAINING_DIRECTOR: [
     'overview',
@@ -138,9 +154,14 @@ export const HTML_MENUS: Readonly<Record<HtmlRole, readonly HtmlPage[]>> = {
     'yard-bookings',
     'teachers',
     'vehicles',
+    'maintenance',
     'allocation',
     'imports',
     'documents',
+    'governance',
+    'org-units',
+    'resolutions',
+    'tasks',
   ],
   DOCUMENT_STAFF: [
     'workflow',
@@ -152,6 +173,9 @@ export const HTML_MENUS: Readonly<Record<HtmlRole, readonly HtmlPage[]>> = {
     'submissions',
     'imports',
     'documents',
+    'org-units',
+    'resolutions',
+    'tasks',
   ],
   ACCOUNTANT: [
     'finance',
@@ -163,9 +187,12 @@ export const HTML_MENUS: Readonly<Record<HtmlRole, readonly HtmlPage[]>> = {
     'budgets',
     'approvals',
     'reports',
+    'org-units',
+    'resolutions',
+    'tasks',
   ],
-  ADMIN_STAFF: ['alerts', 'students', 'exams'],
-  TECHNICIAN: ['inspections', 'vehicles', 'teachers', 'yard-bookings', 'imports', 'cabins'],
+  ADMIN_STAFF: ['alerts', 'students', 'exams', 'org-units', 'resolutions', 'tasks'],
+  TECHNICIAN: ['inspections', 'vehicles', 'maintenance', 'teachers', 'yard-bookings', 'imports', 'cabins', 'org-units', 'resolutions', 'tasks'],
   TEACHER_LEADER: [
     'teachers',
     'students',
@@ -174,6 +201,9 @@ export const HTML_MENUS: Readonly<Record<HtmlRole, readonly HtmlPage[]>> = {
     'exams',
     'yard-bookings',
     'documents',
+    'org-units',
+    'resolutions',
+    'tasks',
   ],
   INVESTOR: ['my-group'],
   TEACHER: ['my-teaching', 'documents'],
@@ -192,6 +222,7 @@ export const HTML_MENUS: Readonly<Record<HtmlRole, readonly HtmlPage[]>> = {
     'yard-bookings',
     'teachers',
     'vehicles',
+    'maintenance',
     'inspections',
     'investors',
     'allocation',
@@ -207,6 +238,10 @@ export const HTML_MENUS: Readonly<Record<HtmlRole, readonly HtmlPage[]>> = {
     'documents',
     'settings',
     'accounts',
+    'governance',
+    'org-units',
+    'resolutions',
+    'tasks',
   ],
   // ---- V5.1 SCHOOL_ATTACHED (baseline internal/shared/role.go) ----
   // Hiệu trưởng: đọc toàn bộ + ký báo cáo; finance chỉ xem.
@@ -222,16 +257,22 @@ export const HTML_MENUS: Readonly<Record<HtmlRole, readonly HtmlPage[]>> = {
     'yard-bookings',
     'teachers',
     'vehicles',
+    'maintenance',
     'inspections',
     'investors',
     'allocation',
     'submissions',
     'finance',
+    'approvals',
     'reports',
     'audit',
     'documents',
     'settings',
     'accounts',
+    'governance',
+    'org-units',
+    'resolutions',
+    'tasks',
   ],
   // Phó Hiệu trưởng: theo dõi một cơ sở — đọc, không ghi.
   VICE_PRINCIPAL: [
@@ -245,8 +286,13 @@ export const HTML_MENUS: Readonly<Record<HtmlRole, readonly HtmlPage[]>> = {
     'exams',
     'teachers',
     'vehicles',
+    'maintenance',
     'allocation',
     'documents',
+    'governance',
+    'org-units',
+    'resolutions',
+    'tasks',
   ],
   // Phòng Đào tạo: chương trình, khoá, lịch, tiến độ.
   ACADEMIC_DEPARTMENT: [
@@ -260,6 +306,10 @@ export const HTML_MENUS: Readonly<Record<HtmlRole, readonly HtmlPage[]>> = {
     'teachers',
     'allocation',
     'documents',
+    'governance',
+    'org-units',
+    'resolutions',
+    'tasks',
   ],
   // Thanh tra–Khảo thí–BĐCL: giám sát chất lượng, nhật ký, vi phạm.
   INSPECTION_STAFF: [
@@ -271,6 +321,10 @@ export const HTML_MENUS: Readonly<Record<HtmlRole, readonly HtmlPage[]>> = {
     'exams',
     'documents',
     'audit',
+    'governance',
+    'org-units',
+    'resolutions',
+    'tasks',
   ],
   // Tuyển sinh: tiếp nhận / xem xét hồ sơ online (trong trang Học viên).
   ADMISSIONS_STAFF: [
@@ -281,6 +335,9 @@ export const HTML_MENUS: Readonly<Record<HtmlRole, readonly HtmlPage[]>> = {
     'allocation',
     'submissions',
     'documents',
+    'org-units',
+    'resolutions',
+    'tasks',
   ],
   // Bộ phận thi & sát hạch: kỳ thi, thí sinh, kết quả, thi lại.
   EXAM_STAFF: [
@@ -292,6 +349,10 @@ export const HTML_MENUS: Readonly<Record<HtmlRole, readonly HtmlPage[]>> = {
     'exams',
     'submissions',
     'documents',
+    'governance',
+    'org-units',
+    'resolutions',
+    'tasks',
   ],
 };
 
@@ -314,7 +375,7 @@ export function htmlPageForRoute(role: string | undefined, route: string): HtmlP
   );
 }
 export const HTML_GAPS: Partial<Record<HtmlPage, string>> = {
-  hdqt: 'Chờ BE tách 3 vai trò HĐQT/GĐ công ty, dữ liệu tổng hợp và quyền chi tiết.',
+  hdqt: 'Dashboard tài chính tổng hợp đã hoạt động; xem chi tiết row-level cần extra_permissions board:*.',
   finance:
     'Dashboard tổng hợp hiện có; ngân sách, lương và công nợ theo mẫu HĐQT còn thiếu hợp đồng API.',
   transactions: 'API sổ cái hiện hành chủ yếu đọc; thêm/sửa/xoá thu chi tự do chưa được xác nhận.',

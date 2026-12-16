@@ -10,12 +10,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useListDocuments } from '@/api/endpoints/documents/documents';
 import type { Document } from '@/api/models';
 import { fmtDate } from '@/components/features/admin/format';
-import { LegalStatusBadge } from '@/components/features/admin/common';
+import { EffectivenessBadge, LegalStatusBadge } from '@/components/features/admin/common';
 import { useCourseOptions } from '@/components/features/admin/documents/useCourseOptions';
 import { openDownload } from '@/components/features/admin/documents/document-helpers';
 import { EditDialog } from '@/components/features/admin/documents/EditDialog';
 import { DetailDialog } from '@/components/features/admin/documents/DetailDialog';
 import { EkycRoadmapPanel } from '@/components/features/admin/documents/regulations/EkycRoadmapPanel';
+import { LegalFaqPanel, LegalTimelinePanel } from '@/components/features/admin/documents/regulations/LegalPanels';
 
 export function RegulationsPage() {
   const list = useServerList<Record<string, never>>({
@@ -52,6 +53,16 @@ export function RegulationsPage() {
     },
     { id: 'issued', header: 'Ban hành', cell: (d) => fmtDate(d.meta?.issued_date) },
     { id: 'eff', header: 'Hiệu lực', cell: (d) => fmtDate(d.meta?.effective_date) },
+    {
+      id: 'authority',
+      header: 'Cơ quan ban hành',
+      cell: (d) => d.meta?.issuing_authority ?? '—',
+    },
+    {
+      id: 'eff_status',
+      header: 'Tình trạng hiệu lực',
+      cell: (d) => <EffectivenessBadge status={d.meta?.effectiveness_status} />,
+    },
     { id: 'src', header: 'Nguồn', cell: (d) => d.meta?.source ?? '—' },
     {
       id: 'status',
@@ -88,7 +99,9 @@ export function RegulationsPage() {
     },
   ];
 
-  const [regTab, setRegTab] = useState<'regulations' | 'ekyc'>('regulations');
+  const [regTab, setRegTab] = useState<'regulations' | 'timeline' | 'faq' | 'ekyc'>(
+    'regulations',
+  );
   return (
     <div className="space-y-4">
       <Tabs
@@ -97,6 +110,8 @@ export function RegulationsPage() {
         onChange={setRegTab}
         items={[
           { value: 'regulations', label: 'Văn bản quy định' },
+          { value: 'timeline', label: 'Lộ trình pháp lý' },
+          { value: 'faq', label: 'Hỏi đáp pháp lý' },
           { value: 'ekyc', label: 'Lộ trình định danh điện tử (eKYC)' },
         ]}
       />
@@ -128,6 +143,8 @@ export function RegulationsPage() {
           />
         </>
       )}
+      {regTab === 'timeline' && <LegalTimelinePanel />}
+      {regTab === 'faq' && <LegalFaqPanel />}
       {regTab === 'ekyc' && <EkycRoadmapPanel permissions={permissions} />}
       <DetailDialog doc={viewing} onOpenChange={() => setViewing(null)} />
       <EditDialog

@@ -266,6 +266,7 @@ export const NAV_GROUPS = [
     items: [
       ['investors', 'Nhà đầu tư'],
       ['vehicles', 'Xe tập lái'],
+      ['maintenance', 'Bảo dưỡng xe'],
       ['inspections', 'Xét xe hằng tháng'],
       ['teachers', 'Giáo viên'],
       ['allocation', 'Phân bổ lưu lượng'],
@@ -292,6 +293,7 @@ export const NAV_GROUPS = [
       ['certificates', 'Chứng chỉ, thẻ học viên'],
       ['exams', 'Kỳ sát hạch'],
       ['candidates', 'Thí sinh, lệ phí và thi lại'],
+      ['candidate-report', 'Báo cáo thí sinh'],
       ['yard-bookings', 'Giờ tập sân sát hạch'],
     ],
   },
@@ -317,6 +319,15 @@ export const NAV_GROUPS = [
       ['regulations', 'Quy định & lộ trình'],
       ['evaluations', 'Đánh giá học viên'],
       ['quality', 'Chất lượng đào tạo'],
+    ],
+  },
+  {
+    title: 'Quản trị & hội đồng',
+    items: [
+      ['governance', 'Điều hành trung tâm'],
+      ['org-units', 'Cơ cấu tổ chức'],
+      ['resolutions', 'Nghị quyết'],
+      ['tasks', 'Giao việc'],
     ],
   },
   {

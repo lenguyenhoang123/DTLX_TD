@@ -46,12 +46,21 @@ export const REAL_PAGE_IDS: readonly string[] = [
   'inspections',
   'violations',
   'audit',
+  // V5.4 — bảo dưỡng phương tiện (CN-F03).
+  'maintenance',
   // V4 Operational Flow extensions
   'vouchers',
   'payroll',
   'budgets',
   'finance-reports',
   'data-hub',
+  // V5.5 — Governance & configurable RBAC (CN-B01/B02/B04/B06/I02).
+  'org-units',
+  'resolutions',
+  'tasks',
+  'governance',
+  // V5.6 — báo cáo thí sinh (CN-C15, 5 tabs + phiếu in).
+  'candidate-report',
 ];
 
 const EMPTY: ReadonlySet<string> = new Set();

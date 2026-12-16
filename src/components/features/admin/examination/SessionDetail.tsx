@@ -632,7 +632,7 @@ export function SessionDetail({ session: sourceSession }: { session: ExamSession
             />
             <SessionImportCard
               title="Nhập kết quả sát hạch"
-              description="Đối chiếu theo số báo danh (ưu tiên), mã học viên hoặc CCCD. Tên cột Excel: score_lt/sh/dt/mp, result_lt/sh/dt/mp, result_status."
+              description="Đối chiếu theo số báo danh (ưu tiên), mã học viên hoặc CCCD. Tên cột Excel: score_lt/sh/dt/mp/th/cc, result_lt/sh/dt/mp/th/cc, result_status."
               preview={resPreview}
               confirm={resConfirm}
               sessionId={session.id ?? ''}

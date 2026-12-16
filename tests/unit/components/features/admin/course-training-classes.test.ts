@@ -7,6 +7,8 @@ import {
 } from '@/components/features/admin/courses/useLicenseClasses';
 import type { ApiAdmissionCampus, ApiTrainingClass } from '@/api/admissions';
 
+const TS = '2026-01-01T00:00:00Z';
+
 const SAMPLE_CAMPUSES: ApiAdmissionCampus[] = [
   {
     code: 'TA',
@@ -17,6 +19,8 @@ const SAMPLE_CAMPUSES: ApiAdmissionCampus[] = [
     is_active: true,
     sort_order: 10,
     class_codes: ['B', 'B.01', 'C1', 'D'],
+    created_at: TS,
+    updated_at: TS,
   },
   {
     code: 'BL',
@@ -27,6 +31,8 @@ const SAMPLE_CAMPUSES: ApiAdmissionCampus[] = [
     is_active: true,
     sort_order: 20,
     class_codes: ['B', 'C1'],
+    created_at: TS,
+    updated_at: TS,
   },
 ];
 
@@ -45,6 +51,8 @@ const SAMPLE_CLASSES: ApiTrainingClass[] = [
     sort_order: 20,
     is_upgrade: false,
     campus_codes: ['TA'],
+    created_at: TS,
+    updated_at: TS,
   },
   {
     code: 'B',
@@ -60,6 +68,8 @@ const SAMPLE_CLASSES: ApiTrainingClass[] = [
     sort_order: 25,
     is_upgrade: false,
     campus_codes: ['TA', 'BL'],
+    created_at: TS,
+    updated_at: TS,
   },
   {
     code: 'C1',
@@ -75,6 +85,8 @@ const SAMPLE_CLASSES: ApiTrainingClass[] = [
     sort_order: 30,
     is_upgrade: false,
     campus_codes: ['TA', 'BL'],
+    created_at: TS,
+    updated_at: TS,
   },
   {
     code: 'D',
@@ -90,6 +102,8 @@ const SAMPLE_CLASSES: ApiTrainingClass[] = [
     sort_order: 40,
     is_upgrade: true,
     campus_codes: ['TA'],
+    created_at: TS,
+    updated_at: TS,
   },
   {
     code: 'A1m',
@@ -104,6 +118,8 @@ const SAMPLE_CLASSES: ApiTrainingClass[] = [
     sort_order: 90,
     is_upgrade: false,
     campus_codes: [],
+    created_at: TS,
+    updated_at: TS,
   },
 ];
 

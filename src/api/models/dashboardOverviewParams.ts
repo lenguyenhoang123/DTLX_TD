@@ -25,4 +25,5 @@ from?: string;
 to?: string;
 course_id?: string;
 instructor_id?: string;
+investor_id?: string;
 };

@@ -33,15 +33,32 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  BadRequestResponse,
+  BulkUpdateOdometer200,
+  BulkUpdateOdometerBody,
   ConflictResponse,
+  CorrectOdometer200,
+  CorrectOdometerBody,
+  CreateMaintenanceRecord201,
+  CreateMaintenanceRecordBody,
   DownloadUrlResponse,
   ExportVehiclesParams,
   ForbiddenResponse,
   GetVehicleMaintenance200,
   InspectionTransitionRequest,
+  ListMaintenance200,
+  ListMaintenanceParams,
   ListVehiclesParams,
+  MaintenanceHistory200,
+  MaintenanceHistoryParams,
   NotFoundResponse,
+  OdometerHistory200,
+  OdometerHistoryParams,
   UnauthorizedResponse,
+  UpdateMaintenanceConfig200,
+  UpdateMaintenanceConfigBody,
+  UpdateOdometer200,
+  UpdateOdometerBody,
   UploadVehicleDocumentBody,
   ValidationErrorResponse,
   VehicleCreateRequest,
@@ -899,3 +916,619 @@ export function useDownloadVehicleDocument<TData = Awaited<ReturnType<typeof dow
 
 
 
+/**
+ * @summary GET /vehicles/maintenance: danh sách xe + trạng
+ */
+export const listMaintenance = (
+    params?: ListMaintenanceParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<ListMaintenance200>(
+      {url: `/api/v1/vehicles/maintenance`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+  
+
+
+
+export const getListMaintenanceQueryKey = (params?: ListMaintenanceParams,) => {
+    return [
+    `/api/v1/vehicles/maintenance`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getListMaintenanceQueryOptions = <TData = Awaited<ReturnType<typeof listMaintenance>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(params?: ListMaintenanceParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMaintenance>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMaintenanceQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMaintenance>>> = ({ signal }) => listMaintenance(params, requestOptions, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMaintenance>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListMaintenanceQueryResult = NonNullable<Awaited<ReturnType<typeof listMaintenance>>>
+export type ListMaintenanceQueryError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse
+
+
+export function useListMaintenance<TData = Awaited<ReturnType<typeof listMaintenance>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+ params: undefined |  ListMaintenanceParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMaintenance>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMaintenance>>,
+          TError,
+          Awaited<ReturnType<typeof listMaintenance>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListMaintenance<TData = Awaited<ReturnType<typeof listMaintenance>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+ params?: ListMaintenanceParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMaintenance>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMaintenance>>,
+          TError,
+          Awaited<ReturnType<typeof listMaintenance>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListMaintenance<TData = Awaited<ReturnType<typeof listMaintenance>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+ params?: ListMaintenanceParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMaintenance>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary GET /vehicles/maintenance: danh sách xe + trạng
+ */
+
+export function useListMaintenance<TData = Awaited<ReturnType<typeof listMaintenance>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+ params?: ListMaintenanceParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMaintenance>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListMaintenanceQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+/**
+ * @summary POST /vehicles/odometer/bulk: per-item tx +
+ */
+export const bulkUpdateOdometer = (
+    bulkUpdateOdometerBody: BulkUpdateOdometerBody,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<BulkUpdateOdometer200>(
+      {url: `/api/v1/vehicles/odometer/bulk`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: bulkUpdateOdometerBody, signal
+    },
+      options);
+    }
+  
+
+
+export const getBulkUpdateOdometerMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bulkUpdateOdometer>>, TError,{data: BulkUpdateOdometerBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof bulkUpdateOdometer>>, TError,{data: BulkUpdateOdometerBody}, TContext> => {
+
+const mutationKey = ['bulkUpdateOdometer'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof bulkUpdateOdometer>>, {data: BulkUpdateOdometerBody}> = (props) => {
+          const {data} = props ?? {};
+
+          return  bulkUpdateOdometer(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BulkUpdateOdometerMutationResult = NonNullable<Awaited<ReturnType<typeof bulkUpdateOdometer>>>
+    export type BulkUpdateOdometerMutationBody = BulkUpdateOdometerBody
+    export type BulkUpdateOdometerMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse
+
+    /**
+ * @summary POST /vehicles/odometer/bulk: per-item tx +
+ */
+export const useBulkUpdateOdometer = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bulkUpdateOdometer>>, TError,{data: BulkUpdateOdometerBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof bulkUpdateOdometer>>,
+        TError,
+        {data: BulkUpdateOdometerBody},
+        TContext
+      > => {
+
+      const mutationOptions = getBulkUpdateOdometerMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * @summary PUT /vehicles/:id/maintenance-config:
+ */
+export const updateMaintenanceConfig = (
+    id: string,
+    updateMaintenanceConfigBody: UpdateMaintenanceConfigBody,
+ options?: SecondParameter<typeof customInstance>,) => {
+      
+      
+      return customInstance<UpdateMaintenanceConfig200>(
+      {url: `/api/v1/vehicles/${id}/maintenance-config`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: updateMaintenanceConfigBody
+    },
+      options);
+    }
+  
+
+
+export const getUpdateMaintenanceConfigMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMaintenanceConfig>>, TError,{id: string;data: UpdateMaintenanceConfigBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateMaintenanceConfig>>, TError,{id: string;data: UpdateMaintenanceConfigBody}, TContext> => {
+
+const mutationKey = ['updateMaintenanceConfig'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateMaintenanceConfig>>, {id: string;data: UpdateMaintenanceConfigBody}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateMaintenanceConfig(id,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateMaintenanceConfigMutationResult = NonNullable<Awaited<ReturnType<typeof updateMaintenanceConfig>>>
+    export type UpdateMaintenanceConfigMutationBody = UpdateMaintenanceConfigBody
+    export type UpdateMaintenanceConfigMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+
+    /**
+ * @summary PUT /vehicles/:id/maintenance-config:
+ */
+export const useUpdateMaintenanceConfig = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMaintenanceConfig>>, TError,{id: string;data: UpdateMaintenanceConfigBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateMaintenanceConfig>>,
+        TError,
+        {id: string;data: UpdateMaintenanceConfigBody},
+        TContext
+      > => {
+
+      const mutationOptions = getUpdateMaintenanceConfigMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * @summary GET /vehicles/:id/maintenance-records.
+ */
+export const maintenanceHistory = (
+    id: string,
+    params?: MaintenanceHistoryParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<MaintenanceHistory200>(
+      {url: `/api/v1/vehicles/${id}/maintenance-records`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+  
+
+
+
+export const getMaintenanceHistoryQueryKey = (id?: string,
+    params?: MaintenanceHistoryParams,) => {
+    return [
+    `/api/v1/vehicles/${id}/maintenance-records`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getMaintenanceHistoryQueryOptions = <TData = Awaited<ReturnType<typeof maintenanceHistory>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(id: string,
+    params?: MaintenanceHistoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof maintenanceHistory>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getMaintenanceHistoryQueryKey(id,params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof maintenanceHistory>>> = ({ signal }) => maintenanceHistory(id,params, requestOptions, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof maintenanceHistory>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type MaintenanceHistoryQueryResult = NonNullable<Awaited<ReturnType<typeof maintenanceHistory>>>
+export type MaintenanceHistoryQueryError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+
+
+export function useMaintenanceHistory<TData = Awaited<ReturnType<typeof maintenanceHistory>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string,
+    params: undefined |  MaintenanceHistoryParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof maintenanceHistory>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof maintenanceHistory>>,
+          TError,
+          Awaited<ReturnType<typeof maintenanceHistory>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useMaintenanceHistory<TData = Awaited<ReturnType<typeof maintenanceHistory>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string,
+    params?: MaintenanceHistoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof maintenanceHistory>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof maintenanceHistory>>,
+          TError,
+          Awaited<ReturnType<typeof maintenanceHistory>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useMaintenanceHistory<TData = Awaited<ReturnType<typeof maintenanceHistory>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string,
+    params?: MaintenanceHistoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof maintenanceHistory>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary GET /vehicles/:id/maintenance-records.
+ */
+
+export function useMaintenanceHistory<TData = Awaited<ReturnType<typeof maintenanceHistory>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string,
+    params?: MaintenanceHistoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof maintenanceHistory>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getMaintenanceHistoryQueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+/**
+ * @summary POST /vehicles/:id/maintenance-records:
+ */
+export const createMaintenanceRecord = (
+    id: string,
+    createMaintenanceRecordBody: CreateMaintenanceRecordBody,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<CreateMaintenanceRecord201>(
+      {url: `/api/v1/vehicles/${id}/maintenance-records`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: createMaintenanceRecordBody, signal
+    },
+      options);
+    }
+  
+
+
+export const getCreateMaintenanceRecordMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createMaintenanceRecord>>, TError,{id: string;data: CreateMaintenanceRecordBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof createMaintenanceRecord>>, TError,{id: string;data: CreateMaintenanceRecordBody}, TContext> => {
+
+const mutationKey = ['createMaintenanceRecord'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createMaintenanceRecord>>, {id: string;data: CreateMaintenanceRecordBody}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  createMaintenanceRecord(id,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateMaintenanceRecordMutationResult = NonNullable<Awaited<ReturnType<typeof createMaintenanceRecord>>>
+    export type CreateMaintenanceRecordMutationBody = CreateMaintenanceRecordBody
+    export type CreateMaintenanceRecordMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+
+    /**
+ * @summary POST /vehicles/:id/maintenance-records:
+ */
+export const useCreateMaintenanceRecord = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createMaintenanceRecord>>, TError,{id: string;data: CreateMaintenanceRecordBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createMaintenanceRecord>>,
+        TError,
+        {id: string;data: CreateMaintenanceRecordBody},
+        TContext
+      > => {
+
+      const mutationOptions = getCreateMaintenanceRecordMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * @summary PUT /vehicles/:id/odometer (không cho giảm km).
+ */
+export const updateOdometer = (
+    id: string,
+    updateOdometerBody: UpdateOdometerBody,
+ options?: SecondParameter<typeof customInstance>,) => {
+      
+      
+      return customInstance<UpdateOdometer200>(
+      {url: `/api/v1/vehicles/${id}/odometer`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: updateOdometerBody
+    },
+      options);
+    }
+  
+
+
+export const getUpdateOdometerMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOdometer>>, TError,{id: string;data: UpdateOdometerBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateOdometer>>, TError,{id: string;data: UpdateOdometerBody}, TContext> => {
+
+const mutationKey = ['updateOdometer'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateOdometer>>, {id: string;data: UpdateOdometerBody}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateOdometer(id,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateOdometerMutationResult = NonNullable<Awaited<ReturnType<typeof updateOdometer>>>
+    export type UpdateOdometerMutationBody = UpdateOdometerBody
+    export type UpdateOdometerMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+
+    /**
+ * @summary PUT /vehicles/:id/odometer (không cho giảm km).
+ */
+export const useUpdateOdometer = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOdometer>>, TError,{id: string;data: UpdateOdometerBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateOdometer>>,
+        TError,
+        {id: string;data: UpdateOdometerBody},
+        TContext
+      > => {
+
+      const mutationOptions = getUpdateOdometerMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * @summary GET /vehicles/:id/odometer-logs.
+ */
+export const odometerHistory = (
+    id: string,
+    params?: OdometerHistoryParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<OdometerHistory200>(
+      {url: `/api/v1/vehicles/${id}/odometer-logs`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+  
+
+
+
+export const getOdometerHistoryQueryKey = (id?: string,
+    params?: OdometerHistoryParams,) => {
+    return [
+    `/api/v1/vehicles/${id}/odometer-logs`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getOdometerHistoryQueryOptions = <TData = Awaited<ReturnType<typeof odometerHistory>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(id: string,
+    params?: OdometerHistoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof odometerHistory>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getOdometerHistoryQueryKey(id,params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof odometerHistory>>> = ({ signal }) => odometerHistory(id,params, requestOptions, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof odometerHistory>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type OdometerHistoryQueryResult = NonNullable<Awaited<ReturnType<typeof odometerHistory>>>
+export type OdometerHistoryQueryError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+
+
+export function useOdometerHistory<TData = Awaited<ReturnType<typeof odometerHistory>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string,
+    params: undefined |  OdometerHistoryParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof odometerHistory>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof odometerHistory>>,
+          TError,
+          Awaited<ReturnType<typeof odometerHistory>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useOdometerHistory<TData = Awaited<ReturnType<typeof odometerHistory>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string,
+    params?: OdometerHistoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof odometerHistory>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof odometerHistory>>,
+          TError,
+          Awaited<ReturnType<typeof odometerHistory>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useOdometerHistory<TData = Awaited<ReturnType<typeof odometerHistory>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string,
+    params?: OdometerHistoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof odometerHistory>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary GET /vehicles/:id/odometer-logs.
+ */
+
+export function useOdometerHistory<TData = Awaited<ReturnType<typeof odometerHistory>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string,
+    params?: OdometerHistoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof odometerHistory>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getOdometerHistoryQueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+/**
+ * @summary POST /vehicles/:id/odometer/correction (được
+ */
+export const correctOdometer = (
+    id: string,
+    correctOdometerBody: CorrectOdometerBody,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<CorrectOdometer200>(
+      {url: `/api/v1/vehicles/${id}/odometer/correction`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: correctOdometerBody, signal
+    },
+      options);
+    }
+  
+
+
+export const getCorrectOdometerMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof correctOdometer>>, TError,{id: string;data: CorrectOdometerBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof correctOdometer>>, TError,{id: string;data: CorrectOdometerBody}, TContext> => {
+
+const mutationKey = ['correctOdometer'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof correctOdometer>>, {id: string;data: CorrectOdometerBody}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  correctOdometer(id,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CorrectOdometerMutationResult = NonNullable<Awaited<ReturnType<typeof correctOdometer>>>
+    export type CorrectOdometerMutationBody = CorrectOdometerBody
+    export type CorrectOdometerMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+
+    /**
+ * @summary POST /vehicles/:id/odometer/correction (được
+ */
+export const useCorrectOdometer = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof correctOdometer>>, TError,{id: string;data: CorrectOdometerBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof correctOdometer>>,
+        TError,
+        {id: string;data: CorrectOdometerBody},
+        TContext
+      > => {
+
+      const mutationOptions = getCorrectOdometerMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    

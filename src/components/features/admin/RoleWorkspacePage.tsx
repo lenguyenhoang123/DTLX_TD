@@ -15,12 +15,12 @@ export default function RoleWorkspacePage() {
   if (
     !user?.role ||
     !Object.hasOwn(ROLE_WORKSPACES, user.role) ||
-    !canAccessUserPage(user, 'workspace')
+    !canAccessUserPage(user, 'workspace', permissions)
   )
     return null;
   const role = user.role as UserRole;
   const workspace = ROLE_WORKSPACES[role];
-  const additional = ROLE_ADDITIONAL_PAGES[role].filter((page) => canAccessUserPage(user, page));
+  const additional = ROLE_ADDITIONAL_PAGES[role].filter((page) => canAccessUserPage(user, page, permissions));
   return (
     <div className="space-y-4">
     <RoleWorkflowView
@@ -30,7 +30,7 @@ export default function RoleWorkspacePage() {
       notice="Quy trình tham chiếu theo vai trò; các bước không phải trạng thái hoàn thành. Mở từng phân hệ để xem dữ liệu thật và thực hiện thao tác được cấp quyền."
       renderAction={(item) => {
         const allowed =
-          canAccessUserPage(user, item.page) &&
+          canAccessUserPage(user, item.page, permissions) &&
           (item.write?.every((permission) => permissions.has(permission)) ?? true);
         return allowed ? (
           <Link

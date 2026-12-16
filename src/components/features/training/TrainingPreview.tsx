@@ -80,6 +80,16 @@ const StudentsPage = lazy(() => import('@/components/features/admin/StudentsPage
 const TimetablePage = lazy(() => import('@/components/features/admin/scheduling/TimetablePage'));
 const UsersPage = lazy(() => import('@/components/features/admin/UsersPage'));
 const VehiclesPage = lazy(() => import('@/components/features/admin/VehiclesPage'));
+const MaintenancePage = lazy(() => import('@/components/features/admin/vehicles/MaintenancePage'));
+// V5.5 — Governance & configurable RBAC pages.
+const OrgUnitsPage = lazy(() => import('@/components/features/admin/governance/OrgUnitsPage'));
+const ResolutionsPage = lazy(() =>
+  import('@/components/features/admin/governance/ResolutionsPage'),
+);
+const TasksPage = lazy(() => import('@/components/features/admin/governance/TasksPage'));
+const GovernancePage = lazy(() =>
+  import('@/components/features/admin/governance/GovernancePage'),
+);
 const AuditLogPage = lazy(() =>
   import('../admin/OperationsPages').then((m) => ({ default: m.AuditLogPage })),
 );
@@ -112,6 +122,11 @@ const GraduationResultsPage = lazy(() =>
 const Report2Page = lazy(() =>
   import('@/components/features/admin/GraduationPages').then((m) => ({
     default: m.Report2Page,
+  })),
+);
+const CandidateReportPage = lazy(() =>
+  import('@/components/features/admin/reports/candidates/CandidateReportPage').then((m) => ({
+    default: m.CandidateReportPage,
   })),
 );
 const WorkflowPage = lazy(() =>
@@ -975,12 +990,15 @@ export default function TrainingAdmin({
     ? resolvePermissions(demoRole ?? undefined, [])
     : permissions;
   const pageAccessible = (id: string) =>
-    !demoMode ? canAccessUserPage(user, id) :
-    id !== 'workspace' && canAccessPage(effectivePerms, id) &&
-    !(isAggregateOnlyRole(effectiveRole) && aggregateBlockedFor(effectivePerms, id)) &&
-    (!PORTAL_ROLE[id] || PORTAL_ROLE[id] === effectiveRole ||
-      (id === 'my-center' && isAggregateOnlyRole(effectiveRole))) &&
-    !(effectiveRole != null && PAGE_ROLE_EXCLUDE[id]?.includes(effectiveRole));
+    !demoMode
+      ? // V5.5 — truyền bộ quyền BE-resolved (auth store) để menu ẩn
+        // ngay khi quyền bị thu hồi; ROLE_PERMISSIONS chỉ là fallback.
+        canAccessUserPage(user, id, permissions)
+      : id !== 'workspace' && canAccessPage(effectivePerms, id) &&
+        !(isAggregateOnlyRole(effectiveRole) && aggregateBlockedFor(effectivePerms, id)) &&
+        (!PORTAL_ROLE[id] || PORTAL_ROLE[id] === effectiveRole ||
+          (id === 'my-center' && isAggregateOnlyRole(effectiveRole))) &&
+        !(effectiveRole != null && PAGE_ROLE_EXCLUDE[id]?.includes(effectiveRole));
   const homePage = defaultAdminPage(effectiveRole);
   const page = routePage === 'overview' ? homePage : routePage;
   const pendingModule = !demoMode ? unavailableHtmlPage(user, page) : undefined;
@@ -1019,6 +1037,7 @@ export default function TrainingAdmin({
     accounts: <UsersPage />,
     investors: <InvestorsPage />,
     vehicles: <VehiclesPage />,
+    maintenance: <MaintenancePage />,
     teachers: <InstructorsPage />,
     courses: <CoursesPage />,
     students: <StudentsPage />,
@@ -1028,6 +1047,7 @@ export default function TrainingAdmin({
     'graduation-sessions': <ExamSessionsPage type="GRADUATION" />,
     'graduation-results': <GraduationResultsPage />,
     report2: pageIsReal ? <Report2Page /> : apiOnly,
+    'candidate-report': pageIsReal ? <CandidateReportPage /> : apiOnly,
     certificates: <CertificatesPage />,
     exams: <ExamSessionsPage type="OFFICIAL_EXAM" />,
     candidates: (
@@ -1063,6 +1083,11 @@ export default function TrainingAdmin({
       apiOnly
     ),
     'yard-bookings': <YardBookingsPage />,
+    // V5.5 — Quản trị & hội đồng (API-backed only).
+    'org-units': pageIsReal ? <OrgUnitsPage /> : apiOnly,
+    resolutions: pageIsReal ? <ResolutionsPage /> : apiOnly,
+    tasks: pageIsReal ? <TasksPage /> : apiOnly,
+    governance: pageIsReal ? <GovernancePage /> : apiOnly,
   };
   const current = NAV_GROUPS.find((g) => g.items.some((i) => i[0] === page));
   const htmlNav =

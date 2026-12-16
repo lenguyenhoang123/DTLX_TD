@@ -15,7 +15,8 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
  */
 
 /**
- * tầng duyệt cần thiết theo spending.limits (A03 §8);
+ * tầng duyệt cần thiết theo spending.limits (A03 §8,
+CN-G03: SCHOOL_ATTACHED thêm PRINCIPAL/BOARD_CHAIRMAN);
 BLOCKED = reserved — không còn trả sau A04 §3 (ngưỡng
 CSH không phải trần chi tối đa; quy tắc khoản vượt
 trần OWNER giữ PENDING).
@@ -26,6 +27,8 @@ export type InvoiceViewAllOfRequiredTier = typeof InvoiceViewAllOfRequiredTier[k
 // eslint-disable-next-line @typescript-eslint/no-redeclare
 export const InvoiceViewAllOfRequiredTier = {
   DIRECTOR: 'DIRECTOR',
+  PRINCIPAL: 'PRINCIPAL',
   OWNER: 'OWNER',
+  BOARD_CHAIRMAN: 'BOARD_CHAIRMAN',
   BLOCKED: 'BLOCKED',
 } as const;

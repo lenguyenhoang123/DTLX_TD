@@ -20,6 +20,13 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'quality:read',
     'dashboard:read',
     'data:import',
+    // V5.5 CN-I02/CN-B02 — quản trị phân quyền + cơ cấu tổ chức.
+    'rbac:read',
+    'rbac:manage',
+    'org:read',
+    'org:manage',
+    'resolution:read',
+    'task:read',
   ],
   [UserRole.OWNER]: [
     'dashboard:read',
@@ -39,6 +46,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'investor:manage',
     'vehicle:read',
     'vehicle:manage',
+    'vehicle:maintain',
     'vehicle:inspect',
     'instructor:read',
     'instructor:manage',
@@ -67,12 +75,21 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'audit:read',
     'data:import',
     'data:export',
+    // V5.5 — GĐ điều hành: cơ cấu + nghị quyết + giao việc full.
+    'org:read',
+    'resolution:read',
+    'resolution:manage',
+    'resolution:update',
+    'task:read',
+    'task:manage',
+    'task:update',
   ],
   [UserRole.TRAINING_DIRECTOR]: [
     'user:read',
     'setting:read',
     'vehicle:read',
     'vehicle:manage',
+    'vehicle:maintain',
     'instructor:read',
     'instructor:manage',
     'course:read',
@@ -97,6 +114,10 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'dashboard:read',
     'data:import',
     'data:export',
+    'org:read',
+    'resolution:read',
+    'task:read',
+    'task:update',
   ],
   [UserRole.DOCUMENT_STAFF]: [
     'course:read',
@@ -114,6 +135,10 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'alert:read',
     'data:import',
     'data:export',
+    'org:read',
+    'resolution:read',
+    'task:read',
+    'task:update',
   ],
   [UserRole.ACCOUNTANT]: [
     'investor:read',
@@ -128,6 +153,9 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'report:read',
     'alert:read',
     'data:export',
+    'org:read',
+    'task:read',
+    'task:update',
   ],
   [UserRole.ADMIN_STAFF]: [
     'setting:read',
@@ -136,11 +164,15 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'exam:read',
     'document:read',
     'alert:read',
+    'org:read',
+    'task:read',
+    'task:update',
   ],
   [UserRole.TECHNICIAN]: [
     'setting:read',
     'vehicle:read',
     'vehicle:manage',
+    'vehicle:maintain',
     'vehicle:inspect',
     'instructor:read',
     'instructor:manage',
@@ -151,6 +183,9 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'document:write',
     'alert:read',
     'data:import',
+    'org:read',
+    'task:read',
+    'task:update',
   ],
   [UserRole.TEACHER_LEADER]: [
     'setting:read',
@@ -168,6 +203,9 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'report:read',
     'quality:read',
     'alert:read',
+    'org:read',
+    'task:read',
+    'task:update',
   ],
   [UserRole.INVESTOR]: [
     'setting:read',
@@ -225,6 +263,8 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'quota:read',
     'finance:read',
     'document:read',
+    'org:read',
+    'resolution:read',
   ],
   [UserRole.BOARD_MEMBER]: [
     'dashboard:read',
@@ -235,6 +275,8 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'quota:read',
     'finance:read',
     'document:read',
+    'org:read',
+    'resolution:read',
   ],
   // Hiệu trưởng — cấp trường, đọc toàn bộ + ký báo cáo gửi Sở;
   // KHÔNG finance:approve (duyệt chi cấp trường chờ policy V5.6).
@@ -259,6 +301,14 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'quality:read',
     'dashboard:read',
     'audit:read',
+    // V5.5 — Hiệu trưởng điều hành trường: nghị quyết + giao việc full.
+    'org:read',
+    'resolution:read',
+    'resolution:manage',
+    'resolution:update',
+    'task:read',
+    'task:manage',
+    'task:update',
   ],
   // Phó Hiệu trưởng — campus-capable, đọc + theo dõi, không ghi.
   [UserRole.VICE_PRINCIPAL]: [
@@ -276,6 +326,10 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'alert:read',
     'quality:read',
     'dashboard:read',
+    'org:read',
+    'resolution:read',
+    'task:read',
+    'task:update',
   ],
   [UserRole.ACADEMIC_DEPARTMENT]: [
     'setting:read',
@@ -294,6 +348,10 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'alert:read',
     'quality:read',
     'dashboard:read',
+    'org:read',
+    'resolution:read',
+    'task:read',
+    'task:update',
   ],
   [UserRole.INSPECTION_STAFF]: [
     'setting:read',
@@ -308,6 +366,10 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'quality:read',
     'dashboard:read',
     'audit:read',
+    'org:read',
+    'resolution:read',
+    'task:read',
+    'task:update',
   ],
   [UserRole.ADMISSIONS_STAFF]: [
     'setting:read',
@@ -320,6 +382,9 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'document:read',
     'document:write',
     'alert:read',
+    'org:read',
+    'task:read',
+    'task:update',
   ],
   [UserRole.EXAM_STAFF]: [
     'setting:read',
@@ -336,6 +401,10 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'report:read',
     'alert:read',
     'dashboard:read',
+    'org:read',
+    'resolution:read',
+    'task:read',
+    'task:update',
   ],
 };
 
@@ -353,9 +422,24 @@ export const OWNER_EXTRA_PERMISSIONS: readonly string[] = [
   'owner:report_download', // tải báo cáo / export
 ];
 
+/**
+ * CN-B05 tr.7 (V5.6) — năm quyền mở rộng của Hội đồng trường,
+ * gương theo owner:*; chỉ gán qua extra_permissions (BOARD_*
+ * baseline vẫn aggregate-only đối với dữ liệu học viên — đây là
+ * mặt dữ liệu TÀI CHÍNH, tách biệt PII).
+ */
+export const BOARD_EXTRA_PERMISSIONS: readonly string[] = [
+  'board:finance_detail', // xem chi tiết sổ thu chi row-level
+  'board:salary_view', // xem lương từng nhân viên
+  'board:debt_view', // xem công nợ từng đối tác
+  'board:approve_large', // duyệt khoản chi lớn — tầng cao nhất SCHOOL_ATTACHED (CN-G03)
+  'board:report_download', // tải báo cáo
+];
+
 export const KNOWN_PERMISSIONS: ReadonlySet<string> = new Set([
   ...Object.values(ROLE_PERMISSIONS).flat(),
   ...OWNER_EXTRA_PERMISSIONS,
+  ...BOARD_EXTRA_PERMISSIONS,
 ]);
 
 export const PERMISSION_LABELS: Readonly<Record<string, string>> = {
@@ -368,6 +452,7 @@ export const PERMISSION_LABELS: Readonly<Record<string, string>> = {
   'investor:manage': 'Quản lý nhà đầu tư',
   'vehicle:read': 'Xem danh sách xe tập lái',
   'vehicle:manage': 'Quản lý hồ sơ xe tập lái',
+  'vehicle:maintain': 'Cập nhật km và ghi bảo dưỡng xe',
   'vehicle:inspect': 'Chuyển bước xét xe định kỳ',
   'instructor:read': 'Xem danh sách giáo viên',
   'instructor:manage': 'Quản lý hồ sơ giáo viên',
@@ -406,6 +491,26 @@ export const PERMISSION_LABELS: Readonly<Record<string, string>> = {
   'owner:debt_view': 'Xem chi tiết công nợ nhà đầu tư',
   'owner:approve_large': 'Phê duyệt khoản chi vượt hạn mức Giám đốc',
   'owner:report_download': 'Tải xuất tệp báo cáo tài chính',
+  // CN-B05 (V5.6) — quyền mở rộng Hội đồng trường (extra_permissions).
+  'board:finance_detail': 'Xem chi tiết sổ thu chi',
+  'board:salary_view': 'Xem lương từng nhân viên',
+  'board:debt_view': 'Xem công nợ từng đối tác',
+  'board:approve_large': 'Duyệt khoản chi lớn vượt hạn mức Hiệu trưởng',
+  'board:report_download': 'Tải xuất tệp báo cáo',
+  // V5.5 CN-I02 — quản trị phân quyền (quyền nhạy cảm, khóa tự cấp).
+  'rbac:read': 'Xem ma trận vai trò & phân quyền',
+  'rbac:manage': 'Tùy chỉnh & sao chép phân quyền vai trò',
+  // V5.5 CN-B02 — cơ cấu tổ chức.
+  'org:read': 'Xem sơ đồ & đơn vị tổ chức',
+  'org:manage': 'Quản lý đơn vị, thành viên & RACI',
+  // V5.5 CN-B04 — nghị quyết.
+  'resolution:read': 'Xem nghị quyết & tiến độ',
+  'resolution:manage': 'Tạo & chỉnh sửa nghị quyết',
+  'resolution:update': 'Cập nhật kết quả thực hiện nghị quyết',
+  // V5.5 CN-B06 — giao việc.
+  'task:read': 'Xem toàn bộ công việc được giao',
+  'task:manage': 'Tạo & giao công việc',
+  'task:update': 'Cập nhật tiến độ công việc của mình',
 };
 
 /** role baseline ∪ extra_permissions (known codes only) — mirrors the
@@ -454,6 +559,7 @@ export const PAGE_PERMISSIONS: Record<string, readonly string[]> = {
   alerts: ['alert:read'],
   investors: ['investor:read'],
   vehicles: ['vehicle:read'],
+  maintenance: ['vehicle:read'],
   inspections: ['vehicle:read'],
   teachers: ['instructor:read'],
   allocation: ['quota:read'],
@@ -479,6 +585,9 @@ export const PAGE_PERMISSIONS: Record<string, readonly string[]> = {
   payroll: ['finance:read'],
   budgets: ['finance:read'],
   'finance-reports': ['finance:read'],
+  // CN-C15 — báo cáo thí sinh; BE lọc PII theo report:read +
+  // student:read (aggregate-only roles vẫn mở được tab tổng hợp).
+  'candidate-report': ['report:read'],
   expenses: ['finance:read'],
   transactions: ['finance:read'],
   reconcile: ['finance:read'],
@@ -500,6 +609,14 @@ export const PAGE_PERMISSIONS: Record<string, readonly string[]> = {
   accounts: ['user:read'],
   settings: ['setting:read'],
   audit: ['audit:read'],
+  // V5.5 — Quản trị & hội đồng.
+  'org-units': ['org:read'],
+  resolutions: ['resolution:read'],
+  // Trang việc của tôi: task:update (assignee) cũng mở được —
+  // BE scope về việc mình giao/được giao khi thiếu task:read.
+  tasks: ['task:read', 'task:update'],
+  // Điều hành trung tâm — dashboard tổng hợp KPI + cảnh báo + việc.
+  governance: ['dashboard:read', 'resolution:read', 'task:read'],
 };
 
 /**
@@ -509,15 +626,16 @@ export const PAGE_PERMISSIONS: Record<string, readonly string[]> = {
  * từng endpoint — map này chỉ để hiện đúng chức năng đã cấp).
  */
 export const PAGE_AGGREGATE_OVERRIDE: Record<string, readonly string[]> = {
-  // Xem sổ thu chi row-level.
-  submissions: ['owner:finance_detail', 'owner:debt_view'],
-  transactions: ['owner:finance_detail'],
-  reconcile: ['owner:finance_detail', 'owner:debt_view'],
-  'yard-bookings': ['owner:finance_detail'],
+  // Xem sổ thu chi row-level. board:* là cặp tương đương owner:* cho
+  // ghế Hội đồng trường (BE requireOwnerPerms chấp nhận cả hai).
+  submissions: ['owner:finance_detail', 'owner:debt_view', 'board:finance_detail', 'board:debt_view'],
+  transactions: ['owner:finance_detail', 'board:finance_detail'],
+  reconcile: ['owner:finance_detail', 'owner:debt_view', 'board:finance_detail', 'board:debt_view'],
+  'yard-bookings': ['owner:finance_detail', 'board:finance_detail'],
   // Duyệt khoản chi lớn cần xem danh sách hóa đơn / phiếu chi chờ duyệt.
-  expenses: ['owner:finance_detail', 'owner:approve_large'],
-  vouchers: ['owner:finance_detail', 'owner:approve_large'],
-  payroll: ['owner:salary_view', 'owner:finance_detail'],
+  expenses: ['owner:finance_detail', 'owner:approve_large', 'board:finance_detail', 'board:approve_large'],
+  vouchers: ['owner:finance_detail', 'owner:approve_large', 'board:finance_detail', 'board:approve_large'],
+  payroll: ['owner:salary_view', 'owner:finance_detail', 'board:salary_view', 'board:finance_detail'],
 };
 
 export const AGGREGATE_BLOCKED_PAGES: ReadonlySet<string> = new Set(
@@ -635,28 +753,31 @@ export function defaultHomePathForRole(role: string | undefined): string {
  * Never map the proposed governance roles to OWNER.
  */
 export const ROLE_ADDITIONAL_PAGES: Readonly<Record<UserRole, readonly string[]>> = {
-  SYSTEM_ADMIN: ['regulations', 'quality', 'expenses', 'evaluations', 'export'],
+  SYSTEM_ADMIN: ['regulations', 'quality', 'expenses', 'evaluations', 'export', 'org-units', 'resolutions', 'tasks', 'governance'],
   OWNER: ['my-center', 'allocation', 'finance', 'alerts', 'quality', 'regulations', 'expenses', 'transactions', 'reconcile', 'submissions', 'yard-bookings', 'finance-alerts', 'vouchers', 'payroll', 'budgets', 'finance-reports'],
-  DIRECTOR: ['accounts', 'settings', 'quality', 'evaluations'],
-  TRAINING_DIRECTOR: ['accounts', 'settings', 'quality', 'evaluations'],
-  DOCUMENT_STAFF: ['evaluations'],
-  ACCOUNTANT: ['report2', 'regulations', 'documents'],
-  ADMIN_STAFF: ['regulations', 'documents'],
-  TECHNICIAN: ['regulations', 'expenses', 'documents'],
-  TEACHER_LEADER: ['quality', 'regulations'],
+  DIRECTOR: ['accounts', 'settings', 'quality', 'evaluations', 'org-units', 'resolutions', 'tasks', 'governance'],
+  TRAINING_DIRECTOR: ['accounts', 'settings', 'quality', 'evaluations', 'org-units', 'resolutions', 'tasks', 'governance'],
+  // V5.5: liệt kê đủ 4 trang governance cho mọi vai trò nội bộ —
+  // whitelist trang thôi, quyền hiệu lực (BE-resolved) mới quyết định
+  // hiển thị; role scoped/aggregate BE cũng chặn grant ngay từ đầu.
+  DOCUMENT_STAFF: ['evaluations', 'org-units', 'resolutions', 'tasks', 'governance'],
+  ACCOUNTANT: ['report2', 'regulations', 'documents', 'org-units', 'resolutions', 'tasks', 'governance'],
+  ADMIN_STAFF: ['regulations', 'documents', 'org-units', 'resolutions', 'tasks', 'governance'],
+  TECHNICIAN: ['regulations', 'expenses', 'documents', 'org-units', 'resolutions', 'tasks', 'governance'],
+  TEACHER_LEADER: ['quality', 'regulations', 'org-units', 'resolutions', 'tasks', 'governance'],
   INVESTOR: ['regulations'],
   TEACHER: [],
   STUDENT: [],
   // V5.1 SCHOOL_ATTACHED — menu chính đi từ HTML_MENUS; đây là các
   // trang mở rộng thêm ngoài menu V4 cho đúng phạm vi quyền.
-  BOARD_CHAIRMAN: ['my-center', 'alerts', 'documents'],
-  BOARD_MEMBER: ['my-center', 'alerts', 'documents'],
-  PRINCIPAL: ['quality', 'evaluations', 'report2'],
-  VICE_PRINCIPAL: ['quality', 'regulations'],
-  ACADEMIC_DEPARTMENT: ['quality', 'evaluations', 'report2'],
-  INSPECTION_STAFF: ['quality', 'report2'],
-  ADMISSIONS_STAFF: ['regulations', 'documents', 'violations'],
-  EXAM_STAFF: ['regulations', 'documents', 'report2'],
+  BOARD_CHAIRMAN: ['my-center', 'alerts', 'documents', 'org-units', 'resolutions', 'governance'],
+  BOARD_MEMBER: ['my-center', 'alerts', 'documents', 'org-units', 'resolutions', 'governance'],
+  PRINCIPAL: ['quality', 'evaluations', 'report2', 'org-units', 'resolutions', 'tasks', 'governance'],
+  VICE_PRINCIPAL: ['quality', 'regulations', 'org-units', 'resolutions', 'tasks', 'governance'],
+  ACADEMIC_DEPARTMENT: ['quality', 'evaluations', 'report2', 'org-units', 'resolutions', 'tasks', 'governance'],
+  INSPECTION_STAFF: ['quality', 'report2', 'org-units', 'resolutions', 'tasks', 'governance'],
+  ADMISSIONS_STAFF: ['regulations', 'documents', 'violations', 'org-units', 'resolutions', 'tasks', 'governance'],
+  EXAM_STAFF: ['regulations', 'documents', 'report2', 'org-units', 'resolutions', 'tasks', 'governance'],
 };
 
 export type AdminRoleUser = {
@@ -665,7 +786,11 @@ export type AdminRoleUser = {
   extra_permissions?: readonly string[];
 };
 
-export function canAccessUserPage(user: AdminRoleUser | null | undefined, page: string): boolean {
+export function canAccessUserPage(
+  user: AdminRoleUser | null | undefined,
+  page: string,
+  effectivePerms?: ReadonlySet<string>,
+): boolean {
   const role = user?.role;
   if (!role || !Object.hasOwn(ROLE_PERMISSIONS, role)) return false;
   const scoped = ['INVESTOR', 'TEACHER', 'STUDENT'].includes(role);
@@ -675,7 +800,11 @@ export function canAccessUserPage(user: AdminRoleUser | null | undefined, page: 
   const primary = menu.some((id) => (HTML_PAGES[id].routes as readonly string[]).includes(page));
   if (!primary && !ROLE_ADDITIONAL_PAGES[role as UserRole].includes(page)) return false;
   if (!Object.hasOwn(PAGE_PERMISSIONS, page) && page !== 'overview') return false;
-  const perms = resolvePermissions(role as UserRole, user?.extra_permissions);
+  // effectivePerms = bộ quyền BE đã resolve (default + overrides +
+  // extras) từ auth store — khi có, nó là nguồn duy nhất đánh giá
+  // trang. Không có (demo/offline) thì fallback mirror cục bộ.
+  const perms =
+    effectivePerms ?? resolvePermissions(role as UserRole, user?.extra_permissions);
   return canAccessPage(perms, page) &&
     !(isAggregateOnlyRole(role) && aggregateBlockedFor(perms, page)) &&
     !PAGE_ROLE_EXCLUDE[page]?.includes(role);

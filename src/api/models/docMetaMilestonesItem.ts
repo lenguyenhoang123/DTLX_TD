@@ -17,4 +17,12 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 export type DocMetaMilestonesItem = {
   date?: string;
   label?: string;
+  /** căn cứ pháp lý */
+  basis?: string;
+  /** người/bộ phận phụ trách */
+  owner?: string;
+  /** Trạng thái sẵn sàng — chỉ người phụ trách đánh dấu, hệ thống không tự đánh dấu. */
+  ready?: boolean;
+  /** RFC3339 — BE ghi khi PATCH milestone */
+  updated_at?: string;
 };

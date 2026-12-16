@@ -8,10 +8,11 @@ import { type SettingKey } from '@/api/models';
 import { KEY_META, panel, SETTING_TAB_BY_KEY } from '@/components/features/admin/settings/settings-meta';
 import { SettingCard } from '@/components/features/admin/settings/SettingCard';
 import { AdmissionCatalogManager } from '@/components/features/admin/students/admissions/AdmissionCatalogConfigDialog';
+import { RuleVersionsPanel } from '@/components/features/admin/settings/rules/RuleVersionsPanel';
 
 export default function SettingsPage() {
   const list = useListSettings();
-  const [tab, setTab] = useState<'center' | 'admissions' | 'training' | 'exam' | 'finance'>(() =>
+  const [tab, setTab] = useState<'center' | 'admissions' | 'training' | 'exam' | 'finance' | 'rules'>(() =>
     new URLSearchParams(window.location.search).get('tab') === 'admissions'
       ? 'admissions'
       : 'center',
@@ -20,7 +21,7 @@ export default function SettingsPage() {
   const centerInfoMeta = items.find((i) => i.key === 'center.info');
   const knownItems = items.filter((info) => info.key != null && info.key in KEY_META);
   const filteredItems =
-    tab === 'admissions'
+    tab === 'admissions' || tab === 'rules'
       ? []
       : knownItems.filter((info) => (SETTING_TAB_BY_KEY[info.key as SettingKey] ?? 'center') === tab);
 
@@ -56,8 +57,11 @@ export default function SettingsPage() {
               { value: 'training', label: 'Đào tạo & Hồ sơ' },
               { value: 'exam', label: 'Thi cử & Cảnh báo' },
               { value: 'finance', label: 'Biểu phí & Hạn mức' },
+              { value: 'rules', label: 'Quy tắc nghiệp vụ' },
             ]}
           />
+
+          {tab === 'rules' && <RuleVersionsPanel />}
 
           {tab === 'admissions' ? (
             <div className="space-y-4">

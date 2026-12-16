@@ -9,11 +9,14 @@ import { adminPagePath } from '@/configs/app-routes';
 import { getErrorMessage } from '@/utils/error';
 import { cn } from '@/lib/utils';
 import { useGetResourceAlerts, useListStudentAlerts } from '@/api/endpoints/alerts/alerts';
+import { useAlerts as useGovernanceAlerts } from '@/api/endpoints/governance/governance';
+import type { Alerts200 } from '@/api/models';
+import type { UseQueryResult } from '@tanstack/react-query';
 import { useListCourses } from '@/api/endpoints/courses/courses';
 import { workflowStepLabel } from '@/lib/workflow-steps';
 import { hasPermission } from '@/auth/permissions';
 import { useAuthStore } from '@/stores/auth';
-import type { AlertItem, InstructorAlert, VehicleAlert } from '@/api/models';
+import type { AlertItem, InstructorAlert, MaintenanceAlert, VehicleAlert } from '@/api/models';
 import { detailLabel, MISSING_FIELD_LABELS } from '@/components/features/admin/alerts-labels';
 import { MetricCard } from './MetricCard';
 import { StatusBadge } from './common';
@@ -63,6 +66,46 @@ function VehicleAlertRow({ alert }: { alert: VehicleAlert }) {
   );
 }
 
+const MAINT_ALERT_STATE_LABELS: Record<string, string> = {
+  DUE_SOON: 'Sắp đến hạn',
+  DUE: 'Đến hạn',
+  OVERDUE: 'Quá hạn',
+};
+
+// V5.4 CN-F03 §8 — xe sắp/quá hạn bảo dưỡng theo km; click mở trang
+// bảo dưỡng (state do BE tính).
+function MaintenanceAlertRow({ alert }: { alert: MaintenanceAlert }) {
+  const overdue = (alert.remaining_km ?? 0) < 0;
+  return (
+    <Link
+      to={adminPagePath('maintenance')}
+      className="flex items-center justify-between gap-3 border-b px-1 py-3 transition-colors hover:bg-muted/40 last:border-none"
+    >
+      <div className="flex min-w-0 items-start gap-3">
+        <AlertTriangle
+          className={cn(
+            'mt-0.5 h-5 w-5 shrink-0',
+            overdue ? 'text-destructive' : 'text-amber-600',
+          )}
+        />
+        <div className="min-w-0">
+          <p className="font-semibold text-foreground">
+            Xe {alert.plate_number} —{' '}
+            {MAINT_ALERT_STATE_LABELS[alert.state ?? ''] ?? alert.state}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            {overdue
+              ? `Quá hạn ${Math.abs(alert.remaining_km ?? 0).toLocaleString('vi-VN')} km`
+              : `Còn ${(alert.remaining_km ?? 0).toLocaleString('vi-VN')} km`}{' '}
+            · đến hạn ở {(alert.due_km ?? 0).toLocaleString('vi-VN')} km
+          </p>
+        </div>
+      </div>
+      <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+    </Link>
+  );
+}
+
 function InstructorAlertRow({ alert }: { alert: InstructorAlert }) {
   return (
     <Link
@@ -97,14 +140,28 @@ function InstructorAlertRow({ alert }: { alert: InstructorAlert }) {
  * chỉ nhận counts, không có danh sách PII.
  */
 export default function AlertsPage() {
-  const [tab, setTab] = useState<'resources' | 'students'>('resources');
+  const [tab, setTab] = useState<'resources' | 'students' | 'governance'>('resources');
   const query = useGetResourceAlerts();
   const studentQuery = useListStudentAlerts();
+  // V5.5 CN-B06 §15 — tab cảnh báo quản trị chỉ mở khi có quyền đọc
+  // nghị quyết/công việc (BE cũng tự scope nội dung).
+  const perms = useAuthStore((s) => s.permissions);
+  const canGov =
+    hasPermission(perms, 'resolution:read') ||
+    hasPermission(perms, 'task:read') ||
+    hasPermission(perms, 'task:update');
+  const govQuery = useGovernanceAlerts({ query: { enabled: canGov } });
+  const govCounts = (govQuery.data?.data?.counts ?? {}) as Record<string, number>;
+  const govTotal = Object.values(govCounts).reduce((acc, n) => acc + (n ?? 0), 0);
   const data = query.data?.data;
   const counts = data?.counts ?? {};
   const vehicles = data?.vehicles;
   const instructors = data?.instructors;
-  const hasDetails = vehicles !== undefined || instructors !== undefined;
+  const maintenance = data?.maintenance;
+  const hasDetails =
+    vehicles !== undefined ||
+    instructors !== undefined ||
+    maintenance !== undefined;
   const total = Object.values(counts).reduce((a, b) => a + (b ?? 0), 0);
   const studentTotal = Object.values(studentQuery.data?.data?.summary ?? {}).reduce(
     (a, b) => a + (b ?? 0),
@@ -130,6 +187,9 @@ export default function AlertsPage() {
         items={[
           { value: 'resources', label: `Phương tiện & Giáo viên (${total})` },
           { value: 'students', label: `Cảnh báo học viên (${studentTotal})` },
+          ...(canGov
+            ? [{ value: 'governance' as const, label: `Quản trị (${govTotal})` }]
+            : []),
         ]}
       />
 
@@ -171,6 +231,16 @@ export default function AlertsPage() {
                   warn={(counts['instructor_cert'] ?? 0) > 0}
                   hint="Giáo viên đến hạn"
                 />
+                <MetricCard
+                  label="Bảo dưỡng xe"
+                  value={counts['vehicle_maintenance'] ?? 0}
+                  warn={(counts['vehicle_maintenance'] ?? 0) > 0}
+                  hint={
+                    (counts['vehicle_maintenance_overdue'] ?? 0) > 0
+                      ? `Quá hạn: ${counts['vehicle_maintenance_overdue']}`
+                      : 'Xe đến hạn theo km'
+                  }
+                />
               </div>
 
               {!hasDetails && total > 0 && (
@@ -180,7 +250,9 @@ export default function AlertsPage() {
                 </div>
               )}
 
-              {(vehicles?.length ?? 0) === 0 && (instructors?.length ?? 0) === 0 && (
+              {(vehicles?.length ?? 0) === 0 &&
+                (instructors?.length ?? 0) === 0 &&
+                (maintenance?.length ?? 0) === 0 && (
                 <div className={panel}>
                   <EmptyState title="Không có cảnh báo — tất cả giấy tờ còn hạn theo ngưỡng cấu hình" />
                   <p className="-mt-4 flex items-center justify-center gap-1 pb-4 text-sm text-muted-foreground">
@@ -210,12 +282,114 @@ export default function AlertsPage() {
                     ))}
                 </div>
               )}
+              {!!maintenance?.length && (
+                <div className={panel}>
+                  <h2 className="mb-2 font-semibold">
+                    Bảo dưỡng theo số km ({maintenance.length})
+                  </h2>
+                  {[...maintenance]
+                    .sort((a, b) => (a.remaining_km ?? 0) - (b.remaining_km ?? 0))
+                    .map((a) => (
+                      <MaintenanceAlertRow key={a.vehicle_id} alert={a} />
+                    ))}
+                </div>
+              )}
             </>
           )}
         </>
       )}
 
       {tab === 'students' && <StudentAlertsSection />}
+      {tab === 'governance' && canGov && <GovernanceAlertsSection query={govQuery} />}
+    </section>
+  );
+}
+
+// V5.5 CN-B04/B06 — nghị quyết/công việc quá hạn & sắp hạn; click mở
+// đúng chức năng. BE trả theo phạm vi quyền (task:read → tất cả,
+// thiếu task:read → chỉ việc của mình).
+function GovernanceAlertsSection({
+  query,
+}: {
+  query: UseQueryResult<Alerts200, unknown>;
+}) {
+  const a = query.data?.data;
+  const res = a?.resolutions ?? [];
+  const tasks = a?.tasks ?? [];
+  return (
+    <section className="space-y-4">
+      {query.isPending && <Loading label="Đang tải cảnh báo quản trị..." />}
+      {query.isError && (
+        <div role="alert" className={`${panel} flex items-center justify-between`}>
+          <p className="text-sm text-destructive">{getErrorMessage(query.error)}</p>
+          <Button variant="outline" onClick={() => query.refetch()}>
+            Thử lại
+          </Button>
+        </div>
+      )}
+      {query.isSuccess && res.length === 0 && tasks.length === 0 && (
+        <div className={panel}>
+          <EmptyState title="Không có nghị quyết hay công việc quá hạn/sắp hạn" />
+        </div>
+      )}
+      {!!res.length && (
+        <div className={panel}>
+          <h2 className="mb-2 font-semibold">Nghị quyết ({res.length})</h2>
+          {res.map((r) => (
+            <Link
+              key={r.id}
+              to={adminPagePath('resolutions')}
+              className="flex items-center justify-between gap-3 border-b px-1 py-3 transition-colors hover:bg-muted/40 last:border-none"
+            >
+              <div className="flex min-w-0 items-start gap-3">
+                <AlertTriangle
+                  className={cn(
+                    'mt-0.5 h-5 w-5 shrink-0',
+                    r.overdue ? 'text-destructive' : 'text-amber-600',
+                  )}
+                />
+                <div className="min-w-0">
+                  <p className="font-semibold text-foreground">
+                    {r.number} — {r.title}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {r.org_unit_name ?? ''} · hạn {fmtDate(r.due_date)}
+                  </p>
+                </div>
+              </div>
+              <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+            </Link>
+          ))}
+        </div>
+      )}
+      {!!tasks.length && (
+        <div className={panel}>
+          <h2 className="mb-2 font-semibold">Công việc ({tasks.length})</h2>
+          {tasks.map((t) => (
+            <Link
+              key={t.id}
+              to={adminPagePath('tasks')}
+              className="flex items-center justify-between gap-3 border-b px-1 py-3 transition-colors hover:bg-muted/40 last:border-none"
+            >
+              <div className="flex min-w-0 items-start gap-3">
+                <AlertTriangle
+                  className={cn(
+                    'mt-0.5 h-5 w-5 shrink-0',
+                    t.overdue ? 'text-destructive' : 'text-amber-600',
+                  )}
+                />
+                <div className="min-w-0">
+                  <p className="font-semibold text-foreground">{t.title}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {t.assignee_name ?? ''} · hạn {fmtDate(t.due_date)}
+                  </p>
+                </div>
+              </div>
+              <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+            </Link>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

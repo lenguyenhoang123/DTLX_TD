@@ -156,30 +156,50 @@ export function EnrollmentCard({
 
       {cardTab === 'progress' && (
         <div className="space-y-3">
-          <div className="grid gap-2 rounded-md border bg-muted/20 p-3 text-sm sm:grid-cols-5">
-            <div>
-              <p className="text-xs text-muted-foreground">Lý thuyết</p>
-              <p className="font-medium tabular-nums">{p?.theory?.hours ?? 0}{pv?.requirements?.theory_hours != null ? ` / ${pv.requirements.theory_hours}` : ''} giờ</p>
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground">Cabin</p>
-              <p className="font-medium tabular-nums">{p?.cabin?.hours ?? 0}{pv?.requirements?.cabin_hours != null ? ` / ${pv.requirements.cabin_hours}` : ''} giờ</p>
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground">DAT</p>
-              <p className="font-medium tabular-nums">
-                {p?.dat?.km ?? 0}{pv?.requirements?.dat_km != null ? ` / ${pv.requirements.dat_km}` : ''} km · {p?.dat?.hours ?? 0} giờ
-              </p>
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground">DAT ban đêm</p>
-              <p className="font-medium tabular-nums">{p?.dat?.night_hours ?? 0}{pv?.requirements?.dat_night_hours != null ? ` / ${pv.requirements.dat_night_hours}` : ''} giờ</p>
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground">DAT số tự động</p>
-              <p className="font-medium tabular-nums">{p?.dat?.auto_hours ?? 0}{pv?.requirements?.dat_auto_hours != null ? ` / ${pv.requirements.dat_auto_hours}` : ''} giờ</p>
-            </div>
-          </div>
+          {(() => {
+            // Chỉ tiêu động theo rule — ô thuộc domain not_applicable
+            // (vd Cabin/DAT với hạng A1/A) không hiển thị.
+            const state = (key: string) => progressView?.domains?.[key]?.state;
+            const tiles: Array<{ key: string; label: string; text: string }> = [
+              {
+                key: 'theory',
+                label: 'Lý thuyết',
+                text: `${p?.theory?.hours ?? 0}${pv?.requirements?.theory_hours != null ? ` / ${pv.requirements.theory_hours}` : ''} giờ`,
+              },
+              {
+                key: 'cabin',
+                label: 'Cabin',
+                text: `${p?.cabin?.hours ?? 0}${pv?.requirements?.cabin_hours != null ? ` / ${pv.requirements.cabin_hours}` : ''} giờ`,
+              },
+              {
+                key: 'dat_km',
+                label: 'DAT',
+                text: `${p?.dat?.km ?? 0}${pv?.requirements?.dat_km != null ? ` / ${pv.requirements.dat_km}` : ''} km · ${p?.dat?.hours ?? 0} giờ`,
+              },
+              {
+                key: 'dat_night',
+                label: 'DAT ban đêm',
+                text: `${p?.dat?.night_hours ?? 0}${pv?.requirements?.dat_night_hours != null ? ` / ${pv.requirements.dat_night_hours}` : ''} giờ`,
+              },
+              {
+                key: 'dat_auto',
+                label: 'DAT số tự động',
+                text: `${p?.dat?.auto_hours ?? 0}${pv?.requirements?.dat_auto_hours != null ? ` / ${pv.requirements.dat_auto_hours}` : ''} giờ`,
+              },
+            ].filter((t) => state(t.key) !== 'not_applicable');
+            return (
+              <div
+                className="grid gap-2 rounded-md border bg-muted/20 p-3 text-sm sm:grid-cols-5"
+              >
+                {tiles.map((t) => (
+                  <div key={t.key}>
+                    <p className="text-xs text-muted-foreground">{t.label}</p>
+                    <p className="font-medium tabular-nums">{t.text}</p>
+                  </div>
+                ))}
+              </div>
+            );
+          })()}
 
           {missingDocs.length > 0 && (
             <p role="alert" className="rounded-md bg-amber-50 p-2 text-sm text-amber-800">

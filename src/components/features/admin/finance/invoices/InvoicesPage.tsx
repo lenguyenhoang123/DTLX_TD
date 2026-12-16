@@ -18,7 +18,7 @@ import type { InvoiceView } from '@/api/models';
 import { fmtDate, fmtMoney } from '@/components/features/admin/format';
 import { downloadCsv } from '@/components/features/admin/download';
 import { panel, detailsOf } from '@/components/features/admin/finance/billing-shared';
-import { INVOICE_KINDS, INVOICE_STATUS, approvalBadge, tierBadge } from '@/components/features/admin/finance/invoices/invoice-meta';
+import { INVOICE_KINDS, INVOICE_STATUS, TIER_APPROVE_LABEL, approvalBadge, tierBadge } from '@/components/features/admin/finance/invoices/invoice-meta';
 import { PaymentFormDialog } from '@/components/features/admin/finance/payments/PaymentFormDialog';
 import { InvoiceCreateDialog } from '@/components/features/admin/finance/invoices/InvoiceCreateDialog';
 import { InvoiceDetailDialog } from '@/components/features/admin/finance/invoices/InvoiceDetailDialog';
@@ -44,19 +44,9 @@ export function InvoicesPage() {
   const approve = useApproveInvoice();
   const reject = useRejectInvoice();
   const pay = usePayInvoice();
-  const canWrite = hasPermission(perms, 'finance:write');
-  const canApprove = hasPermission(perms, 'finance:approve');
-  // A03 §8 — tầng OWNER chỉ owner:approve_large duyệt được
-  // (finance:approve của GĐ không đủ); tầng DIRECTOR chấp nhận
-  // cả hai quyền. BE enforce — FE chỉ ẩn nút không thẩm quyền.
-  const canApproveLarge = hasPermission(perms, 'owner:approve_large');
-  const canApproveTier = (r: InvoiceView) => {
-    if (r.approval_status !== 'PENDING') return false;
-    if (r.tier_configured === false || r.required_tier === 'BLOCKED')
-      return false;
-    if (r.required_tier === 'OWNER') return canApproveLarge;
-    return canApprove || canApproveLarge;
-  };
+  // CN-G03 §10 — can_approve/can_reject/can_pay đến từ BE response
+  // (tầng thẩm quyền + SoD đã tính server-side); FE không tự suy
+  // thẩm quyền từ role label.
   const canExport = hasPermission(perms, 'data:export');
 
   const columns: ServerColumn<InvoiceView>[] = [
@@ -127,30 +117,30 @@ export function InvoicesPage() {
           <Button variant="outline" size="sm" onClick={() => setDetail(r)}>
             <Eye size={14} /> Chi tiết
           </Button>
-          {canApproveTier(r) && (
-            <>
-              <Button
-                variant="success"
-                size="sm"
-                disabled={approve.isPending || reject.isPending}
-                onClick={() => setApproving(r)}
-              >
-                {r.required_tier === 'OWNER' ? 'Duyệt (CSH)' : 'Duyệt'}
-              </Button>
-              <Button
-                variant="destructive"
-                size="sm"
-                disabled={approve.isPending || reject.isPending}
-                onClick={() => {
-                  setRejectReason('');
-                  setRejecting(r);
-                }}
-              >
-                Từ chối
-              </Button>
-            </>
+          {r.can_approve && (
+            <Button
+              variant="success"
+              size="sm"
+              disabled={approve.isPending || reject.isPending}
+              onClick={() => setApproving(r)}
+            >
+              {TIER_APPROVE_LABEL[r.required_tier ?? ''] ?? 'Duyệt'}
+            </Button>
           )}
-          {canWrite && r.approval_status === 'APPROVED' && (r.outstanding ?? 0) > 0 && (
+          {r.can_reject && (
+            <Button
+              variant="destructive"
+              size="sm"
+              disabled={approve.isPending || reject.isPending}
+              onClick={() => {
+                setRejectReason('');
+                setRejecting(r);
+              }}
+            >
+              Từ chối
+            </Button>
+          )}
+          {r.can_pay && (
             <Button variant="outline" onClick={() => setPaying(r)}>
               Thực chi
             </Button>
@@ -286,7 +276,7 @@ export function InvoicesPage() {
           if (
             !approving?.id ||
             approve.isPending ||
-            !canApproveTier(approving) ||
+            !approving?.can_approve ||
             approving.approval_status !== 'PENDING'
           )
             return;

@@ -42,6 +42,8 @@ const PART_LABELS: Record<string, string> = {
   SH: 'Sa hình',
   DT: 'Đường trường',
   MP: 'Mô phỏng',
+  TH: 'Thực hành',
+  CC: 'Chữ chi',
 };
 
 export const ELIGIBILITY_LABELS: Record<string, string> = {
@@ -65,4 +67,55 @@ export function parseParts(csv?: string): string[] {
     .split(',')
     .map((p) => p.trim())
     .filter(Boolean);
+}
+
+/**
+ * View-model của rule_snapshot pin trên thí sinh (V5.3):
+ * {rule_version_id, rule_version_code, effective_from, legal_ref?,
+ *  payload{parts[{code,max_score?,pass_score?}], passing_scores,
+ *  retention, not_applicable}}.
+ */
+export interface RuleSnapshotView {
+  versionCode?: string;
+  versionId?: string;
+  effectiveFrom?: string;
+  legalRef?: string;
+  maxScore: Record<string, number>;
+  passScore: Record<string, number>;
+  notApplicable: string[];
+  retentionMonths?: number;
+}
+
+export function ruleSnapshotView(snapshot?: Record<string, unknown>): RuleSnapshotView | null {
+  if (!snapshot || typeof snapshot !== 'object') return null;
+  const payload = (snapshot.payload ?? {}) as Record<string, unknown>;
+  const maxScore: Record<string, number> = {};
+  const passScore: Record<string, number> = {};
+  const parts = Array.isArray(payload.parts) ? (payload.parts as Record<string, unknown>[]) : [];
+  for (const p of parts) {
+    const code = typeof p.code === 'string' ? p.code : '';
+    if (!code) continue;
+    if (typeof p.max_score === 'number') maxScore[code] = p.max_score;
+    if (typeof p.pass_score === 'number') passScore[code] = p.pass_score;
+  }
+  const passing = (payload.passing_scores ?? {}) as Record<string, unknown>;
+  for (const [code, v] of Object.entries(passing)) {
+    if (typeof v === 'number' && passScore[code] === undefined) passScore[code] = v;
+  }
+  const retention = (payload.retention ?? {}) as Record<string, unknown>;
+  return {
+    versionCode:
+      (snapshot.rule_version_code as string | undefined) ??
+      (snapshot.version_code as string | undefined),
+    versionId: snapshot.rule_version_id as string | undefined,
+    effectiveFrom: snapshot.effective_from as string | undefined,
+    legalRef: snapshot.legal_ref as string | undefined,
+    maxScore,
+    passScore,
+    notApplicable: Array.isArray(payload.not_applicable)
+      ? (payload.not_applicable as unknown[]).filter((x): x is string => typeof x === 'string')
+      : [],
+    retentionMonths:
+      typeof retention.deferment_months === 'number' ? retention.deferment_months : undefined,
+  };
 }

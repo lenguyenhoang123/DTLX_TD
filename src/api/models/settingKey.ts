@@ -31,4 +31,5 @@ export const SettingKey = {
   ekycroadmap: 'ekyc.roadmap',
   instructorcode: 'instructor.code',
   orgmodel: 'org.model',
+  legalfaq: 'legal.faq',
 } as const;

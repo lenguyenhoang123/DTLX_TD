@@ -20,4 +20,6 @@ export type DashboardMeParams = {
  */
 from?: string;
 to?: string;
+course_id?: string;
+investor_id?: string;
 };

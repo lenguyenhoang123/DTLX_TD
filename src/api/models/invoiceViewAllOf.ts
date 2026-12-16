@@ -23,7 +23,8 @@ export type InvoiceViewAllOf = {
   paid_amount?: number;
   /** amount − paid_amount */
   outstanding?: number;
-  /** tầng duyệt cần thiết theo spending.limits (A03 §8);
+  /** tầng duyệt cần thiết theo spending.limits (A03 §8,
+CN-G03: SCHOOL_ATTACHED thêm PRINCIPAL/BOARD_CHAIRMAN);
 BLOCKED = reserved — không còn trả sau A04 §3 (ngưỡng
 CSH không phải trần chi tối đa; quy tắc khoản vượt
 trần OWNER giữ PENDING). */
@@ -31,4 +32,12 @@ trần OWNER giữ PENDING). */
   /** false = spending.limits chưa cấu hình → approve trả
 CONFIGURATION_REQUIRED (không hardcode hạn mức). */
   tier_configured?: boolean;
+  /** actor hiện tại được duyệt khoản này (tầng thẩm quyền
+đủ + không phải người tạo — SoD, CN-G03 §10). */
+  can_approve?: boolean;
+  /** actor hiện tại được từ chối khoản này. */
+  can_reject?: boolean;
+  /** actor hiện tại được ghi thực chi (APPROVED + còn
+outstanding + finance:write). */
+  can_pay?: boolean;
 };

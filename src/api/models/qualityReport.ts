@@ -19,6 +19,7 @@ import type { QualitySatisfaction } from './qualitySatisfaction';
 import type { QualityTargets } from './qualityTargets';
 import type { QualityBreakdownRow } from './qualityBreakdownRow';
 import type { QualityInstructorRow } from './qualityInstructorRow';
+import type { QualityPartRow } from './qualityPartRow';
 
 export interface QualityReport {
   filter?: QualityReportFilter;
@@ -32,5 +33,7 @@ export interface QualityReport {
   by_license_class?: QualityBreakdownRow[];
   /** Chỉ số theo giáo viên phụ trách — "giáo viên dưới chỉ tiêu" (HDSD §18.3). below_target chỉ được đặt khi quality.targets.first_attempt_pass_target đã cấu hình. */
   instructors?: QualityInstructorRow[];
+  /** Tỷ lệ đạt theo từng phần thi (CN-D02/V5.6) — part codes dynamic từ rule snapshot/scores thực tế, không hardcode. Mẫu số pass_rate = lượt PASS|FAIL của phần đó; ABSENT/ NOT_TAKEN/NOT_APPLICABLE/retained loại khỏi mẫu số. */
+  by_part?: QualityPartRow[];
   data_limitations?: string[];
 }

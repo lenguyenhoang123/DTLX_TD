@@ -57,6 +57,7 @@ interface AnyDashboard {
 
 export function OverviewPage({ path }: { path: (p: string) => string }) {
   const user = useAuthStore((s) => s.user);
+  const perms = useAuthStore((s) => s.permissions);
   const query = useDashboardMe();
   const d = (query.data?.data ?? {}) as AnyDashboard;
   if (query.isPending) return <Loading />;
@@ -178,17 +179,17 @@ export function OverviewPage({ path }: { path: (p: string) => string }) {
         />
       )}
       <div className="ops-quick-pills">
-        {canAccessUserPage(user, 'alerts') && <Link className="ops-quick-pill" to={path('alerts')}>
+        {canAccessUserPage(user, 'alerts', perms) && <Link className="ops-quick-pill" to={path('alerts')}>
           <AlertTriangle size={16} />
           Cảnh báo hồ sơ
           <ArrowRight size={14} className="opacity-60" />
         </Link>}
-        {canAccessUserPage(user, 'finance') && <Link className="ops-quick-pill" to={path('finance')}>
+        {canAccessUserPage(user, 'finance', perms) && <Link className="ops-quick-pill" to={path('finance')}>
           <Wallet size={16} />
           Tổng quan tài chính
           <ArrowRight size={14} className="opacity-60" />
         </Link>}
-        {canAccessUserPage(user, 'workflow') && <Link className="ops-quick-pill" to={path('workflow')}>
+        {canAccessUserPage(user, 'workflow', perms) && <Link className="ops-quick-pill" to={path('workflow')}>
           <Workflow size={16} />
           Quy trình khoá học
           <ArrowRight size={14} className="opacity-60" />

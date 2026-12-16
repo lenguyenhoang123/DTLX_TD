@@ -105,9 +105,10 @@ export function MyLearningPage({ showLegacyExtras = false }: { showLegacyExtras?
     | undefined;
   const enrollments = useListEnrollments({ per_page: 20, sort: 'created_at' });
   const schedules = useListSchedules({
-    per_page: 10,
+    per_page: 20,
     sort: 'start_at',
     from: new Date().toISOString().slice(0, 10),
+    to: new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10),
   });
   const docs = useListDocuments({ per_page: 10, sort: 'updated_at', order: 'desc' }, { query: { enabled: showLegacyExtras } });
   const canCourseRead = useAuthStore((s) => hasPermission(s.permissions, 'course:read'));
@@ -188,7 +189,7 @@ export function MyLearningPage({ showLegacyExtras = false }: { showLegacyExtras?
       )}
 
       {tab === 'schedule' && (
-        <Section title="Lịch học sắp tới">
+        <Section title="Lịch học 7 ngày tới">
           {schedules.isPending ? (
             <Loading />
           ) : schedules.isError ? (

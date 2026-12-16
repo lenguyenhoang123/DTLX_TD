@@ -3,7 +3,7 @@ import { getErrorMessage } from '@/utils/error';
 import { useGetDocument } from '@/api/endpoints/documents/documents';
 import type { Document } from '@/api/models';
 import { fmtDate, fmtDateTime, CATEGORY_LABELS } from '@/components/features/admin/format';
-import { LegalStatusBadge } from '@/components/features/admin/common';
+import { EffectivenessBadge, LegalStatusBadge, StatusBadge } from '@/components/features/admin/common';
 import { fmtSize } from '@/components/features/admin/documents/document-helpers';
 
 export function DetailDialog({
@@ -55,6 +55,12 @@ export function DetailDialog({
             <dd>{m.doc_no}</dd>
           </div>
         )}
+        {m?.issuing_authority && (
+          <div>
+            <dt className="text-muted-foreground">Cơ quan ban hành</dt>
+            <dd>{m.issuing_authority}</dd>
+          </div>
+        )}
         {m?.issued_date && (
           <div>
             <dt className="text-muted-foreground">Ban hành</dt>
@@ -81,6 +87,14 @@ export function DetailDialog({
             </dd>
           </div>
         )}
+        {doc?.category === 'REGULATION' && (
+          <div>
+            <dt className="text-muted-foreground">Hiệu lực văn bản</dt>
+            <dd>
+              <EffectivenessBadge status={m?.effectiveness_status} />
+            </dd>
+          </div>
+        )}
         {(m?.summary || m?.description) && (
           <div className="sm:col-span-2">
             <dt className="text-muted-foreground">{m?.summary ? 'Tóm tắt' : 'Mô tả'}</dt>
@@ -91,10 +105,26 @@ export function DetailDialog({
           <div className="sm:col-span-2">
             <dt className="text-muted-foreground">Mốc lộ trình</dt>
             <dd>
-              <ul className="list-disc pl-5">
+              <ul className="space-y-1.5">
                 {m.milestones.map((ms, i) => (
-                  <li key={i}>
-                    {fmtDate(ms.date)} — {ms.label}
+                  <li key={i} className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium">{fmtDate(ms.date)}</span>
+                    <span>{ms.label}</span>
+                    {ms.basis && (
+                      <span className="text-xs text-muted-foreground">— căn cứ: {ms.basis}</span>
+                    )}
+                    {ms.owner && (
+                      <span className="text-xs text-muted-foreground">({ms.owner})</span>
+                    )}
+                    <StatusBadge
+                      label={ms.ready ? 'Sẵn sàng' : 'Chưa sẵn sàng'}
+                      tone={ms.ready ? 'good' : 'muted'}
+                    />
+                    {ms.updated_at && (
+                      <span className="text-xs text-muted-foreground">
+                        cập nhật {fmtDateTime(ms.updated_at)}
+                      </span>
+                    )}
                   </li>
                 ))}
               </ul>
