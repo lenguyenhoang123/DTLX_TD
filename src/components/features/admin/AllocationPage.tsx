@@ -5,6 +5,7 @@ import { EmptyState, Loading } from '@/components/shared/Feedback';
 import { getErrorMessage } from '@/utils/error';
 import { useGetCourse, useListCourses } from '@/api/endpoints/courses/courses';
 import { QuotaTab } from './courses/quota/QuotaTab';
+import { AllocationInstructors } from './AllocationInstructors';
 
 /**
  * Phân bổ lưu lượng — chọn khoá rồi preview/chốt bằng dữ liệu thật
@@ -52,9 +53,12 @@ export default function AllocationPage() {
           {getErrorMessage(course.error)}
         </p>
       ) : (
+        <>
         <div className="rounded-lg border bg-card p-4 sm:p-5">
           <QuotaTab course={course.data.data} />
         </div>
+         <AllocationInstructors course={course.data.data} />
+        </>
       )}
     </section>
   );
