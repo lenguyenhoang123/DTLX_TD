@@ -2,7 +2,6 @@ import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import AuthGuard from '@/auth/AuthGuard';
 import GuestGuard from '@/auth/GuestGuard';
-import MustChangePasswordGuard from '@/auth/MustChangePasswordGuard';
 import { Loading } from '@/components/shared/Feedback';
 import ErrorPage from '@/pages/errors/ErrorPage';
 import { RouteSeo } from '@/components/shared/RouteSeo';
@@ -110,11 +109,9 @@ export function AppRoutes() {
           {/* Authenticated Role Workspaces (root-level paths without /admin/) */}
           <Route element={<AuthGuard />}>
             <Route path={appRoutes.changePassword} element={<ChangePasswordPage />} />
-            <Route element={<MustChangePasswordGuard />}>
-              {[...WORKSPACE_PAGE_SLUGS].map((slug) => (
-                <Route key={slug} path={`/${slug}`} element={<TrainingAdmin pageSlug={slug} />} />
-              ))}
-            </Route>
+            {[...WORKSPACE_PAGE_SLUGS].map((slug) => (
+              <Route key={slug} path={`/${slug}`} element={<TrainingAdmin pageSlug={slug} />} />
+            ))}
           </Route>
 
           {/* Public Admissions & Online Enrollment Portal */}

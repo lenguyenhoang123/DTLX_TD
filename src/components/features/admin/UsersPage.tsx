@@ -460,7 +460,7 @@ function UserFormDialog({ user, onClose }: { user: User | null | 'new'; onClose:
 /**
  * Đặt lại mật khẩu — POST /users/{id}/reset-password (user:manage).
  * Mật khẩu tạm chỉ tồn tại trong state của dialog — không lưu
- * LocalStorage; BE đặt must_change_pwd + thu hồi refresh token.
+ * LocalStorage; BE thu hồi refresh token của tài khoản đích.
  */
 function ResetPasswordDialog({ user, onClose }: { user: User; onClose: () => void }) {
   const [password, setPassword] = useState('');
@@ -495,7 +495,7 @@ function ResetPasswordDialog({ user, onClose }: { user: User; onClose: () => voi
       onOpenChange={(open) => !open && onClose()}
       pending={reset.isPending}
       title={`Đặt lại mật khẩu — ${user.username ?? ''}`}
-      description="Mật khẩu tạm sẽ thay thế mật khẩu hiện tại; phiên đăng nhập hiện tại của tài khoản bị thu hồi và người dùng bắt buộc đổi mật khẩu mới ở lần đăng nhập kế tiếp."
+      description="Mật khẩu tạm sẽ thay thế mật khẩu hiện tại; phiên đăng nhập hiện tại của tài khoản bị thu hồi."
     >
       <div className="space-y-4">
         <Field
@@ -580,16 +580,6 @@ export default function UsersPage() {
           <StatusBadge label="Hoạt động" tone="good" />
         ) : (
           <StatusBadge label="Đã khoá" tone="bad" />
-        ),
-    },
-    {
-      id: 'pwd',
-      header: 'Mật khẩu',
-      cell: (u) =>
-        u.must_change_pwd ? (
-          <StatusBadge label="Phải đổi lần đầu" tone="warn" />
-        ) : (
-          <StatusBadge label="Đã đổi" tone="muted" />
         ),
     },
     {
@@ -819,9 +809,6 @@ export default function UsersPage() {
               ) : (
                 <StatusBadge label="Đã khoá" tone="bad" />
               )}
-            </DetailRow>
-            <DetailRow label="Đổi mật khẩu">
-              {detailUser.must_change_pwd ? 'Phải đổi ở lần đăng nhập đầu' : 'Đã đổi'}
             </DetailRow>
             <DetailRow label="Đăng nhập cuối">{fmtDateTime(detailUser.last_login_at)}</DetailRow>
             <DetailRow label="Tạo lúc">{fmtDateTime(detailUser.created_at)}</DetailRow>

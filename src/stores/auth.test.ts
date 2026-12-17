@@ -52,12 +52,6 @@ describe('auth store', () => {
     expect(useAuthStore.getState().permissions.has('course:manage')).toBe(true);
   });
 
-  it('marks password change required without dropping the session', () => {
-    useAuthStore.getState().setAuthenticated({ ...director });
-    useAuthStore.getState().markPasswordChangeRequired();
-    expect(useAuthStore.getState().user?.must_change_pwd).toBe(true);
-    expect(useAuthStore.getState().status).toBe('authenticated');
-  });
 
   it('clears the session and keeps the end reason', () => {
     useAuthStore.getState().setAuthenticated({ ...director });

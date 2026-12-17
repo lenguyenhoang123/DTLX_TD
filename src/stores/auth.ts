@@ -17,8 +17,6 @@ interface AuthState {
   /** Ghi đè effective permissions bằng set BE-resolved
    * (meta/organization.current_user.permissions). */
   setPermissions: (perms: ReadonlySet<string>) => void;
-  /** Raised when an API call hits 403 PASSWORD_CHANGE_REQUIRED mid-session. */
-  markPasswordChangeRequired: () => void;
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
@@ -46,6 +44,4 @@ export const useAuthStore = create<AuthState>((set) => ({
       sessionEndReason: reason ?? null,
     }),
   setPermissions: (perms) => set({ permissions: perms }),
-  markPasswordChangeRequired: () =>
-    set((state) => (state.user ? { user: { ...state.user, must_change_pwd: true } } : state)),
 }));

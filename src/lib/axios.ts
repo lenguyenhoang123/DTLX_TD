@@ -50,9 +50,6 @@ apiClient.interceptors.response.use(
       | undefined;
     const url = config?.url ?? '';
 
-    if (apiError.code === 'PASSWORD_CHANGE_REQUIRED')
-      useAuthStore.getState().markPasswordChangeRequired();
-
     if (apiError.status === 401 && !NO_RETRY_RE.test(url)) {
       const canRetry =
         config && !config.__retried401 && !!getStoredSession()?.refreshToken;
