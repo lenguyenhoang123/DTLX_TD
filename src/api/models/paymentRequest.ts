@@ -33,6 +33,12 @@ export interface PaymentRequest {
   paid_at?: string;
   /** @maxLength 300 */
   note?: string;
+  /**
+   * File minh chứng đã tải qua POST participants/{id}/proof —
+đính kèm vào entry thanh toán (tập sân).
+   * @maxLength 300
+   */
+  proof_key?: string;
   /** V4 IV.3 — cho phép ghi nhận thu dư khi NĐT chuyển thừa. */
   allow_overpay?: boolean;
 }

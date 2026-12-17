@@ -127,8 +127,8 @@ export function StudentFormDialog({
     >
       <form onSubmit={onSubmit} className="ops-dialog-form space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Mã học viên" required={isNew} error={errors.code?.message}>
-            <Input disabled={!isNew} placeholder="HV-2026-001" {...register('code')} />
+          <Field label="Mã học viên" error={errors.code?.message}>
+            <Input disabled={!isNew} placeholder="Để trống — tự sinh HV-<năm>-<STT>" {...register('code')} />
           </Field>
           <Field label="Họ tên" required error={errors.full_name?.message}>
             <Input {...register('full_name')} />

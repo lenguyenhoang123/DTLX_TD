@@ -17,9 +17,10 @@ import { useAuthStore } from '@/stores/auth';
 
 export type OrgModel = 'INDEPENDENT' | 'SCHOOL_ATTACHED';
 
-/** Roles active trong INDEPENDENT — fallback khi meta chưa tải
- * (mặc định deployment cũng là INDEPENDENT trên BE). */
-export const INDEPENDENT_ROLES: readonly UserRole[] = [
+/** Toàn bộ role trong registry — fallback khi meta chưa tải
+ * (mọi role đều active/assignable trên một môi trường thống nhất;
+ * org.model không còn gate role). */
+export const ALL_ROLES: readonly UserRole[] = [
   UserRole.SYSTEM_ADMIN,
   UserRole.OWNER,
   UserRole.DIRECTOR,
@@ -32,6 +33,14 @@ export const INDEPENDENT_ROLES: readonly UserRole[] = [
   UserRole.INVESTOR,
   UserRole.TEACHER,
   UserRole.STUDENT,
+  UserRole.BOARD_CHAIRMAN,
+  UserRole.BOARD_MEMBER,
+  UserRole.PRINCIPAL,
+  UserRole.VICE_PRINCIPAL,
+  UserRole.ACADEMIC_DEPARTMENT,
+  UserRole.INSPECTION_STAFF,
+  UserRole.ADMISSIONS_STAFF,
+  UserRole.EXAM_STAFF,
 ];
 
 const ORG_META_STALE_MS = 5 * 60_000;
@@ -57,17 +66,17 @@ export function useOrgModel(): OrgModel {
   return (useOrgMetaData()?.org_model as OrgModel | undefined) ?? 'INDEPENDENT';
 }
 
-/** Role gán được cho tài khoản mới (OWNER ẩn trong SCHOOL_ATTACHED).
- * Fallback: INDEPENDENT 12 roles khi meta chưa tải. */
+/** Role gán được cho tài khoản mới — toàn bộ 20 roles.
+ * Fallback: ALL_ROLES khi meta chưa tải. */
 export function useAssignableRoles(): readonly UserRole[] {
   const roles = useOrgMetaData()?.assignable_roles;
-  return roles && roles.length > 0 ? roles : INDEPENDENT_ROLES;
+  return roles && roles.length > 0 ? roles : ALL_ROLES;
 }
 
-/** Role active trong org model hiện hành (dùng cho bộ lọc/labels). */
+/** Role active (dùng cho bộ lọc/labels) — toàn bộ registry. */
 export function useActiveRoles(): readonly UserRole[] {
   const roles = useOrgMetaData()?.active_roles;
-  return roles && roles.length > 0 ? roles : INDEPENDENT_ROLES;
+  return roles && roles.length > 0 ? roles : ALL_ROLES;
 }
 
 /** Catalog role đầy đủ — chỉ trả khi caller có user:read|user:manage. */

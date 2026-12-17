@@ -67,7 +67,13 @@ export function YardCreateDialog({ onClose }: { onClose: () => void }) {
     !!form.course_id,
   );
   const students = useStudentLookup({}, !!form.course_id);
-  const enrollmentRows = (enrollments.data?.data ?? []).filter((e) => !form.exam_session_id || (!!e.id && candEnrollIds.has(e.id) && e.instructor_id === form.instructor_id));
+  // Chỉ liệt kê HV của GV đã chọn (GV là trường bắt buộc) — chọn
+  // khóa trước chưa đủ, tránh tick nhầm HV thuộc GV khác.
+  const enrollmentRows = (enrollments.data?.data ?? []).filter(
+    (e) =>
+      e.instructor_id === form.instructor_id &&
+      (!form.exam_session_id || (!!e.id && candEnrollIds.has(e.id))),
+  );
   const create = useCreateYardBooking();
   const studentLabel = (e: { student_id?: string }) =>
     (students.data?.data ?? []).find((s) => s.id === e.student_id)?.full_name ?? '—';
@@ -127,7 +133,7 @@ export function YardCreateDialog({ onClose }: { onClose: () => void }) {
             <option value="">— Chọn khóa —</option>
             {(courses.data?.data ?? []).map((c) => (
               <option key={c.id} value={c.id}>
-                {c.code} · {c.license_class}
+                {c.name} ({c.code})
               </option>
             ))}
           </Select>
@@ -135,7 +141,9 @@ export function YardCreateDialog({ onClose }: { onClose: () => void }) {
         <Field label="Giáo viên" required>
           <Select
             value={form.instructor_id}
-            onChange={(e) => set('instructor_id', e.target.value)}
+            onChange={(e) =>
+              setForm((f) => ({ ...f, instructor_id: e.target.value, enrollment_ids: new Set() }))
+            }
           >
             <option value="">— Chọn GV —</option>
             {(instructors.data?.data ?? []).map((i) => (
@@ -206,14 +214,20 @@ export function YardCreateDialog({ onClose }: { onClose: () => void }) {
       {form.course_id && (
         <div className="mt-4">
           <p className="mb-2 text-sm font-medium">Học viên tham gia</p>
-          {(enrollments.isError || students.isError) && (
+          {!form.instructor_id && (
+            <p className="text-sm text-muted-foreground">
+              Chọn giáo viên để xem học viên của GV đó.
+            </p>
+          )}
+          {form.instructor_id && (enrollments.isError || students.isError) && (
             <p role="alert" className="text-sm text-destructive">
               {getErrorMessage(enrollments.error ?? students.error)}
             </p>
           )}
-          {(enrollments.isPending || students.isPending) && (
+          {form.instructor_id && (enrollments.isPending || students.isPending) && (
             <p className="text-sm text-muted-foreground">Đang tải danh sách...</p>
           )}
+          {form.instructor_id && (
           <div className="max-h-44 overflow-y-auto rounded-md border p-2">
             {enrollmentRows.map((e) => (
               <label key={e.id} className="flex items-center gap-2 px-1 py-1 text-sm">
@@ -237,10 +251,11 @@ export function YardCreateDialog({ onClose }: { onClose: () => void }) {
               <p className="p-2 text-sm text-muted-foreground">
                 {form.exam_session_id
                   ? 'Không có thí sinh của kỳ là HV của GV này.'
-                  : 'Khóa chưa có học viên ghi danh.'}
+                  : 'GV chưa có học viên nào trong khóa.'}
               </p>
             )}
           </div>
+          )}
         </div>
       )}
       <Field label="Ghi chú" className="mt-3">

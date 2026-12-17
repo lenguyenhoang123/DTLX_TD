@@ -23,4 +23,6 @@ export interface PaymentEntry {
   paid_at?: string;
   actor_id?: string;
   note?: string;
+  /** object key file minh chứng trong MinIO (ảnh biên nhận/CK) */
+  proof_key?: string;
 }

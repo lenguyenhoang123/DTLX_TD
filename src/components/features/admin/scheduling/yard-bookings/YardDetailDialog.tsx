@@ -5,7 +5,7 @@ import { FormDialog } from '@/components/shared/FormDialog';
 import { hasPermission } from '@/auth/permissions';
 import { queryClient } from '@/lib/query-client';
 import { useAuthStore } from '@/stores/auth';
-import { getListYardBookingsQueryKey, useCollectYardFee, useGetYardBooking, useRemitYardFee } from '@/api/endpoints/finance/finance';
+import { getListYardBookingsQueryKey, uploadYardProof, useCollectYardFee, useGetYardBooking, useRemitYardFee } from '@/api/endpoints/finance/finance';
 import type { YardBookingView, YardParticipantView } from '@/api/models';
 import { fmtDate, fmtMoney } from '@/components/features/admin/format';
 import { SHIFTS } from '@/components/features/admin/scheduling/yard-bookings/yard-meta';
@@ -168,6 +168,7 @@ export function YardDetailDialog({ booking, onClose }: { booking: YardBookingVie
             ? `GV thu hộ — ${payingPart?.p.student_code} (nợ ${fmtMoney(payingPart?.p.student_debt)})`
             : `${isTeacher ? 'Khai báo nộp' : 'Ghi nhận nộp'} trung tâm — ${payingPart?.p.student_code} (GV giữ ${fmtMoney(payingPart?.p.instructor_debt)})`
         }
+        showProof
         hint={
           payingPart?.mode === 'collect'
             ? 'Tiền GV thu từ học viên — chưa phải thực thu của trung tâm.'
@@ -175,12 +176,22 @@ export function YardDetailDialog({ booking, onClose }: { booking: YardBookingVie
               ? 'Khai báo khoản tiền đã nộp về trung tâm — chờ Kế toán xác nhận thực thu.'
               : 'Ghi nhận trực tiếp — tính vào thực thu của trung tâm ngay.'
         }
-        onSubmit={async (v) => {
+        onSubmit={async (v, proof) => {
           if (!payingPart?.p.participant_id) return;
+          // 2 bước: upload minh chứng lấy file_key → đính vào entry.
+          // Upload fail → không ghi nhận thanh toán.
+          let proofKey: string | undefined;
+          if (proof) {
+            const res = await uploadYardProof(
+              payingPart.p.participant_id,
+              { file: proof },
+            );
+            proofKey = res.data?.file_key;
+          }
           const mut = payingPart.mode === 'collect' ? collect : remit;
           await mut.mutateAsync({
             id: payingPart.p.participant_id,
-            data: v,
+            data: { ...v, proof_key: proofKey },
           });
           toast.success(
             payingPart.mode === 'collect'

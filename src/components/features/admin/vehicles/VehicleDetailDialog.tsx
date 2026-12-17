@@ -12,7 +12,7 @@ import { OWNERSHIP_LABELS, datStatusLabel, inspectionStepLabel } from './vehicle
 import { DossierChecklist } from './DossierChecklist';
 import { InspectionPanel } from './InspectionPanel';
 import { MaintenancePanel } from './MaintenancePanel';
-import { VehicleDocuments } from './VehicleDocuments';
+import { VehicleDocuments, VehiclePhoto } from './VehicleDocuments';
 import { vehicleStatusBadge } from './vehicle-status';
 
 // ---------- Detail dialog ----------
@@ -59,6 +59,7 @@ export function VehicleDetailDialog({ vehicleId, onClose }: { vehicleId: string;
       )}
       {v && tab === 'info' && (
         <div className="space-y-4">
+          {v.id && <VehiclePhoto vehicleId={v.id} photo={v.documents?.photo} />}
           <div>
             <DetailRow label="Biển số">{v.plate_number}</DetailRow>
             <DetailRow label="Hiệu xe">

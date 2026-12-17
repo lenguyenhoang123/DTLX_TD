@@ -1,6 +1,6 @@
 import { hasPermission } from '@/auth/permissions';
 import { useAuthStore } from '@/stores/auth';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Eye, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/shared/Field';
@@ -34,6 +34,12 @@ export function YardBookingsPage() {
   );
   const [creating, setCreating] = useState(false);
   const [detail, setDetail] = useState<YardBookingView | null>(null);
+  const courseName = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const c of courses.data?.data ?? [])
+      if (c.id) m.set(c.id, c.name ? `${c.name} (${c.code})` : (c.code ?? ''));
+    return m;
+  }, [courses.data]);
   const s = summary.data?.data;
 
   const columns: ServerColumn<YardBookingView>[] = [
@@ -49,7 +55,11 @@ export function YardBookingsPage() {
         </span>
       ),
     },
-    { id: 'course', header: 'Khóa', cell: (r) => r.course_code ?? '—' },
+    {
+      id: 'course',
+      header: 'Khóa',
+      cell: (r) => (r.course_id ? courseName.get(r.course_id) : undefined) ?? r.course_code ?? '—',
+    },
     { id: 'instructor', header: 'Giáo viên', cell: (r) => r.instructor_name ?? '—' },
     { id: 'count', header: 'HV', cell: (r) => (r.participants ?? []).length },
     {

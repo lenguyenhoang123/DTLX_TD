@@ -7,9 +7,53 @@ import { getErrorMessage } from '@/utils/error';
 import { queryClient } from '@/lib/query-client';
 import { useAuthStore } from '@/stores/auth';
 import { downloadInstructorDocument, getGetInstructorQueryKey, useUpdateInstructor, useUploadInstructorDocument } from '@/api/endpoints/instructors/instructors';
-import type { Instructor } from '@/api/models';
+import type { DocEntry, Instructor } from '@/api/models';
 import { fmtDateTime } from '@/components/features/admin/format';
 import { DocumentsPanel } from '@/components/features/admin/DocumentsPanel';
+import { EntityPhoto } from '@/components/features/admin/EntityPhoto';
+
+export function InstructorPhoto({
+  instructorId,
+  photo,
+}: {
+  instructorId: string;
+  photo?: DocEntry;
+}) {
+  const permissions = useAuthStore((s) => s.permissions);
+  const canUpload =
+    hasPermission(permissions, 'instructor:manage') || hasPermission(permissions, 'document:write');
+  const upload = useUploadInstructorDocument();
+
+  return (
+    <EntityPhoto
+      photo={photo}
+      label="Ảnh giáo viên"
+      canUpload={canUpload}
+      uploading={upload.isPending}
+      resolveViewUrl={async () => {
+        const res = await downloadInstructorDocument(instructorId, 'photo', {
+          params: { view: 'inline' },
+        });
+        return res.data?.url;
+      }}
+      onUpload={(file) => {
+        if (upload.isPending) return;
+        upload.mutate(
+          { id: instructorId, data: { file, doc_type: 'photo' } },
+          {
+            onSuccess: () => {
+              void queryClient.invalidateQueries({
+                queryKey: getGetInstructorQueryKey(instructorId),
+              });
+              toast.success('Đã cập nhật ảnh giáo viên');
+            },
+            onError: (err) => toast.error(getErrorMessage(err)),
+          },
+        );
+      }}
+    />
+  );
+}
 
 export function InstructorDocuments({
   instructorId,

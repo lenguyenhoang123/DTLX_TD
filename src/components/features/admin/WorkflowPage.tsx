@@ -88,7 +88,7 @@ export function WorkflowPage({ path }: { path: (page: string) => string }) {
             <header className="ops-panel-head">
               <div>
                 <h2>Ma trận tiến độ 9 bước</h2>
-                <p>Nhấn vào số lượng từng bước để mở danh sách hồ sơ tương ứng</p>
+                <p>Nhấn vào từng dòng để mở danh sách hồ sơ tương ứng</p>
               </div>
               <Link to={path('students')} className="ops-panel-link">
                 Hồ sơ học viên <ArrowRight size={14} />
@@ -99,7 +99,14 @@ export function WorkflowPage({ path }: { path: (page: string) => string }) {
                 const step = i + 1;
                 const count = data.by_workflow_step?.[String(step)] ?? 0;
                 return (
-                  <div key={step} className="ops-stage-row">
+                  // ORM-073 — cả dòng bấm được: mở danh sách ghi danh
+                  // lọc theo khóa + bước (trước chỉ bấm được vào con số).
+                  <Link
+                    key={step}
+                    to={`${path('students')}?tab=enrollments&course_id=${courseId}&workflow_step=${step}`}
+                    className="ops-stage-row"
+                    aria-label={`Xem ${count} học viên ở bước ${step} — ${label}`}
+                  >
                     <span className="ops-stage-index">{String(step).padStart(2, '0')}</span>
                     <span className="ops-stage-label">{label}</span>
                     <span
@@ -112,15 +119,8 @@ export function WorkflowPage({ path }: { path: (page: string) => string }) {
                     >
                       <i style={{ width: `${(count / max) * 100}%` }} />
                     </span>
-                    {/* ORM-073 — bấm số → danh sách ghi danh lọc theo khóa + bước */}
-                    <Link
-                      to={`${path('students')}?tab=enrollments&course_id=${courseId}&workflow_step=${step}`}
-                      className="text-right font-mono font-bold text-primary hover:underline"
-                      aria-label={`Xem ${count} học viên ở bước ${step}`}
-                    >
-                      {count}
-                    </Link>
-                  </div>
+                    <span className="text-right font-mono font-bold text-primary">{count}</span>
+                  </Link>
                 );
               })}
             </div>
