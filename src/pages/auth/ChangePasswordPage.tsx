@@ -8,7 +8,6 @@ import { Input } from '@/components/ui/input';
 import { appConfig } from '@/configs/base';
 import { useChangePassword, useLogout } from '@/hooks/use-auth';
 import { toApiError, validationDetails, normalizeFieldName } from '@/lib/api-error';
-import { useAuthStore } from '@/stores/auth';
 import '@/components/layout/admin-shell.css';
 
 const schema = z
@@ -46,7 +45,6 @@ function errorMessage(error: unknown): string {
 export default function ChangePasswordPage() {
   const mutation = useChangePassword();
   const logout = useLogout();
-  const mustChange = useAuthStore((s) => s.user?.must_change_pwd);
   const [show, setShow] = useState<Record<string, boolean>>({});
   const {
     register,
@@ -147,9 +145,7 @@ export default function ChangePasswordPage() {
             </div>
             <h1 className="text-2xl font-extrabold tracking-tight">Thiết lập mật khẩu mới</h1>
             <p className="mt-2 text-sm text-muted-foreground">
-              {mustChange
-                ? 'Tài khoản yêu cầu cập nhật mật khẩu lần đầu trước khi truy cập bàn điều hành.'
-                : 'Đặt mật khẩu mới cho tài khoản quản trị của bạn.'}
+              Đặt mật khẩu mới cho tài khoản quản trị của bạn.
             </p>
           </div>
           <form className="space-y-5" onSubmit={onSubmit}>
