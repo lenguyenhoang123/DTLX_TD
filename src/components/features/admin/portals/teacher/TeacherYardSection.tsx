@@ -41,7 +41,9 @@ export function TeacherYardSection({
   const courseIds = useMemo(() => {
     const m = new Map<string, string>(courseLabelMap);
     for (const b of bookings.data?.data ?? [])
-      if (b.course_id) m.set(b.course_id, b.course_code || m.get(b.course_id) || b.course_id.slice(0, 8));
+      // Không ghi đè nhãn đã có (tên khoá từ courseLabelMap) bằng code.
+      if (b.course_id && !m.has(b.course_id))
+        m.set(b.course_id, b.course_code || b.course_id.slice(0, 8));
     for (const s of schedules.data?.data ?? [])
       if (s.course_id && !m.has(s.course_id)) m.set(s.course_id, s.course_id.slice(0, 8));
     return [...m.entries()];

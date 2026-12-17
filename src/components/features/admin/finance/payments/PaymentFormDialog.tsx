@@ -13,6 +13,7 @@ export function PaymentFormDialog({
   title,
   hint,
   showAllowOverpay,
+  showProof,
   defaultAmount,
   onSubmit,
 }: {
@@ -21,8 +22,10 @@ export function PaymentFormDialog({
   title: string;
   hint?: string;
   showAllowOverpay?: boolean;
+  /** Cho phép đính kèm file minh chứng (ảnh/PDF) — tập sân. */
+  showProof?: boolean;
   defaultAmount?: number;
-  onSubmit: (v: PaymentRequest) => Promise<void>;
+  onSubmit: (v: PaymentRequest, proof?: File) => Promise<void>;
 }) {
   const [amount, setAmount] = useState(defaultAmount ? String(defaultAmount) : '');
   const [method, setMethod] = useState<NonNullable<PaymentRequest['payment_method']>>('CASH');
@@ -31,6 +34,7 @@ export function PaymentFormDialog({
   const [paidAt, setPaidAt] = useState('');
   const [note, setNote] = useState('');
   const [allowOverpay, setAllowOverpay] = useState(false);
+  const [proof, setProof] = useState<File | null>(null);
   const [pending, setPending] = useState(false);
   const submit = async () => {
     const n = Math.round(Number(amount));
@@ -38,17 +42,31 @@ export function PaymentFormDialog({
       toast.error('Nhập số tiền hợp lệ (> 0)');
       return;
     }
+    if (proof) {
+      const ext = proof.name.split('.').pop()?.toLowerCase() ?? '';
+      if (!['jpg', 'jpeg', 'png', 'webp', 'pdf'].includes(ext)) {
+        toast.error('Minh chứng chỉ nhận ảnh JPG/PNG/WebP hoặc PDF.');
+        return;
+      }
+      if (proof.size > 100 * 1024 * 1024) {
+        toast.error('Tệp vượt quá giới hạn 100 MB.');
+        return;
+      }
+    }
     setPending(true);
     try {
-      await onSubmit({
-        amount: n,
-        payment_method: method,
-        paid_by: paidBy || undefined,
-        reference: reference || undefined,
-        paid_at: paidAt || undefined,
-        note: note || undefined,
-        ...(showAllowOverpay && allowOverpay ? { allow_overpay: true } : {}),
-      });
+      await onSubmit(
+        {
+          amount: n,
+          payment_method: method,
+          paid_by: paidBy || undefined,
+          reference: reference || undefined,
+          paid_at: paidAt || undefined,
+          note: note || undefined,
+          ...(showAllowOverpay && allowOverpay ? { allow_overpay: true } : {}),
+        },
+        proof ?? undefined,
+      );
       onClose();
     } catch (err) {
       toast.error(getErrorMessage(err));
@@ -96,6 +114,20 @@ export function PaymentFormDialog({
           <Input value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} />
         </Field>
       </div>
+      {showProof && (
+        <Field
+          label="File minh chứng"
+          className="mt-3"
+          hint="Ảnh biên nhận / chuyển khoản (JPG, PNG, WebP, PDF — tuỳ chọn)"
+        >
+          <input
+            type="file"
+            accept=".jpg,.jpeg,.png,.webp,.pdf"
+            className="w-full text-sm file:mr-3 file:rounded-md file:border file:bg-muted file:px-3 file:py-1.5 file:text-xs"
+            onChange={(e) => setProof(e.target.files?.[0] ?? null)}
+          />
+        </Field>
+      )}
       {showAllowOverpay && (
         <label className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
           <input

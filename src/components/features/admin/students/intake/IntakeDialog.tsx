@@ -358,14 +358,17 @@ export function IntakeDialog({ onClose, existing }: { onClose: () => void; exist
           </div>
         )}
         {savedId && (
-          <p role="status" className="rounded-md border p-3 text-sm">
+          <p
+            role="status"
+            className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800"
+          >
             Hồ sơ gốc đã có. Không tạo lại hoặc sửa hồ sơ tại bước này. {cccdWarning}
           </p>
         )}
 
         <fieldset disabled={pending} className="grid gap-4 sm:grid-cols-3">
-          <Field label="Mã học viên" required error={errors.code?.message}>
-            <Input placeholder="HV-2026-001" readOnly={!!savedId} {...register('code')} />
+          <Field label="Mã học viên" error={errors.code?.message}>
+            <Input placeholder="Để trống — tự sinh HV-<năm>-<STT>" readOnly={!!savedId} {...register('code')} />
           </Field>
           <Field
             label="Họ tên"

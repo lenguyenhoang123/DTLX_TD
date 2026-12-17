@@ -50,7 +50,12 @@ export function MyTeachingPage() {
   const courseLabelMap = useMemo(() => {
     const m = new Map<string, string>();
     for (const e of enrollments.data?.data ?? []) {
-      if (e.course_id && e.course_code) m.set(e.course_id, e.course_code);
+      // Tên khoá trước (dễ đọc hơn mã), code đi kèm để phân biệt khoá trùng tên.
+      if (e.course_id && e.course_code)
+        m.set(
+          e.course_id,
+          e.course_name ? `${e.course_name} (${e.course_code})` : e.course_code,
+        );
     }
     for (const d of docs.data?.data ?? []) {
       if (d.course_id && d.course_code) m.set(d.course_id, d.course_code);

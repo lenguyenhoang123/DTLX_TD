@@ -73,10 +73,6 @@ export function SessionFormDialog({
   const title = type === 'GRADUATION' ? 'kỳ xét tốt nghiệp' : 'kỳ sát hạch';
 
   const submit = async () => {
-    if (!form.code.trim()) {
-      toast.error('Nhập mã kỳ');
-      return;
-    }
     if (type === 'GRADUATION' && !form.course_id) {
       toast.error('Chọn khoá học cho kỳ xét tốt nghiệp');
       return;
@@ -86,7 +82,7 @@ export function SessionFormDialog({
         await update.mutateAsync({
           id: editing.id,
           data: {
-            code: form.code.trim(),
+            ...(form.code.trim() ? { code: form.code.trim() } : {}),
             name: form.name || undefined,
             exam_date: form.exam_date || undefined,
             exam_date_2: form.exam_date_2 || undefined,
@@ -130,8 +126,12 @@ export function SessionFormDialog({
       className="max-w-3xl"
     >
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
-        <Field label="Mã kỳ" required>
-          <Input value={form.code} onChange={(e) => set('code', e.target.value)} />
+        <Field label="Mã kỳ">
+          <Input
+            value={form.code}
+            placeholder={type === 'GRADUATION' ? 'Để trống — tự sinh XTN-<năm>-<STT>' : 'Để trống — tự sinh SH-<năm>-<STT>'}
+            onChange={(e) => set('code', e.target.value)}
+          />
         </Field>
         <Field label="Tên kỳ" className="sm:col-span-2">
           <Input value={form.name} onChange={(e) => set('name', e.target.value)} />

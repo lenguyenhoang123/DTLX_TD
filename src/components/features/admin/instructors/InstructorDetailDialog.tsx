@@ -9,7 +9,7 @@ import { fmtDate } from '@/components/features/admin/format';
 
 import { INSTRUCTOR_TYPE_LABELS, EMPLOYMENT_LABELS } from './instructor-meta';
 
-import { ChecklistTab, InstructorHistory, InstructorDocuments } from './InstructorDetailPanels';
+import { ChecklistTab, InstructorHistory, InstructorDocuments, InstructorPhoto } from './InstructorDetailPanels';
 import { instructorStatusBadge } from './instructor-status';
 
 export function InstructorDetailDialog({
@@ -59,7 +59,9 @@ export function InstructorDetailDialog({
         </p>
       )}
       {t && tab === 'info' && (
-        <div>
+        <div className="space-y-4">
+          {t.id && <InstructorPhoto instructorId={t.id} photo={t.documents?.photo} />}
+          <div>
           <DetailRow label="Mã giáo viên">{t.code}</DetailRow>
           <DetailRow label="Mã nội bộ">
             {String(t.compliance?.internal_code ?? '') || (
@@ -85,6 +87,7 @@ export function InstructorDetailDialog({
           </DetailRow>
           <DetailRow label="Trạng thái">{instructorStatusBadge(t.status)}</DetailRow>
           <DetailRow label="Ngày vào làm">{fmtDate(t.hired_at)}</DetailRow>
+          </div>
         </div>
       )}
       {t && tab === 'checklist' && <ChecklistTab instructor={t} />}

@@ -459,7 +459,7 @@ function UnitFormDialog({
   const pending = create.isPending || update.isPending;
 
   const submit = () => {
-    if (!f.code.trim() || !f.name.trim() || pending) return;
+    if (!f.name.trim() || pending) return;
     const data = {
       code: f.code.trim(),
       name: f.name.trim(),
@@ -489,12 +489,12 @@ function UnitFormDialog({
       description="Mã đơn vị là khoá ổn định — không dùng tên phòng ban để liên kết."
     >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Field label="Mã đơn vị" required>
+        <Field label="Mã đơn vị">
           <Input
             value={f.code}
             disabled={!isNew}
             onChange={(e) => setF({ ...f, code: e.target.value.toUpperCase() })}
-            placeholder="VD: HDT, BGH, P-DT"
+            placeholder="Để trống — tự sinh DV-<STT>"
           />
         </Field>
         <Field label="Tên đơn vị" required>

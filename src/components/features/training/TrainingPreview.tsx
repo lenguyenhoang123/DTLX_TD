@@ -1124,9 +1124,10 @@ export default function TrainingAdmin({
       })),
   })).filter((g) => g.items.length > 0);
   if (htmlNav) {
-    // Only the role's actual V4 menu belongs in the main sidebar.
-    const primary = htmlNav.filter((item) => item.routes.length > 0 ||
-      !!unavailableHtmlPage(user, 'pending-' + item.id)).map((item) => {
+    // Only the role's actual V4 menu belongs in the main sidebar —
+    // ẩn hẳn item khi tài khoản không có quyền vào route nào của nó
+    // (trước đây map sang trang placeholder "chưa khả dụng").
+    const primary = htmlNav.filter((item) => item.routes.length > 0).map((item) => {
       const route = item.routes.includes(page) ? page : item.routes[0] ?? 'pending-' + item.id;
       return {
         id: route,

@@ -5,8 +5,52 @@ import { getErrorMessage } from '@/utils/error';
 import { queryClient } from '@/lib/query-client';
 import { useAuthStore } from '@/stores/auth';
 import { downloadVehicleDocument, getGetVehicleQueryKey, useUploadVehicleDocument } from '@/api/endpoints/vehicles/vehicles';
-import type { Vehicle } from '@/api/models';
+import type { DocEntry, Vehicle } from '@/api/models';
 import { DocumentsPanel } from '@/components/features/admin/DocumentsPanel';
+import { EntityPhoto } from '@/components/features/admin/EntityPhoto';
+
+// ---------- Photo (documents["photo"]) ----------
+
+export function VehiclePhoto({
+  vehicleId,
+  photo,
+}: {
+  vehicleId: string;
+  photo?: DocEntry;
+}) {
+  const permissions = useAuthStore((s) => s.permissions);
+  const canUpload =
+    hasPermission(permissions, 'vehicle:manage') || hasPermission(permissions, 'document:write');
+  const upload = useUploadVehicleDocument();
+
+  return (
+    <EntityPhoto
+      photo={photo}
+      label="Ảnh xe"
+      canUpload={canUpload}
+      uploading={upload.isPending}
+      resolveViewUrl={async () => {
+        const res = await downloadVehicleDocument(vehicleId, 'photo', {
+          params: { view: 'inline' },
+        });
+        return res.data?.url;
+      }}
+      onUpload={(file) => {
+        if (upload.isPending) return;
+        upload.mutate(
+          { id: vehicleId, data: { file, doc_type: 'photo' } },
+          {
+            onSuccess: () => {
+              void queryClient.invalidateQueries({ queryKey: getGetVehicleQueryKey(vehicleId) });
+              toast.success('Đã cập nhật ảnh xe');
+            },
+            onError: (err) => toast.error(getErrorMessage(err)),
+          },
+        );
+      }}
+    />
+  );
+}
 
 // ---------- Documents ----------
 

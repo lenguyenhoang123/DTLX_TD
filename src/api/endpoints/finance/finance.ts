@@ -100,10 +100,13 @@ import type {
   TransactionResponse,
   UnauthorizedResponse,
   UploadInvoiceFileBody,
+  UploadYardProof200,
+  UploadYardProofBody,
   YardBookingListResponse,
   YardBookingResponse,
   YardFeeSummaryResponse,
-  YardParticipantResponse
+  YardParticipantResponse,
+  YardProofUrlParams
 } from '../../models';
 
 import { customInstance } from '../../mutator/custom-instance';
@@ -2121,6 +2124,179 @@ export const useRemitYardFee = <TError = ForbiddenResponse | ConflictResponse,
       return useMutation(mutationOptions, queryClient);
     }
     /**
+ * @summary Tải file minh chứng (ảnh biên nhận / chuyển khoản) lên MinIO —
+trả file_key để đính kèm vào PaymentRequest.proof_key khi
+collect/remit. Upload trước, đính kèm sau (orphan nếu huỷ).
+ */
+export const uploadYardProof = (
+    id: string,
+    uploadYardProofBody: UploadYardProofBody,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      const formData = new FormData();
+formData.append(`file`, uploadYardProofBody.file)
+
+      return customInstance<UploadYardProof200>(
+      {url: `/api/v1/finance/practice-yard/participants/${id}/proof`, method: 'POST',
+      headers: {'Content-Type': 'multipart/form-data', },
+       data: formData, signal
+    },
+      options);
+    }
+  
+
+
+export const getUploadYardProofMutationOptions = <TError = BadRequestResponse | ForbiddenResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadYardProof>>, TError,{id: string;data: UploadYardProofBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof uploadYardProof>>, TError,{id: string;data: UploadYardProofBody}, TContext> => {
+
+const mutationKey = ['uploadYardProof'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof uploadYardProof>>, {id: string;data: UploadYardProofBody}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  uploadYardProof(id,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UploadYardProofMutationResult = NonNullable<Awaited<ReturnType<typeof uploadYardProof>>>
+    export type UploadYardProofMutationBody = UploadYardProofBody
+    export type UploadYardProofMutationError = BadRequestResponse | ForbiddenResponse
+
+    /**
+ * @summary Tải file minh chứng (ảnh biên nhận / chuyển khoản) lên MinIO —
+trả file_key để đính kèm vào PaymentRequest.proof_key khi
+collect/remit. Upload trước, đính kèm sau (orphan nếu huỷ).
+ */
+export const useUploadYardProof = <TError = BadRequestResponse | ForbiddenResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadYardProof>>, TError,{id: string;data: UploadYardProofBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof uploadYardProof>>,
+        TError,
+        {id: string;data: UploadYardProofBody},
+        TContext
+      > => {
+
+      const mutationOptions = getUploadYardProofMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * @summary Presigned inline-view URL cho file minh chứng (?key=...) —
+ảnh/PDF render trực tiếp; key phải thuộc participant.
+ */
+export const yardProofUrl = (
+    id: string,
+    params: YardProofUrlParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<DownloadUrlResponse>(
+      {url: `/api/v1/finance/practice-yard/participants/${id}/proof/download`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+  
+
+
+
+export const getYardProofUrlQueryKey = (id?: string,
+    params?: YardProofUrlParams,) => {
+    return [
+    `/api/v1/finance/practice-yard/participants/${id}/proof/download`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getYardProofUrlQueryOptions = <TData = Awaited<ReturnType<typeof yardProofUrl>>, TError = ForbiddenResponse | NotFoundResponse>(id: string,
+    params: YardProofUrlParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof yardProofUrl>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getYardProofUrlQueryKey(id,params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof yardProofUrl>>> = ({ signal }) => yardProofUrl(id,params, requestOptions, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof yardProofUrl>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type YardProofUrlQueryResult = NonNullable<Awaited<ReturnType<typeof yardProofUrl>>>
+export type YardProofUrlQueryError = ForbiddenResponse | NotFoundResponse
+
+
+export function useYardProofUrl<TData = Awaited<ReturnType<typeof yardProofUrl>>, TError = ForbiddenResponse | NotFoundResponse>(
+ id: string,
+    params: YardProofUrlParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof yardProofUrl>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof yardProofUrl>>,
+          TError,
+          Awaited<ReturnType<typeof yardProofUrl>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useYardProofUrl<TData = Awaited<ReturnType<typeof yardProofUrl>>, TError = ForbiddenResponse | NotFoundResponse>(
+ id: string,
+    params: YardProofUrlParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof yardProofUrl>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof yardProofUrl>>,
+          TError,
+          Awaited<ReturnType<typeof yardProofUrl>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useYardProofUrl<TData = Awaited<ReturnType<typeof yardProofUrl>>, TError = ForbiddenResponse | NotFoundResponse>(
+ id: string,
+    params: YardProofUrlParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof yardProofUrl>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Presigned inline-view URL cho file minh chứng (?key=...) —
+ảnh/PDF render trực tiếp; key phải thuộc participant.
+ */
+
+export function useYardProofUrl<TData = Awaited<ReturnType<typeof yardProofUrl>>, TError = ForbiddenResponse | NotFoundResponse>(
+ id: string,
+    params: YardProofUrlParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof yardProofUrl>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getYardProofUrlQueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+/**
  * @summary Kế toán xác nhận TT đã THỰC NHẬN khoản GV khai báo nộp
 (PENDING → APPROVED; {id} = transaction id). Idempotent:
 đã APPROVED → 200.

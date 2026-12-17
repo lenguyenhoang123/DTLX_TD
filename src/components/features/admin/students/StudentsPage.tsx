@@ -5,7 +5,7 @@ import { Eye, Pencil, Plus, QrCode, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { PersonCell, Tabs, SearchSelect, Dropdown } from '@/components/ui/premium-controls';
-import { Drawer } from '@/components/shared/Drawer';
+import { FormDialog } from '@/components/shared/FormDialog';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { Input } from '@/components/shared/Field';
 import { ServerTable, type ServerColumn } from '@/components/shared/ServerTable';
@@ -314,13 +314,14 @@ export default function StudentsPage() {
       {enrolling && <IntakeDialog existing={enrolling} onClose={() => setEnrolling(null)} />}
       {form !== null && <StudentFormDialog student={form} onClose={() => setForm(null)} />}
 
-      <Drawer
+      <FormDialog
         open={!!viewingId}
         onOpenChange={(open) => !open && setViewingId(null)}
         title="Chi tiết học viên"
+        className="max-w-4xl"
       >
         {viewingId && <StudentDetail studentId={viewingId} />}
-      </Drawer>
+      </FormDialog>
 
       <ConfirmDialog
         confirmLabel="Xóa hồ sơ"

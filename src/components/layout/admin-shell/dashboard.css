@@ -407,6 +407,13 @@
   background: #f5f9f7;
 }
 
+/* WorkflowPage: cả dòng là <Link> — giữ màu/con trỏ của hàng, không link-blue */
+a.ops-stage-row {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
 .ops-stage-row:last-child {
   border-bottom: 0;
 }
