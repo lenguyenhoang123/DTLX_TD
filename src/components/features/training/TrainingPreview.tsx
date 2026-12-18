@@ -992,13 +992,13 @@ export default function TrainingAdmin({
   const pageAccessible = (id: string) =>
     !demoMode
       ? // V5.5 — truyền bộ quyền BE-resolved (auth store) để menu ẩn
-        // ngay khi quyền bị thu hồi; ROLE_PERMISSIONS chỉ là fallback.
-        canAccessUserPage(user, id, permissions)
+      // ngay khi quyền bị thu hồi; ROLE_PERMISSIONS chỉ là fallback.
+      canAccessUserPage(user, id, permissions)
       : id !== 'workspace' && canAccessPage(effectivePerms, id) &&
-        !(isAggregateOnlyRole(effectiveRole) && aggregateBlockedFor(effectivePerms, id)) &&
-        (!PORTAL_ROLE[id] || PORTAL_ROLE[id] === effectiveRole ||
-          (id === 'my-center' && isAggregateOnlyRole(effectiveRole))) &&
-        !(effectiveRole != null && PAGE_ROLE_EXCLUDE[id]?.includes(effectiveRole));
+      !(isAggregateOnlyRole(effectiveRole) && aggregateBlockedFor(effectivePerms, id)) &&
+      (!PORTAL_ROLE[id] || PORTAL_ROLE[id] === effectiveRole ||
+        (id === 'my-center' && isAggregateOnlyRole(effectiveRole))) &&
+      !(effectiveRole != null && PAGE_ROLE_EXCLUDE[id]?.includes(effectiveRole));
   const homePage = defaultAdminPage(effectiveRole);
   const page = routePage === 'overview' ? homePage : routePage;
   const pendingModule = !demoMode ? unavailableHtmlPage(user, page) : undefined;
@@ -1127,6 +1127,25 @@ export default function TrainingAdmin({
     // Only the role's actual V4 menu belongs in the main sidebar —
     // ẩn hẳn item khi tài khoản không có quyền vào route nào của nó
     // (trước đây map sang trang placeholder "chưa khả dụng").
+
+    type NavItem = (typeof groups)[number]['items'][number];
+    const groupOf = new Map<string, string>();
+    for (const g of NAV_GROUPS) for (const [id] of g.items) groupOf.set(id, g.title);
+
+    const buckets = new Map<string, NavItem[]>();
+    for (const item of htmlNav.filter((i) => i.routes.length > 0)) {
+      const route = item.routes.includes(page) ? page : item.routes[0] ?? 'pending-' + item.id;
+      const navItem: NavItem = {
+        id: route,
+        label: item.label,
+        to: path(route),
+        icon: navIcons[item.id] || navIcons[route] || FileText,
+        count: item.id === 'alerts' && item.routes.length ? dossierAlertCount : undefined,
+      };
+      const title =
+        item.routes.map((r) => groupOf.get(r)).find(Boolean) ?? groupOf.get(item.id) ?? 'Khác';
+      buckets.set(title, [...(buckets.get(title) ?? []), navItem]);
+    }
     const primary = htmlNav.filter((item) => item.routes.length > 0).map((item) => {
       const route = item.routes.includes(page) ? page : item.routes[0] ?? 'pending-' + item.id;
       return {
@@ -1138,274 +1157,284 @@ export default function TrainingAdmin({
       };
     });
     groups.splice(0, groups.length, ...(primary.length ? [{ title: 'Chức năng', items: primary }] : []));
+      const order = [...NAV_GROUPS.map((g) => g.title), 'Khác'];
+  groups.splice(
+    0,
+    groups.length,
+    ...order.filter((t) => buckets.has(t)).map((title) => ({ title, items: buckets.get(title)! })),
+  );
   }
-  const displayName = user?.full_name || user?.username;
-  const roleLabel = effectiveRole ? ROLE_LABELS[effectiveRole] : undefined;
-  // HDSD §2.2 — bản xem thử bắt chọn vai trò trước khi vào.
-  if (demoMode && !demoRole) {
-    const demoRoleIcons: Record<UserRole, LucideIcon> = {
-      SYSTEM_ADMIN: ShieldCheck,
-      OWNER: Landmark,
-      DIRECTOR: Building2,
-      TRAINING_DIRECTOR: GraduationCap,
-      DOCUMENT_STAFF: FolderOpen,
-      ACCOUNTANT: Wallet,
-      ADMIN_STAFF: Headset,
-      TECHNICIAN: CarFront,
-      TEACHER_LEADER: UsersRound,
-      INVESTOR: Handshake,
-      TEACHER: BookOpen,
-      STUDENT: UserRound,
-      BOARD_CHAIRMAN: Landmark,
-      BOARD_MEMBER: Landmark,
-      PRINCIPAL: School,
-      VICE_PRINCIPAL: UserCog,
-      ACADEMIC_DEPARTMENT: NotebookPen,
-      INSPECTION_STAFF: ClipboardCheck,
-      ADMISSIONS_STAFF: ClipboardList,
-      EXAM_STAFF: Stamp,
-    };
-    return (
-      <div className="ops-role-launchpad">
-        <div className="ops-role-launchpad-inner">
+const currentGroupTitle =
+  groups.find((g) => g.items.some((i) => i.to === path(page)))?.title ??
+  current?.title ??
+  'Quản trị';
+const displayName = user?.full_name || user?.username;
+const roleLabel = effectiveRole ? ROLE_LABELS[effectiveRole] : undefined;
+// HDSD §2.2 — bản xem thử bắt chọn vai trò trước khi vào.
+if (demoMode && !demoRole) {
+  const demoRoleIcons: Record<UserRole, LucideIcon> = {
+    SYSTEM_ADMIN: ShieldCheck,
+    OWNER: Landmark,
+    DIRECTOR: Building2,
+    TRAINING_DIRECTOR: GraduationCap,
+    DOCUMENT_STAFF: FolderOpen,
+    ACCOUNTANT: Wallet,
+    ADMIN_STAFF: Headset,
+    TECHNICIAN: CarFront,
+    TEACHER_LEADER: UsersRound,
+    INVESTOR: Handshake,
+    TEACHER: BookOpen,
+    STUDENT: UserRound,
+    BOARD_CHAIRMAN: Landmark,
+    BOARD_MEMBER: Landmark,
+    PRINCIPAL: School,
+    VICE_PRINCIPAL: UserCog,
+    ACADEMIC_DEPARTMENT: NotebookPen,
+    INSPECTION_STAFF: ClipboardCheck,
+    ADMISSIONS_STAFF: ClipboardList,
+    EXAM_STAFF: Stamp,
+  };
+  return (
+    <div className="ops-role-launchpad">
+      <div className="ops-role-launchpad-inner">
+        <div>
+          <Link to={appRoutes.login} className="ops-login-back mb-0">
+            <ArrowLeft size={15} /> Quay lại trang đăng nhập
+          </Link>
+        </div>
+        <header className="ops-command-hero">
           <div>
-            <Link to={appRoutes.login} className="ops-login-back mb-0">
-              <ArrowLeft size={15} /> Quay lại trang đăng nhập
-            </Link>
+            <span className="ops-command-hero-eyebrow">
+              <i /> SANDBOX · KHÔNG GIAN MÔ PHỎNG
+            </span>
+            <h1>Trải nghiệm Bàn điều hành DTLX 360</h1>
+            <p>
+              Chọn một vai trò nghiệp vụ để khám phá giao diện, menu phân quyền và luồng dữ liệu
+              minh hoạ độc lập ngay trên trình duyệt — không tác động máy chủ thật.
+            </p>
           </div>
-          <header className="ops-command-hero">
+          <div className="ops-preview-summary">
             <div>
-              <span className="ops-command-hero-eyebrow">
-                <i /> SANDBOX · KHÔNG GIAN MÔ PHỎNG
-              </span>
-              <h1>Trải nghiệm Bàn điều hành DTLX 360</h1>
-              <p>
-                Chọn một vai trò nghiệp vụ để khám phá giao diện, menu phân quyền và luồng dữ liệu
-                minh hoạ độc lập ngay trên trình duyệt — không tác động máy chủ thật.
-              </p>
+              <strong>12</strong>
+              <span>Vai trò nghiệp vụ</span>
             </div>
-            <div className="ops-preview-summary">
-              <div>
-                <strong>12</strong>
-                <span>Vai trò nghiệp vụ</span>
-              </div>
-              <div>
-                <strong>09</strong>
-                <span>Bước quy trình</span>
-              </div>
+            <div>
+              <strong>09</strong>
+              <span>Bước quy trình</span>
             </div>
-          </header>
-          <div className="ops-role-launchpad-grid">
-            {(Object.keys(ROLE_LABELS) as UserRole[]).map((r) => {
-              const Icon = demoRoleIcons[r] || UserRound;
-              return (
-                <button
-                  key={r}
-                  type="button"
-                  className="ops-role-card"
-                  onClick={() => setDemoRole(r)}
-                >
-                  <span className="ops-role-card-icon">
-                    <Icon size={21} strokeWidth={1.8} />
-                  </span>
-                  <span className="ops-role-card-body">
-                    <strong>{ROLE_LABELS[r]}</strong>
-                    <small>Mở bàn làm việc mô phỏng</small>
-                  </span>
-                  <ArrowRight size={17} className="ops-role-card-arrow" />
-                </button>
-              );
-            })}
           </div>
+        </header>
+        <div className="ops-role-launchpad-grid">
+          {(Object.keys(ROLE_LABELS) as UserRole[]).map((r) => {
+            const Icon = demoRoleIcons[r] || UserRound;
+            return (
+              <button
+                key={r}
+                type="button"
+                className="ops-role-card"
+                onClick={() => setDemoRole(r)}
+              >
+                <span className="ops-role-card-icon">
+                  <Icon size={21} strokeWidth={1.8} />
+                </span>
+                <span className="ops-role-card-body">
+                  <strong>{ROLE_LABELS[r]}</strong>
+                  <small>Mở bàn làm việc mô phỏng</small>
+                </span>
+                <ArrowRight size={17} className="ops-role-card-arrow" />
+              </button>
+            );
+          })}
         </div>
       </div>
-    );
-  }
-  if (!demoMode && page === 'workspace') return <Navigate to={path(homePage)} replace />;
-  return (
-    <>
-      <AdminShell
-        groups={groups}
-        showPublicLink={false}
-        preserveMenuOrder={!!htmlNav}
-        home={path(homePage)}
-        title={title}
-        group={activeHtml ? 'Chức năng' : current?.title || 'Quản trị'}
-        preview={demoMode}
-        identity={{ name: demoMode ? 'Khách xem thử' : displayName || 'Tài khoản', role: roleLabel || 'Người dùng' }}
-        actions={
-          <>
-            {demoMode && (
-              <>
-                <Button variant="outline" onClick={() => setSampleOpen(true)}>
-                  <Plus size={15} />
-                  <span className="hidden sm:inline">Nạp dữ liệu mẫu</span>
-                  <span className="sm:hidden">Mẫu</span>
-                </Button>
-                <Button variant="outline" onClick={() => setResetOpen(true)}>
-                  <History size={15} />
-                  Đặt lại
-                </Button>
-              </>
-            )}
-            {demoMode && (
-              <Button
-                variant="outline"
-                onClick={() => setDemoRole(null)}
-                title="Đổi vai trò xem thử"
-              >
-                Đổi vai trò
+    </div>
+  );
+}
+if (!demoMode && page === 'workspace') return <Navigate to={path(homePage)} replace />;
+return (
+  <>
+    <AdminShell
+      groups={groups}
+      showPublicLink={false}
+      preserveMenuOrder={!!htmlNav}
+      home={path(homePage)}
+      title={title}
+      group={currentGroupTitle}
+      preview={demoMode}
+      identity={{ name: demoMode ? 'Khách xem thử' : displayName || 'Tài khoản', role: roleLabel || 'Người dùng' }}
+      actions={
+        <>
+          {demoMode && (
+            <>
+              <Button variant="outline" onClick={() => setSampleOpen(true)}>
+                <Plus size={15} />
+                <span className="hidden sm:inline">Nạp dữ liệu mẫu</span>
+                <span className="sm:hidden">Mẫu</span>
               </Button>
-            )}
-            <span
-              className="ops-user-chip hidden sm:inline-flex"
-              title={roleLabel || undefined}
-            >
-              <span className="ops-user-chip-avatar" aria-hidden="true">
-                {(demoMode ? 'KT' : displayName || 'TK')
-                  .trim()
-                  .split(/\s+/)
-                  .slice(-2)
-                  .map((p) => p[0]?.toUpperCase() ?? '')
-                  .join('') || 'AD'}
-              </span>
-              <span className="ops-user-chip-text">
-                {demoMode
-                  ? `Khách xem thử${roleLabel ? ` · ${roleLabel}` : ''}`
-                  : displayName
-                    ? `${displayName}${roleLabel ? ` · ${roleLabel}` : ''}`
-                    : 'Tài khoản'}
-              </span>
-            </span>
+              <Button variant="outline" onClick={() => setResetOpen(true)}>
+                <History size={15} />
+                Đặt lại
+              </Button>
+            </>
+          )}
+          {demoMode && (
             <Button
               variant="outline"
-              aria-label={demoMode ? 'Thoát xem thử' : 'Đăng xuất'}
-              disabled={mutation.isPending}
-              onClick={async () => {
-                if (demoMode) {
-                  await reset();
-                  navigate(appRoutes.login, { replace: true });
-                } else await logout();
-              }}
+              onClick={() => setDemoRole(null)}
+              title="Đổi vai trò xem thử"
             >
-              <LogOut size={16} />
-              <span className="hidden sm:inline">{demoMode ? 'Thoát xem thử' : 'Đăng xuất'}</span>
+              Đổi vai trò
             </Button>
-          </>
-        }
-      >
-        {demoMode && page !== 'profile' && !pageIsReal && (
-          <div className="ops-demo-note">
-            <Info size={16} />
-            <span>
-              <strong>Chế độ dữ liệu mô phỏng.</strong> Màn hình này sử dụng dữ liệu mẫu lưu tạm trên
-              trình duyệt (không tác động máy chủ thật) và sẽ được xoá sạch khi bấm Đặt lại hoặc đổi vai trò.
+          )}
+          <span
+            className="ops-user-chip hidden sm:inline-flex"
+            title={roleLabel || undefined}
+          >
+            <span className="ops-user-chip-avatar" aria-hidden="true">
+              {(demoMode ? 'KT' : displayName || 'TK')
+                .trim()
+                .split(/\s+/)
+                .slice(-2)
+                .map((p) => p[0]?.toUpperCase() ?? '')
+                .join('') || 'AD'}
             </span>
-          </div>
-        )}
-        {query.isPending ? (
-          <p role="status" className="p-6 text-sm">
-            Đang tải dữ liệu...
+            <span className="ops-user-chip-text">
+              {demoMode
+                ? `Khách xem thử${roleLabel ? ` · ${roleLabel}` : ''}`
+                : displayName
+                  ? `${displayName}${roleLabel ? ` · ${roleLabel}` : ''}`
+                  : 'Tài khoản'}
+            </span>
+          </span>
+          <Button
+            variant="outline"
+            aria-label={demoMode ? 'Thoát xem thử' : 'Đăng xuất'}
+            disabled={mutation.isPending}
+            onClick={async () => {
+              if (demoMode) {
+                await reset();
+                navigate(appRoutes.login, { replace: true });
+              } else await logout();
+            }}
+          >
+            <LogOut size={16} />
+            <span className="hidden sm:inline">{demoMode ? 'Thoát xem thử' : 'Đăng xuất'}</span>
+          </Button>
+        </>
+      }
+    >
+      {demoMode && page !== 'profile' && !pageIsReal && (
+        <div className="ops-demo-note">
+          <Info size={16} />
+          <span>
+            <strong>Chế độ dữ liệu mô phỏng.</strong> Màn hình này sử dụng dữ liệu mẫu lưu tạm trên
+            trình duyệt (không tác động máy chủ thật) và sẽ được xoá sạch khi bấm Đặt lại hoặc đổi vai trò.
+          </span>
+        </div>
+      )}
+      {query.isPending ? (
+        <p role="status" className="p-6 text-sm">
+          Đang tải dữ liệu...
+        </p>
+      ) : query.isError ? (
+        <div role="alert" className={panel}>
+          <p>Không tải được dữ liệu.</p>
+          <Button onClick={() => query.refetch()}>Thử lại</Button>
+        </div>
+      ) : !pageAllowed ? (
+        <div role="alert" className={panel}>
+          <h1 className="text-xl font-semibold">Không có quyền truy cập</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Tài khoản {displayName ? `(${displayName}) ` : ''}không được cấp quyền cho phân hệ này
+            {roleLabel ? ` — vai trò ${roleLabel}` : ''}.
           </p>
-        ) : query.isError ? (
-          <div role="alert" className={panel}>
-            <p>Không tải được dữ liệu.</p>
-            <Button onClick={() => query.refetch()}>Thử lại</Button>
-          </div>
-        ) : !pageAllowed ? (
-          <div role="alert" className={panel}>
-            <h1 className="text-xl font-semibold">Không có quyền truy cập</h1>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Tài khoản {displayName ? `(${displayName}) ` : ''}không được cấp quyền cho phân hệ này
-              {roleLabel ? ` — vai trò ${roleLabel}` : ''}.
-            </p>
-            <Button asChild className="mt-4" variant="outline">
-              <Link to={path(homePage)}>Về trang chính</Link>
-            </Button>
-          </div>
-        ) : pendingModule ? (
-          <section className={panel}>
-            <h1 className="text-xl font-semibold">{activeHtml?.label ?? title}</h1>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Chức năng hiện chưa khả dụng đối với tài khoản của bạn.
-            </p>
+          <Button asChild className="mt-4" variant="outline">
+            <Link to={path(homePage)}>Về trang chính</Link>
+          </Button>
+        </div>
+      ) : pendingModule ? (
+        <section className={panel}>
+          <h1 className="text-xl font-semibold">{activeHtml?.label ?? title}</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Chức năng hiện chưa khả dụng đối với tài khoản của bạn.
+          </p>
 
-            {pendingModule === 'approvals' && pageAccessible('expenses') && (
-              <Button asChild className="mt-4" variant="outline"><Link to={path('expenses')}>Mở hóa đơn và duyệt chi hiện có</Link></Button>
-            )}
-            {pendingModule === 'reports' && pageAccessible('finance') && (
-              <Button asChild className="mt-4" variant="outline"><Link to={path('finance')}>Mở báo cáo tài chính hiện có</Link></Button>
-            )}
-            {pendingModule === 'imports' && (
-              <div className="mt-4 flex flex-wrap gap-2">
-                {([['vehicles', 'Nhập xe'], ['courses', 'Nhập dữ liệu đào tạo'], ['violations', 'Nhập C08']] as const)
-                  .filter(([id]) => pageAccessible(id))
-                  .map(([id, label]) => <Button asChild key={id} variant="outline"><Link to={path(id)}>{label}</Link></Button>)}
-              </div>
-            )}
-          </section>
-        ) : (
-          <>
-            {demoMode && page === 'exams' && (
-              <RelatedLinks
-                path={path}
-                items={[
-                  { page: 'candidates', title: 'Thí sinh, lệ phí và thi lại' },
-                  { page: 'yard-bookings', title: 'Giờ tập sân' },
-                ].filter((item) => pageAccessible(item.page))}
-              />
-            )}{' '}
-            {page === 'graduation' && (
-              <RelatedLinks
-                path={path}
-                items={[
-                  { page: 'graduation-sessions', title: 'Kỳ xét tốt nghiệp' },
-                  { page: 'graduation-results', title: 'Kết quả tốt nghiệp' },
-                ].filter((item) => pageAccessible(item.page))}
-              />
-            )}{' '}
-            {module && !pageIsReal ? (
-              page === 'accounts' ? (
-                <AccountsPage key={page} module={module} />
-              ) : page === 'report1' ? (
-                <ReportOnePage key={page} module={module} />
-              ) : page === 'certificates' ? (
-                <CertificatePage key={page} module={module} />
-              ) : ['report2', 'graduation-results', 'candidates'].includes(page) ? (
-                <BatchWorkflowPage key={page} module={module} />
-              ) : (
-                <RecordPage key={page} module={module} />
-              )
+          {pendingModule === 'approvals' && pageAccessible('expenses') && (
+            <Button asChild className="mt-4" variant="outline"><Link to={path('expenses')}>Mở hóa đơn và duyệt chi hiện có</Link></Button>
+          )}
+          {pendingModule === 'reports' && pageAccessible('finance') && (
+            <Button asChild className="mt-4" variant="outline"><Link to={path('finance')}>Mở báo cáo tài chính hiện có</Link></Button>
+          )}
+          {pendingModule === 'imports' && (
+            <div className="mt-4 flex flex-wrap gap-2">
+              {([['vehicles', 'Nhập xe'], ['courses', 'Nhập dữ liệu đào tạo'], ['violations', 'Nhập C08']] as const)
+                .filter(([id]) => pageAccessible(id))
+                .map(([id, label]) => <Button asChild key={id} variant="outline"><Link to={path(id)}>{label}</Link></Button>)}
+            </div>
+          )}
+        </section>
+      ) : (
+        <>
+          {demoMode && page === 'exams' && (
+            <RelatedLinks
+              path={path}
+              items={[
+                { page: 'candidates', title: 'Thí sinh, lệ phí và thi lại' },
+                { page: 'yard-bookings', title: 'Giờ tập sân' },
+              ].filter((item) => pageAccessible(item.page))}
+            />
+          )}{' '}
+          {page === 'graduation' && (
+            <RelatedLinks
+              path={path}
+              items={[
+                { page: 'graduation-sessions', title: 'Kỳ xét tốt nghiệp' },
+                { page: 'graduation-results', title: 'Kết quả tốt nghiệp' },
+              ].filter((item) => pageAccessible(item.page))}
+            />
+          )}{' '}
+          {module && !pageIsReal ? (
+            page === 'accounts' ? (
+              <AccountsPage key={page} module={module} />
+            ) : page === 'report1' ? (
+              <ReportOnePage key={page} module={module} />
+            ) : page === 'certificates' ? (
+              <CertificatePage key={page} module={module} />
+            ) : ['report2', 'graduation-results', 'candidates'].includes(page) ? (
+              <BatchWorkflowPage key={page} module={module} />
             ) : (
-              <Suspense fallback={<Loading />}>
-                {views[page] || <EmptyState title="Không tìm thấy phân hệ" />}
-              </Suspense>
-            )}
-          </>
-        )}
-      </AdminShell>
-      <ConfirmDialog
-        className="ops-record-dialog"
-        open={resetOpen}
-        onOpenChange={setResetOpen}
-        title="Đặt lại bản xem thử?"
-        description="Toàn bộ dữ liệu giả lập trong phiên sẽ bị xoá."
-        pending={mutation.isPending}
-        onConfirm={() => {
-          void reset();
-        }}
-      />
-      <ConfirmDialog
-        className="ops-record-dialog"
-        open={sampleOpen}
-        onOpenChange={setSampleOpen}
-        title="Nạp dữ liệu minh hoạ?"
-        description="Dữ liệu thử nghiệm hiện tại sẽ được thay bằng bộ hồ sơ mẫu hư cấu có liên kết. Không dùng thông tin thật."
-        pending={mutation.isPending}
-        onConfirm={() => {
-          void reset(true);
-        }}
-      />
-    </>
-  );
+              <RecordPage key={page} module={module} />
+            )
+          ) : (
+            <Suspense fallback={<Loading />}>
+              {views[page] || <EmptyState title="Không tìm thấy phân hệ" />}
+            </Suspense>
+          )}
+        </>
+      )}
+    </AdminShell>
+    <ConfirmDialog
+      className="ops-record-dialog"
+      open={resetOpen}
+      onOpenChange={setResetOpen}
+      title="Đặt lại bản xem thử?"
+      description="Toàn bộ dữ liệu giả lập trong phiên sẽ bị xoá."
+      pending={mutation.isPending}
+      onConfirm={() => {
+        void reset();
+      }}
+    />
+    <ConfirmDialog
+      className="ops-record-dialog"
+      open={sampleOpen}
+      onOpenChange={setSampleOpen}
+      title="Nạp dữ liệu minh hoạ?"
+      description="Dữ liệu thử nghiệm hiện tại sẽ được thay bằng bộ hồ sơ mẫu hư cấu có liên kết. Không dùng thông tin thật."
+      pending={mutation.isPending}
+      onConfirm={() => {
+        void reset(true);
+      }}
+    />
+  </>
+);
 }
