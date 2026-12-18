@@ -10,3 +10,5 @@ coverage/
 *.log
 .idea/
 .DS_Store
+.cache
+.kilo

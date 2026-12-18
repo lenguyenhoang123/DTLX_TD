@@ -162,3 +162,82 @@ export function findReferenceUnit(
   const matches = candidates.filter((unit) => names.has(normalizeOrgName(unit.name)));
   return matches.length === 1 ? matches[0] : undefined;
 }
+
+/** Walk the real hierarchy; visited IDs also make this safe for stale cyclic data. */
+export function orgSubtreeIds(units: Unit[], rootId: string): Set<string> {
+  const children = new Map<string, string[]>();
+  const ordered = [...units].sort(
+    (a, b) => b.display_order - a.display_order || b.name.localeCompare(a.name),
+  );
+  for (const unit of ordered) {
+    if (!unit.parent_id) continue;
+    const siblings = children.get(unit.parent_id) ?? [];
+    siblings.push(unit.id);
+    children.set(unit.parent_id, siblings);
+  }
+  const seen = new Set<string>();
+  const pending = [rootId];
+  while (pending.length) {
+    const id = pending.pop();
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    pending.push(...(children.get(id) ?? []));
+  }
+  return seen;
+}
+
+export function schoolPersonnelGroups(units: Unit[]) {
+  const definitions = [
+    { title: 'Hội đồng trường', kind: 'BOARD', aliases: [], descendants: false },
+    { title: 'Ban Giám hiệu', kind: 'EXECUTIVE', aliases: ['Ban giám hiệu nhà trường'], descendants: false },
+    { title: 'Trung tâm Đào tạo lái xe', kind: 'CENTER', aliases: ['Trung tâm ĐTLX'], descendants: true },
+  ];
+  return definitions.map(({ title, kind, aliases, descendants }) => {
+    const root = findReferenceUnit(units, title, kind, aliases);
+    if (!root) return { title, units: [] };
+    const ids = descendants ? orgSubtreeIds(units, root.id) : new Set([root.id]);
+    const byId = new Map(units.map((unit) => [unit.id, unit]));
+    return {
+      title,
+      units: Array.from(ids)
+        .map((id) => byId.get(id))
+        .filter((unit): unit is Unit => Boolean(unit?.is_active)),
+    };
+  });
+}
+
+export type LiveOrgNode = { unit: Unit; children: LiveOrgNode[]; missingParent?: boolean };
+
+/** Build the live forest without dropping rows with missing or legacy cyclic parents. */
+export function buildLiveOrgForest(units: Unit[]): LiveOrgNode[] {
+  const sorted = [...units].sort(
+    (a, b) => a.display_order - b.display_order || a.name.localeCompare(b.name, 'vi'),
+  );
+  const byId = new Map(sorted.map((unit) => [unit.id, unit]));
+  const children = new Map<string, Unit[]>();
+  for (const unit of sorted) {
+    if (!unit.parent_id || !byId.has(unit.parent_id) || unit.parent_id === unit.id) continue;
+    const group = children.get(unit.parent_id) ?? [];
+    group.push(unit);
+    children.set(unit.parent_id, group);
+  }
+  const visited = new Set<string>();
+  function visit(unit: Unit): LiveOrgNode | undefined {
+    if (visited.has(unit.id)) return;
+    visited.add(unit.id);
+    return {
+      unit,
+      children: (children.get(unit.id) ?? []).map(visit).filter((node) => node !== undefined),
+      missingParent: Boolean(unit.parent_id && !byId.has(unit.parent_id)),
+    };
+  }
+  const roots = sorted.filter(
+    (unit) => !unit.parent_id || unit.parent_id === unit.id || !byId.has(unit.parent_id),
+  );
+  const forest = roots.map(visit).filter((node) => node !== undefined);
+  for (const unit of sorted) {
+    const detached = visit(unit);
+    if (detached) forest.push(detached);
+  }
+  return forest;
+}
