@@ -1,5 +1,7 @@
 import { UserRole } from '@/api/models';
 import { HTML_PAGES, htmlMenuForRole, type HtmlPage, type HtmlMenuModel } from '@/configs/html-fidelity';
+import { catalogRoleDef, catalogRoleDefExt, catalogPermissionCodes, orgMetaCached } from '@/auth/org-meta';
+import { useAuthStore } from '@/stores/auth';
 
 /**
  * UI-only mirror of the backend baseline matrix
@@ -87,6 +89,8 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'data:import',
     'data:export',
     // V5.5 — GĐ điều hành: cơ cấu + nghị quyết + giao việc full.
+    // CN-B02: org:personnel_manage theo mẫu (Giám đốc TT "Cập nhật
+    // nhân sự").
     'org:read',
     'org:personnel_manage',
     'resolution:read',
@@ -304,6 +308,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'finance:read',
     'document:read',
     'legal:read',
+    'course:read',
     'org:read',
     'resolution:read',
     'resolution:manage',
@@ -318,6 +323,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'finance:read',
     'document:read',
     'legal:read',
+    'course:read',
     'org:read',
     'resolution:read',
   ],
@@ -346,6 +352,8 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'dashboard:read',
     'audit:read',
     // V5.5 — Hiệu trưởng điều hành trường: nghị quyết + giao việc full.
+    // CN-B02: org:personnel_manage theo mẫu (Hiệu trưởng "Cập nhật
+    // nhân sự").
     'org:read',
     'org:personnel_manage',
     'resolution:read',
@@ -590,7 +598,11 @@ export function resolvePermissions(
   extra: readonly string[] | undefined,
 ): ReadonlySet<string> {
   const perms = new Set<string>(role ? ROLE_PERMISSIONS[role] : []);
-  for (const p of extra ?? []) if (KNOWN_PERMISSIONS.has(p)) perms.add(p);
+  // Catalog từ BE là nguồn lọc extras khi có (admin meta); mirror
+  // KNOWN_PERMISSIONS chỉ là fallback khi catalog không khả dụng.
+  const known = catalogPermissionCodes();
+  const knownSet = known ? new Set(known) : KNOWN_PERMISSIONS;
+  for (const p of extra ?? []) if (knownSet.has(p)) perms.add(p);
   return perms;
 }
 
@@ -697,45 +709,236 @@ export const PAGE_PERMISSIONS: Record<string, readonly string[]> = {
   governance: ['dashboard:read', 'resolution:read', 'task:read'],
 };
 
+// ------------------------------------------------------------------
+// ROUTE ACCESS — mirror của `routeDefs` trong BE pagecatalog.go.
+// Khi org-meta đã tải, `accessible_routes` của current_user là nguồn
+// duy nhất; mirror này chỉ phục vụ: (a) meta chưa tải/offline,
+// (b) demo mode, (c) đánh giá cho role KHÁC (role preview, tests).
+// KHÔNG dùng mirror để cấp quyền cho trang khi meta đã sẵn sàng.
+// ------------------------------------------------------------------
+
+interface RouteMirrorDef {
+  /** ANY-of permission (role thường; rỗng = chỉ cần scope). */
+  readonly perms?: readonly string[];
+  /** Role aggregate_only phải giữ ANY-of quyền mở rộng này thay cho
+   * `perms` (trang row-level — nhóm quyền owner/board). */
+  readonly aggPerms?: readonly string[];
+  /** Scope kinds được phép: '' = nội bộ, 'aggregate', 'investor' |
+   * 'instructor' | 'student', '*' = mọi scope. Mặc định (undefined)
+   * = chỉ nội bộ. */
+  readonly scopes?: readonly string[];
+  /** 'sys_config' = RoleDef.SysConfig; 'finance_hub' = chặn role
+   * RoleDef.FinanceNarrow (TECHNICIAN — finance:read hẹp cho hóa
+   * đơn xe, không vào sổ cái trung tâm). */
+  readonly constraints?: readonly string[];
+}
+
+const SCOPE_AGG = 'aggregate';
+
+const ROUTE_DEFS: Record<string, RouteMirrorDef> = {
+  workspace: { scopes: ['*'] },
+  profile: { scopes: ['*'] },
+  overview: { perms: ['dashboard:read'] },
+  'my-center': { perms: ['dashboard:read'], scopes: [SCOPE_AGG] },
+  'my-group': { perms: ['investor:read'], scopes: ['investor'] },
+  'my-teaching': { perms: ['schedule:read'], scopes: ['instructor'] },
+  'my-learning': { perms: ['enrollment:read'], scopes: ['student'] },
+  workflow: { perms: ['course:read'] },
+  alerts: { perms: ['alert:read'], scopes: ['', SCOPE_AGG] },
+  violations: { perms: ['student:read'] },
+  courses: { perms: ['course:read'] },
+  report1: { perms: ['course:read'] },
+  students: { perms: ['student:read'] },
+  certificates: { perms: ['exam:read'] },
+  report2: { perms: ['report:read'] },
+  cabins: { perms: ['schedule:read'] },
+  dat: { perms: ['schedule:read'] },
+  exams: { perms: ['exam:read'] },
+  candidates: { perms: ['exam:read'] },
+  graduation: { perms: ['exam:read'] },
+  'graduation-sessions': { perms: ['exam:read'] },
+  'graduation-results': { perms: ['exam:read'] },
+  teachers: { perms: ['instructor:read'] },
+  vehicles: { perms: ['vehicle:read'] },
+  maintenance: { perms: ['vehicle:read'] },
+  inspections: { perms: ['vehicle:read'] },
+  investors: { perms: ['investor:read'] },
+  allocation: { perms: ['quota:read'], scopes: ['', SCOPE_AGG] },
+  submissions: {
+    perms: ['finance:read', 'submission:read'],
+    aggPerms: ['owner:finance_detail', 'owner:debt_view', 'board:finance_detail', 'board:debt_view'],
+    scopes: ['', SCOPE_AGG, 'investor'],
+    constraints: ['finance_hub'],
+  },
+  finance: { perms: ['finance:read'], scopes: ['', SCOPE_AGG], constraints: ['finance_hub'] },
+  reconcile: {
+    perms: ['finance:read'],
+    aggPerms: ['owner:finance_detail', 'owner:debt_view', 'board:finance_detail', 'board:debt_view'],
+    scopes: ['', SCOPE_AGG],
+    constraints: ['finance_hub'],
+  },
+  'finance-alerts': { perms: ['finance:read'], scopes: ['', SCOPE_AGG], constraints: ['finance_hub'] },
+  transactions: {
+    perms: ['finance:read'],
+    aggPerms: ['owner:finance_detail', 'board:finance_detail'],
+    scopes: ['', SCOPE_AGG],
+    constraints: ['finance_hub'],
+  },
+  expenses: {
+    perms: ['finance:read'],
+    aggPerms: ['owner:finance_detail', 'owner:approve_large', 'board:finance_detail', 'board:approve_large'],
+    scopes: ['', SCOPE_AGG, 'investor'],
+  },
+  vouchers: {
+    perms: ['finance:read'],
+    aggPerms: ['owner:finance_detail', 'owner:approve_large', 'board:finance_detail', 'board:approve_large'],
+    scopes: ['', SCOPE_AGG],
+    constraints: ['finance_hub'],
+  },
+  payroll: {
+    perms: ['finance:read'],
+    aggPerms: ['owner:salary_view', 'owner:finance_detail', 'board:salary_view', 'board:finance_detail'],
+    scopes: ['', SCOPE_AGG],
+    constraints: ['finance_hub'],
+  },
+  budgets: { perms: ['finance:read'], scopes: ['', SCOPE_AGG], constraints: ['finance_hub'] },
+  'finance-reports': { perms: ['finance:read'], scopes: ['', SCOPE_AGG], constraints: ['finance_hub'] },
+  'yard-bookings': {
+    perms: ['finance:read', 'yard:book'],
+    aggPerms: ['owner:finance_detail', 'board:finance_detail'],
+    scopes: ['', SCOPE_AGG],
+  },
+  'candidate-report': { perms: ['report:read'], scopes: ['', SCOPE_AGG] },
+  'data-hub': { perms: ['data:import'] },
+  audit: { perms: ['audit:read'] },
+  documents: { perms: ['document:read'], scopes: ['', SCOPE_AGG, 'instructor'] },
+  regulations: { perms: ['legal:read'], scopes: ['', SCOPE_AGG] },
+  evaluations: { perms: ['enrollment:write'] },
+  quality: { perms: ['quality:read'], scopes: ['', SCOPE_AGG] },
+  settings: { perms: ['setting:read'], scopes: ['', SCOPE_AGG], constraints: ['sys_config'] },
+  accounts: { perms: ['user:read'] },
+  'org-units': { perms: ['org:read'], scopes: ['', SCOPE_AGG] },
+  resolutions: { perms: ['resolution:read'], scopes: ['', SCOPE_AGG] },
+  tasks: { perms: ['task:read', 'task:update'] },
+  governance: { perms: ['dashboard:read', 'resolution:read', 'task:read'], scopes: ['', SCOPE_AGG] },
+};
+
+/** Scope kind của role — catalog `scope` (BE) hoặc fallback. */
+export function roleScopeKind(role: string | undefined | null): string {
+  const def = catalogRoleDefExt(role);
+  if (def) return def.scope ?? '';
+  return ({ INVESTOR: 'investor', TEACHER: 'instructor', STUDENT: 'student' })[
+    role ?? ''
+  ] ?? '';
+}
+
+/** Flag cấu trúc — được vào trang Cài đặt hệ thống (4 role contract). */
+function isSysConfigRole(role: string): boolean {
+  const def = catalogRoleDefExt(role);
+  if (def) return def.sys_config === true;
+  return ['SYSTEM_ADMIN', 'OWNER', 'DIRECTOR', 'PRINCIPAL'].includes(role);
+}
+
+/** Flag cấu trúc — role giữ finance:read hẹp (hóa đơn xe), chặn hub
+ * tài chính trung tâm. */
+function isFinanceNarrowRole(role: string): boolean {
+  const def = catalogRoleDefExt(role);
+  if (def) return def.finance_narrow === true;
+  return role === 'TECHNICIAN';
+}
+
+/**
+ * Đánh giá quyền truy cập ROUTE — mirror của BE RouteAuthorized.
+ * Dùng cho demo/offline/preview; khi meta sẵn sàng, caller nên đọc
+ * `current_user.accessible_routes` thay vì tự đánh giá.
+ */
+export function routeAccessibleForRole(
+  role: string | null | undefined,
+  perms: ReadonlySet<string>,
+  routeId: string,
+): boolean {
+  if (!role) return false;
+  const def = ROUTE_DEFS[routeId];
+  if (!def) return false;
+  const scopeKind = roleScopeKind(role);
+  const aggregate = isAggregateOnlyRole(role);
+  const scopes = def.scopes;
+  if (!scopes) {
+    if (scopeKind !== '' || aggregate) return false;
+  } else if (!scopes.includes('*')) {
+    const kind = scopeKind !== '' ? scopeKind : aggregate ? SCOPE_AGG : '';
+    if (!scopes.includes(kind)) return false;
+  }
+  for (const c of def.constraints ?? []) {
+    if (c === 'sys_config' && !isSysConfigRole(role)) return false;
+    if (c === 'finance_hub' && isFinanceNarrowRole(role)) return false;
+  }
+  if (aggregate && def.aggPerms?.length) {
+    return hasAnyPermission(perms, def.aggPerms);
+  }
+  return hasAnyPermission(perms, def.perms ?? []);
+}
+
 /**
  * [BUG-07 + A03 §9] Trang tài chính row-level — mặc định trả 403
  * với scope AggregateOnly (OWNER) nên ẩn khỏi menu. A03: OWNER
  * được cấp quyền mở rộng tương ứng thì mở lại (BE vẫn enforce
  * từng endpoint — map này chỉ để hiện đúng chức năng đã cấp).
+ * Phase 2: danh sách này nay nằm trong `ROUTE_DEFS[].aggPerms`.
  */
-export const PAGE_AGGREGATE_OVERRIDE: Record<string, readonly string[]> = {
-  // Xem sổ thu chi row-level. board:* là cặp tương đương owner:* cho
-  // ghế Hội đồng trường (BE requireOwnerPerms chấp nhận cả hai).
-  submissions: ['owner:finance_detail', 'owner:debt_view', 'board:finance_detail', 'board:debt_view'],
-  transactions: ['owner:finance_detail', 'board:finance_detail'],
-  reconcile: ['owner:finance_detail', 'owner:debt_view', 'board:finance_detail', 'board:debt_view'],
-  'yard-bookings': ['owner:finance_detail', 'board:finance_detail'],
-  // Duyệt khoản chi lớn cần xem danh sách hóa đơn / phiếu chi chờ duyệt.
-  expenses: ['owner:finance_detail', 'owner:approve_large', 'board:finance_detail', 'board:approve_large'],
-  vouchers: ['owner:finance_detail', 'owner:approve_large', 'board:finance_detail', 'board:approve_large'],
-  payroll: ['owner:salary_view', 'owner:finance_detail', 'board:salary_view', 'board:finance_detail'],
-};
-
 export const AGGREGATE_BLOCKED_PAGES: ReadonlySet<string> = new Set(
-  Object.keys(PAGE_AGGREGATE_OVERRIDE),
+  Object.keys(ROUTE_DEFS).filter((id) => ROUTE_DEFS[id].aggPerms?.length),
 );
 
 /** OWNER (AggregateOnly) bị chặn trang row-level trừ khi giữ một
  * trong các quyền mở rộng khai báo cho trang đó. */
 export function aggregateBlockedFor(perms: ReadonlySet<string>, page: string): boolean {
-  const overrides = PAGE_AGGREGATE_OVERRIDE[page];
+  const overrides = ROUTE_DEFS[page]?.aggPerms;
   return !!overrides && !overrides.some((p) => perms.has(p));
 }
 
-/** Roles có DataScope AggregateOnly phía BE (Aggregate flag trong
- * role.go): OWNER + các ghế Hội đồng trường SCHOOL_ATTACHED. */
-const AGGREGATE_ONLY_ROLES: ReadonlySet<string> = new Set([
+/** Roles có DataScope AggregateOnly phía BE (flag `aggregate_only`
+ * trong catalog /meta/organization). Static set chỉ còn là fallback
+ * khi meta chưa tải (demo/offline/test) — nguồn chính là BE. */
+const AGGREGATE_ONLY_FALLBACK: ReadonlySet<string> = new Set([
   'OWNER',
   'BOARD_CHAIRMAN',
   'BOARD_MEMBER',
 ]);
 export function isAggregateOnlyRole(role: string | undefined | null): boolean {
-  return !!role && AGGREGATE_ONLY_ROLES.has(role);
+  const def = catalogRoleDef(role);
+  if (def) return def.aggregate_only === true;
+  return !!role && AGGREGATE_ONLY_FALLBACK.has(role);
+}
+
+/** Role gắn entity (DataScope kind "investor"/"instructor"/
+ * "student") — nguồn chính là catalog `scope`; static fallback khi
+ * meta chưa tải. */
+const ENTITY_SCOPED_FALLBACK: ReadonlySet<string> = new Set([
+  'INVESTOR',
+  'TEACHER',
+  'STUDENT',
+]);
+export function isEntityScopedRole(role: string | undefined | null): boolean {
+  const def = catalogRoleDef(role);
+  if (def) return !!def.scope;
+  return !!role && ENTITY_SCOPED_FALLBACK.has(role);
+}
+
+/** Tên collection API của linked entity cho scoped role
+ * ('investors'/'instructors'/'students'); '' = không cần link.
+ * Nguồn chính là catalog `scope` (BE) — số nhiều theo convention
+ * endpoint hiện hữu. */
+export function linkedEntityCollection(role: string | undefined | null): string {
+  const def = catalogRoleDef(role);
+  const scope = def
+    ? (def.scope ?? '')
+    : (
+        { INVESTOR: 'investor', TEACHER: 'instructor', STUDENT: 'student' }[
+          role ?? ''
+        ] ?? ''
+      );
+  return scope ? `${scope}s` : '';
 }
 
 export function hasPermission(perms: ReadonlySet<string>, perm: string): boolean {
@@ -746,13 +949,18 @@ export function hasAnyPermission(perms: ReadonlySet<string>, required: readonly 
   return required.length === 0 || required.some((p) => perms.has(p));
 }
 
-/** Trang staff-only / center-only: một số vai trò giữ finance:read hoặc
- * setting:read cho phạm vi hẹp (VD: INVESTOR xem phiếu nộp/hóa đơn nhóm mình,
- * TECHNICIAN xem hóa đơn xe, các vai trò nội bộ đọc cấu hình biểu phí/quy định)
- * nhưng không thuộc thẩm quyền quản trị tài chính trung tâm hay cài đặt hệ thống. */
+
+export function canAccessPage(perms: ReadonlySet<string>, page: string): boolean {
+  const required = PAGE_PERMISSIONS[page];
+  return !required || hasAnyPermission(perms, required);
+}
+
+/** Legacy role maps — fallback    BE page catalog
+ * (client-side school menu: school-council, school-admissions  ..).
+ *  catalog routes      ROUTE_DEFS
+ * (scopes / constraints),     . */
 export const PAGE_ROLE_EXCLUDE: Record<string, readonly string[]> = {
   evaluations: ['INVESTOR'],
-  // Các trang tài chính toàn trung tâm: ẩn với INVESTOR (scope nhóm) và TECHNICIAN (chỉ xem hóa đơn xe & tập sân).
   finance: ['INVESTOR', 'TECHNICIAN'],
   vouchers: ['INVESTOR', 'TECHNICIAN'],
   payroll: ['INVESTOR', 'TECHNICIAN'],
@@ -763,8 +971,6 @@ export const PAGE_ROLE_EXCLUDE: Record<string, readonly string[]> = {
   'finance-alerts': ['INVESTOR', 'TECHNICIAN'],
   submissions: ['TECHNICIAN'],
   'yard-bookings': ['INVESTOR'],
-  // Trang Cài đặt hệ thống chỉ dành cho Quản trị hệ thống, Chủ sở hữu,
-  // Giám đốc trung tâm và Hiệu trưởng (cấp trường SCHOOL_ATTACHED).
   settings: [
     'TRAINING_DIRECTOR',
     'DOCUMENT_STAFF',
@@ -785,13 +991,6 @@ export const PAGE_ROLE_EXCLUDE: Record<string, readonly string[]> = {
   ],
 };
 
-export const PORTAL_HOME: Record<string, string> = {
-  OWNER: 'my-center',
-  INVESTOR: 'my-group',
-  TEACHER: 'my-teaching',
-  STUDENT: 'my-learning',
-};
-
 export const PORTAL_ROLE: Record<string, string> = {
   'my-center': 'OWNER',
   'my-group': 'INVESTOR',
@@ -799,17 +998,20 @@ export const PORTAL_ROLE: Record<string, string> = {
   'my-learning': 'STUDENT',
 };
 
-export function canAccessPage(perms: ReadonlySet<string>, page: string): boolean {
-  const required = PAGE_PERMISSIONS[page];
-  return !required || hasAnyPermission(perms, required);
-}
-
-/** Kiểm tra quyền truy cập trang đầy đủ theo vai trò + quyền hiệu lực (dùng chung cho menu, guard và redirect sau đăng nhập). */
+/** Kiểm tra quyền truy cập trang đầy đủ theo vai trò + quyền hiệu lực
+ * (dùng chung cho menu, guard và redirect sau đăng nhập).
+ * Phase 2: catalog routes → ROUTE_DEFS mirror (permission + scope +
+ * structural constraints); non-catalog school pages → PAGE_PERMISSIONS
+ * + legacy role maps. */
 export function isPageAccessibleForRole(
   role: string | undefined,
   perms: ReadonlySet<string>,
   page: string,
 ): boolean {
+  // Phase 3-A2 — session thật + meta chưa tải → fail-closed.
+  if (mirrorDeniedForSession(role)) return false;
+  if (page in ROUTE_DEFS) return routeAccessibleForRole(role, perms, page);
+  // Trang ngoài BE page catalog (client-side school menu) — legacy mirror.
   return (
     canAccessPage(perms, page) &&
     !(isAggregateOnlyRole(role) && aggregateBlockedFor(perms, page)) &&
@@ -864,6 +1066,21 @@ export type AdminRoleUser = {
   extra_permissions?: readonly string[];
 };
 
+/**
+ * Phase 3-A2 — fail-closed boundary: mirror tĩnh (ROUTE_DEFS /
+ * ROLE_PERMISSIONS / HTML_MENUS) KHÔNG được cấp quyền cho chính
+ * tài khoản đang đăng nhập ở môi trường thật khi org-meta chưa tải
+ * được. Mirror chỉ còn hợp lệ cho: demo (không session), test, và
+ * đánh giá role KHÁC session (preview/công cụ admin).
+ * Trả true → caller PHẢI deny thay vì rơi về mirror.
+ */
+function mirrorDeniedForSession(role: string | undefined): boolean {
+  if (!role) return false;
+  const session = useAuthStore.getState();
+  if (session.status !== 'authenticated' || !session.user) return false;
+  return session.user.role === role;
+}
+
 export function canAccessUserPage(
   user: AdminRoleUser | null | undefined,
   page: string,
@@ -872,7 +1089,23 @@ export function canAccessUserPage(
 ): boolean {
   const role = user?.role;
   if (!role || !Object.hasOwn(ROLE_PERMISSIONS, role)) return false;
-  const scoped = ['INVESTOR', 'TEACHER', 'STUDENT'].includes(role);
+  // Phase 2 — BE single source of truth: `accessible_routes` là đáp
+  // án duy nhất cho chính session hiện tại (role + deployment model
+  // phải khớp meta — menu model khác nhau giữa hai loại tổ chức).
+  const meta = orgMetaCached();
+  const cu = meta?.current_user;
+  if (
+    cu?.role === role &&
+    cu.accessible_routes &&
+    meta?.org_model === model
+  ) {
+    return cu.accessible_routes.includes(page);
+  }
+  // Phase 3-A2 — production fail-closed: session thật + meta chưa
+  // tải → không cấp quyền từ mirror.
+  if (mirrorDeniedForSession(role)) return false;
+  // Mirror — demo / đánh giá role khác / meta chưa tải.
+  const scoped = isEntityScopedRole(role);
   if (scoped && !user?.linked_entity_id) return false;
   if (page === 'workspace') return true;
   // Existing authorized business deep links are retained; the new school NAV
@@ -896,20 +1129,39 @@ export function canAccessUserPage(
   return isPageAccessibleForRole(role, perms, page);
 }
 
-/** No API is mounted for these role-specific unavailable modules. */
+/** Menu item của role mà module thực sự CHƯA TRIỂN KHAI ở baseline
+ * → trang placeholder `pending-<item>`. Phase 3-A3: item bị REVOKE
+ * quyền → ẨN khỏi menu, KHÔNG phải placeholder — mirror đánh giá
+ * trên BASELINE (ROLE_PERMISSIONS) giống PendingItems phía BE.
+ * Phase 2: BE trả `pending_items`; mirror fallback khi meta chưa
+ * tải (demo/test/eval role khác — fail-closed cho session thật). */
 export function unavailableHtmlPage(user: AdminRoleUser | null | undefined, page: string, effectivePerms?: ReadonlySet<string>, model: HtmlMenuModel = 'SCHOOL_ATTACHED'): HtmlPage | undefined {
   if (!page.startsWith('pending-') || !canAccessUserPage(user, 'workspace', effectivePerms, model)) return undefined;
-  const id = (htmlMenuForRole(user?.role, model) ?? []).find((key) => 'pending-' + key === page);
-  if (!id) return undefined;
-  const routes = HTML_PAGES[id].routes as readonly string[];
-  if (routes.some((route) => canAccessUserPage(user, route, effectivePerms, model))) return undefined;
+  const id = page.slice('pending-'.length);
+  const meta = orgMetaCached();
+  const cu = meta?.current_user;
+  if (
+    cu && cu.role === user?.role &&
+    cu.pending_items &&
+    (!model || !meta?.org_model || meta.org_model === model)
+  ) {
+    return cu.pending_items.includes(id) ? (id as HtmlPage) : undefined;
+  }
+  if (mirrorDeniedForSession(user?.role)) return undefined;
+  const menu = htmlMenuForRole(user?.role, model) ?? [];
+  if (!menu.includes(id as HtmlPage)) return undefined;
+  const routes = HTML_PAGES[id as HtmlPage].routes as readonly string[];
+  // Baseline eval — giống BE: item baseline-denied mới là
+  // "chưa triển khai"; revoke (effective loss) → ẩn hẳn.
+  const basePerms = resolvePermissions(user?.role as UserRole, undefined);
+  if (routes.some((route) => routeAccessibleForRole(user?.role, basePerms, route)))
+    return undefined;
   // A placeholder for a missing implementation must not advertise a restricted
   // row-level finance module to an aggregate-only account.
   if (isAggregateOnlyRole(user?.role)) {
-    const perms = effectivePerms ?? resolvePermissions(user?.role as UserRole, user?.extra_permissions);
-    if (routes.length && routes.every((route) => aggregateBlockedFor(perms, route))) return undefined;
+    if (routes.length && routes.every((route) => aggregateBlockedFor(basePerms, route))) return undefined;
   }
-  return id;
+  return id as HtmlPage;
 }
 
 // First permitted customer menu route, evaluated using the same model and
@@ -929,6 +1181,9 @@ export function resolveAdminHomePage(user: AdminRoleUser | null | undefined, per
 }
 
 export function defaultAdminPage(role?: string | null): string {
+  // Phase 2 — trang chủ resolve sẵn từ BE cho user hiện tại.
+  const cu = orgMetaCached()?.current_user;
+  if (cu && cu.role === role && cu.home) return cu.home;
   const homes: Readonly<Record<UserRole, string>> = {
     SYSTEM_ADMIN: 'overview',
     OWNER: 'my-center',

@@ -1,11 +1,14 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef } from 'react';
 import {
   getOrgMetaQueryKey,
   useOrgMeta,
 } from '@/api/endpoints/health/health';
 import type { OrgMeta, OrgRoleDef } from '@/api/models';
+import type { OrgRouteDef as OrgRouteDefBase } from '@/api/models';
 import { UserRole } from '@/api/models';
+import { customInstance } from '@/api/mutator/custom-instance';
+import { queryClient } from '@/lib/query-client';
 import { useAuthStore } from '@/stores/auth';
 
 /**
@@ -93,6 +96,73 @@ export function useRoleDef(role?: string | null): OrgRoleDef | undefined {
   );
 }
 
+/** RoleDef + structural flags Phase 2 (sys_config/finance_narrow) —
+ * mở rộng cục bộ vì orval models regenerate sau. */
+export interface OrgRoleDefExtended extends OrgRoleDef {
+  sys_config?: boolean;
+  finance_narrow?: boolean;
+}
+
+/** catalogRoleDef mở rộng — structural flags cho route constraints. */
+export function catalogRoleDefExt(
+  role?: string | null,
+): OrgRoleDefExtended | undefined {
+  return catalogRoleDef(role) as OrgRoleDefExtended | undefined;
+}
+
+/** Catalog permission codes từ BE (admin — user:read/manage mới có
+ * field `permissions`). undefined với user thường → caller fallback
+ * static mirror. Non-hook cho sync fns. */
+export function catalogPermissionCodes(): readonly string[] | undefined {
+  const cached = queryClient.getQueryData<{ data?: OrgMeta }>(
+    getOrgMetaQueryKey(),
+  );
+  return cached?.data?.permissions;
+}
+
+/** Snapshot RoleDef từ org-meta cache — non-hook, dùng cho các sync
+ * function (canAccessUserPage…). BE trả catalog cho mọi user đăng
+ * nhập (Phase 1) nên nguồn này luôn có sau khi meta tải; trước đó
+ * trả undefined và caller tự quyết fallback an toàn. */
+export function catalogRoleDef(
+  role?: string | null,
+): OrgRoleDef | undefined {
+  const cached = queryClient.getQueryData<{ data?: OrgMeta }>(
+    getOrgMetaQueryKey(),
+  );
+  return cached?.data?.roles?.find((r) => r.code === role);
+}
+
+/** RBAC revision poll — phát hiện grant/revoke mới trong phiên đăng
+ * nhập hiện tại mà không chờ org-meta stale (5 phút). Khi revision
+ * đổi → invalidate org-meta → effective perms re-sync qua
+ * useOrgMetaPermissionSync. Endpoint nhẹ, mọi user authed gọi được. */
+const RBAC_REVISION_POLL_MS = 15_000;
+export function useRbacRevisionSync() {
+  const qc = useQueryClient();
+  const authenticated = useAuthStore((s) => s.status === 'authenticated');
+  const prev = useRef<number | null>(null);
+  useQuery({
+    queryKey: ['rbac-revision'],
+    enabled: authenticated,
+    refetchInterval: RBAC_REVISION_POLL_MS,
+    staleTime: 0,
+    retry: 1,
+    queryFn: async ({ signal }) => {
+      const res = await customInstance<{ data?: { revision?: number } }>(
+        { url: '/api/v1/rbac/revision', method: 'GET' },
+        { signal },
+      );
+      const rev = res?.data?.revision ?? 0;
+      if (prev.current !== null && prev.current !== rev) {
+        void qc.invalidateQueries({ queryKey: getOrgMetaQueryKey() });
+      }
+      prev.current = rev;
+      return rev;
+    },
+  });
+}
+
 /** Role có thể gán campus_code (ví dụ VICE_PRINCIPAL). */
 export function useIsCampusCapable(role?: string | null): boolean {
   return useRoleDef(role)?.campus_capable === true;
@@ -107,6 +177,118 @@ export function useExtraOnlyPermissions(): readonly string[] {
 export function useInvalidateOrgMeta() {
   const qc = useQueryClient();
   return () => qc.invalidateQueries({ queryKey: getOrgMetaQueryKey() });
+}
+
+// ---------- Phase 2 — Page catalog (BE single source of truth) ----------
+
+/** Mục menu đã resolve cho user hiện tại (BE trả route đầu tiên được
+ * phép truy cập). */
+export interface OrgMenuEntry {
+  id: string;
+  label: string;
+  icon?: string;
+  group: string;
+  route: string;
+}
+
+/** Trình bày trang (catalog `pages`) — không chứa authz. */
+export interface OrgPageDef {
+  id: string;
+  label: string;
+  icon?: string;
+  group: string;
+  routes: string[];
+  standalone?: boolean;
+}
+
+/** Điều kiện truy cập route (catalog `routes`) — mirror FE dùng khi
+ * meta chưa tải hoặc đánh giá cho role KHÁC (demo/preview).
+ * `perm_mode`/`standalone` chỉ tồn tại trong mirror ROUTE_DEFS —
+ * BE không emit 2 field này trên wire. */
+export interface OrgRouteDef extends OrgRouteDefBase {
+  perm_mode?: 'ANY' | 'ALL';
+  standalone?: boolean;
+}
+
+/** OrgMeta phần mở rộng Phase 2 — orval models regenerate sau; local
+ * type tránh sửa file generated. */
+export interface OrgMetaExtended extends OrgMeta {
+  rbac_revision?: number;
+  pages?: OrgPageDef[];
+  routes?: OrgRouteDef[];
+  current_user?: OrgMeta['current_user'] & {
+    home?: string;
+    menu?: OrgMenuEntry[];
+    accessible_routes?: string[];
+    extra_routes?: string[];
+    pending_items?: string[];
+  };
+}
+
+/** Snapshot org-meta cache — non-hook, dùng cho sync fns. */
+export function orgMetaCached(): OrgMetaExtended | undefined {
+  return queryClient.getQueryData<{ data?: OrgMetaExtended }>(
+    getOrgMetaQueryKey(),
+  )?.data;
+}
+
+export function useOrgMetaExtended(): OrgMetaExtended | undefined {
+  return useOrgMetaData() as OrgMetaExtended | undefined;
+}
+
+/** Menu đã resolve của user hiện tại — undefined khi meta chưa tải. */
+export function useOrgMenu(): readonly OrgMenuEntry[] | undefined {
+  return useOrgMetaExtended()?.current_user?.menu;
+}
+
+/** Route guard: set route user hiện tại được vào (đã resolve BE). */
+export function useOrgAccessibleRoutes(): ReadonlySet<string> | undefined {
+  const routes = useOrgMetaExtended()?.current_user?.accessible_routes;
+  return useMemo(
+    () => (routes ? new Set(routes) : undefined),
+    [routes],
+  );
+}
+
+/** Menu item của role chưa có route nào truy cập được → placeholder. */
+export function useOrgPendingItems(): ReadonlySet<string> | undefined {
+  const items = useOrgMetaExtended()?.current_user?.pending_items;
+  return useMemo(() => (items ? new Set(items) : undefined), [items]);
+}
+
+/** Trang chủ đã resolve cho user hiện tại (BE). */
+export function useOrgHome(): string | undefined {
+  return useOrgMetaExtended()?.current_user?.home;
+}
+
+/** Nghiệp vụ bổ sung ngoài menu chính (workspace card) — BE resolve. */
+export function useOrgExtraRoutes(): readonly string[] | undefined {
+  return useOrgMetaExtended()?.current_user?.extra_routes;
+}
+
+/** Route catalog (điều kiện authz) — mirror cho role khác/preview. */
+export function useOrgRouteDefs(): readonly OrgRouteDef[] | undefined {
+  return useOrgMetaExtended()?.routes;
+}
+
+/** Phase 3-A2 — trạng thái tải org-meta dùng cho fail-closed gate:
+ * phân biệt "đang tải lần đầu" (hiển thị Loading) vs "lỗi/không có
+ * catalog mở rộng" (fail-closed — chặn cả nav lẫn route guard). */
+export function useOrgMetaReady(): {
+  ready: boolean;
+  loading: boolean;
+  error: boolean;
+} {
+  const q = useOrgMetaQuery();
+  const ext = q.data?.data as OrgMetaExtended | undefined;
+  const ready = !!ext?.current_user?.accessible_routes;
+  return {
+    ready,
+    // Chỉ coi là "đang tải" khi chưa từng có data — lần refetch sau
+    // (revision poll) không được che UI bằng màn loading.
+    loading: !ready && (q.isPending || (q.isFetching && !q.data)),
+    error: !ready && q.isError,
+  };
 }
 
 /** Đồng bộ effective permissions BE-resolved → auth store.

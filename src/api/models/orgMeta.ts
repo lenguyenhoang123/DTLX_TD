@@ -18,15 +18,15 @@ import type { OrgMetaOrgModelsItem } from './orgMetaOrgModelsItem';
 import type { UserRole } from './userRole';
 import type { OrgMetaCurrentUser } from './orgMetaCurrentUser';
 import type { OrgRoleDef } from './orgRoleDef';
+import type { OrgPageDef } from './orgPageDef';
+import type { OrgRouteDef } from './orgRouteDef';
 
 export interface OrgMeta {
   org_model?: OrgMetaOrgModel;
   org_models?: OrgMetaOrgModelsItem[];
-  /** Role active trong org model (12 | 19). */
+  /** Toàn bộ role active — 20 roles ở mọi org model. */
   active_roles?: UserRole[];
-  /** Role gán được cho user mới — OWNER không nằm trong
-SCHOOL_ATTACHED nên không assign được ở model đó.
- */
+  /** Role gán được cho user mới — toàn bộ registry (20). */
   assignable_roles?: UserRole[];
   current_user?: OrgMetaCurrentUser;
   /** Catalog đầy đủ (code+label+perms baseline) — chỉ trả
@@ -37,4 +37,10 @@ khi caller có user:read|user:manage.
   permissions?: string[];
   /** Permission chỉ grantable qua extra_permissions. */
   extra_only_permissions?: string[];
+  /** Mốc version cấu hình quyền — FE poll để sync mid-session. */
+  rbac_revision?: number;
+  /** Page catalog (trình bày) — không tạo route mới. */
+  pages?: OrgPageDef[];
+  /** Route catalog (điều kiện authz) — mirror cho eval role khác. */
+  routes?: OrgRouteDef[];
 }

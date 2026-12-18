@@ -15,8 +15,9 @@ import {
   useActiveRoles,
   useAssignableRoles,
   useIsCampusCapable,
+  useOrgMetaData,
 } from '@/auth/org-meta';
-import { KNOWN_PERMISSIONS, PERMISSION_LABELS, ROLE_LABELS } from '@/auth/permissions';
+import { KNOWN_PERMISSIONS, PERMISSION_LABELS, ROLE_LABELS, ROLE_PERMISSIONS, linkedEntityCollection } from '@/auth/permissions';
 import { useServerList } from '@/hooks/use-server-list';
 import { applyServerValidation } from '@/lib/api-validation';
 import { toApiError } from '@/lib/api-error';
@@ -39,45 +40,45 @@ import { UserRole, type User, type UserCreateRequest, type UserUpdateRequest } f
 import { DetailRow, StatusBadge } from './common';
 import { fmtDateTime } from './format';
 import RolePermissionsPanel from './RolePermissionsPanel';
+import UserPermissionsPanel from './UserPermissionsPanel';
 
 const ROLE_VALUES = Object.values(UserRole);
 
-/** Roles that must carry a linked_entity_id (data scope). */
-const SCOPED_ROLE: Partial<Record<UserRole, 'investors' | 'instructors' | 'students'>> = {
-  [UserRole.INVESTOR]: 'investors',
-  [UserRole.TEACHER]: 'instructors',
-  [UserRole.STUDENT]: 'students',
-};
+/** Roles gắn entity (data scope) — suy ra từ catalog `scope` của
+ * /meta/organization qua linkedEntityCollection; không còn list cứng. */
 
-const PERM_GROUPS: [string, string][] = [
-  ['user', 'Tài khoản'],
-  ['setting', 'Cài đặt'],
-  ['audit', 'Nhật ký'],
-  ['investor', 'Nhà đầu tư'],
-  ['vehicle', 'Xe tập lái'],
-  ['instructor', 'Giáo viên'],
-  ['course', 'Khoá học'],
-  ['quota', 'Phân bổ lưu lượng'],
-  ['student', 'Học viên'],
-  ['enrollment', 'Ghi danh'],
-  ['schedule', 'Lịch đào tạo'],
-  ['yard', 'Tập sân sát hạch'],
-  ['exam', 'Sát hạch'],
-  ['submission', 'Phiếu nộp hồ sơ'],
-  ['finance', 'Tài chính'],
-  ['document', 'Tài liệu'],
-  ['report', 'Báo cáo'],
-  ['alert', 'Cảnh báo'],
-  ['quality', 'Chất lượng'],
-  ['dashboard', 'Bảng tổng quan'],
-  ['data', 'Nhập / xuất dữ liệu'],
+// Nhãn hiển thị theo module prefix (i18n — không phải authorization).
+// Nhóm render derive từ permCatalog: prefix mới từ BE tự xuất hiện
+// với label = prefix, không cần sửa list này.
+const PERM_GROUP_LABELS: Record<string, string> = {
+  user: 'Tài khoản',
+  setting: 'Cài đặt',
+  audit: 'Nhật ký',
+  investor: 'Nhà đầu tư',
+  vehicle: 'Xe tập lái',
+  instructor: 'Giáo viên',
+  course: 'Khoá học',
+  quota: 'Phân bổ lưu lượng',
+  student: 'Học viên',
+  enrollment: 'Ghi danh',
+  schedule: 'Lịch đào tạo',
+  yard: 'Tập sân sát hạch',
+  exam: 'Sát hạch',
+  submission: 'Phiếu nộp hồ sơ',
+  finance: 'Tài chính',
+  document: 'Tài liệu',
+  report: 'Báo cáo',
+  alert: 'Cảnh báo',
+  quality: 'Chất lượng',
+  dashboard: 'Bảng tổng quan',
+  data: 'Nhập / xuất dữ liệu',
   // A03 §9 (HDSD hình 5 tr.11): quyền mở rộng riêng của OWNER —
   // quản lý độc lập, chỉ có hiệu lực trên tài khoản role OWNER.
-  ['owner', 'Chủ sở hữu — quyền mở rộng'],
+  owner: 'Chủ sở hữu — quyền mở rộng',
   // CN-B05 (V5.6): quyền mở rộng Hội đồng trường — chỉ có hiệu lực
   // trên tài khoản BOARD_CHAIRMAN / BOARD_MEMBER.
-  ['board', 'Hội đồng trường — quyền mở rộng'],
-];
+  board: 'Hội đồng trường — quyền mở rộng',
+};
 
 const formSchema = z
   .object({
@@ -97,7 +98,7 @@ const formSchema = z
     is_active: z.boolean(),
   })
   .superRefine((v, ctx) => {
-    if (SCOPED_ROLE[v.role] && !v.linked_entity_id) {
+    if (linkedEntityCollection(v.role) && !v.linked_entity_id) {
       ctx.addIssue({
         code: 'custom',
         path: ['linked_entity_id'],
@@ -216,7 +217,17 @@ function UserFormDialog({ user, onClose }: { user: User | null | 'new'; onClose:
   });
   const role = watch('role');
   const extra = watch('extra_permissions');
-  const scope = SCOPED_ROLE[role];
+  // Quyền vai trò cấp sẵn — hiển thị tích + disabled để admin thấy
+  // đúng quyền hiệu lực thay vì checkbox trắng gây hiểu nhầm.
+  const rolePerms = useMemo(
+    () => new Set<string>(ROLE_PERMISSIONS[role] ?? []),
+    [role],
+  );
+  const scope = linkedEntityCollection(role) as
+    | 'investors'
+    | 'instructors'
+    | 'students'
+    | '';
   // V5.1: danh sách role gán được lấy từ BE /meta/organization —
   // OWNER không hiển thị trong SCHOOL_ATTACHED; khi sửa user có
   // role ngoài danh sách assignable (ví dụ OWNER cũ), giữ option
@@ -228,6 +239,13 @@ function UserFormDialog({ user, onClose }: { user: User | null | 'new'; onClose:
     return opts;
   }, [assignableRoles, editing?.role]);
   const campusCapable = useIsCampusCapable(role);
+  // Catalog quyền từ BE (/meta/organization — admin có field
+  // permissions); mirror KNOWN_PERMISSIONS chỉ là fallback.
+  const metaPerms = useOrgMetaData()?.permissions;
+  const permCatalog = useMemo(
+    () => metaPerms?.length ? [...metaPerms] : [...KNOWN_PERMISSIONS],
+    [metaPerms],
+  );
   const campuses = useListAdmissionCampuses(undefined, {
     query: { enabled: campusCapable, staleTime: 5 * 60_000 },
   });
@@ -343,7 +361,7 @@ function UserFormDialog({ user, onClose }: { user: User | null | 'new'; onClose:
               onChange={(e) => {
                 const next = e.target.value as UserRole;
                 setValue('role', next);
-                if (!SCOPED_ROLE[next]) setValue('linked_entity_id', null);
+                if (!linkedEntityCollection(next)) setValue('linked_entity_id', null);
                 setValue('campus_code', null);
               }}
             >
@@ -392,10 +410,18 @@ function UserFormDialog({ user, onClose }: { user: User | null | 'new'; onClose:
           <p className="mb-2 text-xs text-muted-foreground">
             {isSelf
               ? 'Không thể tự thay đổi vai trò/quyền của chính mình — cần tài khoản quản trị khác.'
-              : 'Chỉ bổ sung thêm quyền ngoài quyền mặc định của vai trò — không thu hẹp quyền sẵn có.'}
+              : 'Quyền đã tích mờ thuộc vai trò (không sửa tại đây — thu hẹp qua phân quyền vai trò); ô còn lại là quyền mở rộng cho riêng tài khoản.'}
           </p>
           <div className="grid max-h-56 gap-x-4 overflow-y-auto sm:grid-cols-2">
-            {PERM_GROUPS.map(([prefix, label]) => {
+            {[...new Set(permCatalog.map((c) => c.split(':')[0]))]
+              .sort((a, b) => {
+                const order = Object.keys(PERM_GROUP_LABELS);
+                const ia = order.indexOf(a), ib = order.indexOf(b);
+                return (ia < 0 ? order.length : ia) -
+                  (ib < 0 ? order.length : ib);
+              })
+              .map((prefix) => {
+              const label = PERM_GROUP_LABELS[prefix] ?? prefix;
               // owner:* chỉ có hiệu lực trên tài khoản OWNER (scope
               // AggregateOnly) — ẩn khỏi các vai trò khác để tránh
               // cấp quyền không tác dụng.
@@ -406,25 +432,34 @@ function UserFormDialog({ user, onClose }: { user: User | null | 'new'; onClose:
                 role !== UserRole.BOARD_MEMBER
               )
                 return null;
-              const codes = [...KNOWN_PERMISSIONS].filter((c) => c.startsWith(prefix + ':'));
+              const codes = permCatalog.filter((c) => c.startsWith(prefix + ':'));
               if (!codes.length) return null;
               return (
                 <div key={prefix} className="mb-3">
                   <p className="mb-1.5 text-xs font-semibold text-muted-foreground">{label}</p>
                   <div className="flex flex-wrap gap-x-4 gap-y-1.5">
-                    {codes.map((code) => (
-                      <Checkbox
-                        key={code}
-                        label={PERMISSION_LABELS[code] ?? code}
-                        checked={extra.includes(code)}
-                        onChange={(e) =>
-                          setValue(
-                            'extra_permissions',
-                            e.target.checked ? [...extra, code] : extra.filter((c) => c !== code),
-                          )
-                        }
-                      />
-                    ))}
+                    {codes.map((code) => {
+                      const inRole = rolePerms.has(code);
+                      return (
+                        <Checkbox
+                          key={code}
+                          label={
+                            (PERMISSION_LABELS[code] ?? code) +
+                            (inRole ? ' (vai trò)' : '')
+                          }
+                          checked={inRole || extra.includes(code)}
+                          disabled={inRole}
+                          onChange={(e) =>
+                            setValue(
+                              'extra_permissions',
+                              e.target.checked
+                                ? [...extra, code]
+                                : extra.filter((c) => c !== code),
+                            )
+                          }
+                        />
+                      );
+                    })}
                   </div>
                 </div>
               );
@@ -537,9 +572,9 @@ function ResetPasswordDialog({ user, onClose }: { user: User; onClose: () => voi
 }
 
 export default function UsersPage() {
-  // V5.5 CN-I02 — trang gộp 2 tab: Tài khoản | Phân quyền theo vai trò
-  // (tab thứ hai yêu cầu rbac:read — quyền nhạy cảm).
-  const [tab, setTab] = useState<'accounts' | 'permissions'>('accounts');
+  // V5.5 CN-I02 + Phase 3 — 3 tab: Tài khoản | Phân quyền theo vai
+  // trò | Phân quyền theo tài khoản (hai tab sau yêu cầu rbac:read).
+  const [tab, setTab] = useState<'accounts' | 'permissions' | 'userPermissions'>('accounts');
   // V5.1: filter role theo active_roles của org model (BE meta).
   const activeRoles = useActiveRoles();
   const list = useServerList<{ role?: UserRole; is_active?: boolean }>({
@@ -692,10 +727,25 @@ export default function UsersPage() {
           >
             Phân quyền theo vai trò
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'userPermissions'}
+            onClick={() => setTab('userPermissions')}
+            className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium ${
+              tab === 'userPermissions'
+                ? 'border-primary text-primary'
+                : 'border-transparent text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            Phân quyền theo tài khoản
+          </button>
         </Can>
       </div>
       {tab === 'permissions' ? (
         <RolePermissionsPanel />
+      ) : tab === 'userPermissions' ? (
+        <UserPermissionsPanel />
       ) : (
       <>
       <ServerTable

@@ -15,6 +15,7 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
  */
 import type { UserRole } from './userRole';
 import type { OrgDataScope } from './orgDataScope';
+import type { OrgMenuEntry } from './orgMenuEntry';
 
 export interface OrgMetaCurrentUser {
   role?: UserRole;
@@ -23,4 +24,14 @@ export interface OrgMetaCurrentUser {
   data_scope?: OrgDataScope;
   /** @nullable */
   campus_code?: string | null;
+  /** Trang chủ đã resolve (route đầu tiên trong menu contract được phép). */
+  home?: string;
+  /** Menu sidebar đã resolve — contract + trang mở thêm nhờ grant. */
+  menu?: OrgMenuEntry[];
+  /** Route guard — toàn bộ route user được vào (menu + extra + grant). */
+  accessible_routes?: string[];
+  /** Nghiệp vụ bổ sung ngoài menu (workspace card). */
+  extra_routes?: string[];
+  /** Menu item không còn route nào truy cập được → placeholder pending-<id>. */
+  pending_items?: string[];
 }

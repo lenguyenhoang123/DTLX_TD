@@ -34,4 +34,9 @@ export type RoleDetail200Data = {
   overrides: RoleDetail200DataOverridesItem[];
   permissions: RoleDetail200DataPermissionsItem[];
   affected_accounts: number;
+  built_in: boolean;
+  /** @nullable */
+  description?: string | null;
+  /** @nullable */
+  source_role_code?: string | null;
 } | null;

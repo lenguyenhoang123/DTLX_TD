@@ -33,22 +33,39 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  ActivateRole200,
   AffectedAccounts200,
   BadRequestResponse,
+  CloneRole200,
+  CloneRoleBody,
   CopyOverrides200,
   CopyOverridesBody,
+  CreateRole200,
+  CreateRoleBody,
+  DeactivateRole200,
   ForbiddenResponse,
   History200,
   HistoryParams,
   ListRoles200,
   NotFoundResponse,
   PermissionCatalog200,
+  RbacRevision200,
+  ResetUserOverrides200,
+  ResetUserOverridesBody,
   RestoreDefaults200,
   RestoreDefaultsBody,
   RoleDetail200,
   UnauthorizedResponse,
   UpdateOverrides200,
-  UpdateOverridesBody
+  UpdateOverridesBody,
+  UpdateRole200,
+  UpdateRoleBaseline200,
+  UpdateRoleBaselineBody,
+  UpdateRoleBody,
+  UpdateUserOverrides200,
+  UpdateUserOverridesBody,
+  UserOverrideHistory200,
+  UserPermDetail200
 } from '../../models';
 
 import { customInstance } from '../../mutator/custom-instance';
@@ -244,6 +261,98 @@ export function usePermissionCatalog<TData = Awaited<ReturnType<typeof permissio
 
 
 /**
+ * @summary GET /rbac/revision: {revision} — mốc version của bảng
+ */
+export const rbacRevision = (
+    
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<RbacRevision200>(
+      {url: `/api/v1/rbac/revision`, method: 'GET', signal
+    },
+      options);
+    }
+  
+
+
+
+export const getRbacRevisionQueryKey = () => {
+    return [
+    `/api/v1/rbac/revision`
+    ] as const;
+    }
+
+    
+export const getRbacRevisionQueryOptions = <TData = Awaited<ReturnType<typeof rbacRevision>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof rbacRevision>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getRbacRevisionQueryKey();
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof rbacRevision>>> = ({ signal }) => rbacRevision(requestOptions, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof rbacRevision>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type RbacRevisionQueryResult = NonNullable<Awaited<ReturnType<typeof rbacRevision>>>
+export type RbacRevisionQueryError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse
+
+
+export function useRbacRevision<TData = Awaited<ReturnType<typeof rbacRevision>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof rbacRevision>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof rbacRevision>>,
+          TError,
+          Awaited<ReturnType<typeof rbacRevision>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useRbacRevision<TData = Awaited<ReturnType<typeof rbacRevision>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof rbacRevision>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof rbacRevision>>,
+          TError,
+          Awaited<ReturnType<typeof rbacRevision>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useRbacRevision<TData = Awaited<ReturnType<typeof rbacRevision>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof rbacRevision>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary GET /rbac/revision: {revision} — mốc version của bảng
+ */
+
+export function useRbacRevision<TData = Awaited<ReturnType<typeof rbacRevision>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof rbacRevision>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getRbacRevisionQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+/**
  * @summary GET /rbac/roles: toàn bộ 20 role codes kèm trạng thái
  */
 export const listRoles = (
@@ -336,6 +445,70 @@ export function useListRoles<TData = Awaited<ReturnType<typeof listRoles>>, TErr
 
 
 /**
+ * @summary POST /rbac/roles {code,label,description,scope_kind,
+ */
+export const createRole = (
+    createRoleBody: CreateRoleBody,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<CreateRole200>(
+      {url: `/api/v1/rbac/roles`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: createRoleBody, signal
+    },
+      options);
+    }
+  
+
+
+export const getCreateRoleMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createRole>>, TError,{data: CreateRoleBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof createRole>>, TError,{data: CreateRoleBody}, TContext> => {
+
+const mutationKey = ['createRole'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createRole>>, {data: CreateRoleBody}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createRole(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateRoleMutationResult = NonNullable<Awaited<ReturnType<typeof createRole>>>
+    export type CreateRoleMutationBody = CreateRoleBody
+    export type CreateRoleMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse
+
+    /**
+ * @summary POST /rbac/roles {code,label,description,scope_kind,
+ */
+export const useCreateRole = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createRole>>, TError,{data: CreateRoleBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createRole>>,
+        TError,
+        {data: CreateRoleBody},
+        TContext
+      > => {
+
+      const mutationOptions = getCreateRoleMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
  * @summary GET /rbac/roles/:code: defaults, effective,
  */
 export const roleDetail = (
@@ -428,6 +601,132 @@ export function useRoleDetail<TData = Awaited<ReturnType<typeof roleDetail>>, TE
 
 
 /**
+ * @summary PATCH /rbac/roles/:code {label,description}: chỉnh
+ */
+export const updateRole = (
+    code: string,
+    updateRoleBody: UpdateRoleBody,
+ options?: SecondParameter<typeof customInstance>,) => {
+      
+      
+      return customInstance<UpdateRole200>(
+      {url: `/api/v1/rbac/roles/${code}`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: updateRoleBody
+    },
+      options);
+    }
+  
+
+
+export const getUpdateRoleMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateRole>>, TError,{code: string;data: UpdateRoleBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateRole>>, TError,{code: string;data: UpdateRoleBody}, TContext> => {
+
+const mutationKey = ['updateRole'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateRole>>, {code: string;data: UpdateRoleBody}> = (props) => {
+          const {code,data} = props ?? {};
+
+          return  updateRole(code,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateRoleMutationResult = NonNullable<Awaited<ReturnType<typeof updateRole>>>
+    export type UpdateRoleMutationBody = UpdateRoleBody
+    export type UpdateRoleMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+
+    /**
+ * @summary PATCH /rbac/roles/:code {label,description}: chỉnh
+ */
+export const useUpdateRole = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateRole>>, TError,{code: string;data: UpdateRoleBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateRole>>,
+        TError,
+        {code: string;data: UpdateRoleBody},
+        TContext
+      > => {
+
+      const mutationOptions = getUpdateRoleMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * @summary POST /rbac/roles/:code/activate {reason}.
+ */
+export const activateRole = (
+    code: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<ActivateRole200>(
+      {url: `/api/v1/rbac/roles/${code}/activate`, method: 'POST', signal
+    },
+      options);
+    }
+  
+
+
+export const getActivateRoleMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof activateRole>>, TError,{code: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof activateRole>>, TError,{code: string}, TContext> => {
+
+const mutationKey = ['activateRole'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof activateRole>>, {code: string}> = (props) => {
+          const {code} = props ?? {};
+
+          return  activateRole(code,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ActivateRoleMutationResult = NonNullable<Awaited<ReturnType<typeof activateRole>>>
+    
+    export type ActivateRoleMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+
+    /**
+ * @summary POST /rbac/roles/:code/activate {reason}.
+ */
+export const useActivateRole = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof activateRole>>, TError,{code: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof activateRole>>,
+        TError,
+        {code: string},
+        TContext
+      > => {
+
+      const mutationOptions = getActivateRoleMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
  * @summary GET /rbac/roles/:code/affected-accounts: số
  */
 export const affectedAccounts = (
@@ -520,6 +819,135 @@ export function useAffectedAccounts<TData = Awaited<ReturnType<typeof affectedAc
 
 
 /**
+ * @summary PUT /rbac/roles/:code/baseline {permissions,
+ */
+export const updateRoleBaseline = (
+    code: string,
+    updateRoleBaselineBody: UpdateRoleBaselineBody,
+ options?: SecondParameter<typeof customInstance>,) => {
+      
+      
+      return customInstance<UpdateRoleBaseline200>(
+      {url: `/api/v1/rbac/roles/${code}/baseline`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: updateRoleBaselineBody
+    },
+      options);
+    }
+  
+
+
+export const getUpdateRoleBaselineMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateRoleBaseline>>, TError,{code: string;data: UpdateRoleBaselineBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateRoleBaseline>>, TError,{code: string;data: UpdateRoleBaselineBody}, TContext> => {
+
+const mutationKey = ['updateRoleBaseline'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateRoleBaseline>>, {code: string;data: UpdateRoleBaselineBody}> = (props) => {
+          const {code,data} = props ?? {};
+
+          return  updateRoleBaseline(code,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateRoleBaselineMutationResult = NonNullable<Awaited<ReturnType<typeof updateRoleBaseline>>>
+    export type UpdateRoleBaselineMutationBody = UpdateRoleBaselineBody
+    export type UpdateRoleBaselineMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+
+    /**
+ * @summary PUT /rbac/roles/:code/baseline {permissions,
+ */
+export const useUpdateRoleBaseline = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateRoleBaseline>>, TError,{code: string;data: UpdateRoleBaselineBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateRoleBaseline>>,
+        TError,
+        {code: string;data: UpdateRoleBaselineBody},
+        TContext
+      > => {
+
+      const mutationOptions = getUpdateRoleBaselineMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * @summary POST /rbac/roles/:code/clone {new_code,label,
+ */
+export const cloneRole = (
+    code: string,
+    cloneRoleBody: CloneRoleBody,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<CloneRole200>(
+      {url: `/api/v1/rbac/roles/${code}/clone`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: cloneRoleBody, signal
+    },
+      options);
+    }
+  
+
+
+export const getCloneRoleMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cloneRole>>, TError,{code: string;data: CloneRoleBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof cloneRole>>, TError,{code: string;data: CloneRoleBody}, TContext> => {
+
+const mutationKey = ['cloneRole'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cloneRole>>, {code: string;data: CloneRoleBody}> = (props) => {
+          const {code,data} = props ?? {};
+
+          return  cloneRole(code,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CloneRoleMutationResult = NonNullable<Awaited<ReturnType<typeof cloneRole>>>
+    export type CloneRoleMutationBody = CloneRoleBody
+    export type CloneRoleMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+
+    /**
+ * @summary POST /rbac/roles/:code/clone {new_code,label,
+ */
+export const useCloneRole = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cloneRole>>, TError,{code: string;data: CloneRoleBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cloneRole>>,
+        TError,
+        {code: string;data: CloneRoleBody},
+        TContext
+      > => {
+
+      const mutationOptions = getCloneRoleMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
  * @summary POST /rbac/roles/:code/copy {source_role}: áp bộ
  */
 export const copyOverrides = (
@@ -581,6 +1009,68 @@ export const useCopyOverrides = <TError = BadRequestResponse | UnauthorizedRespo
       > => {
 
       const mutationOptions = getCopyOverridesMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * @summary POST /rbac/roles/:code/deactivate {reason}:
+ */
+export const deactivateRole = (
+    code: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<DeactivateRole200>(
+      {url: `/api/v1/rbac/roles/${code}/deactivate`, method: 'POST', signal
+    },
+      options);
+    }
+  
+
+
+export const getDeactivateRoleMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deactivateRole>>, TError,{code: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof deactivateRole>>, TError,{code: string}, TContext> => {
+
+const mutationKey = ['deactivateRole'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deactivateRole>>, {code: string}> = (props) => {
+          const {code} = props ?? {};
+
+          return  deactivateRole(code,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeactivateRoleMutationResult = NonNullable<Awaited<ReturnType<typeof deactivateRole>>>
+    
+    export type DeactivateRoleMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+
+    /**
+ * @summary POST /rbac/roles/:code/deactivate {reason}:
+ */
+export const useDeactivateRole = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deactivateRole>>, TError,{code: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deactivateRole>>,
+        TError,
+        {code: string},
+        TContext
+      > => {
+
+      const mutationOptions = getDeactivateRoleMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }
@@ -710,6 +1200,319 @@ export const useRestoreDefaults = <TError = BadRequestResponse | UnauthorizedRes
       > => {
 
       const mutationOptions = getRestoreDefaultsMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * @summary GET /rbac/users/:id: view phân quyền đầy đủ của
+ */
+export const userPermDetail = (
+    id: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<UserPermDetail200>(
+      {url: `/api/v1/rbac/users/${id}`, method: 'GET', signal
+    },
+      options);
+    }
+  
+
+
+
+export const getUserPermDetailQueryKey = (id?: string,) => {
+    return [
+    `/api/v1/rbac/users/${id}`
+    ] as const;
+    }
+
+    
+export const getUserPermDetailQueryOptions = <TData = Awaited<ReturnType<typeof userPermDetail>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof userPermDetail>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getUserPermDetailQueryKey(id);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof userPermDetail>>> = ({ signal }) => userPermDetail(id, requestOptions, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof userPermDetail>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type UserPermDetailQueryResult = NonNullable<Awaited<ReturnType<typeof userPermDetail>>>
+export type UserPermDetailQueryError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+
+
+export function useUserPermDetail<TData = Awaited<ReturnType<typeof userPermDetail>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof userPermDetail>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof userPermDetail>>,
+          TError,
+          Awaited<ReturnType<typeof userPermDetail>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useUserPermDetail<TData = Awaited<ReturnType<typeof userPermDetail>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof userPermDetail>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof userPermDetail>>,
+          TError,
+          Awaited<ReturnType<typeof userPermDetail>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useUserPermDetail<TData = Awaited<ReturnType<typeof userPermDetail>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof userPermDetail>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary GET /rbac/users/:id: view phân quyền đầy đủ của
+ */
+
+export function useUserPermDetail<TData = Awaited<ReturnType<typeof userPermDetail>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof userPermDetail>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getUserPermDetailQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+/**
+ * @summary GET /rbac/users/:id/history.
+ */
+export const userOverrideHistory = (
+    id: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<UserOverrideHistory200>(
+      {url: `/api/v1/rbac/users/${id}/history`, method: 'GET', signal
+    },
+      options);
+    }
+  
+
+
+
+export const getUserOverrideHistoryQueryKey = (id?: string,) => {
+    return [
+    `/api/v1/rbac/users/${id}/history`
+    ] as const;
+    }
+
+    
+export const getUserOverrideHistoryQueryOptions = <TData = Awaited<ReturnType<typeof userOverrideHistory>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof userOverrideHistory>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getUserOverrideHistoryQueryKey(id);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof userOverrideHistory>>> = ({ signal }) => userOverrideHistory(id, requestOptions, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof userOverrideHistory>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type UserOverrideHistoryQueryResult = NonNullable<Awaited<ReturnType<typeof userOverrideHistory>>>
+export type UserOverrideHistoryQueryError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+
+
+export function useUserOverrideHistory<TData = Awaited<ReturnType<typeof userOverrideHistory>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof userOverrideHistory>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof userOverrideHistory>>,
+          TError,
+          Awaited<ReturnType<typeof userOverrideHistory>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useUserOverrideHistory<TData = Awaited<ReturnType<typeof userOverrideHistory>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof userOverrideHistory>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof userOverrideHistory>>,
+          TError,
+          Awaited<ReturnType<typeof userOverrideHistory>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useUserOverrideHistory<TData = Awaited<ReturnType<typeof userOverrideHistory>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof userOverrideHistory>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary GET /rbac/users/:id/history.
+ */
+
+export function useUserOverrideHistory<TData = Awaited<ReturnType<typeof userOverrideHistory>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof userOverrideHistory>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getUserOverrideHistoryQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+/**
+ * @summary PUT /rbac/users/:id/overrides: bind chặt +
+ */
+export const updateUserOverrides = (
+    id: string,
+    updateUserOverridesBody: UpdateUserOverridesBody,
+ options?: SecondParameter<typeof customInstance>,) => {
+      
+      
+      return customInstance<UpdateUserOverrides200>(
+      {url: `/api/v1/rbac/users/${id}/overrides`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: updateUserOverridesBody
+    },
+      options);
+    }
+  
+
+
+export const getUpdateUserOverridesMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateUserOverrides>>, TError,{id: string;data: UpdateUserOverridesBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateUserOverrides>>, TError,{id: string;data: UpdateUserOverridesBody}, TContext> => {
+
+const mutationKey = ['updateUserOverrides'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateUserOverrides>>, {id: string;data: UpdateUserOverridesBody}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateUserOverrides(id,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateUserOverridesMutationResult = NonNullable<Awaited<ReturnType<typeof updateUserOverrides>>>
+    export type UpdateUserOverridesMutationBody = UpdateUserOverridesBody
+    export type UpdateUserOverridesMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+
+    /**
+ * @summary PUT /rbac/users/:id/overrides: bind chặt +
+ */
+export const useUpdateUserOverrides = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateUserOverrides>>, TError,{id: string;data: UpdateUserOverridesBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateUserOverrides>>,
+        TError,
+        {id: string;data: UpdateUserOverridesBody},
+        TContext
+      > => {
+
+      const mutationOptions = getUpdateUserOverridesMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * @summary POST /rbac/users/:id/reset-overrides
+ */
+export const resetUserOverrides = (
+    id: string,
+    resetUserOverridesBody: ResetUserOverridesBody,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<ResetUserOverrides200>(
+      {url: `/api/v1/rbac/users/${id}/reset-overrides`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: resetUserOverridesBody, signal
+    },
+      options);
+    }
+  
+
+
+export const getResetUserOverridesMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetUserOverrides>>, TError,{id: string;data: ResetUserOverridesBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof resetUserOverrides>>, TError,{id: string;data: ResetUserOverridesBody}, TContext> => {
+
+const mutationKey = ['resetUserOverrides'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resetUserOverrides>>, {id: string;data: ResetUserOverridesBody}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  resetUserOverrides(id,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResetUserOverridesMutationResult = NonNullable<Awaited<ReturnType<typeof resetUserOverrides>>>
+    export type ResetUserOverridesMutationBody = ResetUserOverridesBody
+    export type ResetUserOverridesMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+
+    /**
+ * @summary POST /rbac/users/:id/reset-overrides
+ */
+export const useResetUserOverrides = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetUserOverrides>>, TError,{id: string;data: ResetUserOverridesBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof resetUserOverrides>>,
+        TError,
+        {id: string;data: ResetUserOverridesBody},
+        TContext
+      > => {
+
+      const mutationOptions = getResetUserOverridesMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }

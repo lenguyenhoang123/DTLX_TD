@@ -42,5 +42,10 @@ export type RefundSubmissionBody = {
    * @nullable
    */
   note?: string | null;
+  /**
+   * @maxLength 300
+   * @nullable
+   */
+  proof_key?: string | null;
   allow_overpay?: boolean;
 };

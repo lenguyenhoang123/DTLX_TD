@@ -6,7 +6,7 @@ import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { CopyTableButton } from '@/components/shared/CopyTableButton';
 import { printPages, printTableHtml } from '@/lib/print';
 import { Can } from '@/auth/PermissionGuard';
-import { hasPermission } from '@/auth/permissions';
+import { hasPermission, isEntityScopedRole } from '@/auth/permissions';
 import { useAuthStore } from '@/stores/auth';
 import { getErrorMessage } from '@/utils/error';
 import { queryClient } from '@/lib/query-client';
@@ -55,7 +55,7 @@ export function SessionDetail({ session: sourceSession }: { session: ExamSession
   // [BUG-05] Thu lệ phí = finance:write (POST exam-candidates/:id/payments);
   // INVESTOR có finance:write nhưng bị BE chặn ghi thu (scoped) → ẩn nút.
   const canCollectFee =
-    hasPermission(permissions, 'finance:write') && user?.role !== 'INVESTOR';
+    hasPermission(permissions, 'finance:write') && !isEntityScopedRole(user?.role);
 
   const onExport = async () => {
     if (!session.id || exporting) return;

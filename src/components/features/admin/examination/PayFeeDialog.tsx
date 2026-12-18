@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/shared/Field';
 import { FormDialog } from '@/components/shared/FormDialog';
-import { hasPermission } from '@/auth/permissions';
+import { hasPermission, isEntityScopedRole } from '@/auth/permissions';
 import { useAuthStore } from '@/stores/auth';
 import { getErrorMessage } from '@/utils/error';
 import { queryClient } from '@/lib/query-client';
@@ -26,7 +26,7 @@ export function PayFeeDialog({
   // [BUG-05] Thu lệ phí cần finance:write; tài khoản scoped (INVESTOR)
   // bị BE chặn ghi thu (exam/fees.go PayFee) → ẩn luôn nút.
   const canCollectFee =
-    hasPermission(permissions, 'finance:write') && user?.role !== 'INVESTOR';
+    hasPermission(permissions, 'finance:write') && !isEntityScopedRole(user?.role);
   const debt = (candidate?.fee_amount ?? 0) - (candidate?.fee_paid ?? 0);
 
   const submit = async () => {

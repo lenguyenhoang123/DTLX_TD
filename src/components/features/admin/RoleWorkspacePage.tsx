@@ -1,6 +1,7 @@
 import { ArrowRight, LockKeyhole } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ROLE_LABELS, ROLE_ADDITIONAL_PAGES, canAccessUserPage } from '@/auth/permissions';
+import { useOrgExtraRoutes } from '@/auth/org-meta';
 import { ROLE_WORKSPACES } from '@/auth/role-workspaces';
 import type { UserRole } from '@/api/models';
 import { adminPagePath } from '@/configs/app-routes';
@@ -12,6 +13,9 @@ import { NAV_GROUPS } from '@/components/features/training/modules';
 export default function RoleWorkspacePage() {
   const user = useAuthStore((state) => state.user);
   const permissions = useAuthStore((state) => state.permissions);
+  // Phase 2 — nghiệp vụ bổ sung resolve sẵn từ BE (extra_routes);
+  // fallback mirror khi meta chưa tải. Hook phải gọi trước early-return.
+  const metaExtras = useOrgExtraRoutes();
   if (
     !user?.role ||
     !Object.hasOwn(ROLE_WORKSPACES, user.role) ||
@@ -20,7 +24,11 @@ export default function RoleWorkspacePage() {
     return null;
   const role = user.role as UserRole;
   const workspace = ROLE_WORKSPACES[role];
-  const additional = ROLE_ADDITIONAL_PAGES[role].filter((page) => canAccessUserPage(user, page, permissions));
+  const additional =
+    metaExtras ??
+    ROLE_ADDITIONAL_PAGES[role].filter((page) =>
+      canAccessUserPage(user, page, permissions),
+    );
   return (
     <div className="space-y-4">
     <RoleWorkflowView
