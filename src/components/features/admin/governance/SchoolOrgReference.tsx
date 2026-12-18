@@ -11,6 +11,7 @@ import {
   FolderOpen,
   BriefcaseBusiness,
 } from 'lucide-react';
+import type { ReactNode } from 'react';
 import type { ListOrgUnits200DataItem as Unit } from '@/api/models';
 import {
   departments,
@@ -21,14 +22,21 @@ import {
   responsibilityColumns,
   responsibilityRows,
   findReferenceUnit,
+  schoolPersonnelGroups,
 } from './school-org-reference';
 import './school-org.css';
 
-type Props = { units: Unit[]; pending: boolean; error?: string; onSelect: (unit: Unit) => void };
+type Props = {
+  units: Unit[];
+  pending: boolean;
+  error?: string;
+  onSelect: (unit: Unit) => void;
+  afterDiagram?: ReactNode;
+};
 const icons = [BriefcaseBusiness, Megaphone, FolderOpen, Users, ClipboardCheck];
 const tones = ['blue', 'orange', 'gold', 'cyan', 'red'];
 
-export function SchoolOrgReference({ units, pending, error, onSelect }: Props) {
+export function SchoolOrgReference({ units, pending, error, onSelect, afterDiagram }: Props) {
   const board = findReferenceUnit(units, 'Hội đồng trường', 'BOARD');
   const executive = findReferenceUnit(units, 'Ban Giám hiệu', 'EXECUTIVE', [
     'Ban giám hiệu nhà trường',
@@ -65,7 +73,7 @@ export function SchoolOrgReference({ units, pending, error, onSelect }: Props) {
         <span className="school-org-node-text">
           <strong>{label}</strong>
           {subtitle && <small>{subtitle}</small>}
-          {!unit && <small>{status}</small>}
+          {!unit && <span className="sr-only">Chưa liên kết đơn vị</span>}
         </span>
       </>
     );
@@ -177,10 +185,12 @@ export function SchoolOrgReference({ units, pending, error, onSelect }: Props) {
           </div>
         </div>
         <p className="school-org-note">
-          Sơ đồ tham chiếu theo tài liệu nhà trường. Đảng bộ, Công đoàn, Đoàn Thanh niên phối hợp
-          hoạt động. Các đơn vị chưa liên kết cần được đối chiếu với danh sách quản lý thực tế.
+          Đảng bộ, Công đoàn, Đoàn Thanh niên phối hợp hoạt động, không phải đơn vị chức năng.
+          Sơ đồ theo báo cáo tự đánh giá của trường; các bộ phận trong Trung tâm ĐTLX là mô hình
+          nghiệp vụ đề xuất – trường điều chỉnh theo quyết định thành lập.
         </p>
       </section>
+      {afterDiagram}
       <h2>Trung tâm Đào tạo lái xe – 5 mảng nghiệp vụ</h2>
       <div className="school-org-areas">
         {workAreas.map((area, i) => {
@@ -211,7 +221,7 @@ export function SchoolOrgReference({ units, pending, error, onSelect }: Props) {
           );
         })}
       </div>
-      <h2>Phân công trách nhiệm theo quy trình (RACI)</h2>
+      <h2>Phân công trách nhiệm theo quy trình</h2>
       <div className="school-org-table">
         <table>
           <thead>
@@ -244,17 +254,7 @@ export function SchoolOrgReference({ units, pending, error, onSelect }: Props) {
       </p>
       <h2>Nhân sự chủ chốt</h2>
       <div className="school-org-people">
-        {people(
-          'Hội đồng trường',
-          units.filter((u) => u.is_active && u.kind === 'BOARD'),
-        )}
-        {people('Ban Giám hiệu', executive ? [executive] : [])}
-        {people(
-          'Trung tâm Đào tạo lái xe',
-          center
-            ? units.filter((u) => u.is_active && (u.id === center.id || u.parent_id === center.id))
-            : [],
-        )}
+        {schoolPersonnelGroups(units).map((group) => people(group.title, group.units))}
       </div>
     </div>
   );

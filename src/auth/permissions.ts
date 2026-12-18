@@ -89,9 +89,10 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'data:import',
     'data:export',
     // V5.5 — GĐ điều hành: cơ cấu + nghị quyết + giao việc full.
-    // CN-B02: org:manage theo mẫu (Giám đốc TT "Cập nhật nhân sự").
+    // CN-B02: org:personnel_manage theo mẫu (Giám đốc TT "Cập nhật
+    // nhân sự").
     'org:read',
-    'org:manage',
+    'org:personnel_manage',
     'resolution:read',
     'resolution:update',
     'task:read',
@@ -351,9 +352,10 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'dashboard:read',
     'audit:read',
     // V5.5 — Hiệu trưởng điều hành trường: nghị quyết + giao việc full.
-    // CN-B02: org:manage theo mẫu (Hiệu trưởng "Cập nhật nhân sự").
+    // CN-B02: org:personnel_manage theo mẫu (Hiệu trưởng "Cập nhật
+    // nhân sự").
     'org:read',
-    'org:manage',
+    'org:personnel_manage',
     'resolution:read',
     'resolution:manage',
     'resolution:update',
@@ -570,7 +572,8 @@ export const PERMISSION_LABELS: Readonly<Record<string, string>> = {
   'rbac:manage': 'Tùy chỉnh & sao chép phân quyền vai trò',
   // V5.5 CN-B02 — cơ cấu tổ chức.
   'org:read': 'Xem sơ đồ & đơn vị tổ chức',
-  'org:manage': 'Quản lý đơn vị, thành viên & RACI',
+  'org:manage': 'Quản lý cơ cấu và đơn vị tổ chức',
+  'org:personnel_manage': 'Cập nhật phân công nhân sự & RACI',
   // V5.5 CN-B04 — nghị quyết.
   'resolution:read': 'Xem nghị quyết & tiến độ',
   'resolution:manage': 'Tạo & chỉnh sửa nghị quyết',
