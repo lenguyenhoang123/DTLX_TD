@@ -28,7 +28,7 @@ export function WorkflowPage({ path }: { path: (page: string) => string }) {
           <h1>Quy trình khóa học</h1>
           <p>
             Phân bố hồ sơ theo 9 bước nghiệp vụ của từng khoá — dữ liệu thời gian thực từ
-            enrollment.
+            ghi danh.
           </p>
         </div>
       </header>
