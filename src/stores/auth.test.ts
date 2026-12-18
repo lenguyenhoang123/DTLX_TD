@@ -20,15 +20,19 @@ describe('auth store', () => {
     expect(useAuthStore.getState().user).toBeNull();
   });
 
-  it('stores the user and resolves effective permissions', () => {
-    useAuthStore.getState().setAuthenticated(director);
+  it('stores the user and the BE-resolved effective permissions', () => {
+    // BE trả effective set (baseline ∪ extras ∪ GRANT − REVOKE) —
+    // store chỉ tiếp nhận, không tự resolve.
+    useAuthStore.getState().setAuthenticated({
+      ...director,
+      permissions: ['course:manage', 'data:import'],
+    });
     const { status, user, permissions } = useAuthStore.getState();
     expect(status).toBe('authenticated');
     expect(user?.id).toBe('u-1');
-    expect(permissions.has('course:manage')).toBe(true); // role baseline
-    expect(permissions.has('data:import')).toBe(true); // extra, valid code
-    expect(permissions.has('not-a-perm')).toBe(false); // unknown code ignored
-    expect(permissions.has('user:manage')).toBe(false); // not in role baseline
+    expect(permissions.has('course:manage')).toBe(true);
+    expect(permissions.has('data:import')).toBe(true);
+    expect(permissions.has('user:manage')).toBe(false);
   });
 
   // V5.6-A3: set BE-resolved phải thắng mirror cục bộ — mirror không
@@ -47,9 +51,12 @@ describe('auth store', () => {
     expect(permissions.has('course:manage')).toBe(false);
   });
 
-  it('falls back to the local mirror when BE omits permissions', () => {
+  // Phase 1: KHÔNG fallback baseline cục bộ — khi response thiếu
+  // permissions, set rỗng (fail-closed) cho tới khi /meta/organization
+  // đồng bộ effective set; BE là nguồn duy nhất quyết định quyền.
+  it('stays empty (fail-closed) when BE omits permissions', () => {
     useAuthStore.getState().setAuthenticated({ ...director });
-    expect(useAuthStore.getState().permissions.has('course:manage')).toBe(true);
+    expect(useAuthStore.getState().permissions.size).toBe(0);
   });
 
 

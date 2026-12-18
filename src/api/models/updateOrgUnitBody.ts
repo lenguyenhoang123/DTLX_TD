@@ -16,7 +16,7 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 
 export type UpdateOrgUnitBody = {
   /** @maxLength 50 */
-  code: string;
+  code?: string;
   /** @maxLength 200 */
   name: string;
   kind: string;

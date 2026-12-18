@@ -1,6 +1,5 @@
 import { create } from 'zustand';
 import type { User } from '@/api/models';
-import { resolvePermissions } from '@/auth/permissions';
 
 export type AuthStatus = 'initializing' | 'authenticated' | 'unauthenticated';
 export type SessionEndReason =
@@ -28,12 +27,12 @@ export const useAuthStore = create<AuthState>((set) => ({
     set({
       status: 'authenticated',
       user,
-      // V5.6-A3: ưu tiên set BE-resolved (đã gồm RBAC overrides) —
-      // mirror cục bộ chỉ là fallback khi server cũ không trả field,
-      // không bao giờ được rộng hơn effective set của BE.
-      permissions: user.permissions !== undefined
-        ? new Set(user.permissions)
-        : resolvePermissions(user.role, user.extra_permissions),
+      // V5.6-A3 + Phase 1: chỉ set quyền BE-resolved (đã gồm RBAC
+      // overrides). KHÔNG fallback baseline cục bộ — khi server chưa
+      // trả permissions, set rỗng = fail-closed cho tới khi
+      // /meta/organization đồng bộ effective set (BE là nguồn duy
+      // nhất quyết định quyền).
+      permissions: new Set(user.permissions ?? []),
       sessionEndReason: null,
     }),
   setUnauthenticated: (reason?: SessionEndReason) =>

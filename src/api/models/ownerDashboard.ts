@@ -15,6 +15,7 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
  */
 import type { OwnerDashboardByWorkflowStep } from './ownerDashboardByWorkflowStep';
 import type { OwnerDashboardLatestSession } from './ownerDashboardLatestSession';
+import type { SchoolSupervision } from './schoolSupervision';
 
 /**
  * HDSD §19.1 — chỉ số tổng hợp, không thông tin cá nhân. Ánh xạ bước: đang học = 1–5, chờ sát hạch = 6–7, thi lại = 8, đạt/chờ GPLX = 9 (hiển thị riêng, không gộp "đang học"). latest_session = kỳ OFFICIAL_EXAM mới nhất CÓ kết quả — khác tỷ lệ đạt lần đầu ở /dashboard/quality.
@@ -34,4 +35,5 @@ export interface OwnerDashboard {
   quota_allowed?: number | null;
   quota_allocated?: number;
   quota_submitted?: number;
+  school_supervision?: SchoolSupervision;
 }

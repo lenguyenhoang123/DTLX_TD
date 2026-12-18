@@ -265,7 +265,10 @@ export function useGetSetting<TData = Awaited<ReturnType<typeof getSetting>>, TE
 /**
  * Giá trị được decode vào typed struct của key — JSON tùy ý
 bị từ chối (400 VALIDATION_FAILED kèm field details).
-Yêu cầu `setting:manage` (SYSTEM_ADMIN). Ghi audit log.
+Key `legal.faq` bắt buộc `legal:faq` (CN-I05 — nhóm quyền
+pháp lý độc lập, `setting:manage` không bypass); mọi key khác
+bắt buộc `setting:manage`.
+Ghi audit log.
 _Trạng thái: đã triển khai._
 
  * @summary Tạo/cập nhật cấu hình (có validation)

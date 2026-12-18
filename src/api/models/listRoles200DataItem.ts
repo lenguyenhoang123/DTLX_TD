@@ -26,4 +26,8 @@ export type ListRoles200DataItem = {
   default_count: number;
   customized_count: number;
   affected_accounts: number;
+  /** @nullable */
+  description?: string | null;
+  /** @nullable */
+  source_role_code?: string | null;
 };

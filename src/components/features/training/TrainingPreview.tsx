@@ -42,18 +42,22 @@ import { Input } from '@/components/ui/input';
 import { EmptyState, Loading } from '@/components/shared/Feedback';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import {
-  aggregateBlockedFor,
-  isAggregateOnlyRole,
-  canAccessPage,
   canAccessUserPage,
   defaultAdminPage,
   resolveAdminHomePage,
   hasPermission,
-  PAGE_ROLE_EXCLUDE,
+  routeAccessibleForRole,
   unavailableHtmlPage,
   resolvePermissions,
   ROLE_LABELS,
 } from '@/auth/permissions';
+import {
+  useOrgMenu,
+  useOrgAccessibleRoutes,
+  useOrgPendingItems,
+  useOrgHome,
+  useOrgMetaReady,
+} from '@/auth/org-meta';
 import {
   useGetResourceAlerts,
   useListStudentAlerts,
@@ -994,19 +998,17 @@ export default function TrainingAdmin({
     Object.values(studentAlerts.data?.data?.summary ?? {}).reduce((a, n) => a + n, 0) +
     Object.values(resourceAlerts.data?.data?.counts ?? {}).reduce((a, n) => a + n, 0);
   const financeAlertCount = (finAlerts.data?.data ?? []).length;
-  // BC-06 portals — vai trò NĐT/GV/HV đáp xuống trang chủ portal của mình
-  // thay vì overview tổng hợp (vốn 403/không phù hợp scope).
-  // Portal pages chỉ hiển thị cho đúng vai trò — không chỉ theo permission.
-  const PORTAL_ROLE: Record<string, string> = {
-    'my-center': 'OWNER',
-    'my-group': 'INVESTOR',
-    'my-teaching': 'TEACHER',
-    'my-learning': 'STUDENT',
-  };
-  // [BUG-07 + A03 §9] OWNER = scope AggregateOnly — mọi endpoint
-  // tài chính row-level trả 403 trừ khi OWNER giữ quyền mở rộng
-  // tương ứng (aggregateBlockedFor); số liệu tổng hợp vẫn xem ở
-  // 'finance'.
+  // Phase 2 — page catalog từ BE: menu + accessible_routes +
+  // pending_items + home đã resolve sẵn (effective perms ∪
+  // overrides). Khi meta chưa tải: demo mode dùng ROUTE_DEFS mirror,
+  // real mode rơi về canAccessUserPage mirror.
+  const metaMenu = useOrgMenu();
+  const metaAccessible = useOrgAccessibleRoutes();
+  const metaPending = useOrgPendingItems();
+  const metaHome = useOrgHome();
+  // Phase 3-A2 — trạng thái catalog BE: chưa tải → Loading; lỗi →
+  // fail-closed (mirror không được cấp quyền ở môi trường thật).
+  const metaReady = useOrgMetaReady();
   // Demo: vai trò hiệu lực = demoRole (menu lọc theo quyền vai trò
   // đó — §2.2); thật: user đăng nhập.
   const orgModel = useOrgModel(!demoMode);
@@ -1017,21 +1019,24 @@ export default function TrainingAdmin({
     : permissions;
   const pageAccessible = (id: string) =>
     !demoMode
-      ? // V5.5 — truyền bộ quyền BE-resolved (auth store) để menu ẩn
-      // ngay khi quyền bị thu hồi; ROLE_PERMISSIONS chỉ là fallback.
-      canAccessUserPage(user, id, permissions, menuModel)
-      : id !== 'workspace' && canAccessPage(effectivePerms, id) &&
-      !(isAggregateOnlyRole(effectiveRole) && aggregateBlockedFor(effectivePerms, id)) &&
-      (!PORTAL_ROLE[id] || PORTAL_ROLE[id] === effectiveRole ||
-        (id === 'my-center' && isAggregateOnlyRole(effectiveRole))) &&
-      !(effectiveRole != null && PAGE_ROLE_EXCLUDE[id]?.includes(effectiveRole));
+      ? // Phase 2+A2 — accessible_routes từ BE là nguồn duy nhất khi
+        // meta đã tải; mirror fallback (qua canAccessUserPage →
+        // fail-closed cho session thật) trong lúc meta đang fetch.
+        (metaAccessible ?? null)
+        ? metaAccessible!.has(id)
+        : canAccessUserPage(user, id, permissions, menuModel)
+      : id !== 'workspace' && routeAccessibleForRole(effectiveRole, effectivePerms, id);
   const homePage = demoMode
     ? defaultAdminPage(effectiveRole)
-    : resolveAdminHomePage(user, permissions, menuModel);
+    : (metaHome ?? resolveAdminHomePage(user, permissions, menuModel));
   // Overview is a real customer menu item for school staff, not a home alias.
   const page = demoMode && routePage === 'overview' ? homePage : routePage;
   const pendingModule = !demoMode
-    ? unavailableHtmlPage(user, page, permissions, menuModel)
+    ? (metaPending ?? null)
+      ? page.startsWith('pending-') && metaPending!.has(page.slice(8))
+        ? page.slice(8)
+        : undefined
+      : unavailableHtmlPage(user, page, permissions, menuModel)
     : undefined;
   const module = MODULES.find((m) => m.key === (PAGE_MODULE_KEYS[page] || page));
   // Mock-backed screens still respect the backend permission set —
@@ -1167,11 +1172,48 @@ export default function TrainingAdmin({
     ),
   };
   const current = NAV_GROUPS.find((g) => g.items.some((i) => i[0] === page));
-  const htmlNav =
-    !demoMode && htmlMenuForRole(user?.role, menuModel)
-      ? permittedHtmlNavigation(user?.role, (route) => pageAccessible(route), menuModel)
-      : undefined;
-  const activeHtml = htmlNav?.find((item) => item.routes.includes(page) || item.id === pendingModule);
+  // Phase 2 — menu resolve sẵn từ BE (contract default + grant
+  // dynamics). Khi meta chưa tải: real mode rơi về fixture
+  // permittedHtmlNavigation; demo luôn dùng fixture + mirror.
+  type NavEntry = {
+    id: string;
+    label: string;
+    icon?: string;
+    route: string;
+    group: string;
+  };
+  const navEntries: NavEntry[] | undefined = (() => {
+    if (!demoMode && metaMenu) {
+      return metaMenu.map((e) => ({
+        id: e.id,
+        label: e.label,
+        icon: e.icon,
+        route: e.route,
+        group: e.group,
+      }));
+    }
+    const htmlNav =
+      !demoMode && htmlMenuForRole(user?.role, menuModel)
+        ? permittedHtmlNavigation(user?.role, (route) => pageAccessible(route), menuModel)
+        : undefined;
+    if (!htmlNav) return undefined;
+    const groupOf = new Map<string, string>();
+    for (const g of NAV_GROUPS) for (const [id] of g.items) groupOf.set(id, g.title);
+    return htmlNav
+      .filter((i) => i.routes.length > 0)
+      .map((item) => ({
+        id: item.id,
+        label: item.label,
+        route: item.routes.includes(page) ? page : item.routes[0]!,
+        group:
+          item.routes.map((r) => groupOf.get(r)).find(Boolean) ??
+          groupOf.get(item.id) ??
+          'Khác',
+      }));
+  })();
+  const activeHtml = navEntries?.find(
+    (e) => e.route === page || `pending-${e.id}` === page,
+  );
   const title =
     activeHtml?.label ??
     (page === 'workspace'
@@ -1200,34 +1242,28 @@ export default function TrainingAdmin({
               : undefined,
       })),
   })).filter((g) => g.items.length > 0);
-  if (htmlNav) {
-    // Preserve the customer menu order and upstream permission filtering:
-    // do not advertise a placeholder for a route the account cannot open.
-    // Pages are grouped by the category they belong to in NAV_GROUPS.
-
+  if (navEntries) {
+    // Menu contract của vai trò (BE-resolved) là sidebar chính — item
+    // chỉ hiện khi tài khoản vào được ít nhất một route của nó.
     type NavItem = (typeof groups)[number]['items'][number];
-    const groupOf = new Map<string, string>();
-    for (const g of NAV_GROUPS) for (const [id] of g.items) groupOf.set(id, g.title);
-
     const buckets = new Map<string, NavItem[]>();
-    for (const item of htmlNav.filter((i) => i.routes.length > 0)) {
-      const route = item.routes.includes(page) ? page : item.routes[0];
+    for (const e of navEntries) {
       const navItem: NavItem = {
-        id: route,
-        label: item.label,
-        to: path(route),
-        icon: navIcons[item.id] || navIcons[route] || FileText,
-        count: item.id === 'alerts' && item.routes.length ? dossierAlertCount : undefined,
+        id: e.route,
+        label: e.label,
+        to: path(e.route),
+        icon: navIcons[e.icon ?? ''] || navIcons[e.id] || navIcons[e.route] || FileText,
+        count: e.id === 'alerts' ? dossierAlertCount : undefined,
       };
-      const title =
-        item.routes.map((r) => groupOf.get(r)).find(Boolean) ?? groupOf.get(item.id) ?? 'Khác';
-      buckets.set(title, [...(buckets.get(title) ?? []), navItem]);
+      buckets.set(e.group, [...(buckets.get(e.group) ?? []), navItem]);
     }
     const order = [...NAV_GROUPS.map((g) => g.title), 'Khác'];
     groups.splice(
       0,
       groups.length,
-      ...order.filter((t) => buckets.has(t)).map((title) => ({ title, items: buckets.get(title)! })),
+      ...order
+        .filter((t) => buckets.has(t))
+        .map((title) => ({ title, items: buckets.get(title)! })),
     );
   }
 const currentGroupTitle =
@@ -1316,18 +1352,43 @@ if (demoMode && !demoRole) {
     </div>
   );
 }
-  if (!demoMode && menuModel === 'SCHOOL_ATTACHED' && page === 'resolutions' && pageAccessible('school-council'))
-    return <Navigate to={path('school-council')} replace />;
-  if (!demoMode && page === 'workspace' && homePage !== 'workspace')
-    return <Navigate to={path(homePage)} replace />;
-  if (!demoMode && page === 'workspace')
-    return <EmptyState title="Tài khoản chưa có chức năng được cấp quyền" />;
+// Phase 3-A2 — fail-closed gate: session thật mà catalog quyền BE
+// chưa sẵn sàng thì không render nav/page từ mirror.
+if (!demoMode && !metaReady.ready) {
+  if (metaReady.error) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center p-6">
+        <div role="alert" className={panel}>
+          <h1 className="text-xl font-semibold">Không tải được phân quyền</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Không xác định được quyền truy cập từ máy chủ — trang bị chặn thay
+            vì đoán quyền cục bộ. Kiểm tra kết nối rồi thử lại.
+          </p>
+          <Button
+            className="mt-4"
+            variant="outline"
+            onClick={() => window.location.reload()}
+          >
+            Tải lại trang
+          </Button>
+        </div>
+      </div>
+    );
+  }
+  return <Loading label="Đang tải phân quyền..." />;
+}
+if (!demoMode && menuModel === 'SCHOOL_ATTACHED' && page === 'resolutions' && pageAccessible('school-council'))
+  return <Navigate to={path('school-council')} replace />;
+if (!demoMode && page === 'workspace' && homePage !== 'workspace')
+  return <Navigate to={path(homePage)} replace />;
+if (!demoMode && page === 'workspace')
+  return <EmptyState title="Tài khoản chưa có chức năng được cấp quyền" />;
 return (
   <>
     <AdminShell
       groups={groups}
       showPublicLink={false}
-      preserveMenuOrder={!!htmlNav}
+      preserveMenuOrder={!!navEntries}
       home={path(homePage)}
       title={title}
       group={currentGroupTitle}

@@ -54,7 +54,7 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
 /**
- * BC-06 §4. Data Scope: scoped roles chỉ thấy tài liệu dùng chung (course_id=NULL) hoặc gắn khóa trong phạm vi của họ. Perm: `document:read`.
+ * BC-06 §4. Data Scope: scoped roles chỉ thấy tài liệu dùng chung (course_id=NULL) hoặc gắn khóa trong phạm vi của họ. CN-I05 — nhóm quyền pháp lý độc lập: `document:read` đọc mọi category TRỪ REGULATION (kết quả tự loại REGULATION ra); `legal:read` chỉ đọc REGULATION; xin `category=REGULATION` khi thiếu `legal:read` → 403.
  * @summary Danh sách tài liệu đào tạo (giáo án, giáo trình, mẫu biểu, văn bản quy định, đính kèm, khác)
  */
 export const listDocuments = (
@@ -148,7 +148,7 @@ export function useListDocuments<TData = Awaited<ReturnType<typeof listDocuments
 
 
 /**
- * Multipart: file + category + title + optional course_id + optional meta (JSON DocMeta). Server kiểm tra extension/size/ magic-bytes (không tin MIME client), object key do server sinh `category/uuid/filename`. REGULATION mặc định legal_status=UNVERIFIED. Perm: `document:write`.
+ * Multipart: file + category + title + optional course_id + optional meta (JSON DocMeta). Server kiểm tra extension/size/ magic-bytes (không tin MIME client), object key do server sinh `category/uuid/filename`. REGULATION mặc định legal_status=UNVERIFIED. Perm (CN-I05, per-field): category REGULATION cần `legal:manage` (+ `legal:verify` nếu khai báo legal_status/effectiveness_status khác mặc định); category khác cần `document:write`.
  * @summary Upload tài liệu vào private bucket
  */
 export const uploadDocument = (
@@ -223,6 +223,7 @@ export const useUploadDocument = <TError = ValidationErrorResponse | ForbiddenRe
       return useMutation(mutationOptions, queryClient);
     }
     /**
+ * CN-I05: doc REGULATION cần `legal:read`; category khác cần `document:read` — hai nhóm độc lập, không bypass lẫn nhau.
  * @summary Chi tiết tài liệu (scope-checked)
  */
 export const getDocument = (
@@ -315,6 +316,7 @@ export function useGetDocument<TData = Awaited<ReturnType<typeof getDocument>>, 
 
 
 /**
+ * Perm theo field (CN-I05): doc thường → `document:write`; REGULATION → `legal:manage` (nội dung/meta thường) / `legal:verify` (legal_status, effectiveness_status — audit DOCUMENT_LEGAL_VERIFY) / `legal:milestone` (thêm/xoá/sửa mốc) / `legal:ready` (chỉ tick sẵn sàng).
  * @summary Cập nhật metadata tài liệu (không đổi file)
  */
 export const updateDocument = (
@@ -379,6 +381,7 @@ export const useUpdateDocument = <TError = ValidationErrorResponse | ForbiddenRe
       return useMutation(mutationOptions, queryClient);
     }
     /**
+ * CN-I05: văn bản REGULATION cần `legal:manage`; tài liệu khác cần `document:write`.
  * @summary Xóa mềm tài liệu (audit DOCUMENT_DELETE)
  */
 export const deleteDocument = (
@@ -440,7 +443,7 @@ export const useDeleteDocument = <TError = ForbiddenResponse | NotFoundResponse,
       return useMutation(mutationOptions, queryClient);
     }
     /**
- * Kiểm tra `document:read` + DataScope trước khi cấp URL — doc ngoài phạm vi trả 404 (không lộ sự tồn tại). URL ngắn hạn (900s), không public vĩnh viễn, không log credential; mọi lần cấp đều audit DOCUMENT_DOWNLOAD.
+ * Kiểm tra quyền theo category + DataScope trước khi cấp URL — doc ngoài phạm vi trả 404 (không lộ sự tồn tại). CN-I05: doc REGULATION cần `legal:read`; category khác cần `document:read`. URL ngắn hạn (900s), không public vĩnh viễn, không log credential; mọi lần cấp đều audit DOCUMENT_DOWNLOAD.
  * @summary Cấp presigned URL tải tài liệu (scope + audit)
  */
 export const downloadDocument = (

@@ -8,6 +8,7 @@ import { getErrorMessage } from '@/utils/error';
 import { workflowStepLabel } from '@/lib/workflow-steps';
 import { queryClient } from '@/lib/query-client';
 import { useAuthStore } from '@/stores/auth';
+import { linkedEntityCollection } from '@/auth/permissions';
 import { useCreateSubmission, useListEligibleEnrollments, usePreviewSubmission } from '@/api/endpoints/finance/finance';
 import { useListCourses } from '@/api/endpoints/courses/courses';
 import { useListInvestors } from '@/api/endpoints/investors/investors';
@@ -34,7 +35,7 @@ export function SubmissionCreateDialog({
   investorLabel?: string;
 }) {
   const user = useAuthStore((s) => s.user);
-  const isInvestor = user?.role === 'INVESTOR';
+  const isInvestor = linkedEntityCollection(user?.role) === 'investors';
   const fixedInvestor = isInvestor ? (user?.linked_entity_id ?? '') : '';
   const permissions = useAuthStore((s) => s.permissions);
   const allowed = permissions.has('finance:write') && (!isInvestor || !!fixedInvestor);

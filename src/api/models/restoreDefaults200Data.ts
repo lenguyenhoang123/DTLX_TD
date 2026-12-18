@@ -34,4 +34,9 @@ export type RestoreDefaults200Data = {
   overrides: RestoreDefaults200DataOverridesItem[];
   permissions: RestoreDefaults200DataPermissionsItem[];
   affected_accounts: number;
+  built_in: boolean;
+  /** @nullable */
+  description?: string | null;
+  /** @nullable */
+  source_role_code?: string | null;
 } | null;
