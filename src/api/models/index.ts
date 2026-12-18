@@ -420,6 +420,8 @@ export * from './listOrgUnitsParams';
 export * from './listPayrollMonths200';
 export * from './listPayrollMonths200DataItem';
 export * from './listPayrollMonthsParams';
+export * from './listResolutionAssignees200';
+export * from './listResolutionAssignees200DataItem';
 export * from './listResolutions200';
 export * from './listResolutions200DataItem';
 export * from './listResolutions200Meta';

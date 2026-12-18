@@ -49,6 +49,7 @@ const MODULE_LABELS: Record<string, string> = {
   submission: 'Phiếu nộp hồ sơ',
   finance: 'Tài chính',
   document: 'Tài liệu',
+  legal: 'Văn bản & giải đáp',
   report: 'Báo cáo',
   alert: 'Cảnh báo',
   quality: 'Chất lượng',

@@ -49,8 +49,25 @@ describe('role workspaces', () => {
     expect(canAccessUserPage(student, 'payroll')).toBe(false);
     expect(canAccessUserPage({ role: 'SYSTEM_ADMIN' }, 'data-hub')).toBe(true);
     // BOARD_CHAIRMAN là role thật (V5.1) — payroll nằm trong menu HĐ
-    // nhưng bị chặn aggregate-only → hiển thị pending placeholder.
-    expect(unavailableHtmlPage({ role: 'BOARD_CHAIRMAN' }, 'pending-payroll')).toBe('payroll');
+    // của index.html nhưng là module row-level (lương/BH từng người):
+    // aggregate-only không có board:* extra → sidebar ẩn item và
+    // placeholder pending cũng ẩn (không quảng bá module bị khoá).
+    expect(unavailableHtmlPage({ role: 'BOARD_CHAIRMAN' }, 'pending-payroll')).toBeUndefined();
+    // Dynamic RBAC: extra_permissions board:salary_view mở khoá trang
+    // payroll thật (finance:read có sẵn + aggregate-block gỡ); revoke
+    // (không còn extra) khoá lại — không qua placeholder.
+    expect(
+      canAccessUserPage(
+        { role: 'BOARD_CHAIRMAN', extra_permissions: ['board:salary_view'] },
+        'payroll',
+      ),
+    ).toBe(true);
+    expect(
+      unavailableHtmlPage(
+        { role: 'BOARD_CHAIRMAN', extra_permissions: ['board:salary_view'] },
+        'pending-payroll',
+      ),
+    ).toBeUndefined();
     for (const role of Object.keys(ROLE_PERMISSIONS)) {
       expect(canAccessUserPage({ role, linked_entity_id: 'linked' }, defaultAdminPage(role))).toBe(true);
     }

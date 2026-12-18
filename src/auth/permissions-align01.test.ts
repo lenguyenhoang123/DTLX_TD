@@ -112,13 +112,14 @@ describe('Alignment-01 permission matrix', () => {
     expect(hasPermission(perms(UserRole.SYSTEM_ADMIN), 'data:import')).toBe(true);
   });
 
-  // BUG-08 (HDSD §1.2 tr.4–5): Quy định & lộ trình thuộc menu mọi
-  // vai trò TRỪ học viên — gate bằng setting:read.
-  it('BUG-08: mọi vai trò trừ STUDENT xem được Quy định', () => {
-    expect(PAGE_PERMISSIONS.regulations).toEqual(['setting:read']);
+  // CN-I05: trang Văn bản & giải đáp gate bằng legal:read — nhóm
+  // quyền pháp lý độc lập; STUDENT + INVESTOR không có quyền này
+  // (index.html khách hàng không xếp vanban vào nav của họ).
+  it('CN-I05: trang Văn bản & giải đáp cần legal:read', () => {
+    expect(PAGE_PERMISSIONS.regulations).toEqual(['legal:read']);
     for (const [role, list] of Object.entries(ROLE_PERMISSIONS)) {
       const p = new Set(list);
-      if (role === UserRole.STUDENT) {
+      if (role === UserRole.STUDENT || role === UserRole.INVESTOR) {
         expect(canAccessPage(p, 'regulations')).toBe(false);
       } else {
         expect(canAccessPage(p, 'regulations')).toBe(true);

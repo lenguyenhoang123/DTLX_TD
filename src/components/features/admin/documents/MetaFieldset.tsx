@@ -17,10 +17,20 @@ export function MetaFieldset({
   meta,
   onChange,
   isRegulation,
+  canManage = true,
+  canVerify = true,
+  canMilestone = true,
+  canReady = true,
 }: {
   meta: MetaFields;
   onChange: (m: MetaFields) => void;
   isRegulation: boolean;
+  /** CN-I05 — effective legal:* trên văn bản REGULATION; văn bản
+   * thường mặc định true (đã gate document:write ở tầng trên). */
+  canManage?: boolean;
+  canVerify?: boolean;
+  canMilestone?: boolean;
+  canReady?: boolean;
 }) {
   const set = (k: keyof MetaFields, v: string) => onChange({ ...meta, [k]: v });
   const setMilestone = (i: number, k: keyof DocMetaMilestonesItem, v: string | boolean) =>
@@ -31,10 +41,18 @@ export function MetaFieldset({
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <Field label="Môn học / nội dung liên quan">
-        <Input value={meta.subject} onChange={(e) => set('subject', e.target.value)} />
+        <Input
+          value={meta.subject}
+          onChange={(e) => set('subject', e.target.value)}
+          disabled={isRegulation && !canManage}
+        />
       </Field>
       <Field label="Hạng đào tạo">
-        <Select value={meta.license_class} onChange={(e) => set('license_class', e.target.value)}>
+        <Select
+          value={meta.license_class}
+          onChange={(e) => set('license_class', e.target.value)}
+          disabled={isRegulation && !canManage}
+        >
           <option value="">— Không áp dụng —</option>
           {LICENSE_CLASSES.map((c) => (
             <option key={c}>{c}</option>
@@ -44,22 +62,32 @@ export function MetaFieldset({
       {isRegulation && (
         <>
           <Field label="Số hiệu văn bản">
-            <Input value={meta.doc_no} onChange={(e) => set('doc_no', e.target.value)} />
+            <Input
+              value={meta.doc_no}
+              onChange={(e) => set('doc_no', e.target.value)}
+              disabled={!canManage}
+            />
           </Field>
           <Field label="Cơ quan ban hành">
             <Input
               value={meta.issuing_authority}
               onChange={(e) => set('issuing_authority', e.target.value)}
+              disabled={!canManage}
             />
           </Field>
           <Field label="Nguồn tham chiếu">
-            <Input value={meta.source} onChange={(e) => set('source', e.target.value)} />
+            <Input
+              value={meta.source}
+              onChange={(e) => set('source', e.target.value)}
+              disabled={!canManage}
+            />
           </Field>
           <Field label="Ngày ban hành">
             <Input
               type="date"
               value={meta.issued_date}
               onChange={(e) => set('issued_date', e.target.value)}
+              disabled={!canManage}
             />
           </Field>
           <Field label="Ngày hiệu lực">
@@ -67,6 +95,7 @@ export function MetaFieldset({
               type="date"
               value={meta.effective_date}
               onChange={(e) => set('effective_date', e.target.value)}
+              disabled={!canManage}
             />
           </Field>
           <Field
@@ -78,6 +107,7 @@ export function MetaFieldset({
               onChange={(e) =>
                 set('effectiveness_status', e.target.value as DocMetaEffectivenessStatus)
               }
+              disabled={!canVerify}
             >
               <option value="">— Mặc định (chưa xác minh) —</option>
               {Object.entries(EFFECTIVENESS_LABELS).map(([k, v]) => (
@@ -91,6 +121,7 @@ export function MetaFieldset({
             <Select
               value={meta.legal_status}
               onChange={(e) => set('legal_status', e.target.value as DocMetaLegalStatus)}
+              disabled={!canVerify}
             >
               <option value="">— Mặc định —</option>
               <option value={Legal.UNVERIFIED}>Chưa xác nhận — tham khảo</option>
@@ -98,7 +129,11 @@ export function MetaFieldset({
             </Select>
           </Field>
           <Field label="Tóm tắt nội dung" className="sm:col-span-2">
-            <Input value={meta.summary} onChange={(e) => set('summary', e.target.value)} />
+            <Input
+              value={meta.summary}
+              onChange={(e) => set('summary', e.target.value)}
+              disabled={!canManage}
+            />
           </Field>
           <div className="space-y-2 sm:col-span-2">
             <p className="text-sm font-medium">
@@ -117,24 +152,28 @@ export function MetaFieldset({
                     type="date"
                     value={ms.date ?? ''}
                     onChange={(e) => setMilestone(i, 'date', e.target.value)}
+                    disabled={!canMilestone}
                   />
                 </Field>
                 <Field label="Nội dung">
                   <Input
                     value={ms.label ?? ''}
                     onChange={(e) => setMilestone(i, 'label', e.target.value)}
+                    disabled={!canMilestone}
                   />
                 </Field>
                 <Field label="Căn cứ">
                   <Input
                     value={ms.basis ?? ''}
                     onChange={(e) => setMilestone(i, 'basis', e.target.value)}
+                    disabled={!canMilestone}
                   />
                 </Field>
                 <Field label="Phụ trách">
                   <Input
                     value={ms.owner ?? ''}
                     onChange={(e) => setMilestone(i, 'owner', e.target.value)}
+                    disabled={!canMilestone}
                   />
                 </Field>
                 <label className="flex items-center gap-1.5 pb-2 text-sm">
@@ -142,6 +181,7 @@ export function MetaFieldset({
                     type="checkbox"
                     checked={!!ms.ready}
                     onChange={(e) => setMilestone(i, 'ready', e.target.checked)}
+                    disabled={!canReady}
                   />
                   Sẵn sàng
                 </label>
@@ -151,6 +191,7 @@ export function MetaFieldset({
                   size="icon"
                   className="ops-row-action"
                   aria-label="Xoá mốc"
+                  disabled={!canMilestone}
                   onClick={() =>
                     onChange({ ...meta, milestones: meta.milestones.filter((_, j) => j !== i) })
                   }
@@ -163,6 +204,7 @@ export function MetaFieldset({
               type="button"
               variant="outline"
               size="sm"
+              disabled={!canMilestone}
               onClick={() =>
                 onChange({
                   ...meta,
@@ -176,7 +218,11 @@ export function MetaFieldset({
         </>
       )}
       <Field label="Mô tả" className="sm:col-span-2">
-        <Input value={meta.description} onChange={(e) => set('description', e.target.value)} />
+        <Input
+          value={meta.description}
+          onChange={(e) => set('description', e.target.value)}
+          disabled={isRegulation && !canManage}
+        />
       </Field>
     </div>
   );
