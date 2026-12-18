@@ -24,6 +24,71 @@ import { InstructorDetailDialog } from './InstructorDetailDialog';
 import { InstructorHistoryDialog } from './InstructorHistoryDialog';
 import { instructorStatusBadge } from './instructor-status';
 
+import { useQuery } from '@tanstack/react-query';
+import { downloadInstructorDocument } from '@/api/endpoints/instructors/instructors';
+import type { DocEntry } from '@/api/models';
+import { cn } from '@/lib/utils';
+
+export function InstructorAvatar({
+  instructorId,
+  name,
+  photo,
+  status,
+}: {
+  instructorId: string;
+  name?: string;
+  photo?: Partial<DocEntry>;
+  status?: string;
+}) {
+  const { data: url, isPending } = useQuery({
+    queryKey: ['instructor-photo-url', instructorId, photo?.file_key],
+    queryFn: async () => {
+      const res = await downloadInstructorDocument(instructorId, 'photo', {
+        params: { view: 'inline' },
+      });
+      return res.data?.url ?? null;
+    },
+    enabled: !!photo,
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  });
+
+  const base = 'h-9 w-9 rounded-full ring-1 ring-slate-200';
+  const active = status === 'ACTIVE'; // adjust to your real status value
+
+  return (
+    <span className="relative inline-block flex-none">
+      {photo && isPending ? (
+        <span className={cn(base, 'block animate-pulse bg-slate-200')} />
+      ) : url ? (
+        <img
+          src={url}
+          alt={name ?? 'Ảnh giáo viên'}
+          loading="lazy"
+          className={cn(base, 'block bg-white object-cover')}
+        />
+      ) : (
+        <span
+          className={cn(
+            base,
+            'grid place-items-center bg-gradient-to-br from-slate-100 to-slate-200 text-sm font-semibold text-slate-500',
+          )}
+          aria-hidden
+        >
+          {(name ?? '?').trim().charAt(0).toUpperCase()}
+        </span>
+      )}
+      <span
+        aria-hidden
+        className={cn(
+          'absolute -bottom-px -right-px h-2.5 w-2.5 rounded-full border-2 border-white',
+          active ? 'bg-emerald-500' : 'bg-slate-400',
+        )}
+      />
+    </span>
+  );
+}
+
 export default function InstructorsPage() {
   const list = useServerList<{
     status?: string;
@@ -56,7 +121,27 @@ export default function InstructorsPage() {
         sortKey: 'code',
         cell: (t) => <span className="font-semibold text-slate-800">{t.code}</span>,
       },
-      { id: 'name', header: 'Họ tên', sortKey: 'full_name', cell: (t) => t.full_name || '—' },
+      {
+        id: 'instructor',
+        header: 'Giáo viên',
+        sortKey: 'full_name',
+        cell: (t) => (
+          <div className="flex items-center gap-3">
+            {t.id && (
+              <InstructorAvatar
+                instructorId={t.id}
+                name={t.full_name}
+                photo={t.documents?.photo}
+                status={t.status}
+              />
+            )}
+            <div className="min-w-0">
+              <div className="truncate font-medium text-slate-800">{t.full_name || '—'}</div>
+              <div className="text-xs text-slate-500">{t.code}</div>
+            </div>
+          </div>
+        ),
+      },
       {
         id: 'type',
         header: 'Loại',

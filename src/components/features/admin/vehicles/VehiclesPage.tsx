@@ -26,6 +26,71 @@ import { OWNERSHIP_LABELS, VEHICLE_STATUS_LABELS, LICENSE_CLASSES, DAT_STATUS_LA
 import { VehicleFormDialog } from './VehicleFormDialog';
 import { VehicleDetailDialog } from './VehicleDetailDialog';
 import { vehicleStatusBadge } from './vehicle-status';
+import { useQuery } from '@tanstack/react-query';
+import { cn } from '@/lib/utils';
+import { downloadVehicleDocument } from '@/api/endpoints/vehicles/vehicles';
+import { DocEntry } from '@/api/models';
+import { CarFront } from 'lucide-react';
+
+export function VehiclePhotos({
+  vehicleId,
+  name,
+  photo,
+  status,
+  }:{
+    vehicleId: string;
+    name?: string;
+    photo?: Partial<DocEntry>;
+    status?: string;
+  }) {
+      const { data: url, isPending } = useQuery({
+    queryKey: ['vehicle-photo-url', vehicleId, photo?.file_key],
+    queryFn: async () => {
+      const res = await downloadVehicleDocument(vehicleId, 'photo', {
+        params: { view: 'inline' },
+      });
+      return res.data?.url ?? null;
+    },
+    enabled: !!photo,
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  });
+
+  const base = 'h-14 w-20 rounded-lg ring-1 ring-slate-200';
+  const active = status === 'ACTIVE'; 
+
+  return (
+    <span className="relative flex h-14 w-20 flex-none items-left justify-left">
+      {photo && isPending ? (
+        <span className={cn(base, 'block animate-pulse bg-slate-200')} />
+      ) : url ? (
+        <img
+          src={url}
+          alt={name ?? 'Ảnh xe'}
+          loading="lazy"
+          className={cn(base, 'block bg-white object-cover')}
+        />
+      ) : (
+        <span
+          className={cn(
+            base,
+            'grid place-items-center bg-gradient-to-br from-slate-100 to-slate-200 text-sm font-semibold text-slate-500',
+          )}
+          aria-hidden
+        >
+           <CarFront className="h-6 w-6" />
+        </span>
+      )}
+      <span
+        aria-hidden
+        className={cn(
+          'absolute -bottom-px -right-px h-2.5 w-2.5 rounded-full border-2 border-white',
+          active ? 'bg-emerald-500' : 'bg-slate-400',
+        )}
+      />
+    </span>
+  );
+  }
 
 // ---------- List page ----------
 
@@ -130,6 +195,21 @@ export default function VehiclesPage() {
         sortKey: 'plate_number',
         cell: (v) => <span className="font-semibold text-slate-800">{v.plate_number}</span>,
       },
+  {
+  id: 'picture',
+  header: 'Ảnh',
+  cell: (v) =>
+    v.id ? (
+      <VehiclePhotos
+        vehicleId={v.id}
+        name={v.investor_name}
+        photo={v.documents?.photo}
+        status={v.status} 
+      />
+    ) : (
+      '—'
+    ),
+},
       {
         id: 'class',
         header: 'Hạng',
