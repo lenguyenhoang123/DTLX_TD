@@ -1,0 +1,315 @@
+/* Organisation chart from the customer's vCocau reference. */
+.school-org-reference {
+  display: grid;
+  gap: 14px;
+  color: #14202e;
+}
+.school-org-reference h2 {
+  font-size: 17px;
+  font-weight: 700;
+  margin: 6px 0 0;
+  color: #0f2a47;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.school-org-reference h2::before {
+  content: '';
+  height: 20px;
+  width: 5px;
+  border-radius: 4px;
+  background: linear-gradient(#42a5f5, #1565c0);
+}
+.school-org-card {
+  border: 1px solid #dde6f2;
+  border-radius: 16px;
+  padding: 14px;
+  background: white;
+  min-width: 0;
+  box-shadow:
+    0 1px 2px #10284008,
+    0 6px 20px #1565c00f;
+}
+.school-org-chart-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.school-org-node {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid #dde6f2;
+  border-radius: 10px;
+  background: white;
+  color: #14202e;
+  box-shadow: 0 1px 2px #0f2a470d;
+}
+button.school-org-node:hover,
+button.school-org-node:focus-visible {
+  border-color: #1565c0;
+  outline: 2px solid #9dbce8;
+  outline-offset: 1px;
+  cursor: pointer;
+}
+.school-org-node-text {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.school-org-node strong {
+  font-size: 13.5px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+.school-org-node small,
+.school-org-note,
+.school-org-person small {
+  font-size: 12px;
+  color: #5a6676;
+}
+.school-org-node.top,
+.school-org-node.executive {
+  width: fit-content;
+  max-width: 100%;
+  min-width: min(100%, 250px);
+  justify-content: center;
+}
+.school-org-node.top {
+  background: #0033cc;
+  color: white;
+  border-color: #0033cc;
+}
+.school-org-node.top small {
+  color: #dce8f7;
+}
+.school-org-node.executive {
+  background: #e8f1fc;
+  border-color: #9dbce8;
+}
+.school-org-node.driving {
+  border: 2px solid #e31e24;
+}
+.school-org-connector {
+  width: 2px;
+  height: 16px;
+  background: #9dbce8;
+}
+.school-org-columns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+  gap: 10px;
+  align-items: start;
+}
+.school-org-group {
+  background: #fbfcfe;
+  padding: 10px;
+  border: 1px dashed #b9c4d2;
+  border-radius: 12px;
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.school-org-group h3 {
+  color: #5a6676;
+  text-transform: uppercase;
+  text-align: center;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  font-size: 11.5px;
+  margin: 0 0 3px;
+}
+.school-org-group.center {
+  border-color: #e31e24;
+}
+.school-org-group.center > h3 {
+  color: #e31e24;
+}
+.school-org-children {
+  display: grid;
+  gap: 4px;
+  padding-left: 12px;
+  border-left: 2px solid #f4b4b6;
+  margin: 0 0 4px 8px;
+}
+.school-org-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: white;
+  background: linear-gradient(135deg, #60a5fa, #1d4ed8);
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  box-shadow:
+    0 3px 8px #0f2a472b,
+    inset 0 1px #ffffff59;
+}
+.school-org-icon.purple {
+  background: linear-gradient(135deg, #a78bfa, #7c3aed);
+}
+.school-org-icon.gold {
+  background: linear-gradient(135deg, #facc15, #a16207);
+}
+.school-org-icon.cyan {
+  background: linear-gradient(135deg, #22d3ee, #0e7490);
+}
+.school-org-icon.green {
+  background: linear-gradient(135deg, #34d399, #047857);
+}
+.school-org-icon.red {
+  background: linear-gradient(135deg, #f87171, #b91c1c);
+}
+.school-org-icon.orange {
+  background: linear-gradient(135deg, #fb923c, #c2410c);
+}
+.school-org-icon.pink {
+  background: linear-gradient(135deg, #f472b6, #be185d);
+}
+.school-org-chart-stack + .school-org-note {
+  margin-top: 9px;
+}
+.school-org-areas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.school-org-area {
+  border-left: 4px solid #1565c0;
+  font-size: 13px;
+}
+.school-org-area h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 6px;
+  font-weight: 650;
+  font-size: 15px;
+}
+.school-org-area ul {
+  list-style: disc;
+  padding-left: 18px;
+  margin-top: 6px;
+  line-height: 1.6;
+}
+.school-org-role-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-top: 9px;
+}
+.school-org-role {
+  display: inline-block;
+  background: #e8f1fc;
+  color: #174c91;
+  border-radius: 999px;
+  font-size: 12px;
+  padding: 3px 8px;
+}
+.school-org-table {
+  overflow-x: auto;
+  border: 1px solid #dde6f2;
+  border-radius: 14px;
+  background: white;
+}
+.school-org-table table {
+  border-collapse: collapse;
+  width: 100%;
+  min-width: 890px;
+  font-size: 12.5px;
+}
+.school-org-table th,
+.school-org-table td {
+  padding: 9px 7px;
+  border-bottom: 1px solid #e7edf4;
+  text-align: center;
+}
+.school-org-table thead th {
+  color: #1a3b61;
+  background: linear-gradient(#f0f5fc, #e3ecf8);
+  white-space: nowrap;
+}
+.school-org-table th:first-child {
+  text-align: left;
+  min-width: 220px;
+}
+.school-org-table tbody th {
+  font-weight: 500;
+}
+.school-org-table tr:last-child > * {
+  border-bottom: 0;
+}
+.school-org-table tbody tr:hover {
+  background: #f3f7fd;
+}
+.school-org-raci {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.school-org-raci.TH {
+  color: white;
+  background: #1565c0;
+}
+.school-org-raci.PD {
+  color: white;
+  background: #e31e24;
+}
+.school-org-raci.PH {
+  color: #124c94;
+  background: #e8f1fc;
+}
+.school-org-raci.GS {
+  color: #934b08;
+  background: #fff2df;
+}
+.school-org-people {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.school-org-people h3 {
+  font-weight: 650;
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+.school-org-person {
+  display: grid;
+  gap: 2px;
+  padding: 7px 0;
+  border-top: 1px solid #eef1f5;
+  font-size: 13px;
+}
+@media (max-width: 1150px) {
+  .school-org-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .school-org-group.center {
+    grid-column: auto;
+  }
+  .school-org-group:last-child {
+    grid-column: 1/-1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .school-org-group:last-child h3 {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 740px) {
+  .school-org-columns,
+  .school-org-areas,
+  .school-org-people,
+  .school-org-group:last-child {
+    grid-template-columns: 1fr;
+  }
+  .school-org-group:last-child {
+    grid-column: auto;
+  }
+}

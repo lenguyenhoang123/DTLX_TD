@@ -68,6 +68,10 @@ describe('role workspaces', () => {
         'pending-payroll',
       ),
     ).toBeUndefined();
+    // Customer's final school NAV: payroll is not a chairman menu item.
+    // Do not advertise a restricted placeholder or permit the direct route.
+    expect(unavailableHtmlPage({ role: 'BOARD_CHAIRMAN' }, 'pending-payroll', undefined, 'SCHOOL_ATTACHED')).toBeUndefined();
+    expect(canAccessUserPage({ role: 'BOARD_CHAIRMAN' }, 'payroll', undefined, 'SCHOOL_ATTACHED')).toBe(false);
     for (const role of Object.keys(ROLE_PERMISSIONS)) {
       expect(canAccessUserPage({ role, linked_entity_id: 'linked' }, defaultAdminPage(role))).toBe(true);
     }
@@ -93,7 +97,9 @@ describe('role workspaces', () => {
     const user = { role };
     expect(canAccessUserPage(user, 'workspace')).toBe(true);
     expect(canAccessUserPage(user, 'my-center')).toBe(true);
-    expect(canAccessUserPage(user, 'allocation')).toBe(true);
+    // Customer-approved 7/5 menu split: allocation and budget belong to the chairman only.
+    expect(canAccessUserPage(user, 'allocation', undefined, 'SCHOOL_ATTACHED')).toBe(role === 'BOARD_CHAIRMAN');
+    expect(canAccessUserPage(user, 'budgets', undefined, 'SCHOOL_ATTACHED')).toBe(role === 'BOARD_CHAIRMAN');
     for (const page of ['students', 'accounts', 'transactions', 'expenses', 'payroll', 'vouchers', 'submissions', 'reconcile', 'yard-bookings']) {
       expect(canAccessUserPage(user, page)).toBe(false);
     }

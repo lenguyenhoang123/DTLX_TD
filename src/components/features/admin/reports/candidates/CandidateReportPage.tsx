@@ -656,17 +656,18 @@ export function CandidateReportPage() {
   // CN-C15 §4 — phiếu thí sinh chỉ khi student:read; BOARD/aggregate
   // không gọi trực tiếp (list đã mask PII phía BE).
   const canCard = hasPermission(perms, 'student:read');
-  const [tab, setTab] = useState<TabKey>('list');
+  const [selectedTab, setTab] = useState<TabKey>(canCard ? 'card' : 'list');
+  const tab = selectedTab === 'card' && !canCard ? 'list' : selectedTab;
   const [cardStudent, setCardStudent] = useState<string>();
 
   const items: readonly { value: TabKey; label: string }[] = [
+    ...(canCard
+      ? [{ value: 'card' as TabKey, label: 'Phiếu thí sinh' }]
+      : []),
     { value: 'list', label: 'Danh sách tổng hợp' },
     { value: 'results', label: 'Kết quả sát hạch' },
     { value: 'progress', label: 'Tiến độ đào tạo' },
     { value: 'summary', label: 'Thống kê' },
-    ...(canCard
-      ? [{ value: 'card' as TabKey, label: 'Phiếu thí sinh' }]
-      : []),
   ];
 
   return (

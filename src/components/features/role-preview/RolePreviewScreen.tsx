@@ -45,6 +45,7 @@ import {
   rolePreviewPath,
   type PreviewPage,
   type PreviewRole,
+  type OrgModelKind,
 } from './role-preview-model';
 import {
   HTML_SCREEN_SCHEMA,
@@ -622,9 +623,11 @@ function ImportPreview() {
 export default function RolePreviewScreen({
   role,
   page,
+  model = 'INDEPENDENT',
 }: {
   role: PreviewRole;
   page: PreviewPage;
+  model?: OrgModelKind;
 }) {
   const [opened, setOpened] = useState<PreviewForm | null>(null);
   const [search, setSearch] = useState('');
@@ -711,8 +714,8 @@ export default function RolePreviewScreen({
           <p className="text-xs">Tham chiếu HTML · dòng {HTML_PAGES[id].source}.</p>
         </div>
       </details>
-      {id === 'hdqt' || id === 'finance' ? (
-        <FinanceDashboard board={id === 'hdqt'} />
+      {id === 'hdqt' || id === 'finance' || id === 'school-board-finance' || id === 'school-finance-overview' ? (
+        <FinanceDashboard board={id === 'hdqt' || id === 'school-board-finance'} />
       ) : id === 'my-teaching' ? (
         <TeacherPreview />
       ) : id === 'my-learning' ? (
@@ -753,7 +756,7 @@ export default function RolePreviewScreen({
                   <p className="text-sm text-muted-foreground">
                     Truy cập các phân hệ được cấu hình cho vai trò này.
                   </p>
-                  {previewGroups(role)
+                  {previewGroups(role, model)
                     .flatMap((g) => g.pages)
                     .filter((p) =>
                       ['alerts', 'students', 'courses', 'cabins', 'exams'].includes(p.id),
@@ -783,6 +786,11 @@ export default function RolePreviewScreen({
               labels={HTML_STAGE_LABELS}
               counts={stageCounts}
             />
+          )}
+          {id.startsWith('school-') && !schema?.sections?.length && !forms.length && (
+            <div className="rounded-lg border bg-card p-4 text-sm text-muted-foreground">
+              Chưa có dữ liệu mô phỏng phù hợp cho màn hình này. Không dùng dữ liệu mẫu để xác nhận nghiệp vụ thật.
+            </div>
           )}
           {!schema?.sections?.length && secondaryForms.length > 0 && (
             <div className="ui-page-actions">

@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/shared/Field';
 import { EmptyState, Loading } from '@/components/shared/Feedback';
-import { hasPermission } from '@/auth/permissions';
+import { canEditManualTrainingProgress } from '@/lib/business-workflow';
 import { getErrorMessage } from '@/utils/error';
 import { queryClient } from '@/lib/query-client';
 import { useAuthStore } from '@/stores/auth';
@@ -16,10 +16,9 @@ import { domainLabel } from '@/components/features/admin/format';
 
 export function ProgressPanel({ enrollment }: { enrollment: Enrollment }) {
   const q = useGetEnrollmentProgress(enrollment.id ?? '');
-  const canWrite = hasPermission(
-    useAuthStore((s) => s.permissions),
-    'enrollment:write',
-  );
+  const user = useAuthStore((s) => s.user);
+  const permissions = useAuthStore((s) => s.permissions);
+  const canWrite = canEditManualTrainingProgress(user, permissions);
   const save = useUpdateEnrollmentProgress();
   const [manual, setManual] = useState<{
     theory?: string; cabin?: string; km?: string; night?: string; auto?: string;
@@ -49,7 +48,7 @@ export function ProgressPanel({ enrollment }: { enrollment: Enrollment }) {
   const num = (s?: string) =>
     s === undefined || s.trim() === '' ? undefined : Number(s);
   const onSave = async () => {
-    if (!manual) return;
+    if (!manual || !canWrite) return;
     const body = {
       theory_hours: num(manual.theory),
       cabin_hours: num(manual.cabin),
@@ -58,7 +57,7 @@ export function ProgressPanel({ enrollment }: { enrollment: Enrollment }) {
       dat_auto_hours: num(manual.auto),
     };
     for (const v of Object.values(body)) {
-      if (v !== undefined && (Number.isNaN(v) || v < 0)) {
+      if (v !== undefined && (!Number.isFinite(v) || v < 0)) {
         toast.error('Giá trị phải là số không âm.');
         return;
       }
@@ -85,8 +84,8 @@ export function ProgressPanel({ enrollment }: { enrollment: Enrollment }) {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <StatusBadge
-          label={view.ready_for_exam ? 'Đủ định mức đào tạo' : 'Chưa đủ điều kiện'}
-          tone={view.ready_for_exam ? 'good' : 'warn'}
+          label={view.ready_for_exam && !view.config_missing?.length ? 'Đủ định mức đào tạo' : 'Chưa đủ điều kiện'}
+          tone={view.ready_for_exam && !view.config_missing?.length ? 'good' : 'warn'}
         />
         {!!view.config_missing?.length && (
           <StatusBadge

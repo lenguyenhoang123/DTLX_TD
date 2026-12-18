@@ -3,6 +3,7 @@ import { Eye, SlidersHorizontal } from 'lucide-react';
 import {
   useListAdmissionCampuses,
   useListOnlineAdmissions,
+  useListTrainingClasses,
   type ApiOnlineAdmission,
 } from '@/api/admissions';
 import { downloadOnlineAdmissionsExcel } from '@/api/student-exports';
@@ -20,6 +21,7 @@ import { Button } from '@/components/ui/button';
 import { PersonCell, SearchSelect } from '@/components/ui/premium-controls';
 import { useServerList } from '@/hooks/use-server-list';
 import { useAuthStore } from '@/stores/auth';
+import { useOrgModel } from '@/auth/org-meta';
 
 const STATUS_FILTER_CHOICES: ReadonlyArray<[string, string]> = [
   ['', 'Trạng thái: tất cả'],
@@ -34,10 +36,13 @@ const STATUS_FILTER_CHOICES: ReadonlyArray<[string, string]> = [
 
 export function OnlineAdmissionsTab() {
   const permissions = useAuthStore((s) => s.permissions);
+  const school = useOrgModel() === 'SCHOOL_ATTACHED';
+  const canExport = permissions.has('data:export');
+  const canReview = school ? permissions.has('admission:write') : permissions.has('student:manage');
   const canConfigureCatalog =
     permissions.has('setting:manage') || permissions.has('course:manage');
 
-  const list = useServerList<{ status?: string; campus_code?: string }>({
+  const list = useServerList<{ status?: string; campus_code?: string; training_class_code?: string }>({
     perPage: 10,
     sort: 'created_at',
     order: 'desc',
@@ -45,6 +50,7 @@ export function OnlineAdmissionsTab() {
 
   const query = useListOnlineAdmissions(list.params);
   const campusesQuery = useListAdmissionCampuses();
+  const classes = useListTrainingClasses(undefined, school && permissions.has('setting:read'));
 
   const [reviewingId, setReviewingId] = useState<string | null>(null);
   const [configOpen, setConfigOpen] = useState(false);
@@ -161,17 +167,24 @@ export function OnlineAdmissionsTab() {
               onClick={() => setReviewingId(row.id)}
             >
               <Eye className="h-4 w-4" />
-              Xem &amp; Duyệt
+              {canReview ? 'Xem & Duyệt' : 'Xem'}
             </Button>
           </div>
         ),
       },
     ],
-    [],
+    [canReview],
   );
 
   const summaryChips: ReadonlyArray<{ key: string; label: string; count: number }> = summary
-    ? [
+    ? school ? [
+        { key: 'PENDING,SUPPLEMENTED', label: 'Chờ xử lý', count: summary.pending + summary.supplemented },
+        { key: 'REVIEWING', label: 'Đang xem xét', count: summary.reviewing },
+        { key: 'NEED_SUPPLEMENT', label: 'Chờ thí sinh bổ sung', count: summary.need_supplement },
+        { key: 'APPROVED', label: 'Đã duyệt', count: summary.approved },
+        { key: 'ENROLLED', label: 'Đã tiếp nhận', count: summary.enrolled },
+        { key: 'REJECTED', label: 'Từ chối', count: summary.rejected },
+      ] : [
         { key: '', label: 'Tất cả', count: summary.total },
         { key: 'PENDING', label: 'Mới nộp', count: summary.pending },
         { key: 'REVIEWING', label: 'Đang xem xét', count: summary.reviewing },
@@ -196,8 +209,8 @@ export function OnlineAdmissionsTab() {
                 onClick={() => list.setFilter('status', chip.key || undefined)}
                 className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition ${
                   active
-                    ? 'border-emerald-700 bg-emerald-700 text-white'
-                    : 'border-border bg-card text-foreground hover:border-emerald-600'
+                    ? 'border-primary bg-primary text-primary-foreground'
+                    : 'border-border bg-card text-foreground hover:border-primary'
                 }`}
               >
                 <span>{chip.label}</span>
@@ -224,7 +237,7 @@ export function OnlineAdmissionsTab() {
         contextActions={(row) => (
           <Button variant="outline" onClick={() => setReviewingId(row.id)}>
             <Eye size={16} />
-            Xem &amp; Xét duyệt
+            {canReview ? 'Xem & Xét duyệt' : 'Xem hồ sơ'}
           </Button>
         )}
         rowKey={(row) => row.id}
@@ -249,7 +262,7 @@ export function OnlineAdmissionsTab() {
                 label="Lọc trạng thái"
                 value={list.filters.status ?? ''}
                 onChange={(v) => list.setFilter('status', v || undefined)}
-                choices={STATUS_FILTER_CHOICES.map(([value, label]) => ({ value, label }))}
+                choices={(school ? [STATUS_FILTER_CHOICES[0], ['PENDING,SUPPLEMENTED', 'Chờ xử lý'] as const, ...STATUS_FILTER_CHOICES.slice(1)] : STATUS_FILTER_CHOICES).map(([value, label]) => ({ value, label }))}
               />
             </div>
             <div className="w-48 max-w-full">
@@ -266,18 +279,24 @@ export function OnlineAdmissionsTab() {
                 ]}
               />
             </div>
-            <StudentExportMenu
+            {school && <div className="w-48 max-w-full">
+              <SearchSelect label="Lọc hạng" value={list.filters.training_class_code ?? ''}
+                onChange={(v) => list.setFilter('training_class_code', v || undefined)}
+                choices={[{value:'',label:'Hạng: tất cả'},...(classes.data?.data??[]).map(c=>({value:c.code,label:c.short_label||c.name}))]} />
+            </div>}
+            {canExport && <StudentExportMenu
               onExport={async (bundle) => {
                 await downloadOnlineAdmissionsExcel(
                   {
                     search: list.searchInput.trim() || undefined,
                     status: list.filters.status,
                     campus_code: list.filters.campus_code,
+                    training_class_code: list.filters.training_class_code,
                   },
                   bundle,
                 );
               }}
-            />
+            />}
             {canConfigureCatalog && (
               <Button variant="outline" onClick={() => setConfigOpen(true)}>
                 <SlidersHorizontal size={15} />

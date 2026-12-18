@@ -27,7 +27,7 @@ const TIER_BADGE: Record<string, string> = {
   BOARD_CHAIRMAN: 'Cần Chủ tịch HĐ duyệt',
 };
 
-export function VouchersPage() {
+export function VouchersPage({approvalOnly = false}: {approvalOnly?: boolean}) {
   const perms = useAuthStore((s) => s.permissions);
   const canWrite = hasPermission(perms, 'finance:write');
 
@@ -39,7 +39,7 @@ export function VouchersPage() {
     to?: string;
   }>({ perPage: 10, sort: 'created_at', order: 'desc' });
 
-  const q = useListVouchers(list.params);
+  const q = useListVouchers(approvalOnly ? {...list.params,direction:'OUT'} : list.params);
   const create = useCreateVoucher();
   const approve = useApproveVoucher();
   const reject = useRejectVoucher();
@@ -73,7 +73,7 @@ export function VouchersPage() {
   const columns: ServerColumn<VoucherView>[] = [
     {
       id: 'date',
-      header: 'Thời gian',
+      header: approvalOnly ? 'Ngày' : 'Thời gian',
       sortKey: 'created_at',
       cell: (r) => <span className="whitespace-nowrap">{r.voucher_date || fmtDateTime(r.created_at)}</span>,
     },
@@ -89,12 +89,12 @@ export function VouchersPage() {
     },
     {
       id: 'cat',
-      header: 'Danh mục',
+      header: approvalOnly ? 'Khoản chi' : 'Danh mục',
       cell: (r) => VOUCHER_CATEGORIES[r.category]?.label ?? r.category,
     },
     {
       id: 'desc',
-      header: 'Số CT / Nội dung',
+      header: approvalOnly ? 'Đối tượng, ghi chú' : 'Số CT / Nội dung',
       cell: (r) => (
         <div>
           {r.voucher_no && <p className="text-xs font-semibold">{r.voucher_no}</p>}
@@ -116,7 +116,7 @@ export function VouchersPage() {
     },
     {
       id: 'status',
-      header: 'Trạng thái',
+      header: approvalOnly ? 'Tình trạng' : 'Trạng thái',
       cell: (r) => {
         const isFullyDisbursed =
           r.direction === 'OUT' &&
@@ -188,7 +188,7 @@ export function VouchersPage() {
               <X size={14} /> Từ chối
             </Button>
           )}
-          {r.can_pay && (
+          {!approvalOnly && r.can_pay && (
             <Button variant="outline" size="sm" onClick={() => setPaying(r)}>
               Thực chi
             </Button>
@@ -196,6 +196,12 @@ export function VouchersPage() {
         </div>
       ),
     },
+  ];
+
+  const approvalColumns: ServerColumn<VoucherView>[] = [
+    ...columns.filter(c=>['date','cat','desc','amt'].includes(c.id)),
+    {id:'tier',header:'Cấp duyệt',cell:r=>r.required_tier ? (TIER_BADGE[r.required_tier]??r.required_tier) : '—'},
+    ...columns.filter(c=>['status','act'].includes(c.id)),
   ];
 
   const onCreate = async () => {
@@ -237,13 +243,12 @@ export function VouchersPage() {
     <section className="space-y-4">
       <header className="ops-page-heading">
         <div>
-          <h1 className="text-2xl font-semibold">Thu – chi vận hành</h1>
+          <h1 className="text-2xl font-semibold">{approvalOnly ? 'Duyệt chi' : 'Thu – chi vận hành'}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Quản lý các khoản chi phí vận hành trung tâm (điện nước, mặt bằng, bảo trì sân/Cabin,
-            phần mềm) và khoản thu hoạt động khác theo quy trình phê duyệt hạn mức.
+            {approvalOnly ? 'Xem khoản chi và phê duyệt theo cấp được Backend xác định. Kế toán chỉ thực chi sau khi được duyệt.' : 'Quản lý các khoản thu, chi vận hành trung tâm theo quy trình phê duyệt hạn mức.'}
           </p>
         </div>
-        {canWrite && (
+        {!approvalOnly && canWrite && (
           <Button
             onClick={() => {
               setDir('OUT');
@@ -259,7 +264,7 @@ export function VouchersPage() {
       <ServerTable
         data={q.data?.data}
         meta={q.data?.meta}
-        columns={columns}
+        columns={approvalOnly ? approvalColumns : columns}
         rowKey={(r) => r.id}
         isPending={q.isPending}
         isError={q.isError}
@@ -270,14 +275,14 @@ export function VouchersPage() {
         searchPlaceholder="Tìm số chứng từ, nội dung, đối tác..."
         toolbar={
           <>
-            <Select
+            {!approvalOnly && <Select
               value={list.filters.direction ?? ''}
               onChange={(e) => list.setFilter('direction', (e.target.value || undefined) as ListVouchersDirection | undefined)}
             >
               <option value="">Thu + Chi</option>
               <option value="OUT">Phiếu chi vận hành</option>
               <option value="IN">Phiếu thu khác</option>
-            </Select>
+            </Select>}
             <Select
               value={list.filters.category ?? ''}
               onChange={(e) => list.setFilter('category', e.target.value || undefined)}

@@ -157,7 +157,7 @@
 .ops-shell .ops-data-table tbody tr:hover td,.ops-shell .ui-v4-table tr[data-selected='true'] td { background:#e8f1fc; }
 .ops-shell .ui-v4-table tr[data-selected='true'] td:first-child { box-shadow:inset 3px 0 #1565c0; }
 .ops-shell .ui-context-toolbar { background:#0f2a47; border-color:#0d47a1; }
-.ops-shell .ui-page-current,.ops-shell .ui-choice[aria-pressed='true'] { background:#e8f1fc; color:#0d47a1; border-color:#c7daf5; }
+.ops-shell .ui-choice[aria-pressed='true'] { background:#e8f1fc; color:#0d47a1; border-color:#c7daf5; }
 .ops-shell .ops-row-action:hover,.ops-shell .ui-dropdown-items button:hover:not([data-danger='true']) { background:#e8f1fc; color:#1565c0; }
 .ops-shell .ui-filter-dot { background:#1565c0; }
 .ops-shell .ui-dialog-close:hover { color:#1565c0; background:#e8f1fc; }
@@ -166,4 +166,83 @@
   .ops-shell .ops-topbar { flex-wrap:nowrap; }
   .ops-shell .ops-top-actions { flex-wrap:nowrap; }
   .ops-shell .ops-header-brand small { max-width:clamp(220px,32vw,540px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+}
+/* DataTable and ServerTable share the same blue interaction palette.
+   Keep semantic status badges independent of interactive accents. */
+.ops-shell .ops-data-table {
+  border-color:var(--ops-line);
+  box-shadow:var(--ops-shadow);
+}
+.ops-shell .ops-table-toolbar,
+.ops-shell .ops-table-footer {
+  background:#f8fafd;
+  border-color:var(--ops-line);
+}
+.ops-shell .ops-table-count {
+  color:#0d47a1;
+  background:#e8f1fc;
+  border-color:#c7daf5;
+  box-shadow:none;
+}
+.ops-shell .ops-table-search:focus-within svg { color:var(--ops-accent); }
+.ops-shell .ops-data-table th:is([aria-sort='ascending'],[aria-sort='descending']) {
+  background:#e8f1fc;
+  color:#0d47a1;
+  box-shadow:inset 0 -2px 0 var(--ops-accent);
+}
+.ops-shell .ops-data-table th:is([aria-sort='ascending'],[aria-sort='descending']) svg {
+  color:var(--ops-accent);
+}
+.ops-shell .ops-data-table tbody tr:focus-within td { background:#e8f1fc; }
+.ops-shell .ui-v4-table tr[data-selectable='true']:hover td:first-child {
+  box-shadow:inset 3px 0 0 #1565c061;
+}
+.ops-shell .ui-v4-table tr[data-selectable='true']:focus-visible {
+  outline-color:var(--ops-accent);
+}
+.ops-shell .ui-v4-table tr[data-selected='true'] td {
+  background:#e8f1fc !important;
+  border-bottom-color:#c7daf5 !important;
+  color:var(--ops-ink);
+}
+.ops-shell .ui-v4-table tr[data-selected='true'] td:first-child {
+  background:#dcecff !important;
+  box-shadow:inset 4px 0 0 var(--ops-accent) !important;
+}
+.ops-shell .ui-page-current {
+  background:transparent;
+  color:var(--ops-muted);
+  border:0;
+}
+.ops-shell .ui-page-current strong {
+  background:var(--ops-accent);
+  border-color:var(--ops-accent);
+  color:#fff;
+  box-shadow:0 2px 6px #1565c025;
+}
+.ops-shell .ui-pagination .ui-button:focus-visible {
+  outline:2px solid var(--ops-accent);
+  outline-offset:2px;
+}
+.ops-shell .ops-row-action:hover {
+  background:#e8f1fc !important;
+  color:var(--ops-accent);
+}
+.ops-shell .ui-context-toolbar {
+  background:#0f2a47;
+  border-color:#1565c0;
+  box-shadow:0 8px 22px -4px #081a3355;
+}
+.ops-shell .ui-context-pulse {
+  background:#93c5fd;
+  box-shadow:0 0 8px #93c5fd;
+}
+.ops-shell .ui-context-toolbar :is(.ops-row-action,.ui-button):not(:has(.text-destructive)) {
+  border-color:#ffffff40;
+  color:#f0f6ff;
+}
+.ops-shell .ui-context-toolbar :is(.ops-row-action,.ui-button):not(:has(.text-destructive)):hover {
+  background:#ffffff29 !important;
+  border-color:#93c5fd !important;
+  color:#fff !important;
 }

@@ -3,6 +3,7 @@
 // (task:manage), cập nhật tiến độ + hoàn thành (task:update — BE chỉ
 // cho assignee/manage; DONE bất biến).
 import { useState } from 'react';
+import { SchoolManagementSummary } from './SchoolManagementSummary';
 import { CheckCircle2, Eye, Pencil, PlayCircle, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -36,7 +37,7 @@ function invalidate() {
   void queryClient.invalidateQueries({ queryKey: ['/api/v1/governance'] });
 }
 
-export default function TasksPage() {
+export default function TasksPage({ schoolPath }: { schoolPath?: (page: string) => string }) {
   const me = useAuthStore((s) => s.user);
   const list = useServerList<{
     status?: string;
@@ -46,9 +47,14 @@ export default function TasksPage() {
     mine?: string;
   }>({ perPage: 15, sort: 'created_at' });
   const query = useListTasks(list.params);
-  const units = useListOrgUnits({});
-  const users = useListUsers({ per_page: 100 });
-  const resolutions = useListResolutions({ per_page: 100 });
+  const permissions = useAuthStore((s) => s.permissions);
+  const units = useListOrgUnits({}, { query: { enabled: permissions.has('org:read') } });
+  const users = useListUsers({ per_page: 100 }, {
+    query: { enabled: permissions.has('user:read') && permissions.has('task:manage') },
+  });
+  const resolutions = useListResolutions({ per_page: 100 }, {
+    query: { enabled: permissions.has('resolution:read') && permissions.has('task:manage') },
+  });
   const [form, setForm] = useState<Task | 'new' | null>(null);
   const [viewing, setViewing] = useState<Task | null>(null);
   const [progressing, setProgressing] = useState<Task | null>(null);
@@ -151,10 +157,9 @@ export default function TasksPage() {
     <section>
       <header className="ops-page-heading">
         <div>
-          <h1 className="text-2xl font-semibold">Giao việc</h1>
+          <h1 className="text-2xl font-semibold">{schoolPath ? 'Ban Giám hiệu' : 'Giao việc'}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Công việc được giao cho đơn vị/người phụ trách: tạo, theo dõi tiến độ và ghi nhận hoàn
-            thành (CN-B06).
+            {schoolPath ? 'Việc chờ ký, duyệt; giao việc cho Trung tâm Đào tạo lái xe và theo dõi kết quả.' : 'Công việc được giao cho đơn vị/người phụ trách: tạo, theo dõi tiến độ và ghi nhận hoàn thành (CN-B06).'}
           </p>
         </div>
         <Can permission="task:manage">
@@ -164,6 +169,7 @@ export default function TasksPage() {
         </Can>
       </header>
 
+      {schoolPath && <SchoolManagementSummary path={schoolPath} />}
       <ServerTable
         data={query.data?.data}
         meta={query.data?.meta}

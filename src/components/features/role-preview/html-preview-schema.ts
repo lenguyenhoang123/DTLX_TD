@@ -678,3 +678,18 @@ export const HTML_SCREEN_SCHEMA: Partial<Record<HtmlPage, ScreenSchema>> = {
     actions: ['Lưu cài đặt'],
   },
 };
+// School navigation aliases use the matching existing reference screens. For
+// partial screens with no reliable reference fixture, explicitly show the gap.
+Object.assign(HTML_SCREEN_SCHEMA, {
+  'school-council': HTML_SCREEN_SCHEMA.resolutions,
+  'school-management': HTML_SCREEN_SCHEMA.tasks,
+  'school-governance': HTML_SCREEN_SCHEMA.governance,
+  'school-reports': HTML_SCREEN_SCHEMA.reports,
+  'school-maintenance': HTML_SCREEN_SCHEMA.maintenance,
+  'school-partners': HTML_SCREEN_SCHEMA.investors,
+  'school-board-finance': {},
+  'school-finance-overview': {},
+  'school-candidate-report': {},
+  'school-admissions': {},
+  'school-legal': {},
+} satisfies Partial<Record<HtmlPage, ScreenSchema>>);

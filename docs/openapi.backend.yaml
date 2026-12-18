@@ -9657,6 +9657,16 @@ components:
         waiting_license: {type: integer}
 
     # ---------------- A04: OWNER aggregate view ----------------
+    SchoolSupervision:
+      type: object
+      description: Whole-school aggregate indicators; omitted for campus-bound, entity-scoped or filtered requests.
+      properties:
+        students_in_training: { type: integer, format: int64, description: Distinct students with persisted workflow step 1–5 }
+        online_new_7d: { type: integer, format: int64, description: Seven Vietnam calendar days including today }
+        vehicles_permit_expiring: { type: integer, format: int64, description: Non-null training permits expiring within configured warning days including expired }
+        latest_confirmed_session:
+          $ref: '#/components/schemas/PassRateRow'
+
     OwnerDashboard:
       type: object
       description: >-
@@ -9684,6 +9694,8 @@ components:
             (FE hiển thị "chưa xác nhận", không tự đặt trần).
         quota_allocated: { type: integer, format: int64 }
         quota_submitted: { type: integer, format: int64 }
+        school_supervision:
+          $ref: '#/components/schemas/SchoolSupervision'
 
     OwnerDashboardResponse:
       type: object
@@ -9885,6 +9897,8 @@ components:
               $ref: '#/components/schemas/ResourceStats'
             training:
               $ref: '#/components/schemas/TrainingStats'
+            school_supervision:
+              $ref: '#/components/schemas/SchoolSupervision'
 
     DashboardTrainingResponse:
       type: object

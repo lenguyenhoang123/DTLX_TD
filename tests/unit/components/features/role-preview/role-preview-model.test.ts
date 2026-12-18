@@ -132,7 +132,16 @@ describe('DEV role preview HTML fidelity', () => {
     for (const role of ['BOARD_CHAIRMAN', 'BOARD_MEMBER'] as const) {
       const routes = permittedHtmlNavigation(role, (route) => canAccessUserPage({ role }, route)).flatMap((item) => item.routes);
       expect(routes).toContain('my-center');
-      expect(routes).toContain('allocation');
+      if (role === 'BOARD_CHAIRMAN') {
+        expect(routes).toContain('allocation');
+        expect(routes).toContain('budgets');
+      } else {
+        // Final customer NAV excludes both entries for a board member.
+        expect(routes).not.toContain('allocation');
+        expect(routes).not.toContain('budgets');
+        expect(canAccessUserPage({ role }, 'allocation')).toBe(false);
+        expect(canAccessUserPage({ role }, 'budgets')).toBe(false);
+      }
       for (const restricted of ['transactions', 'expenses', 'payroll', 'vouchers', 'submissions', 'reconcile']) {
         expect(routes).not.toContain(restricted);
         expect(canAccessUserPage({ role }, restricted)).toBe(false);

@@ -73,14 +73,14 @@ export function LegalTimelinePanel() {
 /** FAQ pháp lý tham khảo (GET /documents/faq — CN-I05): 7 nhóm
  * chủ đề cố định; verified badge do người quản trị đánh dấu qua
  * settings legal.faq. */
-export function LegalFaqPanel() {
+export function LegalFaqPanel({school = false}: {school?: boolean}) {
   const q = useLegalFaq();
   const topics = q.data?.data?.topics ?? [];
   const [open, setOpen] = useState<Record<string, boolean>>({});
   return (
     <section className={panel}>
       <header className="mb-3">
-        <h2 className="text-lg font-semibold">Vướng mắc thường gặp và cách xử lý</h2>
+        <h2 className="text-lg font-semibold">{school ? 'Vướng mắc thường gặp' : 'Vướng mắc thường gặp và cách xử lý'}</h2>
         <p className="mt-0.5 text-sm text-muted-foreground">
           Nội dung tham khảo được quản trị qua cấu hình <code>legal.faq</code>. Mục "Đã xác
           nhận" do quản trị viên đánh dấu — mục chưa xác nhận chỉ mang tính tham khảo.

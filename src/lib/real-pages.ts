@@ -15,6 +15,7 @@ export const REAL_PAGE_IDS: readonly string[] = [
   'courses',
   'allocation',
   'students',
+  'online-admissions',
   'report1',
   'workflow',
   'cabins',
@@ -57,6 +58,7 @@ export const REAL_PAGE_IDS: readonly string[] = [
   // V5.5 — Governance & configurable RBAC (CN-B01/B02/B04/B06/I02).
   'org-units',
   'resolutions',
+  'school-council',
   'tasks',
   'governance',
   // V5.6 — báo cáo thí sinh (CN-C15, 5 tabs + phiếu in).

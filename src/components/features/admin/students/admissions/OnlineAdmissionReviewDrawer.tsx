@@ -26,6 +26,7 @@ import { Field, Input, Select } from '@/components/shared/Field';
 import { Button } from '@/components/ui/button';
 import { queryClient } from '@/lib/query-client';
 import { useAuthStore } from '@/stores/auth';
+import { useOrgModel } from '@/auth/org-meta';
 import { getErrorMessage } from '@/utils/error';
 
 const DOC_SLOTS_LABELS: ReadonlyArray<[string, string]> = [
@@ -61,21 +62,24 @@ export function OnlineAdmissionReviewDrawer({
   onDone?: () => void;
 }) {
   const permissions = useAuthStore((s) => s.permissions);
-  const canManage = permissions.has('student:manage');
+  const orgModel = useOrgModel();
+  const canManage = orgModel === 'SCHOOL_ATTACHED' ? permissions.has('admission:write') : permissions.has('student:manage');
+  const canEnroll = canManage && (orgModel !== 'SCHOOL_ATTACHED' ||
+    (permissions.has('student:manage') && permissions.has('enrollment:write')));
   const detailQuery = useGetOnlineAdmission(admissionId);
   const reviewMutation = useReviewOnlineAdmission();
 
   const courses = useListCourses(
     { per_page: 100, status: 'OPEN' },
-    { query: { enabled: canManage && permissions.has('course:read') } },
+    { query: { enabled: canEnroll && permissions.has('course:read') } },
   );
   const investors = useListInvestors(
     { per_page: 100 },
-    { query: { enabled: canManage && permissions.has('investor:read') } },
+    { query: { enabled: canEnroll && permissions.has('investor:read') } },
   );
   const instructors = useListInstructors(
     { per_page: 100 },
-    { query: { enabled: canManage && permissions.has('instructor:read') } },
+    { query: { enabled: canEnroll && permissions.has('instructor:read') } },
   );
 
   const adm = detailQuery.data?.data;
@@ -95,11 +99,11 @@ export function OnlineAdmissionReviewDrawer({
     setCourseId(adm.course_id ?? '');
     setHealthCheckDate(adm.health_check_date ?? '');
     if (adm.status === 'APPROVED') {
-      setAction('ENROLL');
+      setAction(canEnroll ? 'ENROLL' : 'REQUEST_SUPPLEMENT');
     } else {
       setAction('APPROVE');
     }
-  }, [adm]);
+  }, [adm, canEnroll]);
 
   if (detailQuery.isPending) {
     return <Loading label="Đang tải hồ sơ tuyển sinh..." />;
@@ -153,6 +157,10 @@ export function OnlineAdmissionReviewDrawer({
 
   const handleSubmitReview = async (e: FormEvent) => {
     e.preventDefault();
+    if (!canManage || (action === 'ENROLL' && !canEnroll)) {
+      toast.error('Tài khoản không được cấp quyền thực hiện thao tác này.');
+      return;
+    }
     if (
       (action === 'REQUEST_SUPPLEMENT' || action === 'REJECT') &&
       !reviewNote.trim()
@@ -376,9 +384,11 @@ export function OnlineAdmissionReviewDrawer({
               {adm.status !== 'APPROVED' && (
                 <option value="APPROVE">Duyệt hồ sơ trực tuyến — hẹn nộp bản giấy</option>
               )}
-              <option value="ENROLL">
-                Tiếp nhận chính thức vào khóa học &amp; cấp mã học viên
-              </option>
+              {canEnroll && (
+                <option value="ENROLL">
+                  Tiếp nhận chính thức vào khóa học &amp; cấp mã học viên
+                </option>
+              )}
               {adm.status !== 'APPROVED' && (
                 <option value="MARK_REVIEWING">Đánh dấu Đang xem xét</option>
               )}
@@ -387,7 +397,7 @@ export function OnlineAdmissionReviewDrawer({
             </Select>
           </Field>
 
-          {action === 'ENROLL' && (
+          {canEnroll && action === 'ENROLL' && (
             <div className="grid gap-3 rounded-lg border bg-muted/20 p-3 sm:grid-cols-2">
               <Field label="Khóa học tiếp nhận" required className="sm:col-span-2">
                 <Select value={courseId} onChange={(e) => setCourseId(e.target.value)}>
