@@ -1,5 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useOrgModel } from '@/auth/org-meta';
+import { EnrollmentRecordDrawer } from '@/components/features/admin/enrollments/EnrollmentRecordDrawer';
+import { parseWorkflowFilter } from '@/lib/business-workflow';
 import { BarChart3, FileText, Pencil, Printer, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -13,6 +16,8 @@ import { getErrorMessage } from '@/utils/error';
 import { queryClient } from '@/lib/query-client';
 import { useAuthStore } from '@/stores/auth';
 import { useGetStudent, useListStudents } from '@/api/endpoints/students/students';
+import { useQueries } from '@tanstack/react-query';
+import { getGetStudentQueryOptions } from '@/api/endpoints/students/students';
 import { useDeleteEnrollment, useListEnrollments } from '@/api/endpoints/enrollments/enrollments';
 import { downloadEnrollmentsExcel } from '@/api/student-exports';
 import { StudentExportMenu } from '@/components/shared/StudentExportMenu';
@@ -30,6 +35,8 @@ import { ProgressPanel } from '@/components/features/admin/enrollments/ProgressP
 import { EnrollmentEditDialog } from '@/components/features/admin/enrollments/EnrollmentEditDialog';
 
 export function EnrollmentsTab() {
+  const school = useOrgModel() === 'SCHOOL_ATTACHED';
+  const [record, setRecord] = useState<Enrollment | null>(null);
   // ORM-073 — deep-link từ Quy trình khóa học: ?course_id&workflow_step
   // pre-fill bộ lọc (bấm số HV từng bước → danh sách tương ứng).
   const [searchParams] = useSearchParams();
@@ -44,7 +51,7 @@ export function EnrollmentsTab() {
     order: 'desc',
     filters: {
       course_id: searchParams.get('course_id') ?? undefined,
-      workflow_step: searchParams.get('workflow_step') ?? undefined,
+      workflow_step: parseWorkflowFilter(searchParams.get('workflow_step')),
     },
   });
   const params = {
@@ -52,10 +59,14 @@ export function EnrollmentsTab() {
     ...(list.filters.workflow_step ? { workflow_step: Number(list.filters.workflow_step) } : {}),
   };
   const perms = useAuthStore((s) => s.permissions);
+  const canReadStudents = hasPermission(perms, 'student:read');
   const query = useListEnrollments(params);
+  const visibleIds = school && canReadStudents ? [...new Set((query.data?.data ?? []).flatMap(e=>e.student_id ? [e.student_id] : []))] : [];
+  const visibleStudents = useQueries({queries:visibleIds.map(id=>getGetStudentQueryOptions(id,{query:{staleTime:60_000,retry:false}}))});
+  const visibleById = new Map(visibleIds.map((id,i)=>[id,visibleStudents[i].data?.data]));
   const students = useListStudents(
     { per_page: 100 },
-    { query: { enabled: hasPermission(perms, 'student:read') } },
+    { query: { enabled: !school && canReadStudents } },
   );
   const courses = useListCourses(
     { per_page: 100 },
@@ -82,7 +93,7 @@ export function EnrollmentsTab() {
     query: { enabled: canReadSetting && !!printFor },
   });
   const printStudentQ = useGetStudent(printFor?.student_id ?? '', {
-    query: { enabled: !!printFor?.student_id },
+    query: { enabled: canReadStudents && !!printFor?.student_id },
   });
   const del = useDeleteEnrollment();
   const permissions = useAuthStore((s) => s.permissions);
@@ -90,11 +101,7 @@ export function EnrollmentsTab() {
   const canWrite = hasPermission(permissions, 'enrollment:write') &&
     !!role && !['INVESTOR','TEACHER','STUDENT','OWNER'].includes(role);
 
-  const studentName = useMemo(
-    () => (id?: string) =>
-      (students.data?.data ?? []).find((s) => s.id === id)?.full_name ?? '—',
-    [students.data],
-  );
+  const studentName = (id?: string) => canReadStudents ? (school ? visibleById.get(id ?? '')?.full_name : (students.data?.data ?? []).find((s) => s.id === id)?.full_name) ?? '—' : '—';
   const courseLabel = useMemo(
     () => (id?: string) =>
       (courses.data?.data ?? []).find((c) => c.id === id)?.code ?? '—',
@@ -106,15 +113,14 @@ export function EnrollmentsTab() {
     [investors.data],
   );
 
-  const columns: ServerColumn<Enrollment>[] = useMemo(
-    () => [
+  const columns: ServerColumn<Enrollment>[] = [
       {
         id: 'student',
         header: 'Học viên',
-        cell: (e) => <span className="font-medium">{studentName(e.student_id)}</span>,
+        cell: (e) => school && e.id ? <button type="button" className="font-medium text-left hover:underline" onClick={()=>setRecord(e)}>{studentName(e.student_id)}{visibleById.get(e.student_id ?? '')?.code && <small className="block text-muted-foreground">{visibleById.get(e.student_id ?? '')?.code}</small>}</button> : <span className="font-medium">{studentName(e.student_id)}</span>,
       },
-      { id: 'course', header: 'Khoá', cell: (e) => courseLabel(e.course_id) },
-      { id: 'investor', header: 'NĐT', cell: (e) => investorLabel(e.investor_id) },
+      { id: 'course', header: 'Khoá', cell: (e) => e.course_code || courseLabel(e.course_id) },
+      { id: 'investor', header: school ? 'Nhà đầu tư' : 'NĐT', cell: (e) => investorLabel(e.investor_id) },
       {
         id: 'step',
         header: 'Bước',
@@ -174,7 +180,7 @@ export function EnrollmentsTab() {
             </Button>
             {canWrite && e.id && <Button variant="ghost" className="ops-row-action" title="Chỉnh sửa ghi danh"
               aria-label="Chỉnh sửa ghi danh" onClick={() => setEditingEnrollmentId(e.id ?? '')}><Pencil className="h-4 w-4" /></Button>}
-            <Button
+            {canReadStudents && <Button
               variant="ghost"
               className="ops-row-action"
               title="In biểu mẫu tiếp nhận (Đơn / Cam kết / Hợp đồng)"
@@ -182,7 +188,7 @@ export function EnrollmentsTab() {
               onClick={() => setPrintFor(e)}
             >
               <Printer className="h-4 w-4" />
-            </Button>
+            </Button>}
             {canWrite && (
               <Button
                 variant="ghost"
@@ -197,16 +203,14 @@ export function EnrollmentsTab() {
           </div>
         ),
       },
-    ],
-    [studentName, courseLabel, investorLabel, canWrite],
-  );
+    ];
 
   return (
     <div className="space-y-4">
       <ServerTable
         data={query.data?.data}
         meta={query.data?.meta}
-        columns={columns}
+        columns={school ? columns.flatMap(c=>c.id==='progress' ? [{id:'theory',header:'LT trực tuyến',cell:(e:Enrollment)=>{const h=(e.progress as Progress|undefined)?.theory?.hours;return h==null?'—':h+' giờ';}},{id:'dat',header:'DAT',cell:(e:Enrollment)=>{const km=(e.progress as Progress|undefined)?.dat?.km;return km==null?'—':km+' km';}}] : [c]) : columns}
         rowKey={(e) => e.id ?? ''}
         isPending={query.isPending}
         isError={query.isError}
@@ -214,7 +218,8 @@ export function EnrollmentsTab() {
         onRetry={() => query.refetch()}
         searchInput={list.searchInput}
         onSearchInput={list.setSearchInput}
-        hideSearch
+        hideSearch={!school || !canReadStudents}
+        searchPlaceholder={school ? 'Tìm tên, mã, 4 số cuối CCCD' : 'Tìm tên, mã học viên'}
         sort={list.sort}
         order={list.order}
         onToggleSort={list.toggleSort}
@@ -276,14 +281,14 @@ export function EnrollmentsTab() {
                 </option>
               ))}
             </Select>
-            <StudentExportMenu
+            {permissions.has('data:export') && <StudentExportMenu
               onExport={async (bundle) => {
                 const selectedCourseCode = list.filters.course_id
                   ? courseLabel(list.filters.course_id)
                   : undefined;
                 await downloadEnrollmentsExcel(
                   {
-                    search: list.searchInput.trim() || undefined,
+                    search: list.search || undefined,
                     course_id: list.filters.course_id,
                     investor_id: list.filters.investor_id,
                     instructor_id: list.filters.instructor_id,
@@ -293,7 +298,7 @@ export function EnrollmentsTab() {
                   bundle,
                 );
               }}
-            />
+            />}
           </div>
         }
       />
@@ -301,6 +306,7 @@ export function EnrollmentsTab() {
         Bước quy trình được cập nhật tự động theo tiến trình nghiệp vụ (Báo cáo 1, xét tốt nghiệp và sát hạch).
       </p>
 
+      {record && <EnrollmentRecordDrawer key={record.id} enrollmentId={record.id??null} studentId={record.student_id} onClose={()=>setRecord(null)} />}
       {editingEnrollmentId && canWrite && <EnrollmentEditDialog key={editingEnrollmentId} id={editingEnrollmentId} onClose={() => setEditingEnrollmentId('')} />}
       <FormDialog
         open={!!docsFor}
@@ -333,7 +339,7 @@ export function EnrollmentsTab() {
         {printFor && (() => {
           const st =
             printStudentQ.data?.data ??
-            (students.data?.data ?? []).find((x) => x.id === printFor.student_id);
+            (school ? visibleById.get(printFor.student_id ?? '') : (students.data?.data ?? []).find((x) => x.id === printFor.student_id));
           const co = (courses.data?.data ?? []).find((c) => c.id === printFor.course_id);
           const centerVal = (centerSetting.data?.data?.value ?? {}) as Record<string, string>;
           const pData: IntakePrintData = {

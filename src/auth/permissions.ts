@@ -1,5 +1,5 @@
 import { UserRole } from '@/api/models';
-import { HTML_PAGES, htmlMenuForRole, type HtmlPage } from '@/configs/html-fidelity';
+import { HTML_PAGES, htmlMenuForRole, type HtmlPage, type HtmlMenuModel } from '@/configs/html-fidelity';
 
 /**
  * UI-only mirror of the backend baseline matrix
@@ -620,6 +620,7 @@ export const ROLE_LABELS: Record<UserRole, string> = {
  * mock-backed; the mapping follows the module each page will query.
  */
 export const PAGE_PERMISSIONS: Record<string, readonly string[]> = {
+  overview: ['dashboard:read'],
   // Trang render danh sách khóa + stats — truy vấn cần course:read
   // (enrollment:read một mình để Select rỗng + query lỗi ngầm).
   workflow: ['course:read'],
@@ -635,6 +636,7 @@ export const PAGE_PERMISSIONS: Record<string, readonly string[]> = {
   // chỉ mở tab báo cáo bên trong, không đủ để tải trang).
   report1: ['course:read'],
   students: ['student:read'],
+  'online-admissions': ['student:read', 'admission:read'],
   submissions: ['finance:read', 'submission:read'],
   violations: ['student:read'],
   cabins: ['schedule:read'],
@@ -684,6 +686,7 @@ export const PAGE_PERMISSIONS: Record<string, readonly string[]> = {
   // V5.5 — Quản trị & hội đồng.
   'org-units': ['org:read'],
   resolutions: ['resolution:read'],
+  'school-council': ['resolution:read'],
   // Trang việc của tôi: task:update (assignee) cũng mở được —
   // BE scope về việc mình giao/được giao khi thiếu task:read.
   tasks: ['task:read', 'task:update'],
@@ -862,13 +865,16 @@ export function canAccessUserPage(
   user: AdminRoleUser | null | undefined,
   page: string,
   effectivePerms?: ReadonlySet<string>,
+  model: HtmlMenuModel = 'SCHOOL_ATTACHED',
 ): boolean {
   const role = user?.role;
   if (!role || !Object.hasOwn(ROLE_PERMISSIONS, role)) return false;
   const scoped = ['INVESTOR', 'TEACHER', 'STUDENT'].includes(role);
   if (scoped && !user?.linked_entity_id) return false;
   if (page === 'workspace') return true;
-  const menu = htmlMenuForRole(role) ?? [];
+  // Existing authorized business deep links are retained; the new school NAV
+  // does not itself grant permission. Independent routes retain the old policy.
+  const menu = [...(htmlMenuForRole(role, model) ?? []), ...(htmlMenuForRole(role, 'INDEPENDENT') ?? [])];
   const primary = menu.some((id) => (HTML_PAGES[id].routes as readonly string[]).includes(page));
   if (!primary && !ROLE_ADDITIONAL_PAGES[role as UserRole].includes(page)) return false;
   if (!Object.hasOwn(PAGE_PERMISSIONS, page) && page !== 'overview') return false;
@@ -877,25 +883,46 @@ export function canAccessUserPage(
   // trang. Không có (demo/offline) thì fallback mirror cục bộ.
   const perms =
     effectivePerms ?? resolvePermissions(role as UserRole, user?.extra_permissions);
-  return canAccessPage(perms, page) &&
-    !(isAggregateOnlyRole(role) && aggregateBlockedFor(perms, page)) &&
-    !PAGE_ROLE_EXCLUDE[page]?.includes(role);
+  if (model === 'SCHOOL_ATTACHED' && role === 'BOARD_MEMBER' && ['allocation', 'budgets'].includes(page)) return false;
+  if (page === 'online-admissions') {
+    if (scoped || isAggregateOnlyRole(role)) return false;
+    // Backend assertAdmissionAccess requires admission:read in school deployments,
+    // not merely student:read. Independent deployments retain the legacy rule.
+    if (model === 'SCHOOL_ATTACHED' && !perms.has('admission:read')) return false;
+  }
+  return isPageAccessibleForRole(role, perms, page);
 }
 
 /** No API is mounted for these role-specific unavailable modules. */
-export function unavailableHtmlPage(user: AdminRoleUser | null | undefined, page: string): HtmlPage | undefined {
-  if (!page.startsWith('pending-') || !canAccessUserPage(user, 'workspace')) return undefined;
-  const id = (htmlMenuForRole(user?.role) ?? []).find((key) => 'pending-' + key === page);
+export function unavailableHtmlPage(user: AdminRoleUser | null | undefined, page: string, effectivePerms?: ReadonlySet<string>, model: HtmlMenuModel = 'SCHOOL_ATTACHED'): HtmlPage | undefined {
+  if (!page.startsWith('pending-') || !canAccessUserPage(user, 'workspace', effectivePerms, model)) return undefined;
+  const id = (htmlMenuForRole(user?.role, model) ?? []).find((key) => 'pending-' + key === page);
   if (!id) return undefined;
   const routes = HTML_PAGES[id].routes as readonly string[];
-  if (routes.some((route) => canAccessUserPage(user, route))) return undefined;
+  if (routes.some((route) => canAccessUserPage(user, route, effectivePerms, model))) return undefined;
   // A placeholder for a missing implementation must not advertise a restricted
   // row-level finance module to an aggregate-only account.
   if (isAggregateOnlyRole(user?.role)) {
-    const perms = resolvePermissions(user?.role as UserRole, user?.extra_permissions);
+    const perms = effectivePerms ?? resolvePermissions(user?.role as UserRole, user?.extra_permissions);
     if (routes.length && routes.every((route) => aggregateBlockedFor(perms, route))) return undefined;
   }
   return id;
+}
+
+// First permitted customer menu route, evaluated using the same model and
+// effective permissions as the live sidebar. Never open a forbidden default.
+export function resolveAdminHomePage(user: AdminRoleUser | null | undefined, perms: ReadonlySet<string>, model: HtmlMenuModel): string {
+  const role = user?.role;
+  const allowed = (page: string) => canAccessUserPage(user, page, perms, model);
+  if (model === 'INDEPENDENT') {
+    const legacy = defaultAdminPage(role);
+    if (allowed(legacy)) return legacy;
+  }
+  for (const id of htmlMenuForRole(role, model) ?? []) {
+    const route = HTML_PAGES[id].routes.find(allowed);
+    if (route) return route;
+  }
+  return 'workspace';
 }
 
 export function defaultAdminPage(role?: string | null): string {

@@ -47,6 +47,7 @@ export const WORKSPACE_PAGE_SLUGS: ReadonlySet<string> = new Set([
   'teachers',
   'courses',
   'students',
+  'online-admissions',
   'report1',
   'cabins',
   'dat',
@@ -72,6 +73,7 @@ export const WORKSPACE_PAGE_SLUGS: ReadonlySet<string> = new Set([
   // V5.5 — Quản trị & hội đồng.
   'org-units',
   'resolutions',
+  'school-council',
   'tasks',
   'governance',
   ...Object.keys(HTML_PAGES).map((id) => `pending-${id}`),

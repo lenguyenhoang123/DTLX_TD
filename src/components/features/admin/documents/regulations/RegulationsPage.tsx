@@ -18,7 +18,7 @@ import { DetailDialog } from '@/components/features/admin/documents/DetailDialog
 import { EkycRoadmapPanel } from '@/components/features/admin/documents/regulations/EkycRoadmapPanel';
 import { LegalFaqPanel, LegalTimelinePanel } from '@/components/features/admin/documents/regulations/LegalPanels';
 
-export function RegulationsPage() {
+export function RegulationsPage({ school = false }: { school?: boolean }) {
   const list = useServerList<Record<string, never>>({
     perPage: 10,
     sort: 'updated_at',
@@ -109,21 +109,34 @@ export function RegulationsPage() {
   const [regTab, setRegTab] = useState<'legal' | 'ekyc'>('legal');
   return (
     <div className="space-y-4">
-      <Tabs
-        label="Văn bản & Định danh"
-        value={regTab}
-        onChange={setRegTab}
-        items={[
-          { value: 'legal', label: 'Văn bản & giải đáp' },
-          { value: 'ekyc', label: 'Lộ trình định danh điện tử (eKYC)' },
-        ]}
-      />
-      {regTab === 'legal' && (
+      {school && (
+        <>
+          <header className="ops-page-heading">
+            <div>
+              <h1>Văn bản &amp; giải đáp</h1>
+              <p>Văn bản đang áp dụng, các mốc cần chuẩn bị và giải đáp nghiệp vụ.</p>
+            </div>
+          </header>
+          <LegalTimelinePanel />
+        </>
+      )}
+      {!school && (
+        <Tabs
+          label="Văn bản & Định danh"
+          value={regTab}
+          onChange={setRegTab}
+          items={[
+            { value: 'legal', label: 'Văn bản & giải đáp' },
+            { value: 'ekyc', label: 'Lộ trình định danh điện tử (eKYC)' },
+          ]}
+        />
+      )}
+      {(school || regTab === 'legal') && (
         <>
           {/* index.html khách hàng: ba nhóm cùng một trang — Mốc
               phải chuẩn bị / Văn bản đang áp dụng / Vướng mắc
               thường gặp và cách xử lý. */}
-          <LegalTimelinePanel />
+          {!school && <LegalTimelinePanel />}
           <section className="space-y-3">
             <header>
               <h2 className="text-lg font-semibold">Văn bản đang áp dụng</h2>
@@ -153,10 +166,10 @@ export function RegulationsPage() {
               onPerPage={list.setPageSize}
             />
           </section>
-          <LegalFaqPanel />
+          <LegalFaqPanel school={school} />
         </>
       )}
-      {regTab === 'ekyc' && <EkycRoadmapPanel permissions={permissions} />}
+      {(school || regTab === 'ekyc') && <EkycRoadmapPanel permissions={permissions} />}
       <DetailDialog doc={viewing} onOpenChange={() => setViewing(null)} />
       <EditDialog
         doc={editing}

@@ -2,7 +2,7 @@
 // + lọc trạng thái/quá hạn/đơn vị, tạo/chỉnh sửa (resolution:manage),
 // ghi kết quả (resolution:update). Trạng thái do BE chuyển — FE không
 // tự suy ra.
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { CheckCircle2, Eye, Pencil, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,7 @@ import { Can } from '@/auth/PermissionGuard';
 import { useServerList } from '@/hooks/use-server-list';
 import { queryClient } from '@/lib/query-client';
 import { getErrorMessage } from '@/utils/error';
+import { useAuthStore } from '@/stores/auth';
 import {
   useCreateResolution,
   useListOrgUnits,
@@ -34,12 +35,17 @@ function invalidate() {
 }
 
 export default function ResolutionsPage() {
+  return <ResolutionRegister />;
+}
+
+export function ResolutionRegister({ school = false, renderHeading }: { school?: boolean; renderHeading?: (openCreate: () => void) => ReactNode }) {
   const list = useServerList<{ status?: string; overdue?: string; org_unit_id?: string }>({
     perPage: 15,
     sort: 'issued_date',
   });
   const query = useListResolutions(list.params);
-  const units = useListOrgUnits({});
+  const permissions = useAuthStore((s) => s.permissions);
+  const units = useListOrgUnits({}, { query: { enabled: permissions.has('org:read') } });
   const assignees = useListResolutionAssignees();
   const [form, setForm] = useState<Resolution | 'new' | null>(null);
   const [viewing, setViewing] = useState<Resolution | null>(null);
@@ -119,28 +125,63 @@ export default function ResolutionsPage() {
     },
   ];
 
-  return (
-    <section>
-      <header className="ops-page-heading">
+  const schoolColumns: ServerColumn<Resolution>[] = [
+    {
+      id: 'number-date',
+      header: 'Số, ngày',
+      cell: (r) => (
         <div>
-          <h1 className="text-2xl font-semibold">Nghị quyết</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Nghị quyết của Hội đồng trường / Ban điều hành: ban hành, giao đơn vị thực hiện và theo
-            dõi kết quả (CN-B04).
-          </p>
+          <b>{r.number}</b>
+          <div className="text-xs text-muted-foreground">{fmtDate(r.issued_date)}</div>
         </div>
-        <Can permission="resolution:manage">
-          <Button onClick={() => setForm('new')}>
-            <Plus className="h-4 w-4" /> Ban hành nghị quyết
-          </Button>
-        </Can>
-      </header>
+      ),
+    },
+    {
+      id: 'content',
+      header: 'Nội dung',
+      cell: (r) => <div className="whitespace-pre-wrap">{r.content || r.title}</div>,
+    },
+    { id: 'unit', header: 'Đơn vị thực hiện', cell: (r) => r.org_unit_name || '—' },
+    { id: 'due', header: 'Hạn', cell: (r) => fmtDate(r.due_date) },
+    { id: 'status', header: 'Tình trạng', cell: (r) => resolutionStatusBadge(r.status, r.overdue) },
+    {
+      id: 'result',
+      header: 'Kết quả',
+      cell: (r) => <span className="whitespace-pre-wrap">{r.result || '—'}</span>,
+    },
+    ...(permissions.has('resolution:manage') || permissions.has('resolution:update')
+      ? columns.filter((c) => c.id === 'actions')
+      : []),
+  ];
 
+  return (
+    <section className={school ? 'school-council-page' : undefined}>
+      {renderHeading ? (
+        renderHeading(() => setForm('new'))
+      ) : (
+        <header className="ops-page-heading">
+          <div>
+            <h1 className="text-2xl font-semibold">{school ? 'Hội đồng trường' : 'Nghị quyết'}</h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {school
+                ? 'Quyết nghị chủ trương và giám sát. Số liệu tổng hợp, không có thông tin cá nhân học viên.'
+                : 'Nghị quyết của Hội đồng trường / Ban điều hành: ban hành, giao đơn vị thực hiện và theo dõi kết quả (CN-B04).'}
+            </p>
+          </div>
+          <Can permission="resolution:manage">
+            <Button onClick={() => setForm('new')}>
+              <Plus className="h-4 w-4" /> {school ? 'Ghi nghị quyết' : 'Ban hành nghị quyết'}
+            </Button>
+          </Can>
+        </header>
+      )}
+      <div className={school ? 'school-fidelity-card' : undefined}>
       <ServerTable
         data={query.data?.data}
         meta={query.data?.meta}
-        columns={columns}
-        preferenceKey="resolutions"
+        columns={school ? schoolColumns : columns}
+        preferenceKey={school ? 'school-council-register' : 'resolutions'}
+        hideSearch={school}
         onResetFilters={list.resetFilters}
         filterKey={JSON.stringify(list.filters)}
         rowKey={(r) => r.id}
@@ -158,7 +199,7 @@ export default function ResolutionsPage() {
         onPage={list.setPage}
         perPage={list.perPage}
         onPerPage={list.setPageSize}
-        toolbar={
+        toolbar={school ? undefined : (
           <>
             <Select
               value={list.filters.status ?? ''}
@@ -196,8 +237,9 @@ export default function ResolutionsPage() {
               <option value="true">Quá hạn</option>
             </Select>
           </>
-        }
+        )}
       />
+      </div>
 
       {form !== null && (
         <ResolutionFormDialog

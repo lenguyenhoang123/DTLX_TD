@@ -83,7 +83,7 @@ export default function RolePreviewCenter() {
   const { role, page } = useParams();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<'all' | 'available' | 'pending'>('all');
-  const [model, setModel] = useState<OrgModelKind>('INDEPENDENT');
+  const [model, setModel] = useState<OrgModelKind>('SCHOOL_ATTACHED');
   const matching = PREVIEW_ROLES.filter((id) => {
     const d = roleDefinition(id);
     const available = !!d.currentRole && roleActiveInModel(id, model);
@@ -101,9 +101,9 @@ export default function RolePreviewCenter() {
   if (!import.meta.env.DEV) return null;
   const selected = isPreviewRole(role) ? role : undefined;
   const definition = selected ? roleDefinition(selected) : undefined;
-  const active = selected ? findPreviewPage(selected, page ?? previewHome(selected)) : undefined;
+  const active = selected ? findPreviewPage(selected, page ?? previewHome(selected, model), model) : undefined;
   const groups: { title: string; items: AdminNavItem[] }[] = selected
-    ? previewGroups(selected).map((group) => ({
+    ? previewGroups(selected, model).map((group) => ({
         title: group.title,
         items: group.pages.map((item) => ({
           id: item.id,
@@ -180,7 +180,7 @@ export default function RolePreviewCenter() {
               definition.scope + '. Các liên kết bên dưới chỉ mở màn hình tham chiếu trong Preview.'
             }
             renderAction={(item) => {
-              const destination = findPreviewPage(selected, item.page);
+              const destination = findPreviewPage(selected, item.page, model);
               return destination ? (
                 <Link
                   className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
@@ -196,7 +196,7 @@ export default function RolePreviewCenter() {
             }}
           />
         ) : (
-          <RolePreviewScreen key={selected + ':' + active.id} role={selected} page={active} />
+          <RolePreviewScreen key={selected + ':' + active.id} role={selected} page={active} model={model} />
         )
       ) : (
         <section className="space-y-6">
@@ -275,14 +275,14 @@ export default function RolePreviewCenter() {
                     {roles.map((id) => {
                       const item = roleDefinition(id);
                       const Icon = roleIcons[id];
-                      const pageCount = previewGroups(id).reduce((n, g) => n + g.pages.length, 0);
+                      const pageCount = previewGroups(id, model).reduce((n, g) => n + g.pages.length, 0);
                       const modelActive = roleActiveInModel(id, model);
                       const available = !!item.currentRole && modelActive;
                       return (
                         <Link
                           key={id}
                           className="ops-role-row"
-                          to={rolePreviewPath(id, previewHome(id))}
+                          to={rolePreviewPath(id, previewHome(id, model))}
                           style={available ? undefined : { opacity: 0.55 }}
                         >
                           <span className="ops-role-icon">

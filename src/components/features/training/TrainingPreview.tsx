@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState } from 'react';
+import { useOrgModel } from '@/auth/org-meta';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -46,6 +47,7 @@ import {
   canAccessPage,
   canAccessUserPage,
   defaultAdminPage,
+  resolveAdminHomePage,
   hasPermission,
   PAGE_ROLE_EXCLUDE,
   unavailableHtmlPage,
@@ -77,16 +79,23 @@ const InvestorsPage = lazy(() => import('@/components/features/admin/InvestorsPa
 const InstructorsPage = lazy(() => import('@/components/features/admin/InstructorsPage'));
 const SettingsPage = lazy(() => import('@/components/features/admin/SettingsPage'));
 const StudentsPage = lazy(() => import('@/components/features/admin/StudentsPage'));
+const OnlineAdmissionsPage = lazy(() => import('@/components/features/admin/students/admissions/OnlineAdmissionsPage'));
 const TimetablePage = lazy(() => import('@/components/features/admin/scheduling/TimetablePage'));
 const UsersPage = lazy(() => import('@/components/features/admin/UsersPage'));
 const VehiclesPage = lazy(() => import('@/components/features/admin/VehiclesPage'));
 const MaintenancePage = lazy(() => import('@/components/features/admin/vehicles/MaintenancePage'));
 // V5.5 — Governance & configurable RBAC pages.
 const OrgUnitsPage = lazy(() => import('@/components/features/admin/governance/OrgUnitsPage'));
+const SchoolCouncilPage = lazy(() => import('@/components/features/admin/governance/SchoolCouncilPage'));
 const ResolutionsPage = lazy(() =>
   import('@/components/features/admin/governance/ResolutionsPage'),
 );
 const TasksPage = lazy(() => import('@/components/features/admin/governance/TasksPage'));
+const SchoolCenterPage = lazy(() =>
+  import('@/components/features/admin/governance/SchoolManagementSummary').then((m) => ({
+    default: m.SchoolCenterPage,
+  })),
+);
 const GovernancePage = lazy(() =>
   import('@/components/features/admin/governance/GovernancePage'),
 );
@@ -132,6 +141,11 @@ const CandidateReportPage = lazy(() =>
 const WorkflowPage = lazy(() =>
   import('@/components/features/admin/WorkflowPage').then((m) => ({
     default: m.WorkflowPage,
+  })),
+);
+const CustomerWorkflowPage = lazy(() =>
+  import('@/components/features/admin/CustomerWorkflowPage').then((m) => ({
+    default: m.CustomerWorkflowPage,
   })),
 );
 const InvoicesPage = lazy(() =>
@@ -187,6 +201,16 @@ const PayrollPage = lazy(() =>
 const BudgetsPage = lazy(() =>
   import('@/components/features/admin/FinanceExtendedPages').then((m) => ({
     default: m.BudgetsPage,
+  })),
+);
+const SchoolFinanceOverviewPage = lazy(() =>
+  import('@/components/features/admin/finance/reports/SchoolFinancePages').then((m) => ({
+    default: m.SchoolFinanceOverviewPage,
+  })),
+);
+const SchoolFinanceReportPage = lazy(() =>
+  import('@/components/features/admin/finance/reports/SchoolFinancePages').then((m) => ({
+    default: m.SchoolFinanceReportPage,
   })),
 );
 const FinanceReportsPage = lazy(() =>
@@ -251,7 +275,7 @@ import RecordPage from './RecordPage';
 import { AdminShell } from '@/components/layout/AdminShell';
 import { adminNavigationIcons as navIcons } from '@/components/layout/admin-navigation';
 import { adminPagePath, appRoutes } from '@/configs/app-routes';
-import { htmlMenuForRole, permittedHtmlNavigation } from '@/configs/html-fidelity';
+import { customerMenuModel, htmlMenuForRole, permittedHtmlNavigation } from '@/configs/html-fidelity';
 import { useLogout } from '@/hooks/use-auth';
 import { useAuthStore } from '@/stores/auth';
 import { usePreviewStore } from './preview-store';
@@ -985,7 +1009,9 @@ export default function TrainingAdmin({
   // 'finance'.
   // Demo: vai trò hiệu lực = demoRole (menu lọc theo quyền vai trò
   // đó — §2.2); thật: user đăng nhập.
+  const orgModel = useOrgModel(!demoMode);
   const effectiveRole = demoMode ? demoRole : user?.role;
+  const menuModel = customerMenuModel(effectiveRole ?? undefined, orgModel);
   const effectivePerms = demoMode
     ? resolvePermissions(demoRole ?? undefined, [])
     : permissions;
@@ -993,15 +1019,20 @@ export default function TrainingAdmin({
     !demoMode
       ? // V5.5 — truyền bộ quyền BE-resolved (auth store) để menu ẩn
       // ngay khi quyền bị thu hồi; ROLE_PERMISSIONS chỉ là fallback.
-      canAccessUserPage(user, id, permissions)
+      canAccessUserPage(user, id, permissions, menuModel)
       : id !== 'workspace' && canAccessPage(effectivePerms, id) &&
       !(isAggregateOnlyRole(effectiveRole) && aggregateBlockedFor(effectivePerms, id)) &&
       (!PORTAL_ROLE[id] || PORTAL_ROLE[id] === effectiveRole ||
         (id === 'my-center' && isAggregateOnlyRole(effectiveRole))) &&
       !(effectiveRole != null && PAGE_ROLE_EXCLUDE[id]?.includes(effectiveRole));
-  const homePage = defaultAdminPage(effectiveRole);
-  const page = routePage === 'overview' ? homePage : routePage;
-  const pendingModule = !demoMode ? unavailableHtmlPage(user, page) : undefined;
+  const homePage = demoMode
+    ? defaultAdminPage(effectiveRole)
+    : resolveAdminHomePage(user, permissions, menuModel);
+  // Overview is a real customer menu item for school staff, not a home alias.
+  const page = demoMode && routePage === 'overview' ? homePage : routePage;
+  const pendingModule = !demoMode
+    ? unavailableHtmlPage(user, page, permissions, menuModel)
+    : undefined;
   const module = MODULES.find((m) => m.key === (PAGE_MODULE_KEYS[page] || page));
   // Mock-backed screens still respect the backend permission set —
   // a page the role cannot access renders the forbidden view. Demo
@@ -1016,7 +1047,18 @@ export default function TrainingAdmin({
     overview: pageIsReal ? <OverviewPage path={path} /> : <Overview path={path} />,
     alerts: pageIsReal ? <AlertsPage /> : <Alerts path={path} />,
     allocation: pageIsReal ? <AllocationPage /> : <Allocation />,
-    workflow: pageIsReal ? <WorkflowPage path={path} /> : <Workflow path={path} />,
+    workflow: pageIsReal ? (
+      menuModel === 'SCHOOL_ATTACHED' ? (
+        <CustomerWorkflowPage
+          path={path}
+          canOpenStudents={pageAccessible('students') && permissions.has('enrollment:read')}
+        />
+      ) : (
+        <WorkflowPage path={path} />
+      )
+    ) : (
+      <Workflow path={path} />
+    ),
     graduation: pageIsReal ? <GraduationEligibilityPage /> : <Graduation />,
     settings: pageIsReal ? <SettingsPage /> : <Settings />,
     audit: pageIsReal ? <AuditLogPage /> : <Audit />,
@@ -1026,9 +1068,17 @@ export default function TrainingAdmin({
     violations: <ViolationsPage />,
     quality: pageIsReal ? <QualityDashboardPage /> : apiOnly,
     documents: <DocumentsPage />,
-    regulations: <RegulationsPage />,
+    regulations: <RegulationsPage school={menuModel === 'SCHOOL_ATTACHED'} />,
     evaluations: <EvaluationsPage />,
-    'my-center': pageIsReal ? <MyCenterPage /> : apiOnly,
+    'my-center': pageIsReal ? (
+      menuModel === 'SCHOOL_ATTACHED' && ['BOARD_CHAIRMAN', 'BOARD_MEMBER'].includes(user?.role ?? '') ? (
+        <SchoolFinanceOverviewPage />
+      ) : (
+        <MyCenterPage />
+      )
+    ) : (
+      apiOnly
+    ),
     'my-group': pageIsReal ? <MyGroupPage /> : apiOnly,
     'my-teaching': pageIsReal ? <MyTeachingPage /> : apiOnly,
     'my-learning': pageIsReal ? <MyLearningPage /> : apiOnly,
@@ -1041,6 +1091,7 @@ export default function TrainingAdmin({
     teachers: <InstructorsPage />,
     courses: <CoursesPage />,
     students: <StudentsPage />,
+    'online-admissions': pageIsReal ? <OnlineAdmissionsPage /> : apiOnly,
     report1: pageIsReal ? <CoursesPage mode="report1" /> : apiOnly,
     cabins: <TimetablePage type="CABIN" />,
     dat: <TimetablePage type="DAT" />,
@@ -1060,16 +1111,37 @@ export default function TrainingAdmin({
     // Trang chỉ có bản API thật — demo không có dữ liệu mock tương
     // ứng nên hiển thị placeholder thay vì gọi API thật.
     finance: pageIsReal ? (
-      <FinanceOverviewPage path={path} />
+      menuModel === 'SCHOOL_ATTACHED' && user?.role === 'PRINCIPAL' ? (
+        <SchoolFinanceOverviewPage />
+      ) : (
+        <FinanceOverviewPage path={path} />
+      )
     ) : (
       apiOnly
     ),
     submissions: <SubmissionsPage />,
     expenses: <InvoicesPage />,
-    vouchers: pageIsReal ? <VouchersPage /> : apiOnly,
+    vouchers: pageIsReal ? (
+      <VouchersPage
+        approvalOnly={
+          menuModel === 'SCHOOL_ATTACHED' && ['PRINCIPAL', 'VICE_PRINCIPAL'].includes(user?.role ?? '')
+        }
+      />
+    ) : (
+      apiOnly
+    ),
     payroll: pageIsReal ? <PayrollPage /> : apiOnly,
     budgets: pageIsReal ? <BudgetsPage /> : apiOnly,
-    'finance-reports': pageIsReal ? <FinanceReportsPage /> : apiOnly,
+    'finance-reports': pageIsReal ? (
+      menuModel === 'SCHOOL_ATTACHED' &&
+      ['BOARD_CHAIRMAN', 'BOARD_MEMBER', 'PRINCIPAL'].includes(user?.role ?? '') ? (
+        <SchoolFinanceReportPage />
+      ) : (
+        <FinanceReportsPage />
+      )
+    ) : (
+      apiOnly
+    ),
     'data-hub': pageIsReal ? <DataHubPage /> : apiOnly,
     transactions: pageIsReal ? (
       <TransactionsPage />
@@ -1084,15 +1156,20 @@ export default function TrainingAdmin({
     ),
     'yard-bookings': <YardBookingsPage />,
     // V5.5 — Quản trị & hội đồng (API-backed only).
-    'org-units': pageIsReal ? <OrgUnitsPage /> : apiOnly,
+    'org-units': pageIsReal ? <OrgUnitsPage school={menuModel === 'SCHOOL_ATTACHED'} /> : apiOnly,
+    'school-council': pageIsReal ? <SchoolCouncilPage /> : apiOnly,
     resolutions: pageIsReal ? <ResolutionsPage /> : apiOnly,
-    tasks: pageIsReal ? <TasksPage /> : apiOnly,
-    governance: pageIsReal ? <GovernancePage /> : apiOnly,
+    tasks: pageIsReal ? <TasksPage schoolPath={menuModel === 'SCHOOL_ATTACHED' ? path : undefined} /> : apiOnly,
+    governance: pageIsReal ? (
+      menuModel === 'SCHOOL_ATTACHED' ? <SchoolCenterPage path={path} /> : <GovernancePage />
+    ) : (
+      apiOnly
+    ),
   };
   const current = NAV_GROUPS.find((g) => g.items.some((i) => i[0] === page));
   const htmlNav =
-    !demoMode && htmlMenuForRole(user?.role)
-      ? permittedHtmlNavigation(user?.role, (route) => pageAccessible(route))
+    !demoMode && htmlMenuForRole(user?.role, menuModel)
+      ? permittedHtmlNavigation(user?.role, (route) => pageAccessible(route), menuModel)
       : undefined;
   const activeHtml = htmlNav?.find((item) => item.routes.includes(page) || item.id === pendingModule);
   const title =
@@ -1124,9 +1201,9 @@ export default function TrainingAdmin({
       })),
   })).filter((g) => g.items.length > 0);
   if (htmlNav) {
-    // Only the role's actual V4 menu belongs in the main sidebar —
-    // ẩn hẳn item khi tài khoản không có quyền vào route nào của nó
-    // (trước đây map sang trang placeholder "chưa khả dụng").
+    // Preserve the customer menu order and upstream permission filtering:
+    // do not advertise a placeholder for a route the account cannot open.
+    // Pages are grouped by the category they belong to in NAV_GROUPS.
 
     type NavItem = (typeof groups)[number]['items'][number];
     const groupOf = new Map<string, string>();
@@ -1134,7 +1211,7 @@ export default function TrainingAdmin({
 
     const buckets = new Map<string, NavItem[]>();
     for (const item of htmlNav.filter((i) => i.routes.length > 0)) {
-      const route = item.routes.includes(page) ? page : item.routes[0] ?? 'pending-' + item.id;
+      const route = item.routes.includes(page) ? page : item.routes[0];
       const navItem: NavItem = {
         id: route,
         label: item.label,
@@ -1146,23 +1223,12 @@ export default function TrainingAdmin({
         item.routes.map((r) => groupOf.get(r)).find(Boolean) ?? groupOf.get(item.id) ?? 'Khác';
       buckets.set(title, [...(buckets.get(title) ?? []), navItem]);
     }
-    const primary = htmlNav.filter((item) => item.routes.length > 0).map((item) => {
-      const route = item.routes.includes(page) ? page : item.routes[0] ?? 'pending-' + item.id;
-      return {
-        id: route,
-        label: item.label,
-        to: path(route),
-        icon: navIcons[item.id] || navIcons[route] || FileText,
-        count: item.id === 'alerts' && item.routes.length ? dossierAlertCount : undefined,
-      };
-    });
-    groups.splice(0, groups.length, ...(primary.length ? [{ title: 'Chức năng', items: primary }] : []));
-      const order = [...NAV_GROUPS.map((g) => g.title), 'Khác'];
-  groups.splice(
-    0,
-    groups.length,
-    ...order.filter((t) => buckets.has(t)).map((title) => ({ title, items: buckets.get(title)! })),
-  );
+    const order = [...NAV_GROUPS.map((g) => g.title), 'Khác'];
+    groups.splice(
+      0,
+      groups.length,
+      ...order.filter((t) => buckets.has(t)).map((title) => ({ title, items: buckets.get(title)! })),
+    );
   }
 const currentGroupTitle =
   groups.find((g) => g.items.some((i) => i.to === path(page)))?.title ??
@@ -1250,7 +1316,12 @@ if (demoMode && !demoRole) {
     </div>
   );
 }
-if (!demoMode && page === 'workspace') return <Navigate to={path(homePage)} replace />;
+  if (!demoMode && menuModel === 'SCHOOL_ATTACHED' && page === 'resolutions' && pageAccessible('school-council'))
+    return <Navigate to={path('school-council')} replace />;
+  if (!demoMode && page === 'workspace' && homePage !== 'workspace')
+    return <Navigate to={path(homePage)} replace />;
+  if (!demoMode && page === 'workspace')
+    return <EmptyState title="Tài khoản chưa có chức năng được cấp quyền" />;
 return (
   <>
     <AdminShell
@@ -1323,6 +1394,16 @@ return (
         </>
       }
     >
+      {!demoMode && orgModel !== menuModel && (
+        <div role="alert" className="ops-demo-note">
+          <Info size={16} />
+          <span>
+            Menu hiển thị theo vai trò ({menuModel}), nhưng Backend đang chạy{' '}
+            <strong>{orgModel}</strong>. Duyệt chi, chuyển bước và quyền thực tế vẫn theo
+            Backend; chưa nghiệm thu nghiệp vụ khác mô hình.
+          </span>
+        </div>
+      )}
       {demoMode && page !== 'profile' && !pageIsReal && (
         <div className="ops-demo-note">
           <Info size={16} />

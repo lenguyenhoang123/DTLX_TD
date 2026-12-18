@@ -149,7 +149,7 @@ export function roleDefinition(role: PreviewRole): RoleDefinition {
 export function rolePreviewPath(role?: PreviewRole, page?: string): string {
   return appRoutes.rolePreview + (role ? '/' + role + (page ? '/' + page : '') : '');
 }
-export function isCurrentPreviewPage(role: PreviewRole, page: string): boolean {
+export function isCurrentPreviewPage(role: PreviewRole, page: string, model: OrgModelKind = 'INDEPENDENT'): boolean {
   const current = roleDefinition(role).currentRole;
   // Pure menu-policy evaluation only: this descriptor is never put in the
   // auth store, localStorage, a JWT, headers or an API request.
@@ -158,6 +158,8 @@ export function isCurrentPreviewPage(role: PreviewRole, page: string): boolean {
     canAccessUserPage(
       { role: current, linked_entity_id: 'preview-only' },
       page,
+      undefined,
+      model,
     )
   );
 }
@@ -172,28 +174,28 @@ export interface PreviewGroup {
   pages: PreviewPage[];
 }
 /** Exact target menu, independent of the current permission snapshot. */
-export function previewGroups(role: PreviewRole): PreviewGroup[] {
+export function previewGroups(role: PreviewRole, model: OrgModelKind = 'INDEPENDENT'): PreviewGroup[] {
   return [
     {
       title: 'Chức năng',
-      pages: (htmlMenuForRole(role) ?? []).map((id) => ({
+      pages: (htmlMenuForRole(role, model) ?? []).map((id) => ({
         id,
         label: HTML_PAGES[id].label,
-        current: HTML_PAGES[id].routes.some((route) => isCurrentPreviewPage(role, route)),
+        current: HTML_PAGES[id].routes.some((route) => isCurrentPreviewPage(role, route, model)),
         gap: HTML_GAPS[id],
       })),
     },
   ];
 }
-export function previewHome(role: PreviewRole): HtmlPage {
-  return htmlMenuForRole(role)![0];
+export function previewHome(role: PreviewRole, model: OrgModelKind = 'INDEPENDENT'): HtmlPage {
+  return htmlMenuForRole(role, model)![0];
 }
-export function findPreviewPage(role: PreviewRole, page: string): PreviewPage | undefined {
+export function findPreviewPage(role: PreviewRole, page: string, model: OrgModelKind = 'INDEPENDENT'): PreviewPage | undefined {
   if (page === 'workspace') return { id: 'workspace', label: 'Luồng công việc', current: false };
-  const pages = previewGroups(role).flatMap((group) => group.pages);
+  const pages = previewGroups(role, model).flatMap((group) => group.pages);
   const exact = pages.find((item) => item.id === page);
   if (exact) return exact;
-  const parent = htmlPageForRoute(role, page);
+  const parent = htmlPageForRoute(role, page, model);
   return pages.find((item) => item.id === parent);
 }
 export function workflowPreviewPage(role: PreviewRole, page: string): PreviewPage | undefined {

@@ -12,6 +12,7 @@ import {
   useGetEnrollment,
 } from '@/api/endpoints/enrollments/enrollments';
 import { useListCourses } from '@/api/endpoints/courses/courses';
+import { useGetStudent } from '@/api/endpoints/students/students';
 import { useListInstructors } from '@/api/endpoints/instructors/instructors';
 import { DetailRow, StatusBadge } from '@/components/features/admin/common';
 import { fmtDate } from '@/components/features/admin/format';
@@ -54,6 +55,9 @@ export function EnrollmentRecordDrawer({
     query: { enabled: !!enrollmentId },
   });
   const e = q.data?.data;
+  const canStudent = hasPermission(permissions, 'student:read');
+  const identity = useGetStudent(e?.student_id ?? '', {query:{enabled:canStudent && !!e?.student_id && group==='info',retry:false}});
+  const student = canStudent && identity.isSuccess ? identity.data?.data : undefined;
   const canCourse = hasPermission(permissions, 'course:read');
   const canInstructor = hasPermission(permissions, 'instructor:read');
   const courses = useListCourses({ per_page: 100 }, { query: { enabled: canCourse } });
@@ -94,7 +98,7 @@ export function EnrollmentRecordDrawer({
     <Drawer
       open={!!enrollmentId}
       onOpenChange={(o) => !o && onClose()}
-      title={`Hồ sơ học viên — ${e ? courseName(e.course_id) : ''}`}
+      title={`Hồ sơ học viên — ${e ? (e.course_code || courseName(e.course_id)) : ''}`}
       description="Hồ sơ ghi danh theo nhóm nội dung; tiến độ & điều kiện do quy tắc nghiệp vụ đã pin quyết định."
     >
       {q.isPending && <Loading label="Đang tải hồ sơ ghi danh..." />}
@@ -108,11 +112,13 @@ export function EnrollmentRecordDrawer({
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[240px_1fr]">
             <StageTimeline step={e.workflow_step} />
             <div className="space-y-1">
-              <div className="flex flex-wrap gap-1 border-b">
+              <div className="flex flex-wrap gap-1 border-b" role="tablist" aria-label="Hồ sơ học viên">
                 {GROUPS.map(([key, label]) => (
                   <button
                     key={key}
                     type="button"
+                    role="tab"
+                    aria-selected={group === key}
                     onClick={() => setGroup(key)}
                     className={cn(
                       'border-b-2 px-3 py-2 text-sm font-medium',
@@ -130,7 +136,16 @@ export function EnrollmentRecordDrawer({
 
           {group === 'info' && (
             <div>
-              <DetailRow label="Khoá học">{courseName(e.course_id)}</DetailRow>
+              {canStudent && identity.isPending && <Loading label="Đang tải thông tin học viên..." />}
+              {canStudent && identity.isError && <p role="alert">{getErrorMessage(identity.error)}</p>}
+              {student && <>
+                <DetailRow label="Mã học viên">{student.code ?? '—'}</DetailRow>
+                <DetailRow label="Họ tên">{student.full_name ?? '—'}</DetailRow>
+                <DetailRow label="CCCD">{student.cccd_number ? '…'+student.cccd_number.slice(-4) : '—'}</DetailRow>
+                <DetailRow label="Ngày sinh">{fmtDate(student.date_of_birth)}</DetailRow>
+                <DetailRow label="Điện thoại">{student.phone ? '…'+student.phone.slice(-4) : '—'}</DetailRow>
+              </>}
+              <DetailRow label="Khoá học">{e.course_code || courseName(e.course_id)}</DetailRow>
               <DetailRow label="Bước quy trình">
                 <StatusBadge
                   label={`Bước ${e.workflow_step ?? '—'}/9`}
@@ -146,7 +161,7 @@ export function EnrollmentRecordDrawer({
               <DetailRow label="Ngày khám sức khoẻ">
                 {fmtDate(e.health_check_date)}
               </DetailRow>
-              {studentId && (
+              {canStudent && studentId && (
                 <div className="mt-3">
                   <StudentAlertsCard studentId={studentId} />
                 </div>

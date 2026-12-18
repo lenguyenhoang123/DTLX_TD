@@ -31,7 +31,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       // V5.6-A3: ưu tiên set BE-resolved (đã gồm RBAC overrides) —
       // mirror cục bộ chỉ là fallback khi server cũ không trả field,
       // không bao giờ được rộng hơn effective set của BE.
-      permissions: user.permissions?.length
+      permissions: user.permissions !== undefined
         ? new Set(user.permissions)
         : resolvePermissions(user.role, user.extra_permissions),
       sessionEndReason: null,

@@ -2,6 +2,8 @@
 // đơn vị + thành viên RACI. Quan hệ cấp trên KHÔNG tạo quyền truy cập
 // — mọi thao tác quản lý đều gate org:manage phía BE.
 import { useMemo, useState } from 'react';
+import { SchoolOrgReference } from './SchoolOrgReference';
+import './school-governance.css';
 import { Pencil, Plus, Trash2, UserPlus, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -23,10 +25,7 @@ import {
   useUpdateMember,
   useUpdateOrgUnit,
 } from '@/api/endpoints/governance/governance';
-import type {
-  ListOrgUnits200DataItem,
-  ListOrgUnits200DataItemMembersItem,
-} from '@/api/models';
+import type { ListOrgUnits200DataItem, ListOrgUnits200DataItemMembersItem } from '@/api/models';
 import { DetailRow, StatusBadge } from '../common';
 import { ORG_KIND_LABELS, ORG_KIND_ORDER, RACI_LABELS, RACI_SHORT } from './governance-meta';
 
@@ -69,8 +68,10 @@ function buildTree(units: Unit[]): { unit: Unit; depth: number }[] {
   return out;
 }
 
-export default function OrgUnitsPage() {
+export default function OrgUnitsPage({ school = false }: { school?: boolean }) {
   const [kindFilter, setKindFilter] = useState('');
+  const [manageOpen, setManageOpen] = useState(false);
+  const fullOrg = useListOrgUnits({ members: 'true' }, { query: { enabled: school } });
   const list = useListOrgUnits({
     members: 'true',
     ...(kindFilter ? { kind: kindFilter } : {}),
@@ -78,11 +79,19 @@ export default function OrgUnitsPage() {
   const units = useMemo(() => (list.data?.data ?? []) as Unit[], [list.data]);
   const tree = useMemo(() => buildTree(units), [units]);
   const [selected, setSelected] = useState<Unit | null>(null);
+  const currentSelected =
+    (fullOrg.data?.data ?? units).find((u) => u.id === selected?.id) ?? selected;
   const [form, setForm] = useState<Unit | 'new' | null>(null);
   const [deleting, setDeleting] = useState<Unit | null>(null);
   const del = useDeleteOrgUnit();
   const invalidate = useInvalidate();
-  const users = useListUsers({ per_page: 100 });
+  const permissions = useAuthStore((s) => s.permissions);
+  const users = useListUsers(
+    { per_page: 100 },
+    {
+      query: { enabled: permissions.has('user:read') && permissions.has('org:manage') },
+    },
+  );
 
   const userOptions = useMemo(
     () =>
@@ -94,122 +103,155 @@ export default function OrgUnitsPage() {
 
   return (
     <section className="space-y-4">
-      <header className="ops-page-heading">
+      <header className={school ? 'school-council-hero' : 'ops-page-heading'}>
         <div>
           <h1 className="text-2xl font-semibold">Cơ cấu tổ chức</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Sơ đồ đơn vị, nhân sự chủ chốt và ma trận RACI (CN-B02). Quan hệ cấp trên không tự tạo
-            quyền truy cập.
+          <p className={school ? undefined : 'mt-1 text-sm text-muted-foreground'}>
+            {school
+              ? 'Trường Cao đẳng Long An – tập trung vào Trung tâm Đào tạo lái xe. Mỗi bộ phận có tài khoản và trang làm việc riêng trong phần mềm.'
+              : 'Sơ đồ đơn vị, nhân sự chủ chốt và ma trận RACI. Quan hệ cấp trên không tự tạo quyền truy cập.'}
           </p>
         </div>
         <Can permission="org:manage">
-          <Button onClick={() => setForm('new')}>
-            <Plus className="h-4 w-4" /> Thêm đơn vị
+          <Button onClick={() => (school ? setManageOpen(true) : setForm('new'))}>
+            {school ? <Pencil className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+            {school ? 'Cập nhật nhân sự' : 'Thêm đơn vị'}
           </Button>
         </Can>
       </header>
 
-      <div className="flex items-center gap-2">
-        <Select
-          value={kindFilter}
-          onChange={(e) => setKindFilter(e.target.value)}
-          className="w-64"
-          aria-label="Lọc loại đơn vị"
+      {school && (
+        <SchoolOrgReference
+          units={fullOrg.isSuccess ? (fullOrg.data?.data ?? []) : []}
+          pending={fullOrg.isPending}
+          error={fullOrg.isError ? getErrorMessage(fullOrg.error) : undefined}
+          onSelect={setSelected}
+        />
+      )}
+      {school && (
+        <Button
+          variant="outline"
+          onClick={() => setManageOpen(!manageOpen)}
+          aria-expanded={manageOpen}
         >
-          <option value="">Tất cả loại đơn vị</option>
-          {ORG_KIND_ORDER.map((k) => (
-            <option key={k} value={k}>
-              {ORG_KIND_LABELS[k]}
-            </option>
-          ))}
-        </Select>
-      </div>
-
-      {list.isPending && <p className="text-sm text-muted-foreground">Đang tải cơ cấu...</p>}
-      {list.isError && (
-        <p role="alert" className="text-sm text-destructive">
-          {getErrorMessage(list.error)}
-        </p>
+          {manageOpen ? 'Ẩn danh sách đơn vị' : 'Xem danh sách đơn vị và phân công nhân sự'}
+        </Button>
       )}
-      {list.isSuccess && !units.length && (
-        <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
-          Chưa có đơn vị tổ chức nào.
-        </div>
-      )}
-
-      {!!tree.length && (
-        <div className="overflow-hidden rounded-lg border">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b bg-muted/40 text-left text-xs text-muted-foreground">
-                <th className="px-3 py-2">Đơn vị</th>
-                <th className="px-3 py-2">Loại</th>
-                <th className="px-3 py-2">Người phụ trách</th>
-                <th className="px-3 py-2">Thành viên</th>
-                <th className="px-3 py-2">Trạng thái</th>
-                <th className="px-3 py-2 text-right">Thao tác</th>
-              </tr>
-            </thead>
-            <tbody>
-              {tree.map(({ unit: u, depth }) => (
-                <tr
-                  key={u.id}
-                  className="cursor-pointer border-b last:border-0 hover:bg-muted/30"
-                  onClick={() => setSelected(u)}
-                >
-                  <td className="px-3 py-2">
-                    <span style={{ paddingLeft: depth * 20 }} className="block font-medium">
-                      {depth > 0 && <span className="mr-1 text-muted-foreground">└</span>}
-                      {u.name}
-                      <span className="ml-2 text-xs text-muted-foreground">{u.code}</span>
-                    </span>
-                  </td>
-                  <td className="px-3 py-2">
-                    <StatusBadge label={ORG_KIND_LABELS[u.kind] ?? u.kind} tone="muted" />
-                  </td>
-                  <td className="px-3 py-2">{u.leader_name || '—'}</td>
-                  <td className="px-3 py-2">{u.member_count}</td>
-                  <td className="px-3 py-2">
-                    {u.is_active ? (
-                      <StatusBadge label="Hoạt động" tone="good" />
-                    ) : (
-                      <StatusBadge label="Ngừng" tone="muted" />
-                    )}
-                  </td>
-                  <td className="px-3 py-2 text-right" onClick={(e) => e.stopPropagation()}>
-                    <Can permission="org:manage">
-                      <div className="ui-row-actions justify-end">
-                        <Button
-                          variant="ghost"
-                          className="ops-row-action"
-                          aria-label="Chỉnh sửa"
-                          title="Chỉnh sửa"
-                          onClick={() => setForm(u)}
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          className="ops-row-action"
-                          aria-label="Xoá đơn vị"
-                          title="Xoá đơn vị"
-                          onClick={() => setDeleting(u)}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </Can>
-                  </td>
-                </tr>
+      {(!school || manageOpen) && (
+        <section className="space-y-3">
+          {school && (
+            <div className="flex items-center justify-between">
+              <h2 className="font-semibold">Đơn vị và nhân sự thực tế</h2>
+              <Can permission="org:manage">
+                <Button onClick={() => setForm('new')}>
+                  <Plus className="h-4 w-4" /> Thêm đơn vị
+                </Button>
+              </Can>
+            </div>
+          )}
+          <div className="flex items-center gap-2">
+            <Select
+              value={kindFilter}
+              onChange={(e) => setKindFilter(e.target.value)}
+              className="w-64"
+              aria-label="Lọc loại đơn vị"
+            >
+              <option value="">Tất cả loại đơn vị</option>
+              {ORG_KIND_ORDER.map((k) => (
+                <option key={k} value={k}>
+                  {ORG_KIND_LABELS[k]}
+                </option>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </Select>
+          </div>
+
+          {list.isPending && <p className="text-sm text-muted-foreground">Đang tải cơ cấu...</p>}
+          {list.isError && (
+            <p role="alert" className="text-sm text-destructive">
+              {getErrorMessage(list.error)}
+            </p>
+          )}
+          {list.isSuccess && !units.length && (
+            <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
+              Chưa có đơn vị tổ chức nào.
+            </div>
+          )}
+
+          {!!tree.length && (
+            <div className="overflow-hidden rounded-lg border">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b bg-muted/40 text-left text-xs text-muted-foreground">
+                    <th className="px-3 py-2">Đơn vị</th>
+                    <th className="px-3 py-2">Loại</th>
+                    <th className="px-3 py-2">Người phụ trách</th>
+                    <th className="px-3 py-2">Thành viên</th>
+                    <th className="px-3 py-2">Trạng thái</th>
+                    <th className="px-3 py-2 text-right">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {tree.map(({ unit: u, depth }) => (
+                    <tr
+                      key={u.id}
+                      className="cursor-pointer border-b last:border-0 hover:bg-muted/30"
+                      onClick={() => setSelected(u)}
+                    >
+                      <td className="px-3 py-2">
+                        <span style={{ paddingLeft: depth * 20 }} className="block font-medium">
+                          {depth > 0 && <span className="mr-1 text-muted-foreground">└</span>}
+                          {u.name}
+                          <span className="ml-2 text-xs text-muted-foreground">{u.code}</span>
+                        </span>
+                      </td>
+                      <td className="px-3 py-2">
+                        <StatusBadge label={ORG_KIND_LABELS[u.kind] ?? u.kind} tone="muted" />
+                      </td>
+                      <td className="px-3 py-2">{u.leader_name || '—'}</td>
+                      <td className="px-3 py-2">{u.member_count}</td>
+                      <td className="px-3 py-2">
+                        {u.is_active ? (
+                          <StatusBadge label="Hoạt động" tone="good" />
+                        ) : (
+                          <StatusBadge label="Ngừng" tone="muted" />
+                        )}
+                      </td>
+                      <td className="px-3 py-2 text-right" onClick={(e) => e.stopPropagation()}>
+                        <Can permission="org:manage">
+                          <div className="ui-row-actions justify-end">
+                            <Button
+                              variant="ghost"
+                              className="ops-row-action"
+                              aria-label="Chỉnh sửa"
+                              title="Chỉnh sửa"
+                              onClick={() => setForm(u)}
+                            >
+                              <Pencil className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              className="ops-row-action"
+                              aria-label="Xoá đơn vị"
+                              title="Xoá đơn vị"
+                              onClick={() => setDeleting(u)}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </Can>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
       )}
 
       <UnitDrawer
-        unit={selected}
-        units={units}
+        unit={currentSelected}
+        units={school ? (fullOrg.data?.data ?? units) : units}
         userOptions={userOptions}
         onClose={() => setSelected(null)}
         onChanged={invalidate}
@@ -218,7 +260,7 @@ export default function OrgUnitsPage() {
       {form !== null && (
         <UnitFormDialog
           unit={form}
-          units={units}
+          units={school ? (fullOrg.data?.data ?? units) : units}
           userOptions={userOptions}
           onClose={() => setForm(null)}
           onDone={invalidate}
@@ -368,6 +410,15 @@ function UnitDrawer({
                       <td className="py-1.5 pr-2 text-xs">{m.domain || '—'}</td>
                       <td className="py-1.5 text-right">
                         <Can permission="org:manage">
+                          <Button
+                            variant="ghost"
+                            className="ops-row-action"
+                            aria-label="Sửa thành viên"
+                            title="Sửa thành viên"
+                            onClick={() => setMemberForm(m)}
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </Button>
                           <Button
                             variant="ghost"
                             className="ops-row-action"
@@ -619,8 +670,7 @@ function MemberFormDialog({
     };
     const onError = (err: unknown) => toast.error(getErrorMessage(err));
     if (isNew) add.mutate({ id: unit.id, data }, { onSuccess, onError });
-    else if (editing)
-      update.mutate({ id: unit.id, mid: editing.id, data }, { onSuccess, onError });
+    else if (editing) update.mutate({ id: unit.id, mid: editing.id, data }, { onSuccess, onError });
   };
 
   return (

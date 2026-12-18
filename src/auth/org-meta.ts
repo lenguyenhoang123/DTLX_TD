@@ -46,24 +46,24 @@ export const ALL_ROLES: readonly UserRole[] = [
 const ORG_META_STALE_MS = 5 * 60_000;
 
 /** Raw org-meta query — chỉ chạy khi đã đăng nhập. */
-export function useOrgMetaQuery() {
+export function useOrgMetaQuery(enabled = true) {
   const authenticated = useAuthStore((s) => s.status === 'authenticated');
   return useOrgMeta({
     query: {
-      enabled: authenticated,
+      enabled: authenticated && enabled,
       staleTime: ORG_META_STALE_MS,
       retry: 1,
     },
   });
 }
 
-export function useOrgMetaData(): OrgMeta | undefined {
-  return useOrgMetaQuery().data?.data;
+export function useOrgMetaData(enabled = true): OrgMeta | undefined {
+  return useOrgMetaQuery(enabled).data?.data;
 }
 
 /** Org model đang áp dụng — mặc định INDEPENDENT khi chưa tải. */
-export function useOrgModel(): OrgModel {
-  return (useOrgMetaData()?.org_model as OrgModel | undefined) ?? 'INDEPENDENT';
+export function useOrgModel(enabled = true): OrgModel {
+  return (useOrgMetaData(enabled)?.org_model as OrgModel | undefined) ?? 'INDEPENDENT';
 }
 
 /** Role gán được cho tài khoản mới — toàn bộ 20 roles.
@@ -115,11 +115,16 @@ export function useInvalidateOrgMeta() {
 export function useOrgMetaPermissionSync() {
   const setPermissions = useAuthStore((s) => s.setPermissions);
   const qc = useQueryClient();
-  const perms = useOrgMetaData()?.current_user?.permissions;
-  const key = perms?.join(',') ?? '';
+  const query = useOrgMetaQuery();
+  const user = useAuthStore((s) => s.user);
+  const meta = query.data?.data as OrgMeta | undefined;
+  const perms = meta?.current_user?.role === user?.role && (meta?.org_model === 'SCHOOL_ATTACHED' || meta?.org_model === 'INDEPENDENT') ? meta.current_user?.permissions : undefined;
+  const key = perms ? JSON.stringify(perms) : 'unloaded';
   const prevKey = useRef<string | null>(null);
   useEffect(() => {
-    if (!perms?.length) return;
+    // An empty authoritative permission list means all grants were revoked.
+    // Never keep the previous cached permission set in this case.
+    if (!perms) return;
     setPermissions(new Set(perms));
     // V5.6-A3: effective set thay đổi (revoke/grant override) → cache
     // của các query cũ có thể chứa dữ liệu vượt quyền mới → invalidate
@@ -134,4 +139,5 @@ export function useOrgMetaPermissionSync() {
     // key đủ để so sánh nội dung — perms là array mới mỗi render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, setPermissions, qc]);
+  return query;
 }

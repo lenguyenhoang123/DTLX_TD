@@ -10,7 +10,9 @@ import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { Input } from '@/components/shared/Field';
 import { ServerTable, type ServerColumn } from '@/components/shared/ServerTable';
 import { Can } from '@/auth/PermissionGuard';
-import { hasPermission } from '@/auth/permissions';
+import { hasPermission, isAggregateOnlyRole } from '@/auth/permissions';
+import { useOrgModel } from '@/auth/org-meta';
+import { resolveStudentWorkspaceTab, parseWorkflowFilter, type StudentWorkspaceTab } from '@/lib/business-workflow';
 import { useServerList } from '@/hooks/use-server-list';
 import { getErrorMessage } from '@/utils/error';
 import { queryClient } from '@/lib/query-client';
@@ -38,20 +40,33 @@ export default function StudentsPage() {
     perPage: 10,
     sort: 'code',
   });
-  const query = useListStudents(list.params);
   const currentUser = useAuthStore((s) => s.user);
+  const orgModel = useOrgModel();
+  const permissions = useAuthStore((s) => s.permissions);
   const canViewOnlineAdmissions =
+    (orgModel === 'SCHOOL_ATTACHED' ? permissions.has('admission:read') : permissions.has('student:read')) &&
+    !isAggregateOnlyRole(currentUser?.role) &&
     !currentUser?.linked_entity_id &&
     currentUser?.role !== 'INVESTOR' &&
     currentUser?.role !== 'TEACHER' &&
     currentUser?.role !== 'STUDENT';
-  // ORM-073 — ?tab=enrollments | ?tab=admissions từ deep-link.
-  const [tab, setTab] = useState<'students' | 'enrollments' | 'admissions'>(() => {
-    const t = new URLSearchParams(window.location.search).get('tab');
-    if (t === 'enrollments') return 'enrollments';
-    if (t === 'admissions') return 'admissions';
-    return 'students';
-  });
+  // URL is the source of truth for workflow handoffs and browser back/forward.
+  // An unauthorized tab must not fall through to a different protected query.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const canReadEnrollments = permissions.has('enrollment:read');
+  const tab = resolveStudentWorkspaceTab(searchParams.get('tab') ?? (orgModel === 'SCHOOL_ATTACHED' && canReadEnrollments ? 'enrollments' : null), canReadEnrollments, canViewOnlineAdmissions);
+  const query = useListStudents(list.params, {query:{enabled: tab === 'students' && permissions.has('student:read')}});
+  const setTab = (next: StudentWorkspaceTab) => {
+    setSearchParams((prev) => {
+      const params = new URLSearchParams(prev);
+      params.set('tab', next);
+      if (next !== 'enrollments') {
+        params.delete('course_id');
+        params.delete('workflow_step');
+      }
+      return params;
+    });
+  };
   const [form, setForm] = useState<Student | 'new' | null>(null);
   const [intakeOpen, setIntakeOpen] = useState(false);
   const [enrolling, setEnrolling] = useState<Student | null>(null);
@@ -76,7 +91,6 @@ export default function StudentsPage() {
   };
   // ORM-070: deep-link ?student=<id> — trang Cảnh báo mở đúng hồ sơ
   // học viên cần xử lý thay vì trang danh sách chung.
-  const [searchParams, setSearchParams] = useSearchParams();
   useEffect(() => {
     const sid = searchParams.get('student');
     if (sid) {
@@ -196,16 +210,16 @@ export default function StudentsPage() {
         <div>
           <h1 className="text-2xl font-semibold">Học viên</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Tiếp nhận & ghi danh vào khóa học, hoặc tạo hồ sơ riêng để bổ sung ghi danh sau.
+            {orgModel === 'SCHOOL_ATTACHED' ? 'Bước trong quy trình, tiến độ lý thuyết trực tuyến, Cabin, DAT, tốt nghiệp, sát hạch và cảnh báo của từng học viên.' : 'Tiếp nhận & ghi danh vào khóa học, hoặc tạo hồ sơ riêng để bổ sung ghi danh sau.'}
           </p>
         </div>
         <div className="ui-page-actions">
-          <StudentExportMenu onExport={handleHeaderExport} />
+          {permissions.has('data:export') && tab === 'students' && <StudentExportMenu onExport={handleHeaderExport} />}
           <ImportDataButton kind="theory" label="Nhập tệp tổng hợp học trực tuyến" />
           {canManage && canEnroll && (
             <Button onClick={() => setIntakeOpen(true)}>
               <QrCode className="h-4 w-4" />
-              Tiếp nhận & ghi danh
+              {orgModel === 'SCHOOL_ATTACHED' ? 'Tiếp nhận hồ sơ' : 'Tiếp nhận & ghi danh'}
             </Button>
           )}
           <Can permission="student:manage">
@@ -223,7 +237,7 @@ export default function StudentsPage() {
         onChange={setTab}
         items={[
           { value: 'students', label: 'Hồ sơ học viên' },
-          { value: 'enrollments', label: 'Ghi danh khóa học' },
+          ...(canReadEnrollments ? [{ value: 'enrollments' as const, label: 'Ghi danh khóa học' }] : []),
           ...(canViewOnlineAdmissions
             ? [{ value: 'admissions' as const, label: 'Tuyển sinh trực tuyến' }]
             : []),
@@ -307,7 +321,7 @@ export default function StudentsPage() {
       ) : tab === 'admissions' && canViewOnlineAdmissions ? (
         <OnlineAdmissionsTab />
       ) : (
-        <EnrollmentsTab />
+        <EnrollmentsTab key={(searchParams.get('course_id') ?? '') + ':' + (parseWorkflowFilter(searchParams.get('workflow_step')) ?? '')} />
       )}
 
       {intakeOpen && <IntakeDialog onClose={() => setIntakeOpen(false)} />}
