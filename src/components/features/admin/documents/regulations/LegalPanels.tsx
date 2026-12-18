@@ -17,7 +17,7 @@ export function LegalTimelinePanel() {
   return (
     <section className={panel}>
       <header className="mb-3">
-        <h2 className="text-lg font-semibold">Lộ trình pháp lý tổng hợp</h2>
+        <h2 className="text-lg font-semibold">Mốc phải chuẩn bị</h2>
         <p className="mt-0.5 text-sm text-muted-foreground">
           Các mốc triển khai trích từ văn bản quy định trong phạm vi dữ liệu của bạn, sắp xếp
           theo ngày. Trạng thái sẵn sàng do người phụ trách cập nhật — hệ thống không tự đánh
@@ -80,7 +80,7 @@ export function LegalFaqPanel() {
   return (
     <section className={panel}>
       <header className="mb-3">
-        <h2 className="text-lg font-semibold">Hỏi đáp pháp lý (FAQ)</h2>
+        <h2 className="text-lg font-semibold">Vướng mắc thường gặp và cách xử lý</h2>
         <p className="mt-0.5 text-sm text-muted-foreground">
           Nội dung tham khảo được quản trị qua cấu hình <code>legal.faq</code>. Mục "Đã xác
           nhận" do quản trị viên đánh dấu — mục chưa xác nhận chỉ mang tính tham khảo.

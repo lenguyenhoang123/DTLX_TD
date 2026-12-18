@@ -53,6 +53,7 @@ import type {
   GetTask200,
   ListOrgUnits200,
   ListOrgUnitsParams,
+  ListResolutionAssignees200,
   ListResolutions200,
   ListResolutionsParams,
   ListTasks200,
@@ -989,6 +990,99 @@ export const useCreateResolution = <TError = BadRequestResponse | UnauthorizedRe
       return useMutation(mutationOptions, queryClient);
     }
     /**
+ * Danh sách nhân sự đủ điều kiện được giao phụ trách nghị quyết: đang hoạt động, vai trò nội bộ (không phải học viên/nhà đầu tư), không phải tài khoản kiểm thử nội bộ.
+ * @summary GET /api/v1/resolutions/assignees — nhân sự được phân công nghị quyết
+ */
+export const listResolutionAssignees = (
+    
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<ListResolutionAssignees200>(
+      {url: `/api/v1/resolutions/assignees`, method: 'GET', signal
+    },
+      options);
+    }
+  
+
+
+
+export const getListResolutionAssigneesQueryKey = () => {
+    return [
+    `/api/v1/resolutions/assignees`
+    ] as const;
+    }
+
+    
+export const getListResolutionAssigneesQueryOptions = <TData = Awaited<ReturnType<typeof listResolutionAssignees>>, TError = UnauthorizedResponse | ForbiddenResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listResolutionAssignees>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListResolutionAssigneesQueryKey();
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listResolutionAssignees>>> = ({ signal }) => listResolutionAssignees(requestOptions, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listResolutionAssignees>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListResolutionAssigneesQueryResult = NonNullable<Awaited<ReturnType<typeof listResolutionAssignees>>>
+export type ListResolutionAssigneesQueryError = UnauthorizedResponse | ForbiddenResponse
+
+
+export function useListResolutionAssignees<TData = Awaited<ReturnType<typeof listResolutionAssignees>>, TError = UnauthorizedResponse | ForbiddenResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listResolutionAssignees>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listResolutionAssignees>>,
+          TError,
+          Awaited<ReturnType<typeof listResolutionAssignees>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListResolutionAssignees<TData = Awaited<ReturnType<typeof listResolutionAssignees>>, TError = UnauthorizedResponse | ForbiddenResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listResolutionAssignees>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listResolutionAssignees>>,
+          TError,
+          Awaited<ReturnType<typeof listResolutionAssignees>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListResolutionAssignees<TData = Awaited<ReturnType<typeof listResolutionAssignees>>, TError = UnauthorizedResponse | ForbiddenResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listResolutionAssignees>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary GET /api/v1/resolutions/assignees — nhân sự được phân công nghị quyết
+ */
+
+export function useListResolutionAssignees<TData = Awaited<ReturnType<typeof listResolutionAssignees>>, TError = UnauthorizedResponse | ForbiddenResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listResolutionAssignees>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListResolutionAssigneesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+/**
  * @summary GET /api/v1/resolutions/{id}
  */
 export const getResolution = (

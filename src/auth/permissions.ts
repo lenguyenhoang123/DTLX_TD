@@ -26,7 +26,11 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'org:read',
     'org:manage',
     'resolution:read',
+    'resolution:manage',
     'task:read',
+    // CN-I05 — văn bản & giải đáp.
+    'legal:read',
+    'legal:faq',
   ],
   [UserRole.OWNER]: [
     'dashboard:read',
@@ -38,6 +42,8 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     // A04 §5 (HDSD §19.1) — "cảnh báo được phép xem"; BE lọc
     // aggregate-only, cảnh báo theo giao dịch vẫn cần quyền mở rộng.
     'alert:read',
+    // CN-I05: cổng chủ sở hữu có trang "Quy định & lộ trình".
+    'legal:read',
   ],
   [UserRole.DIRECTOR]: [
     'user:read',
@@ -67,6 +73,11 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'finance:approve',
     'document:read',
     'document:write',
+    'legal:read',
+    'legal:manage',
+    'legal:verify',
+    'legal:milestone',
+    'legal:ready',
     'report:read',
     'report:approve',
     'alert:read',
@@ -78,7 +89,6 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     // V5.5 — GĐ điều hành: cơ cấu + nghị quyết + giao việc full.
     'org:read',
     'resolution:read',
-    'resolution:manage',
     'resolution:update',
     'task:read',
     'task:manage',
@@ -107,6 +117,11 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'yard:book',
     'document:read',
     'document:write',
+    'legal:read',
+    'legal:manage',
+    'legal:verify',
+    'legal:milestone',
+    'legal:ready',
     'report:read',
     'report:approve',
     'alert:read',
@@ -131,6 +146,11 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'submission:read',
     'document:read',
     'document:write',
+    'legal:read',
+    'legal:manage',
+    'legal:verify',
+    'legal:milestone',
+    'legal:ready',
     'report:read',
     'alert:read',
     'data:import',
@@ -150,6 +170,11 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'finance:write',
     'document:read',
     'document:write',
+    'legal:read',
+    'legal:manage',
+    'legal:verify',
+    'legal:milestone',
+    'legal:ready',
     'report:read',
     'alert:read',
     'data:export',
@@ -163,6 +188,8 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'enrollment:read',
     'exam:read',
     'document:read',
+    // CN-I05: đọc văn bản quy định (vốn qua document:read).
+    'legal:read',
     'alert:read',
     'org:read',
     'task:read',
@@ -181,6 +208,11 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'finance:read',
     'document:read',
     'document:write',
+    'legal:read',
+    'legal:manage',
+    'legal:verify',
+    'legal:milestone',
+    'legal:ready',
     'alert:read',
     'data:import',
     'org:read',
@@ -200,6 +232,8 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'exam:manage',
     'yard:book',
     'document:read',
+    // CN-I05: đọc văn bản quy định (vốn qua document:read).
+    'legal:read',
     'report:read',
     'quality:read',
     'alert:read',
@@ -233,6 +267,11 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'schedule:read',
     'document:read',
     'document:write',
+    'legal:read',
+    'legal:manage',
+    'legal:verify',
+    'legal:milestone',
+    'legal:ready',
     // A04 §7 — "Kỳ sát hạch sắp tới" + in thẻ HV (cert/preview);
     // endpoints đã scope-filter theo instructor_id.
     'exam:read',
@@ -263,8 +302,10 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'quota:read',
     'finance:read',
     'document:read',
+    'legal:read',
     'org:read',
     'resolution:read',
+    'resolution:manage',
   ],
   [UserRole.BOARD_MEMBER]: [
     'dashboard:read',
@@ -275,6 +316,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'quota:read',
     'finance:read',
     'document:read',
+    'legal:read',
     'org:read',
     'resolution:read',
   ],
@@ -295,6 +337,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'finance:read',
     'submission:read',
     'document:read',
+    'legal:read',
     'report:read',
     'report:approve',
     'alert:read',
@@ -322,6 +365,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'schedule:read',
     'exam:read',
     'document:read',
+    'legal:read',
     'report:read',
     'alert:read',
     'quality:read',
@@ -344,6 +388,11 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'exam:read',
     'document:read',
     'document:write',
+    'legal:read',
+    'legal:manage',
+    'legal:verify',
+    'legal:milestone',
+    'legal:ready',
     'report:read',
     'alert:read',
     'quality:read',
@@ -361,6 +410,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'schedule:read',
     'exam:read',
     'document:read',
+    'legal:read',
     'report:read',
     'alert:read',
     'quality:read',
@@ -381,6 +431,11 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'submission:read',
     'document:read',
     'document:write',
+    'legal:read',
+    'legal:manage',
+    'legal:verify',
+    'legal:milestone',
+    'legal:ready',
     'alert:read',
     'org:read',
     'task:read',
@@ -398,6 +453,11 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'submission:read',
     'document:read',
     'document:write',
+    'legal:read',
+    'legal:manage',
+    'legal:verify',
+    'legal:milestone',
+    'legal:ready',
     'report:read',
     'alert:read',
     'dashboard:read',
@@ -511,6 +571,13 @@ export const PERMISSION_LABELS: Readonly<Record<string, string>> = {
   'task:read': 'Xem toàn bộ công việc được giao',
   'task:manage': 'Tạo & giao công việc',
   'task:update': 'Cập nhật tiến độ công việc của mình',
+  // CN-I05 — văn bản & giải đáp.
+  'legal:read': 'Xem trang Văn bản & giải đáp',
+  'legal:manage': 'Thêm, sửa, xoá văn bản quy định',
+  'legal:verify': 'Xác minh tình trạng pháp lý văn bản',
+  'legal:faq': 'Quản lý danh mục FAQ pháp lý',
+  'legal:milestone': 'Quản lý mốc lộ trình pháp lý',
+  'legal:ready': 'Cập nhật trạng thái sẵn sàng của mốc',
 };
 
 /** role baseline ∪ extra_permissions (known codes only) — mirrors the
@@ -599,7 +666,12 @@ export const PAGE_PERMISSIONS: Record<string, readonly string[]> = {
   // [BUG-08] HDSD §1.2 tr.4–5: "Quy định & lộ trình" thuộc menu mọi
   // vai trò trừ học viên — gate bằng setting:read (khớp BE, không
   // cấp document:read cho OWNER/SYSADMIN/INVESTOR chỉ để hiện trang).
-  regulations: ['setting:read'],
+  // CN-I05: legal:read mở trang Văn bản & giải đáp độc lập
+  // setting:read (BE cũng OR-tương đương, REGULATION-only).
+  // CN-I05: dữ liệu pháp lý = nhóm quyền độc lập — chỉ legal:read
+  // mở trang (revoke legal:read chặn hẳn kể cả khi còn setting:read
+  // hoặc document:read).
+  regulations: ['legal:read'],
   evaluations: ['enrollment:write'],
   quality: ['quality:read'],
   'my-center': ['dashboard:read'],

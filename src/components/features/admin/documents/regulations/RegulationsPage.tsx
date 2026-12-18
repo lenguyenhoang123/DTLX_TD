@@ -28,7 +28,14 @@ export function RegulationsPage() {
   const params = { ...list.params, category: 'REGULATION' as const };
   const query = useListDocuments(params);
   const permissions = useAuthStore((s) => s.permissions);
-  const canWrite = hasPermission(permissions, 'document:write');
+  // CN-I05: mở dialog sửa khi có bất kỳ quyền legal nào — từng
+  // field trong form disable theo effective permissions và BE
+  // enforce lại per-field trên PATCH.
+  const canWrite =
+    hasPermission(permissions, 'legal:manage') ||
+    hasPermission(permissions, 'legal:verify') ||
+    hasPermission(permissions, 'legal:milestone') ||
+    hasPermission(permissions, 'legal:ready');
   const courseOptions = useCourseOptions(hasPermission(permissions, 'course:read'));
   const qc = useQueryClient();
   const [viewing, setViewing] = useState<Document | null>(null);
@@ -99,52 +106,56 @@ export function RegulationsPage() {
     },
   ];
 
-  const [regTab, setRegTab] = useState<'regulations' | 'timeline' | 'faq' | 'ekyc'>(
-    'regulations',
-  );
+  const [regTab, setRegTab] = useState<'legal' | 'ekyc'>('legal');
   return (
     <div className="space-y-4">
       <Tabs
-        label="Quy định & Định danh"
+        label="Văn bản & Định danh"
         value={regTab}
         onChange={setRegTab}
         items={[
-          { value: 'regulations', label: 'Văn bản quy định' },
-          { value: 'timeline', label: 'Lộ trình pháp lý' },
-          { value: 'faq', label: 'Hỏi đáp pháp lý' },
+          { value: 'legal', label: 'Văn bản & giải đáp' },
           { value: 'ekyc', label: 'Lộ trình định danh điện tử (eKYC)' },
         ]}
       />
-      {regTab === 'regulations' && (
+      {regTab === 'legal' && (
         <>
-          <p className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-            Văn bản chưa xác nhận chỉ mang tính tham khảo — trạng thái pháp lý do người quản trị đánh
-            dấu, hệ thống không tự suy diễn quy định hiện hành.
-          </p>
-          <ServerTable
-            data={query.data?.data}
-            meta={query.data?.meta}
-            columns={columns}
-            rowKey={(d) => d.id ?? ''}
-            isPending={query.isPending}
-            isError={query.isError}
-            error={query.error}
-            onRetry={() => query.refetch()}
-            searchInput={list.searchInput}
-            onSearchInput={list.setSearchInput}
-            searchPlaceholder="Tìm theo tên/số hiệu..."
-            sort={list.sort}
-            order={list.order}
-            onToggleSort={list.toggleSort}
-            page={list.page}
-            onPage={list.setPage}
-            perPage={list.perPage}
-            onPerPage={list.setPageSize}
-          />
+          {/* index.html khách hàng: ba nhóm cùng một trang — Mốc
+              phải chuẩn bị / Văn bản đang áp dụng / Vướng mắc
+              thường gặp và cách xử lý. */}
+          <LegalTimelinePanel />
+          <section className="space-y-3">
+            <header>
+              <h2 className="text-lg font-semibold">Văn bản đang áp dụng</h2>
+            </header>
+            <p className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+              Văn bản chưa xác nhận chỉ mang tính tham khảo — trạng thái pháp lý do người quản trị
+              đánh dấu, hệ thống không tự suy diễn quy định hiện hành.
+            </p>
+            <ServerTable
+              data={query.data?.data}
+              meta={query.data?.meta}
+              columns={columns}
+              rowKey={(d) => d.id ?? ''}
+              isPending={query.isPending}
+              isError={query.isError}
+              error={query.error}
+              onRetry={() => query.refetch()}
+              searchInput={list.searchInput}
+              onSearchInput={list.setSearchInput}
+              searchPlaceholder="Tìm theo tên/số hiệu..."
+              sort={list.sort}
+              order={list.order}
+              onToggleSort={list.toggleSort}
+              page={list.page}
+              onPage={list.setPage}
+              perPage={list.perPage}
+              onPerPage={list.setPageSize}
+            />
+          </section>
+          <LegalFaqPanel />
         </>
       )}
-      {regTab === 'timeline' && <LegalTimelinePanel />}
-      {regTab === 'faq' && <LegalFaqPanel />}
       {regTab === 'ekyc' && <EkycRoadmapPanel permissions={permissions} />}
       <DetailDialog doc={viewing} onOpenChange={() => setViewing(null)} />
       <EditDialog

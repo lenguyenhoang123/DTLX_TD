@@ -13,10 +13,10 @@ import { Can } from '@/auth/PermissionGuard';
 import { useServerList } from '@/hooks/use-server-list';
 import { queryClient } from '@/lib/query-client';
 import { getErrorMessage } from '@/utils/error';
-import { useListUsers } from '@/api/endpoints/users/users';
 import {
   useCreateResolution,
   useListOrgUnits,
+  useListResolutionAssignees,
   useListResolutions,
   useRecordResult,
   useUpdateResolution,
@@ -40,15 +40,18 @@ export default function ResolutionsPage() {
   });
   const query = useListResolutions(list.params);
   const units = useListOrgUnits({});
-  const users = useListUsers({ per_page: 100 });
+  const assignees = useListResolutionAssignees();
   const [form, setForm] = useState<Resolution | 'new' | null>(null);
   const [viewing, setViewing] = useState<Resolution | null>(null);
   const [resulting, setResulting] = useState<Resolution | null>(null);
 
   const unitOptions = (units.data?.data ?? []).map((u) => ({ id: u.id, label: u.name }));
-  const userOptions = (users.data?.data ?? [])
-    .map((u) => ({ id: u.id ?? '', label: `${u.full_name ?? u.username} — ${u.role ?? ''}` }))
-    .filter((o) => o.id);
+  const userOptions = (assignees.data?.data ?? []).map((u) => ({
+    id: u.id,
+    label:
+      `${u.full_name} — ${u.role_label ?? u.role}` +
+      (u.org_unit_name ? ` (${u.org_unit_name})` : ''),
+  }));
 
   const columns: ServerColumn<Resolution>[] = [
     {
@@ -201,6 +204,8 @@ export default function ResolutionsPage() {
           resolution={form}
           unitOptions={unitOptions}
           userOptions={userOptions}
+          assigneesLoading={assignees.isLoading}
+          assigneesError={assignees.isError}
           onClose={() => setForm(null)}
         />
       )}
@@ -242,11 +247,15 @@ function ResolutionFormDialog({
   resolution,
   unitOptions,
   userOptions,
+  assigneesLoading,
+  assigneesError,
   onClose,
 }: {
   resolution: Resolution | 'new';
   unitOptions: { id: string; label: string }[];
   userOptions: { id: string; label: string }[];
+  assigneesLoading: boolean;
+  assigneesError: boolean;
   onClose: () => void;
 }) {
   const isNew = resolution === 'new';
@@ -264,6 +273,17 @@ function ResolutionFormDialog({
   const create = useCreateResolution();
   const update = useUpdateResolution();
   const pending = create.isPending || update.isPending;
+
+  const ownerOptions = [...userOptions];
+  if (
+    editing?.owner_user_id &&
+    !ownerOptions.some((o) => o.id === editing.owner_user_id)
+  ) {
+    ownerOptions.unshift({
+      id: editing.owner_user_id,
+      label: editing.owner_name ?? 'Người phụ trách hiện tại',
+    });
+  }
 
   const submit = () => {
     if (pending) return;
@@ -313,7 +333,7 @@ function ResolutionFormDialog({
       onOpenChange={(o) => !o && onClose()}
       pending={pending}
       title={isNew ? 'Ban hành nghị quyết' : `Sửa nghị quyết ${editing?.number ?? ''}`}
-      description="Số nghị quyết là duy nhất; chuyển trạng thái tuân theo ISSUED → IN_PROGRESS → DONE."
+      description="Số nghị quyết là duy nhất."
     >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="Số nghị quyết" required>
@@ -350,13 +370,23 @@ function ResolutionFormDialog({
             ))}
           </Select>
         </Field>
-        <Field label="Người phụ trách">
+        <Field
+          label="Người phụ trách"
+          hint={
+            assigneesError
+              ? 'Không tải được danh sách nhân sự — giữ nguyên người phụ trách hiện tại.'
+              : assigneesLoading
+                ? 'Đang tải danh sách nhân sự…'
+                : undefined
+          }
+        >
           <Select
             value={f.owner_user_id ?? ''}
+            disabled={assigneesLoading}
             onChange={(e) => setF({ ...f, owner_user_id: e.target.value })}
           >
             <option value="">— Chưa phân công —</option>
-            {userOptions.map((o) => (
+            {ownerOptions.map((o) => (
               <option key={o.id} value={o.id}>
                 {o.label}
               </option>
@@ -371,7 +401,7 @@ function ResolutionFormDialog({
           />
         </Field>
         {!isNew && (
-          <Field label="Trạng thái" hint="Chỉ chuyển tiến: ISSUED → IN_PROGRESS; DONE qua ghi kết quả.">
+          <Field label="Trạng thái" hint="Chỉ chuyển tiến: Đã ban hành → Đang thực hiện; Hoàn thành qua ghi kết quả.">
             <Select
               value={f.status}
               onChange={(e) => setF({ ...f, status: e.target.value })}

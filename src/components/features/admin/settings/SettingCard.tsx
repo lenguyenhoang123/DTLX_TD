@@ -44,7 +44,13 @@ const FORM_BY_KEY: Record<SettingKey, (p: FormProps) => React.ReactNode> = {
 };
 
 export function SettingCard({ settingKey, configured }: { settingKey: SettingKey; configured: boolean }) {
-  const canManage = useAuthStore((s) => s.permissions.has('setting:manage'));
+  // CN-I05: key legal.faq chấp nhận quyền riêng legal:faq bên cạnh
+  // setting:manage — các key khác vẫn bắt buộc setting:manage.
+  const canManage = useAuthStore(
+    (s) =>
+      s.permissions.has('setting:manage') ||
+      (settingKey === 'legal.faq' && s.permissions.has('legal:faq')),
+  );
   const detail = useGetSetting(settingKey, {
     query: { enabled: configured, retry: false },
   });
