@@ -99,13 +99,16 @@ button.school-org-node:focus-visible {
   background: #9dbce8;
 }
 .school-org-columns {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   width: 100%;
   gap: 10px;
-  align-items: start;
+  align-items: flex-start;
 }
 .school-org-group {
+  flex: 1 1 260px;
+  max-width: 380px;
   background: #fbfcfe;
   padding: 10px;
   border: 1px dashed #b9c4d2;
@@ -287,29 +290,77 @@ button.school-org-node:focus-visible {
   border-top: 1px solid #eef1f5;
   font-size: 13px;
 }
-@media (max-width: 1150px) {
-  .school-org-columns {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .school-org-group.center {
-    grid-column: auto;
-  }
-  .school-org-group:last-child {
-    grid-column: 1/-1;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .school-org-group:last-child h3 {
-    grid-column: 1/-1;
-  }
-}
 @media (max-width: 740px) {
-  .school-org-columns,
   .school-org-areas,
-  .school-org-people,
-  .school-org-group:last-child {
+  .school-org-people {
     grid-template-columns: 1fr;
   }
-  .school-org-group:last-child {
-    grid-column: auto;
+  .school-org-group {
+    max-width: none;
   }
+}
+
+/* Styles for the optional hierarchy panel; the original diagram is unchanged. */
+.school-live-org .school-org-chart-intro {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-bottom: 10px;
+}
+.school-live-org .school-org-chart-intro h2::before { display: none; }
+.school-live-org .school-org-chart-intro p { margin-top: 4px; font-size: 13px; color: #51647a; }
+.school-live-org .school-org-chart-intro h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #0f2a47;
+  font-size: 17px;
+  font-weight: 700;
+}
+.school-live-controls {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin: -6px 0 9px;
+}
+.school-live-tree,
+.school-live-children { display: grid; gap: 7px; min-width: 0; }
+.school-live-children { margin-top: 7px; margin-left: 21px; padding-left: 17px; border-left: 1px solid #aabfda; }
+.school-live-children > li { position: relative; }
+.school-live-children > li::before {
+  content: '';
+  position: absolute;
+  top: 21px;
+  left: -17px;
+  width: 17px;
+  border-top: 1px solid #aabfda;
+}
+.school-live-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 7px;
+  min-width: 0;
+  border: 1px solid #d8e4f2;
+  border-radius: 9px;
+  background: #fff;
+}
+.school-live-row--root { background: #edf5ff; border-color: #b9cee9; }
+.school-live-toggle,
+.school-live-toggle--spacer { width: 26px; min-width: 26px; }
+.school-live-toggle { display: grid; place-items: center; min-height: 28px; color: #315575; border-radius: 5px; }
+.school-live-toggle:hover { background: #e1ecf8; }
+.school-live-unit { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; padding: 5px; text-align: left; color: #173957; }
+.school-live-unit > svg { flex: none; }
+.school-live-unit strong, .school-live-unit small { display: block; overflow-wrap: anywhere; }
+.school-live-unit strong { font-size: 13.5px; }
+.school-live-unit small { font-size: 11.5px; color: #51647a; }
+.school-live-org button:focus-visible { outline: 2px solid #1565c0; outline-offset: 2px; }
+.school-live-add { flex: none; }
+@media (max-width: 680px) {
+  .school-live-children { margin-left: 7px; padding-left: 9px; }
+  .school-live-children > li::before { left: -9px; width: 9px; }
+  .school-live-add span { display: none; }
 }

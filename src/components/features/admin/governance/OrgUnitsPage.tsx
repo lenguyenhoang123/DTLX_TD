@@ -3,6 +3,8 @@
 // — mọi thao tác quản lý đều gate org:manage phía BE.
 import { useMemo, useState } from 'react';
 import { SchoolOrgReference } from './SchoolOrgReference';
+import { LiveOrganizationTree } from './LiveOrganizationTree';
+import { orgSubtreeIds, schoolPersonnelGroups } from './school-org-reference';
 import './school-governance.css';
 import { Pencil, Plus, Trash2, UserPlus, X } from 'lucide-react';
 import { toast } from 'sonner';
@@ -31,6 +33,7 @@ import { ORG_KIND_LABELS, ORG_KIND_ORDER, RACI_LABELS, RACI_SHORT } from './gove
 
 type Unit = ListOrgUnits200DataItem;
 type Member = ListOrgUnits200DataItemMembersItem;
+type UnitFormTarget = Unit | { parentId?: string };
 
 function useInvalidate() {
   return () => void queryClient.invalidateQueries({ queryKey: ['/api/v1/org-units'] });
@@ -71,7 +74,9 @@ function buildTree(units: Unit[]): { unit: Unit; depth: number }[] {
 export default function OrgUnitsPage({ school = false }: { school?: boolean }) {
   const [kindFilter, setKindFilter] = useState('');
   const [manageOpen, setManageOpen] = useState(false);
-  const fullOrg = useListOrgUnits({ members: 'true' }, { query: { enabled: school } });
+  const [treeOpen, setTreeOpen] = useState(false);
+  const [personnelOpen, setPersonnelOpen] = useState(false);
+  const fullOrg = useListOrgUnits({ members: 'true' });
   const list = useListOrgUnits({
     members: 'true',
     ...(kindFilter ? { kind: kindFilter } : {}),
@@ -79,17 +84,22 @@ export default function OrgUnitsPage({ school = false }: { school?: boolean }) {
   const units = useMemo(() => (list.data?.data ?? []) as Unit[], [list.data]);
   const tree = useMemo(() => buildTree(units), [units]);
   const [selected, setSelected] = useState<Unit | null>(null);
-  const currentSelected =
-    (fullOrg.data?.data ?? units).find((u) => u.id === selected?.id) ?? selected;
-  const [form, setForm] = useState<Unit | 'new' | null>(null);
+  const allUnits = fullOrg.data?.data ?? units;
+  const currentSelected = allUnits.find((u) => u.id === selected?.id) ?? selected;
+  const [form, setForm] = useState<UnitFormTarget | null>(null);
   const [deleting, setDeleting] = useState<Unit | null>(null);
   const del = useDeleteOrgUnit();
   const invalidate = useInvalidate();
   const permissions = useAuthStore((s) => s.permissions);
+  const role = useAuthStore((s) => s.user?.role);
+  const canManageStructure = permissions.has('org:manage');
+  const canManagePersonnel = role === 'SYSTEM_ADMIN'
+    ? canManageStructure
+    : (role === 'PRINCIPAL' || role === 'DIRECTOR') && permissions.has('org:personnel_manage');
   const users = useListUsers(
     { per_page: 100 },
     {
-      query: { enabled: permissions.has('user:read') && permissions.has('org:manage') },
+      query: { enabled: permissions.has('user:read') && (canManageStructure || canManagePersonnel) },
     },
   );
 
@@ -99,6 +109,30 @@ export default function OrgUnitsPage({ school = false }: { school?: boolean }) {
         .map((u) => ({ id: u.id ?? '', label: `${u.full_name ?? u.username} — ${u.role ?? ''}` }))
         .filter((o) => o.id),
     [users.data],
+  );
+
+  const hierarchyPanel = (
+    <div className="space-y-3">
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        aria-expanded={treeOpen}
+        onClick={() => setTreeOpen((open) => !open)}
+      >
+        {treeOpen ? 'Ẩn cây phân cấp' : canManageStructure ? 'Quản lý phân cấp' : 'Xem cây phân cấp thực tế'}
+      </Button>
+      {treeOpen && (
+        <LiveOrganizationTree
+          units={allUnits}
+          pending={fullOrg.isPending}
+          error={fullOrg.isError ? getErrorMessage(fullOrg.error) : undefined}
+          onSelect={setSelected}
+          onAddRoot={canManageStructure ? () => setForm({}) : undefined}
+          onAddChild={canManageStructure ? (unit) => setForm({ parentId: unit.id }) : undefined}
+        />
+      )}
+    </div>
   );
 
   return (
@@ -112,22 +146,33 @@ export default function OrgUnitsPage({ school = false }: { school?: boolean }) {
               : 'Sơ đồ đơn vị, nhân sự chủ chốt và ma trận RACI. Quan hệ cấp trên không tự tạo quyền truy cập.'}
           </p>
         </div>
-        <Can permission="org:manage">
-          <Button onClick={() => (school ? setManageOpen(true) : setForm('new'))}>
-            {school ? <Pencil className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-            {school ? 'Cập nhật nhân sự' : 'Thêm đơn vị'}
-          </Button>
-        </Can>
+        {school ? (
+          canManagePersonnel ? (
+            <Button
+              className="shrink-0 bg-white text-blue-900 hover:bg-blue-50"
+              onClick={() => setPersonnelOpen(true)}
+            >
+              <Pencil className="h-4 w-4" /> Cập nhật nhân sự
+            </Button>
+          ) : null
+        ) : (
+          <Can permission="org:manage">
+            <Button onClick={() => setForm({})}>
+              <Plus className="h-4 w-4" /> Thêm đơn vị
+            </Button>
+          </Can>
+        )}
       </header>
 
-      {school && (
+      {school ? (
         <SchoolOrgReference
           units={fullOrg.isSuccess ? (fullOrg.data?.data ?? []) : []}
           pending={fullOrg.isPending}
           error={fullOrg.isError ? getErrorMessage(fullOrg.error) : undefined}
           onSelect={setSelected}
+          afterDiagram={hierarchyPanel}
         />
-      )}
+      ) : hierarchyPanel}
       {school && (
         <Button
           variant="outline"
@@ -143,7 +188,7 @@ export default function OrgUnitsPage({ school = false }: { school?: boolean }) {
             <div className="flex items-center justify-between">
               <h2 className="font-semibold">Đơn vị và nhân sự thực tế</h2>
               <Can permission="org:manage">
-                <Button onClick={() => setForm('new')}>
+                <Button onClick={() => setForm({})}>
                   <Plus className="h-4 w-4" /> Thêm đơn vị
                 </Button>
               </Can>
@@ -222,6 +267,15 @@ export default function OrgUnitsPage({ school = false }: { school?: boolean }) {
                             <Button
                               variant="ghost"
                               className="ops-row-action"
+                              aria-label={`Thêm đơn vị con của ${u.name}`}
+                              title="Thêm đơn vị con"
+                              onClick={() => setForm({ parentId: u.id })}
+                            >
+                              <Plus className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              className="ops-row-action"
                               aria-label="Chỉnh sửa"
                               title="Chỉnh sửa"
                               onClick={() => setForm(u)}
@@ -249,10 +303,33 @@ export default function OrgUnitsPage({ school = false }: { school?: boolean }) {
         </section>
       )}
 
+      {school && personnelOpen && canManagePersonnel && (
+        <SchoolPersonnelEditor
+          units={allUnits}
+          userOptions={userOptions}
+          onClose={() => setPersonnelOpen(false)}
+          onDone={invalidate}
+          onManageUnits={canManageStructure ? () => {
+            setPersonnelOpen(false);
+            setManageOpen(true);
+          } : undefined}
+        />
+      )}
+
       <UnitDrawer
         unit={currentSelected}
-        units={school ? (fullOrg.data?.data ?? units) : units}
+        units={allUnits}
+        canManagePersonnel={canManagePersonnel}
+        onAddChild={canManageStructure ? (unit) => {
+          setSelected(null);
+          setForm({ parentId: unit.id });
+        } : undefined}
+        onEditUnit={canManageStructure ? (unit) => {
+          setSelected(null);
+          setForm(unit);
+        } : undefined}
         userOptions={userOptions}
+        onSelectUnit={setSelected}
         onClose={() => setSelected(null)}
         onChanged={invalidate}
       />
@@ -260,10 +337,16 @@ export default function OrgUnitsPage({ school = false }: { school?: boolean }) {
       {form !== null && (
         <UnitFormDialog
           unit={form}
-          units={school ? (fullOrg.data?.data ?? units) : units}
+          units={allUnits}
           userOptions={userOptions}
           onClose={() => setForm(null)}
-          onDone={invalidate}
+          onDone={() => {
+            invalidate();
+            if ('parentId' in form && form.parentId) {
+              const parent = allUnits.find((unit) => unit.id === form.parentId);
+              if (parent) setSelected(parent);
+            }
+          }}
         />
       )}
 
@@ -294,18 +377,156 @@ export default function OrgUnitsPage({ school = false }: { school?: boolean }) {
   );
 }
 
+/** School personnel are memberships, not login accounts or permission grants. */
+function SchoolPersonnelEditor({
+  units,
+  userOptions,
+  onClose,
+  onDone,
+  onManageUnits,
+}: {
+  units: Unit[];
+  userOptions: { id: string; label: string }[];
+  onClose: () => void;
+  onDone: () => void;
+  onManageUnits?: () => void;
+}) {
+  const [form, setForm] = useState<{ unit: Unit; member: Member | 'new' } | null>(null);
+  const [removing, setRemoving] = useState<{ unit: Unit; member: Member } | null>(null);
+  const remove = useRemoveMember();
+  const sections = schoolPersonnelGroups(units);
+
+  if (form) {
+    return (
+      <MemberFormDialog
+        unit={form.unit}
+        member={form.member}
+        userOptions={userOptions}
+        onClose={() => setForm(null)}
+        onDone={onDone}
+      />
+    );
+  }
+
+  if (removing) {
+    return (
+      <ConfirmDialog
+        open
+        onOpenChange={(open) => !open && setRemoving(null)}
+        title={`Gỡ ${removing.member.user_name || 'thành viên'} khỏi ${removing.unit.name}?`}
+        description="Chỉ gỡ phân công ở đơn vị này, không xoá tài khoản hay thay đổi quyền truy cập."
+        confirmLabel="Gỡ thành viên"
+        tone="destructive"
+        pending={remove.isPending}
+        onConfirm={() =>
+          remove.mutate(
+            { id: removing.unit.id, mid: removing.member.id },
+            {
+              onSuccess: () => {
+                toast.success('Đã gỡ thành viên');
+                onDone();
+                setRemoving(null);
+              },
+              onError: (error) => toast.error(getErrorMessage(error)),
+            },
+          )
+        }
+      />
+    );
+  }
+
+  return (
+    <FormDialog
+      open
+      onOpenChange={(open) => !open && onClose()}
+      title="Cập nhật nhân sự chủ chốt"
+      description="Thêm, sửa hoặc gỡ phân công theo đơn vị. Họ tên lấy từ tài khoản người dùng."
+    >
+      <div className="max-h-[65vh] space-y-4 overflow-y-auto pr-1">
+        {sections.map(({ title, units: group }) => (
+          <section key={title} className="space-y-2">
+            <h3 className="text-sm font-semibold">{title}</h3>
+            {!group.length && (
+              <p className="text-sm text-muted-foreground">Chưa có đơn vị tương ứng.</p>
+            )}
+            {group.map((unit) => {
+              const members = (unit.members ?? []).filter((member) => member.is_active);
+              return (
+                <div key={unit.id} className="space-y-2 rounded-md border p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <strong className="text-sm">{unit.name}</strong>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={!userOptions.length}
+                      onClick={() => setForm({ unit, member: 'new' })}
+                    >
+                      <UserPlus className="h-4 w-4" /> Thêm thành viên
+                    </Button>
+                  </div>
+                  {!members.length && (
+                    <p className="text-sm text-muted-foreground">Chưa có nhân sự được phân công.</p>
+                  )}
+                  {members.map((member) => (
+                    <div key={member.id} className="flex items-start justify-between gap-2 border-t pt-2">
+                      <div className="min-w-0 text-sm">
+                        <strong>{member.user_name || 'Chưa cập nhật họ tên'}</strong>
+                        <p className="text-muted-foreground">
+                          {[member.title, member.domain].filter(Boolean).join(' · ') || 'Chưa có phân công'}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0">
+                        <Button type="button" variant="ghost" size="sm" onClick={() => setForm({ unit, member })}>
+                          Sửa
+                        </Button>
+                        <Button type="button" variant="ghost" size="sm" onClick={() => setRemoving({ unit, member })}>
+                          Gỡ
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              );
+            })}
+          </section>
+        ))}
+        {!userOptions.length && (
+          <p className="text-sm text-muted-foreground">
+            Chưa tải được danh sách tài khoản để thêm thành viên.
+          </p>
+        )}
+      </div>
+      <div className="ops-dialog-actions mt-4">
+        {onManageUnits && (
+          <Button type="button" variant="outline" onClick={onManageUnits}>Quản lý đơn vị</Button>
+        )}
+        <Button type="button" onClick={onClose}>Đóng</Button>
+      </div>
+    </FormDialog>
+  );
+}
+
 // ---------------- detail drawer + members ----------------
 
 function UnitDrawer({
   unit,
   units,
   userOptions,
+  canManagePersonnel,
+  onAddChild,
+  onEditUnit,
+  onSelectUnit,
   onClose,
   onChanged,
 }: {
   unit: Unit | null;
   units: Unit[];
   userOptions: { id: string; label: string }[];
+  canManagePersonnel: boolean;
+  onAddChild?: (unit: Unit) => void;
+  onEditUnit?: (unit: Unit) => void;
+  onSelectUnit: (unit: Unit) => void;
   onClose: () => void;
   onChanged: () => void;
 }) {
@@ -313,8 +534,11 @@ function UnitDrawer({
   const [removing, setRemoving] = useState<Member | null>(null);
   const updateMember = useUpdateMember();
   const removeMember = useRemoveMember();
-  const canManage = useAuthStore((s) => s.permissions).has('org:manage');
   const parent = unit?.parent_id ? units.find((u) => u.id === unit.parent_id) : undefined;
+  const children = unit
+    ? units.filter((item) => item.parent_id === unit.id && item.id !== unit.id)
+      .sort((a, b) => a.display_order - b.display_order || a.name.localeCompare(b.name, 'vi'))
+    : [];
 
   return (
     <Drawer
@@ -325,10 +549,30 @@ function UnitDrawer({
     >
       {unit && (
         <div className="space-y-5">
+          {(onAddChild || onEditUnit) && (
+            <div className="flex flex-wrap gap-2">
+              {onAddChild && (
+                <Button size="sm" onClick={() => onAddChild(unit)}>
+                  <Plus className="h-4 w-4" /> Thêm cấp dưới
+                </Button>
+              )}
+              {onEditUnit && (
+                <Button size="sm" variant="outline" onClick={() => onEditUnit(unit)}>
+                  <Pencil className="h-4 w-4" /> Sửa hoặc đổi cấp trên
+                </Button>
+              )}
+            </div>
+          )}
           <div>
             <DetailRow label="Mã đơn vị">{unit.code}</DetailRow>
             <DetailRow label="Loại">{ORG_KIND_LABELS[unit.kind] ?? unit.kind}</DetailRow>
-            <DetailRow label="Trực thuộc">{parent?.name ?? '—'}</DetailRow>
+            <DetailRow label="Trực thuộc">
+              {parent ? (
+                <Button type="button" size="sm" variant="ghost" onClick={() => onSelectUnit(parent)}>
+                  {parent.name}
+                </Button>
+              ) : '—'}
+            </DetailRow>
             <DetailRow label="Người phụ trách">{unit.leader_name || '—'}</DetailRow>
             <DetailRow label="Nhiệm vụ">{unit.mission || '—'}</DetailRow>
             <DetailRow label="Trạng thái">
@@ -341,13 +585,34 @@ function UnitDrawer({
           </div>
 
           <div>
+            <h3 className="mb-2 font-semibold">Đơn vị cấp dưới ({children.length})</h3>
+            {children.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Chưa có đơn vị cấp dưới.</p>
+            ) : (
+              <ul className="space-y-1">
+                {children.map((child) => (
+                  <li key={child.id}>
+                    <Button
+                      type="button" size="sm" variant="outline"
+                      className="h-auto w-full justify-start whitespace-normal px-3 py-2 text-left"
+                      onClick={() => onSelectUnit(child)}
+                    >
+                      {child.name}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          <div>
             <div className="mb-2 flex items-center justify-between">
               <h3 className="font-semibold">Nhân sự & RACI</h3>
-              <Can permission="org:manage">
+              {canManagePersonnel && (
                 <Button size="sm" variant="outline" onClick={() => setMemberForm('new')}>
                   <UserPlus className="h-4 w-4" /> Thêm thành viên
                 </Button>
-              </Can>
+              )}
             </div>
             {!unit.members?.length && (
               <p className="text-sm text-muted-foreground">Đơn vị chưa có thành viên.</p>
@@ -372,7 +637,7 @@ function UnitDrawer({
                       </td>
                       <td className="py-1.5 pr-2">{m.title || '—'}</td>
                       <td className="py-1.5 pr-2">
-                        {!canManage ? (
+                        {!canManagePersonnel ? (
                           <StatusBadge label={RACI_SHORT[m.raci] ?? '—'} tone="muted" />
                         ) : (
                           <Select
@@ -409,26 +674,28 @@ function UnitDrawer({
                       </td>
                       <td className="py-1.5 pr-2 text-xs">{m.domain || '—'}</td>
                       <td className="py-1.5 text-right">
-                        <Can permission="org:manage">
-                          <Button
-                            variant="ghost"
-                            className="ops-row-action"
-                            aria-label="Sửa thành viên"
-                            title="Sửa thành viên"
-                            onClick={() => setMemberForm(m)}
-                          >
-                            <Pencil className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            className="ops-row-action"
-                            aria-label="Gỡ thành viên"
-                            title="Gỡ thành viên"
-                            onClick={() => setRemoving(m)}
-                          >
-                            <X className="h-4 w-4" />
-                          </Button>
-                        </Can>
+                        {canManagePersonnel && (
+                          <>
+                            <Button
+                              variant="ghost"
+                              className="ops-row-action"
+                              aria-label="Sửa thành viên"
+                              title="Sửa thành viên"
+                              onClick={() => setMemberForm(m)}
+                            >
+                              <Pencil className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              className="ops-row-action"
+                              aria-label="Gỡ thành viên"
+                              title="Gỡ thành viên"
+                              onClick={() => setRemoving(m)}
+                            >
+                              <X className="h-4 w-4" />
+                            </Button>
+                          </>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -439,7 +706,7 @@ function UnitDrawer({
         </div>
       )}
 
-      {unit && memberForm !== null && (
+      {unit && canManagePersonnel && memberForm !== null && (
         <MemberFormDialog
           unit={unit}
           member={memberForm}
@@ -449,7 +716,7 @@ function UnitDrawer({
         />
       )}
 
-      {unit && (
+      {unit && canManagePersonnel && (
         <ConfirmDialog
           open={!!removing}
           onOpenChange={(o) => !o && setRemoving(null)}
@@ -487,19 +754,22 @@ function UnitFormDialog({
   onClose,
   onDone,
 }: {
-  unit: Unit | 'new';
+  unit: UnitFormTarget;
   units: Unit[];
   userOptions: { id: string; label: string }[];
   onClose: () => void;
   onDone: () => void;
 }) {
-  const isNew = unit === 'new';
-  const editing = isNew ? null : unit;
+  const editing = 'id' in unit ? unit : null;
+  const isNew = !editing;
+  const initialParent = 'parentId' in unit ? units.find((item) => item.id === unit.parentId) : undefined;
+  const excluded = editing ? orgSubtreeIds(units, editing.id) : new Set<string>();
+  const parents = buildTree(units).filter(({ unit: candidate }) => !excluded.has(candidate.id));
   const [f, setF] = useState({
     code: editing?.code ?? '',
     name: editing?.name ?? '',
     kind: editing?.kind ?? 'DEPARTMENT',
-    parent_id: editing?.parent_id ?? '',
+    parent_id: ('parentId' in unit ? unit.parentId : editing?.parent_id) ?? '',
     leader_user_id: editing?.leader_user_id ?? '',
     mission: editing?.mission ?? '',
     display_order: editing?.display_order ?? 0,
@@ -510,7 +780,7 @@ function UnitFormDialog({
   const pending = create.isPending || update.isPending;
 
   const submit = () => {
-    if (!f.name.trim() || pending) return;
+    if (!f.name.trim() || pending || (f.parent_id && excluded.has(f.parent_id))) return;
     const data = {
       code: f.code.trim(),
       name: f.name.trim(),
@@ -536,8 +806,8 @@ function UnitFormDialog({
       open
       onOpenChange={(o) => !o && onClose()}
       pending={pending}
-      title={isNew ? 'Thêm đơn vị tổ chức' : `Sửa đơn vị ${editing?.name ?? ''}`}
-      description="Mã đơn vị là khoá ổn định — không dùng tên phòng ban để liên kết."
+      title={initialParent ? 'Thêm đơn vị cấp dưới' : isNew ? 'Thêm đơn vị tổ chức' : `Sửa đơn vị ${editing?.name ?? ''}`}
+      description={initialParent ? `Cấp trên đã chọn: ${initialParent.name}. Có thể đổi ở mục Trực thuộc đơn vị.` : 'Đổi mục Trực thuộc đơn vị để chuyển đơn vị và toàn bộ cấp dưới sang nhánh khác.'}
     >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="Mã đơn vị">
@@ -570,13 +840,11 @@ function UnitFormDialog({
             onChange={(e) => setF({ ...f, parent_id: e.target.value })}
           >
             <option value="">— Đơn vị gốc —</option>
-            {units
-              .filter((u) => u.id !== editing?.id)
-              .map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.name}
-                </option>
-              ))}
+            {parents.map(({ unit: parent, depth }) => (
+              <option key={parent.id} value={parent.id}>
+                {'— '.repeat(depth)}{parent.name}
+              </option>
+            ))}
           </Select>
         </Field>
         <Field label="Người phụ trách">
@@ -622,7 +890,7 @@ function UnitFormDialog({
         <Button variant="outline" onClick={onClose} disabled={pending}>
           Huỷ
         </Button>
-        <Button onClick={submit} disabled={!f.code.trim() || !f.name.trim()} loading={pending}>
+        <Button onClick={submit} disabled={!f.name.trim() || (!isNew && !f.code.trim()) || excluded.has(f.parent_id)} loading={pending}>
           {isNew ? 'Tạo đơn vị' : 'Lưu thay đổi'}
         </Button>
       </div>
@@ -654,6 +922,8 @@ function MemberFormDialog({
   const add = useAddMember();
   const update = useUpdateMember();
   const pending = add.isPending || update.isPending;
+  const assigned = new Set((unit.members ?? []).map((person) => person.user_id));
+  const candidates = isNew ? userOptions.filter(({ id }) => !assigned.has(id)) : userOptions;
 
   const submit = () => {
     if (!f.user_id || pending) return;
@@ -689,13 +959,19 @@ function MemberFormDialog({
             onChange={(e) => setF({ ...f, user_id: e.target.value })}
           >
             <option value="">-- Chọn người dùng --</option>
-            {userOptions.map((o) => (
+            {editing && !candidates.some(({ id }) => id === editing.user_id) && (
+              <option value={editing.user_id}>{editing.user_name || 'Thành viên hiện tại'}</option>
+            )}
+            {candidates.map((o) => (
               <option key={o.id} value={o.id}>
                 {o.label}
               </option>
             ))}
           </Select>
         </Field>
+        {isNew && !candidates.length && (
+          <p className="text-sm text-muted-foreground">Không còn tài khoản khả dụng trong danh sách.</p>
+        )}
         <Field label="Chức danh">
           <Input
             value={f.title ?? ''}

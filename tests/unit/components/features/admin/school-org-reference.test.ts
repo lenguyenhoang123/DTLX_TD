@@ -11,6 +11,9 @@ import {
   responsibilityColumns,
   responsibilityRows,
   findReferenceUnit,
+  orgSubtreeIds,
+  schoolPersonnelGroups,
+  buildLiveOrgForest,
 } from '@/components/features/admin/governance/school-org-reference';
 const unit = (name: string, id: string, active = true, kind = 'DEPARTMENT'): Unit => ({
   id,
@@ -71,4 +74,54 @@ it('renders chart, operational cards, workflow matrix, and people in reference o
   expect(html).toContain('Chưa có nhân sự được phân công.');
   expect(html).toContain('Số 277 QL1A');
   expect(html).not.toContain('Lê Quốc Hùng');
+});
+
+it('finds every descendant, excludes unrelated roots and terminates on cyclic input', () => {
+  const a = { ...unit('A', 'a'), parent_id: 'c' };
+  const b = { ...unit('B', 'b'), parent_id: 'a' };
+  const c = { ...unit('C', 'c'), parent_id: 'b' };
+  expect([...orgSubtreeIds([a, b, c, unit('X', 'x')], 'a')]).toEqual(['a', 'b', 'c']);
+});
+
+it('groups centre personnel using real descendants without mixing unrelated departments', () => {
+  const center = unit('Trung tâm Đào tạo lái xe', 'center', true, 'CENTER');
+  const parent = { ...unit('Đào tạo', 'parent'), parent_id: center.id };
+  const child = { ...unit('A Giáo viên', 'child'), parent_id: parent.id, display_order: -1 };
+  const disabled = { ...unit('Ngừng hoạt động', 'off', false), parent_id: center.id };
+  const groups = schoolPersonnelGroups([child, parent, center, disabled, unit('Phòng khác', 'other')]);
+  expect(groups.map(({ title }) => title)).toEqual([
+    'Hội đồng trường', 'Ban Giám hiệu', 'Trung tâm Đào tạo lái xe',
+  ]);
+  expect(groups[2].units.map(({ id }) => id)).toEqual(['center', 'parent', 'child']);
+});
+
+it('rebuilds the live hierarchy after a unit changes parent', () => {
+  const first = unit('Ban A', 'a');
+  const second = unit('Ban B', 'b');
+  const child = { ...unit('Bộ phận C', 'c'), parent_id: first.id };
+  const grandchild = { ...unit('Tổ D', 'd'), parent_id: child.id };
+  const moved = buildLiveOrgForest([first, second, { ...child, parent_id: second.id }, grandchild]);
+  expect(moved[0].children).toHaveLength(0);
+  expect(moved[1].children[0].unit.id).toBe(child.id);
+  expect(moved[1].children[0].children[0].unit.id).toBe(grandchild.id);
+});
+
+it('keeps orphan units visible if the live parent is missing', () => {
+  const orphan = { ...unit('Đơn vị chưa liên kết', 'x'), parent_id: 'missing' };
+  expect(buildLiveOrgForest([orphan])).toEqual([{ unit: orphan, children: [], missingParent: true }]);
+});
+
+it('keeps the original three-block school diagram even when real units are loaded', () => {
+  const html = renderToStaticMarkup(
+    createElement(SchoolOrgReference, {
+      units: [unit('Hội đồng trường', 'board', true, 'BOARD')],
+      pending: false,
+      onSelect: () => undefined,
+    }),
+  );
+  expect(html).toContain('school-org-columns');
+  expect(html).toContain('Khối phòng chức năng');
+  expect(html).toContain('Khối trung tâm và cơ sở');
+  expect(html).toContain('Khối khoa chuyên môn');
+  expect(html).not.toContain('school-live-tree');
 });
