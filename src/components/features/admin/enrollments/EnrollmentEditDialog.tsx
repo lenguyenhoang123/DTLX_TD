@@ -7,6 +7,10 @@ import { Loading } from '@/components/shared/Feedback';
 import { getErrorMessage } from '@/utils/error';
 import { queryClient } from '@/lib/query-client';
 import { useAuthStore } from '@/stores/auth';
+import {
+  isAggregateOnlyRole,
+  isEntityScopedRole,
+} from '@/auth/permissions';
 import { useGetEnrollment, useUpdateEnrollment } from '@/api/endpoints/enrollments/enrollments';
 import { useListInstructors } from '@/api/endpoints/instructors/instructors';
 import type { Enrollment } from '@/api/models';
@@ -23,8 +27,8 @@ export function EnrollmentEditDialog({ id, onClose }: { id: string; onClose: () 
 function EnrollmentEditForm({ enrollment, onClose }: { enrollment: Enrollment; onClose: () => void }) {
   const permissions = useAuthStore((s) => s.permissions);
   const role = useAuthStore((s) => s.user?.role);
-  const canWrite = permissions.has('enrollment:write') && !!role &&
-    !['INVESTOR','TEACHER','STUDENT','OWNER'].includes(role);
+  const canWrite = permissions.has('enrollment:write') &&
+    !isEntityScopedRole(role) && !isAggregateOnlyRole(role);
   const canInstructor = permissions.has('instructor:read');
   const instructors = useListInstructors({ per_page: 100 }, { query: { enabled: canInstructor } });
   const update = useUpdateEnrollment();

@@ -55,6 +55,8 @@ const BACKEND_MESSAGE_VI: Record<string, string> = {
   'Username already exists': 'Tên đăng nhập đã tồn tại.',
   'Cannot remove the last active SYSTEM_ADMIN':
     'Không thể xóa hoặc khóa tài khoản Quản trị hệ thống đang hoạt động cuối cùng.',
+  'Operation would remove the last account able to manage accounts and permissions — keep at least one active SYSTEM_ADMIN holding user:manage + rbac:manage':
+    'Không thể thực hiện: thao tác sẽ làm hệ thống mất tài khoản quản trị cuối cùng có đủ quyền Quản lý tài khoản và Phân quyền. Cần giữ lại ít nhất một Quản trị hệ thống (SYSTEM_ADMIN) đang hoạt động.',
   'Cannot deactivate own account': 'Không thể tự khóa tài khoản của chính bạn.',
   'Cannot change own role or permissions': 'Không thể tự thay đổi vai trò hoặc quyền của chính bạn.',
   'Cannot delete own account': 'Không thể tự xóa tài khoản của chính bạn.',

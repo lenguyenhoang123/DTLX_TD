@@ -25,6 +25,6 @@ export interface OrgRouteDef {
   agg_perms?: string[];
   /** Scope kinds được phép — ""=internal, "aggregate", investor|instructor|student, "*". */
   scopes?: string[];
-  /** Structural capability constraints trên RoleDef (không grant được). */
+  /** Yêu cầu quyền chuyên biệt ngoài perms (Phase 5 §5 — perm-based, grant được qua delegation boundary). */
   constraints?: OrgRouteDefConstraintsItem[];
 }

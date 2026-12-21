@@ -16,8 +16,8 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 
 export interface ResetPasswordRequest {
   /**
-   * Mật khẩu tạm do quản trị cấp — user phải đổi ở lần đăng nhập kế tiếp (must_change_pwd).
+   * Mật khẩu tạm do quản trị cấp — bỏ trống để đưa về mật khẩu mặc định của hệ thống.
    * @minLength 8
    */
-  new_password: string;
+  new_password?: string;
 }

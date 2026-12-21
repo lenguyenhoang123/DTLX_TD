@@ -91,11 +91,10 @@ export default function OrgUnitsPage({ school = false }: { school?: boolean }) {
   const del = useDeleteOrgUnit();
   const invalidate = useInvalidate();
   const permissions = useAuthStore((s) => s.permissions);
-  const role = useAuthStore((s) => s.user?.role);
   const canManageStructure = permissions.has('org:manage');
-  const canManagePersonnel = role === 'SYSTEM_ADMIN'
-    ? canManageStructure
-    : (role === 'PRINCIPAL' || role === 'DIRECTOR') && permissions.has('org:personnel_manage');
+  // Permission-centric (4.6): member ops mirror BE requirePersonnelManager —
+  // org:personnel_manage (chuyên) hoặc org:manage (superset); không role list.
+  const canManagePersonnel = permissions.has('org:personnel_manage') || canManageStructure;
   const users = useListUsers(
     { per_page: 100 },
     {

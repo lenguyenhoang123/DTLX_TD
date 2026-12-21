@@ -4,7 +4,11 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { EmptyState, Loading } from '@/components/shared/Feedback';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
-import { hasPermission } from '@/auth/permissions';
+import {
+  hasPermission,
+  isAggregateOnlyRole,
+  isEntityScopedRole,
+} from '@/auth/permissions';
 import { useAuthStore } from '@/stores/auth';
 import { getErrorMessage } from '@/utils/error';
 import { StatusBadge } from '@/components/features/admin/common';
@@ -45,12 +49,12 @@ export function Report2Page() {
   const user = useAuthStore((s) => s.user);
   // [BUG-06] "Ghi nhận đã lập BC2" = việc nhân sự trung tâm — route
   // chấp enrollment:write hoặc report:approve, BE chặn tài khoản
-  // scoped (SubmitReport2). Nút ẩn với INVESTOR/GV/HV/OWNER.
-  const SCOPED = new Set(['INVESTOR', 'TEACHER', 'STUDENT', 'OWNER']);
+  // scoped (SubmitReport2). Ẩn với entity-scoped / aggregate-only
+  // (catalog-driven — custom role cùng scope cũng bị chặn).
   const canMarkReport2 =
     (hasPermission(permissions, 'enrollment:write') ||
       hasPermission(permissions, 'report:approve')) &&
-    !SCOPED.has(user?.role ?? '');
+    !isEntityScopedRole(user?.role) && !isAggregateOnlyRole(user?.role);
 
   return (
     <div className="space-y-4">

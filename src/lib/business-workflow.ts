@@ -1,4 +1,6 @@
 // CN-C01/C04/C14: resolve workflow deep links without exposing an unauthorized tab.
+import { isAggregateOnlyRole, isEntityScopedRole } from '@/auth/permissions';
+
 export type StudentWorkspaceTab = 'students' | 'enrollments' | 'admissions';
 
 export function resolveStudentWorkspaceTab(
@@ -21,5 +23,5 @@ export function canEditManualTrainingProgress(
   permissions: ReadonlySet<string>,
 ): boolean {
   if (!user?.role || !permissions.has('enrollment:write') || user.linked_entity_id) return false;
-  return !['INVESTOR', 'TEACHER', 'STUDENT', 'OWNER', 'BOARD_CHAIRMAN', 'BOARD_MEMBER'].includes(user.role);
+  return !isEntityScopedRole(user.role) && !isAggregateOnlyRole(user.role);
 }

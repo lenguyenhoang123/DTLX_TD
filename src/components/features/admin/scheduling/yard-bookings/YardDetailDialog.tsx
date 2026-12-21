@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { FormDialog } from '@/components/shared/FormDialog';
-import { hasPermission } from '@/auth/permissions';
+import { hasPermission, roleScopeKind } from '@/auth/permissions';
 import { queryClient } from '@/lib/query-client';
 import { useAuthStore } from '@/stores/auth';
 import { getListYardBookingsQueryKey, uploadYardProof, useCollectYardFee, useGetYardBooking, useRemitYardFee } from '@/api/endpoints/finance/finance';
@@ -25,7 +25,11 @@ export function YardDetailDialog({ booking, onClose }: { booking: YardBookingVie
     hasPermission(perms, 'finance:write') || hasPermission(perms, 'yard:collect');
   const canRemit =
     hasPermission(perms, 'finance:write') || hasPermission(perms, 'yard:remit');
-  const isTeacher = useAuthStore((s) => s.user?.role === 'TEACHER');
+  // Instructor-scoped (GV hoặc custom role cùng scope) nộp tiền theo
+  // luồng "khai báo" chờ xác nhận — không phải ghi nhận trực tiếp.
+  const isTeacher = useAuthStore(
+    (s) => roleScopeKind(s.user?.role) === 'instructor',
+  );
   const canWrite = canCollect || canRemit;
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: getListYardBookingsQueryKey() });

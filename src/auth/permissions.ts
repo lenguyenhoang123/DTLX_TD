@@ -16,8 +16,10 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'user:manage',
     'setting:read',
     'setting:manage',
+    'setting:console',
     'audit:read',
     'finance:read',
+    'finance:hub',
     'alert:read',
     'quality:read',
     'dashboard:read',
@@ -39,8 +41,10 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'report:read',
     'quality:read',
     'setting:read',
+    'setting:console',
     'quota:read',
     'finance:read',
+    'finance:hub',
     // A04 §5 (HDSD §19.1) — "cảnh báo được phép xem"; BE lọc
     // aggregate-only, cảnh báo theo giao dịch vẫn cần quyền mở rộng.
     'alert:read',
@@ -50,6 +54,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
   [UserRole.DIRECTOR]: [
     'user:read',
     'setting:read',
+    'setting:console',
     'investor:read',
     'investor:manage',
     'vehicle:read',
@@ -73,6 +78,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'finance:read',
     'finance:write',
     'finance:approve',
+    'finance:hub',
     'document:read',
     'document:write',
     'legal:read',
@@ -173,6 +179,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'exam:read',
     'finance:read',
     'finance:write',
+    'finance:hub',
     'document:read',
     'document:write',
     'legal:read',
@@ -306,6 +313,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'alert:read',
     'quota:read',
     'finance:read',
+    'finance:hub',
     'document:read',
     'legal:read',
     'course:read',
@@ -321,6 +329,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'alert:read',
     'quota:read',
     'finance:read',
+    'finance:hub',
     'document:read',
     'legal:read',
     'course:read',
@@ -328,10 +337,11 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'resolution:read',
   ],
   // Hiệu trưởng — cấp trường, đọc toàn bộ + ký báo cáo gửi Sở;
-  // KHÔNG finance:approve (duyệt chi cấp trường chờ policy V5.6).
+  // CN-G03 (V5.6): finance:approve là tầng duyệt giữa SCHOOL_ATTACHED.
   [UserRole.PRINCIPAL]: [
     'user:read',
     'setting:read',
+    'setting:console',
     'investor:read',
     'vehicle:read',
     'instructor:read',
@@ -343,6 +353,8 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'exam:read',
     'finance:read',
     'submission:read',
+    'finance:hub',
+    'finance:approve',
     'document:read',
     'legal:read',
     'report:read',
@@ -517,6 +529,8 @@ export const PERMISSION_LABELS: Readonly<Record<string, string>> = {
   'user:manage': 'Tạo, sửa & khóa tài khoản',
   'setting:read': 'Xem cấu hình hệ thống',
   'setting:manage': 'Chỉnh sửa cấu hình hệ thống',
+  // Phase 5 §5 — quyền thật tách từ structural flag.
+  'setting:console': 'Vào trang Cài đặt hệ thống',
   'audit:read': 'Tra cứu nhật ký hoạt động',
   'investor:read': 'Xem hồ sơ nhà đầu tư',
   'investor:manage': 'Quản lý nhà đầu tư',
@@ -547,6 +561,7 @@ export const PERMISSION_LABELS: Readonly<Record<string, string>> = {
   'finance:read': 'Xem sổ sách tài chính',
   'finance:write': 'Lập phiếu thu chi & ghi sổ',
   'finance:approve': 'Phê duyệt chi trong hạn mức',
+  'finance:hub': 'Vào cụm trang sổ cái tài chính trung tâm',
   'document:read': 'Xem giáo án & tài liệu',
   'document:write': 'Tải lên & quản lý tài liệu',
   'report:read': 'Xem báo cáo tổng hợp',
@@ -727,8 +742,10 @@ interface RouteMirrorDef {
    * 'instructor' | 'student', '*' = mọi scope. Mặc định (undefined)
    * = chỉ nội bộ. */
   readonly scopes?: readonly string[];
-  /** 'sys_config' = RoleDef.SysConfig; 'finance_hub' = chặn role
-   * RoleDef.FinanceNarrow (TECHNICIAN — finance:read hẹp cho hóa
+  /** Quyền chuyên biệt ngoài `perms` (Phase 5 §5 — đã chuyển từ
+   * structural flag sang quyền thật):
+   * 'sys_config' = cần perm setting:console; 'finance_hub' = cần
+   * perm finance:hub (TECHNICIAN chỉ giữ finance:read hẹp cho hóa
    * đơn xe, không vào sổ cái trung tâm). */
   readonly constraints?: readonly string[];
 }
@@ -832,20 +849,12 @@ export function roleScopeKind(role: string | undefined | null): string {
   ] ?? '';
 }
 
-/** Flag cấu trúc — được vào trang Cài đặt hệ thống (4 role contract). */
-function isSysConfigRole(role: string): boolean {
-  const def = catalogRoleDefExt(role);
-  if (def) return def.sys_config === true;
-  return ['SYSTEM_ADMIN', 'OWNER', 'DIRECTOR', 'PRINCIPAL'].includes(role);
-}
-
-/** Flag cấu trúc — role giữ finance:read hẹp (hóa đơn xe), chặn hub
- * tài chính trung tâm. */
-function isFinanceNarrowRole(role: string): boolean {
-  const def = catalogRoleDefExt(role);
-  if (def) return def.finance_narrow === true;
-  return role === 'TECHNICIAN';
-}
+/** setting:console — vào trang Cài đặt hệ thống (quyền thật,
+ * grant được — baseline SYSTEM_ADMIN/OWNER/DIRECTOR/PRINCIPAL). */
+const PERM_SETTING_CONSOLE = 'setting:console';
+/** finance:hub — cụm trang sổ cái tài chính trung tâm; finance:read
+ * hẹp (hóa đơn xe — TECHNICIAN) không mở hub. */
+const PERM_FINANCE_HUB = 'finance:hub';
 
 /**
  * Đánh giá quyền truy cập ROUTE — mirror của BE RouteAuthorized.
@@ -870,8 +879,20 @@ export function routeAccessibleForRole(
     if (!scopes.includes(kind)) return false;
   }
   for (const c of def.constraints ?? []) {
-    if (c === 'sys_config' && !isSysConfigRole(role)) return false;
-    if (c === 'finance_hub' && isFinanceNarrowRole(role)) return false;
+    if (c === 'sys_config' && !perms.has(PERM_SETTING_CONSOLE)) return false;
+    // finance_hub chỉ gate tầng nội bộ/aggregate — scoped caller
+    // (investor) đã qua Scopes gate; route chấp scope của họ phục
+    // vụ bản scoped (submissions), không phải sổ cái trung tâm.
+    // Caller vào qua perm chuyên biệt khác của route (submission:read,
+    // yard:book...) hoặc quyền aggregate mở rộng thì không cần hub;
+    // chỉ caller mà vé duy nhất là finance:read hẹp mới bắt buộc hub.
+    if (c === 'finance_hub' && (scopeKind === '' || aggregate)) {
+      const viaOther = (def.perms ?? []).some(
+        (p) => p !== 'finance:read' && perms.has(p),
+      );
+      const viaAgg = (def.aggPerms ?? []).some((p) => perms.has(p));
+      if (!perms.has(PERM_FINANCE_HUB) && !viaOther && !viaAgg) return false;
+    }
   }
   if (aggregate && def.aggPerms?.length) {
     return hasAnyPermission(perms, def.aggPerms);
@@ -923,6 +944,23 @@ export function isEntityScopedRole(role: string | undefined | null): boolean {
   const def = catalogRoleDef(role);
   if (def) return !!def.scope;
   return !!role && ENTITY_SCOPED_FALLBACK.has(role);
+}
+
+/** Role cấp trường — `org_level` structural flag (trục DataScope:
+ * đọc xuyên campus khi SCHOOL_ATTACHED — cùng lớp aggregate_only,
+ * KHÔNG phải role allowlist). Nguồn chính là catalog `org_level`;
+ * static fallback khi meta chưa tải. */
+const ORG_LEVEL_FALLBACK: ReadonlySet<string> = new Set([
+  'BOARD_CHAIRMAN',
+  'BOARD_MEMBER',
+  'PRINCIPAL',
+]);
+export function isOrgLevelRole(
+  role: string | undefined | null,
+): boolean {
+  const def = catalogRoleDef(role);
+  if (def) return def.org_level === true;
+  return !!role && ORG_LEVEL_FALLBACK.has(role);
 }
 
 /** Tên collection API của linked entity cho scoped role

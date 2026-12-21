@@ -46,6 +46,8 @@ import {
   defaultAdminPage,
   resolveAdminHomePage,
   hasPermission,
+  isAggregateOnlyRole,
+  isOrgLevelRole,
   routeAccessibleForRole,
   unavailableHtmlPage,
   resolvePermissions,
@@ -1076,7 +1078,9 @@ export default function TrainingAdmin({
     regulations: <RegulationsPage school={menuModel === 'SCHOOL_ATTACHED'} />,
     evaluations: <EvaluationsPage />,
     'my-center': pageIsReal ? (
-      menuModel === 'SCHOOL_ATTACHED' && ['BOARD_CHAIRMAN', 'BOARD_MEMBER'].includes(user?.role ?? '') ? (
+      // School-aggregate (HĐ trường): trung tâm của tôi → tổng quan
+      // tài chính trường. Capability = aggregate-only scope flag.
+      menuModel === 'SCHOOL_ATTACHED' && isAggregateOnlyRole(user?.role) ? (
         <SchoolFinanceOverviewPage />
       ) : (
         <MyCenterPage />
@@ -1116,7 +1120,12 @@ export default function TrainingAdmin({
     // Trang chỉ có bản API thật — demo không có dữ liệu mock tương
     // ứng nên hiển thị placeholder thay vì gọi API thật.
     finance: pageIsReal ? (
-      menuModel === 'SCHOOL_ATTACHED' && user?.role === 'PRINCIPAL' ? (
+      // Role cấp trường (org_level) có thẩm quyền duyệt
+      // (finance:approve — Hiệu trưởng baseline): trang Tổng quan
+      // → bản tài chính cấp trường.
+      menuModel === 'SCHOOL_ATTACHED' &&
+        isOrgLevelRole(user?.role) &&
+        permissions.has('finance:approve') ? (
         <SchoolFinanceOverviewPage />
       ) : (
         <FinanceOverviewPage path={path} />
@@ -1129,7 +1138,11 @@ export default function TrainingAdmin({
     vouchers: pageIsReal ? (
       <VouchersPage
         approvalOnly={
-          menuModel === 'SCHOOL_ATTACHED' && ['PRINCIPAL', 'VICE_PRINCIPAL'].includes(user?.role ?? '')
+          // Role cấp trường có thẩm quyền duyệt chỉ xem hàng chờ
+          // phê duyệt (execs không nhập chứng từ hộ trung tâm).
+          menuModel === 'SCHOOL_ATTACHED' &&
+          isOrgLevelRole(user?.role) &&
+          permissions.has('finance:approve')
         }
       />
     ) : (
@@ -1138,8 +1151,12 @@ export default function TrainingAdmin({
     payroll: pageIsReal ? <PayrollPage /> : apiOnly,
     budgets: pageIsReal ? <BudgetsPage /> : apiOnly,
     'finance-reports': pageIsReal ? (
+      // HĐ trường (aggregate) hoặc role cấp trường có report:approve
+      // (Hiệu trưởng ký BC gửi Sở) → báo cáo tài chính cấp trường.
       menuModel === 'SCHOOL_ATTACHED' &&
-      ['BOARD_CHAIRMAN', 'BOARD_MEMBER', 'PRINCIPAL'].includes(user?.role ?? '') ? (
+      (isAggregateOnlyRole(user?.role) ||
+        (isOrgLevelRole(user?.role) &&
+          permissions.has('report:approve'))) ? (
         <SchoolFinanceReportPage />
       ) : (
         <FinanceReportsPage />
