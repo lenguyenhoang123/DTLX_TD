@@ -10,7 +10,11 @@ import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { Input } from '@/components/shared/Field';
 import { ServerTable, type ServerColumn } from '@/components/shared/ServerTable';
 import { Can } from '@/auth/PermissionGuard';
-import { hasPermission, isAggregateOnlyRole } from '@/auth/permissions';
+import {
+  hasPermission,
+  isAggregateOnlyRole,
+  isEntityScopedRole,
+} from '@/auth/permissions';
 import { useOrgModel } from '@/auth/org-meta';
 import { resolveStudentWorkspaceTab, parseWorkflowFilter, type StudentWorkspaceTab } from '@/lib/business-workflow';
 import { useServerList } from '@/hooks/use-server-list';
@@ -46,10 +50,8 @@ export default function StudentsPage() {
   const canViewOnlineAdmissions =
     (orgModel === 'SCHOOL_ATTACHED' ? permissions.has('admission:read') : permissions.has('student:read')) &&
     !isAggregateOnlyRole(currentUser?.role) &&
-    !currentUser?.linked_entity_id &&
-    currentUser?.role !== 'INVESTOR' &&
-    currentUser?.role !== 'TEACHER' &&
-    currentUser?.role !== 'STUDENT';
+    !isEntityScopedRole(currentUser?.role) &&
+    !currentUser?.linked_entity_id;
   // URL is the source of truth for workflow handoffs and browser back/forward.
   // An unauthorized tab must not fall through to a different protected query.
   const [searchParams, setSearchParams] = useSearchParams();

@@ -13,6 +13,7 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 
  * OpenAPI spec version: 1.0.0
  */
+import type { CloneRole200DataPermissionsItemLockKind } from './cloneRole200DataPermissionsItemLockKind';
 
 export type CloneRole200DataPermissionsItem = {
   code: string;
@@ -22,4 +23,6 @@ export type CloneRole200DataPermissionsItem = {
   locked: boolean;
   /** @nullable */
   lock_reason?: string | null;
+  /** @nullable */
+  lock_kind?: CloneRole200DataPermissionsItemLockKind;
 };

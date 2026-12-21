@@ -6,7 +6,11 @@ import { Tabs } from '@/components/ui/premium-controls';
 import { Field, Select } from '@/components/shared/Field';
 import { EmptyState, Loading } from '@/components/shared/Feedback';
 import { Can } from '@/auth/PermissionGuard';
-import { hasPermission } from '@/auth/permissions';
+import {
+  hasPermission,
+  isAggregateOnlyRole,
+  isEntityScopedRole,
+} from '@/auth/permissions';
 import { useAuthStore } from '@/stores/auth';
 import { getErrorMessage } from '@/utils/error';
 import { StatusBadge } from '@/components/features/admin/common';
@@ -54,7 +58,7 @@ export function CertificatesPage() {
   const user = useAuthStore((s) => s.user);
   const canWriteGplx =
     hasPermission(permissions, 'enrollment:write') &&
-    !['INVESTOR', 'TEACHER', 'STUDENT', 'OWNER'].includes(user?.role ?? '');
+    !isEntityScopedRole(user?.role) && !isAggregateOnlyRole(user?.role);
 
   useEffect(() => {
     setSelected(new Set());

@@ -494,29 +494,20 @@ function UserFormDialog({ user, onClose }: { user: User | null | 'new'; onClose:
 
 /**
  * Đặt lại mật khẩu — POST /users/{id}/reset-password (user:manage).
- * Mật khẩu tạm chỉ tồn tại trong state của dialog — không lưu
- * LocalStorage; BE thu hồi refresh token của tài khoản đích.
+ * Bỏ trống new_password → BE reset về mật khẩu mặc định của hệ
+ * thống; phiên đăng nhập hiện tại của tài khoản bị thu hồi.
  */
 function ResetPasswordDialog({ user, onClose }: { user: User; onClose: () => void }) {
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
   const reset = useResetUserPassword();
 
   const submit = () => {
     if (!user.id || reset.isPending) return;
-    if (password.length < 8) {
-      setError('Mật khẩu tạm tối thiểu 8 ký tự.');
-      return;
-    }
     reset.mutate(
-      { id: user.id, data: { new_password: password } },
+      { id: user.id, data: {} },
       {
         onSuccess: () => {
           void queryClient.invalidateQueries({ queryKey: ['/api/v1/users'] });
-          toast.success(
-            `Đã đặt lại mật khẩu cho ${user.username} — người dùng phải đổi ở lần đăng nhập kế tiếp.`,
-          );
-          setPassword('');
+          toast.success(`Đã đặt lại mật khẩu của ${user.username} về mật khẩu mặc định.`);
           onClose();
         },
         onError: (err) => toast.error(getErrorMessage(err)),
@@ -530,40 +521,19 @@ function ResetPasswordDialog({ user, onClose }: { user: User; onClose: () => voi
       onOpenChange={(open) => !open && onClose()}
       pending={reset.isPending}
       title={`Đặt lại mật khẩu — ${user.username ?? ''}`}
-      description="Mật khẩu tạm sẽ thay thế mật khẩu hiện tại; phiên đăng nhập hiện tại của tài khoản bị thu hồi."
+      description="Mật khẩu sẽ được đưa về mật khẩu mặc định của hệ thống; phiên đăng nhập hiện tại của tài khoản bị thu hồi."
     >
       <div className="space-y-4">
-        <Field
-          label="Mật khẩu tạm"
-          required
-          error={error ?? undefined}
-          hint="Tối thiểu 8 ký tự. Không dùng lại mật khẩu cũ của người dùng."
-        >
-          <Input
-            type="password"
-            autoComplete="new-password"
-            value={password}
-            onChange={(e) => {
-              setPassword(e.target.value);
-              setError(null);
-            }}
-            disabled={reset.isPending}
-          />
-        </Field>
         <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-          Xác nhận: tôi hiểu tài khoản này sẽ bị đăng xuất khỏi các phiên hiện tại.
+          Xác nhận: tôi hiểu tài khoản này sẽ bị đăng xuất khỏi các phiên hiện tại và đăng nhập lại
+          bằng mật khẩu mặc định.
         </div>
         <div className="ops-dialog-actions">
           <Button type="button" variant="outline" onClick={onClose} disabled={reset.isPending}>
             Huỷ
           </Button>
-          <Button
-            variant="warning"
-            onClick={submit}
-            loading={reset.isPending}
-            disabled={reset.isPending || password.length < 8}
-          >
-            {reset.isPending ? 'Đang đặt lại...' : 'Đặt lại mật khẩu'}
+          <Button variant="warning" onClick={submit} loading={reset.isPending} disabled={reset.isPending}>
+            {reset.isPending ? 'Đang đặt lại...' : 'Đặt lại về mặc định'}
           </Button>
         </div>
       </div>

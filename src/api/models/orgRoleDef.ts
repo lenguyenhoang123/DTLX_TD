@@ -29,17 +29,6 @@ export interface OrgRoleDef {
   org_level?: boolean;
   campus_capable?: boolean;
   campus_required?: boolean;
-  /** Structural flag — role được vào trang Cài đặt hệ thống
-(contract index.html: SYSTEM_ADMIN, OWNER, DIRECTOR,
-PRINCIPAL). Không grant được — thuộc page catalog
-constraint "sys_config".
- */
-  sys_config?: boolean;
-  /** Structural flag — role giữ finance:read phạm vi hẹp
-(hóa đơn xe — TECHNICIAN) nên bị chặn cụm trang sổ cái
-tài chính trung tâm (constraint "finance_hub").
- */
-  finance_narrow?: boolean;
   /** Permission baseline của role (từ registry BE). */
   permissions?: string[];
 }

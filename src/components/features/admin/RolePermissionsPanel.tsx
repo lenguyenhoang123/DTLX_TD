@@ -4,8 +4,7 @@
 // — BE enforce boundary (sensitive/invariant/scoped) trên từng request.
 import { useMemo, useState } from 'react';
 import {
-  Copy, GitBranchPlus, History, Lock, Pencil, Plus, Power,
-  RotateCcw, Save, Search,
+  Copy, GitBranchPlus, History, Pencil, Plus, Power, RotateCcw, Save,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -15,6 +14,7 @@ import { FormDialog } from '@/components/shared/FormDialog';
 import { Drawer } from '@/components/shared/Drawer';
 import { Can } from '@/auth/PermissionGuard';
 import { PERMISSION_LABELS } from '@/auth/permissions';
+import { useAuthStore } from '@/stores/auth';
 import { queryClient } from '@/lib/query-client';
 import { getErrorMessage } from '@/utils/error';
 import {
@@ -38,24 +38,16 @@ import type {
 } from '@/api/models';
 import { StatusBadge } from './common';
 import { fmtDateTime } from './format';
-import { MODULE_LABELS } from './permGroups';
-
-const STATE_META: Record<string, { label: string; tone: 'good' | 'warn' | 'bad' | 'muted' }> = {
-  DEFAULT: { label: 'Mặc định', tone: 'muted' },
-  GRANTED: { label: 'Cấp thêm', tone: 'good' },
-  REVOKED: { label: 'Đã thu hồi', tone: 'bad' },
-  AVAILABLE: { label: 'Có thể cấp', tone: 'muted' },
-  LOCKED: { label: 'Khoá hệ thống', tone: 'muted' },
-};
+import {
+  MenuBtn,
+  PermMatrix,
+  Picker,
+  type MatrixEntry,
+  type MenuItem,
+} from './PermMatrix';
+import { IMPACT_PERMS } from './permGroups';
 
 type PendingEffect = 'GRANT' | 'REVOKE' | 'CLEAR';
-
-function stateBadge(state: string, locked: boolean) {
-  const meta = STATE_META[state] ?? STATE_META.AVAILABLE;
-  if (locked && state === 'DEFAULT')
-    return <StatusBadge label="Mặc định · khoá" tone="muted" />;
-  return <StatusBadge label={meta.label} tone={meta.tone} />;
-}
 
 /** Trạng thái tick của checkbox: DEFAULT/GRANTED = đang có quyền. */
 function checkedOf(state: string): boolean {
@@ -69,6 +61,10 @@ function nextEffect(state: string, check: boolean): PendingEffect {
 }
 
 export default function RolePermissionsPanel() {
+  // delegation lock (Phase 5 I): actor không sở hữu quyền → không thể
+  // CẤP (BE actor-subset enforce); vẫn gỡ/thu hồi bình thường.
+  const myPerms = useAuthStore((s) => s.permissions);
+  const isAdmin = useAuthStore((s) => s.user?.role === 'SYSTEM_ADMIN');
   const roles = useListRoles();
   const [code, setCode] = useState('');
   const detail = useRoleDetail(code, { query: { enabled: !!code } });
@@ -78,6 +74,7 @@ export default function RolePermissionsPanel() {
   const [pending, setPending] = useState<Map<string, PendingEffect>>(new Map());
   const [reason, setReason] = useState('');
   const [confirmSave, setConfirmSave] = useState(false);
+  const [confirmSwitch, setConfirmSwitch] = useState<(() => void) | null>(null);
   const [confirmRestore, setConfirmRestore] = useState(false);
   const [copyOpen, setCopyOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -110,24 +107,26 @@ export default function RolePermissionsPanel() {
   const selected = rows.find((r) => r.code === code);
   const isCustom = !!selected && !selected.built_in;
 
-  const groups = useMemo(() => {
-    const entries = (d?.permissions ?? []) as RoleDetail200DataPermissionsItem[];
-    const q = search.trim().toLowerCase();
-    const out = new Map<string, RoleDetail200DataPermissionsItem[]>();
-    for (const e of entries) {
-      const label = PERMISSION_LABELS[e.code] ?? '';
-      if (q && !e.code.toLowerCase().includes(q) && !label.toLowerCase().includes(q))
-        continue;
-      const m = e.module || 'other';
-      if (!out.has(m)) out.set(m, []);
-      out.get(m)!.push(e);
+  // Baseline-mode helpers (custom role): checked = perm ∈ defaults,
+  // pending = thay đổi membership chưa lưu.
+  const baseChecked = (e: RoleDetail200DataPermissionsItem) =>
+    basePending.has(e.code) ? basePending.get(e.code)! : e.state === 'DEFAULT';
+  const toggleBaseline = (e: RoleDetail200DataPermissionsItem, check: boolean) => {
+    setBasePending((prev) => {
+      const next = new Map(prev);
+      if (check === (e.state === 'DEFAULT')) next.delete(e.code);
+      else next.set(e.code, check);
+      return next;
+    });
+  };
+  const newBaselineList = () => {
+    const set = new Set(d?.defaults ?? []);
+    for (const [p, on] of basePending) {
+      if (on) set.add(p);
+      else set.delete(p);
     }
-    return [...out.entries()].sort(
-      ([a], [b]) =>
-        (Object.keys(MODULE_LABELS).indexOf(a) === -1 ? 99 : Object.keys(MODULE_LABELS).indexOf(a)) -
-        (Object.keys(MODULE_LABELS).indexOf(b) === -1 ? 99 : Object.keys(MODULE_LABELS).indexOf(b)),
-    );
-  }, [d, search]);
+    return [...set].sort();
+  };
 
   const toggle = (e: RoleDetail200DataPermissionsItem, check: boolean) => {
     const eff = nextEffect(e.state, check);
@@ -158,26 +157,180 @@ export default function RolePermissionsPanel() {
     setReason('');
   };
 
-  // Baseline-mode helpers (custom role): checked = perm ∈ defaults,
-  // pending = thay đổi membership chưa lưu.
-  const baseChecked = (e: RoleDetail200DataPermissionsItem) =>
-    basePending.has(e.code) ? basePending.get(e.code)! : e.state === 'DEFAULT';
-  const toggleBaseline = (e: RoleDetail200DataPermissionsItem, check: boolean) => {
-    setBasePending((prev) => {
-      const next = new Map(prev);
-      if (check === (e.state === 'DEFAULT')) next.delete(e.code);
-      else next.set(e.code, check);
-      return next;
-    });
+  // Phase 5 §7 — cảnh báo thay đổi chưa lưu trước khi đổi vai trò
+  // hay chế độ chỉnh sửa.
+  const dirtyCount = pending.size + basePending.size;
+  const requestChange = (fn: () => void) => {
+    if (dirtyCount > 0) setConfirmSwitch(() => fn);
+    else fn();
   };
-  const newBaselineList = () => {
-    const set = new Set(d?.defaults ?? []);
-    for (const [p, on] of basePending) {
-      if (on) set.add(p);
-      else set.delete(p);
+
+  // Phase 6 — cảnh báo xác nhận cho thay đổi có ảnh hưởng lớn:
+  // chạm quyền quản trị đặc biệt, sửa vai trò Quản trị hệ thống,
+  // hoặc thay đổi lan sang nhiều tài khoản đang dùng vai trò.
+  const impactWarns = useMemo(() => {
+    const w: string[] = [];
+    const permSet =
+      editMode === 'baseline'
+        ? [...newBaselineList()].map((p) => ({ code: p }))
+        : pendingList;
+    const hits = permSet.filter((p) => IMPACT_PERMS.has(p.code));
+    if (hits.length) {
+      w.push(
+        `chạm quyền quản trị đặc biệt (${hits
+          .map((h) => PERMISSION_LABELS[h.code] ?? h.code)
+          .join(', ')})`,
+      );
     }
-    return [...set].sort();
+    if (code === 'SYSTEM_ADMIN')
+      w.push('áp dụng cho vai trò Quản trị hệ thống');
+    const n = affected.data?.data?.affected_accounts ?? 0;
+    if (n > 0)
+      w.push(`ảnh hưởng ${n} tài khoản đang hoạt động mang vai trò này`);
+    return w;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingList, basePending, editMode, code, affected.data]);
+
+  // ---- Ma trận phân quyền (redesign) ----
+  const permByCode = useMemo(
+    () =>
+      new Map(
+        ((d?.permissions ?? []) as RoleDetail200DataPermissionsItem[]).map((e) => [
+          e.code,
+          e,
+        ]),
+      ),
+    [d],
+  );
+
+  const matrixEntries = useMemo<MatrixEntry[]>(() => {
+    const list = (d?.permissions ?? []) as RoleDetail200DataPermissionsItem[];
+    return list.map((e) => {
+      const isBase = editMode === 'baseline';
+      let checked: boolean;
+      let mark: MatrixEntry['mark'] = null;
+      if (isBase) {
+        checked = baseChecked(e);
+      } else if (pending.has(e.code)) {
+        const p = pending.get(e.code);
+        checked =
+          p === 'GRANT' ? true : p === 'REVOKE' ? false : e.state === 'DEFAULT';
+        mark = p === 'GRANT' ? 'grant' : p === 'REVOKE' ? 'revoke' : null;
+      } else {
+        checked = checkedOf(e.state);
+        mark =
+          e.state === 'GRANTED' ? 'grant' : e.state === 'REVOKED' ? 'revoke' : null;
+      }
+      // delegation: chỉ khoá chiều cấp — quyền đang giữ vẫn gỡ được.
+      const delegLock =
+        !e.locked && !isAdmin && !checked && !myPerms.has(e.code);
+      return {
+        code: e.code,
+        module: e.module || 'other',
+        action: e.action,
+        label: PERMISSION_LABELS[e.code] ?? e.code,
+        checked,
+        mark,
+        pending: isBase ? basePending.has(e.code) : pending.has(e.code),
+        locked: e.locked || delegLock,
+        lockText: delegLock
+          ? 'Bạn không sở hữu quyền này — chỉ admin đủ thẩm quyền mới cấp được'
+          : (e.lock_reason ?? undefined),
+      };
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [d, editMode, pending, basePending, isAdmin, myPerms]);
+
+  const onToggle = (c: string, check: boolean) => {
+    const e = permByCode.get(c);
+    if (!e) return;
+    if (editMode === 'baseline') toggleBaseline(e, check);
+    else toggle(e, check);
   };
+
+  const pickerOptions = rows.map((r) => ({
+    value: r.code,
+    label: r.label,
+    sub: `${r.built_in ? 'Vai trò hệ thống' : 'Vai trò tùy chỉnh'} · ${r.affected_accounts} TK${
+      r.customized_count > 0 ? ` · ${r.customized_count} tuỳ chỉnh` : ''
+    }${r.active ? '' : ' · đã vô hiệu'}`,
+  }));
+
+  const menuItems: MenuItem[] = [
+    {
+      label: 'Sao chép phân quyền từ vai trò khác',
+      icon: <Copy className="h-4 w-4" />,
+      onClick: () => setCopyOpen(true),
+      disabled: !d,
+    },
+    {
+      label: 'Nhân bản vai trò',
+      icon: <GitBranchPlus className="h-4 w-4" />,
+      onClick: () => setCloneOpen(true),
+      disabled: !d,
+    },
+    ...(isCustom
+      ? [
+          {
+            label: 'Sửa tên/mô tả',
+            icon: <Pencil className="h-4 w-4" />,
+            onClick: () => setEditOpen(true),
+            disabled: !d,
+          },
+          {
+            label: selected?.active ? 'Vô hiệu hoá vai trò' : 'Kích hoạt vai trò',
+            icon: <Power className="h-4 w-4" />,
+            onClick: () => setConfirmToggle(true),
+            disabled: !d,
+            danger: !!selected?.active,
+          },
+        ]
+      : []),
+    {
+      label: 'Khôi phục phân quyền mặc định',
+      icon: <RotateCcw className="h-4 w-4" />,
+      onClick: () => setConfirmRestore(true),
+      disabled: !d || !(d.overrides?.length ?? 0),
+    },
+  ];
+
+  const matrixFooter = (
+    <div className="flex flex-wrap items-center gap-3">
+      {dirtyCount > 0 ? (
+        <>
+          <span className="text-sm font-medium">
+            {editMode === 'baseline'
+              ? `${basePending.size} thay đổi baseline chưa lưu — baseline mới gồm ${newBaselineList().length} quyền`
+              : `${pending.size} thay đổi chưa lưu — ${
+                  pendingList.filter((p) => p.effect === 'GRANT').length
+                } cấp, ${pendingList.filter((p) => p.effect === 'REVOKE').length} thu hồi, ${
+                  pendingList.filter((p) => p.effect === 'CLEAR').length
+                } về mặc định`}
+          </span>
+          <Input
+            className="min-w-48 flex-1"
+            placeholder="Lý do thay đổi (ghi vào nhật ký)"
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            aria-label="Lý do thay đổi"
+          />
+          <Can permission="rbac:manage">
+            <Button onClick={() => setConfirmSave(true)}>
+              <Save className="h-4 w-4" />{' '}
+              {editMode === 'baseline' ? 'Lưu baseline' : 'Lưu thay đổi'}
+            </Button>
+          </Can>
+          <Button variant="outline" onClick={resetDirty}>
+            Huỷ thay đổi
+          </Button>
+        </>
+      ) : (
+        <span className="text-xs text-muted-foreground">
+          {d?.effective?.length ?? 0} quyền đang hiệu lực — tick/bỏ tick để thay đổi.
+        </span>
+      )}
+    </div>
+  );
 
   const submitBaseline = () => {
     if (!code || baselineMut.isPending) return;
@@ -266,390 +419,122 @@ export default function RolePermissionsPanel() {
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[280px_1fr]">
-        {/* Cột vai trò */}
-        <div className="rounded-lg border bg-card">
-          <div className="flex items-center justify-between border-b px-3 py-2">
-            <span className="text-sm font-semibold">Vai trò</span>
-            <Can permission="rbac:manage">
-              <Button
-                variant="outline"
-                className="h-7 px-2 text-xs"
-                onClick={() => setCreateOpen(true)}
-              >
-                <Plus className="h-3.5 w-3.5" /> Tạo vai trò
-              </Button>
-            </Can>
-          </div>
-          <div className="max-h-[560px] overflow-y-auto">
-            {roles.isPending && <p className="p-3 text-sm text-muted-foreground">Đang tải...</p>}
-            {roles.isError && (
-              <p role="alert" className="p-3 text-sm text-destructive">
-                {getErrorMessage(roles.error)}
-              </p>
-            )}
-            {rows.map((r) => (
+      {/* Thanh chọn vai trò + thao tác quản lý — thay sidebar cũ. */}
+      <div className="flex flex-wrap items-center gap-2">
+        <Picker
+          options={pickerOptions}
+          value={code}
+          onSelect={(v) =>
+            requestChange(() => {
+              setCode(v);
+              const r = rows.find((x) => x.code === v);
+              setEditMode(r && !r.built_in ? 'baseline' : 'overrides');
+              resetDirty();
+            })
+          }
+          placeholder="Tìm vai trò..."
+          loading={roles.isPending}
+        />
+        <Can permission="rbac:manage">
+          <Button variant="outline" onClick={() => setCreateOpen(true)}>
+            <Plus className="h-4 w-4" /> Tạo vai trò
+          </Button>
+        </Can>
+        {isCustom && (
+          <div
+            className="flex gap-1 rounded-md border bg-white p-0.5 text-xs"
+            role="tablist"
+            aria-label="Chế độ chỉnh quyền"
+          >
+            {(
+              [
+                ['baseline', 'Quyền gốc (baseline)'],
+                ['overrides', 'Tuỳ chỉnh (override)'],
+              ] as const
+            ).map(([m, label]) => (
               <button
-                key={r.code}
+                key={m}
                 type="button"
-                onClick={() => {
-                  setCode(r.code);
-                  setEditMode(r.built_in ? 'overrides' : 'baseline');
-                  resetDirty();
-                }}
-                className={`w-full px-3 py-2 text-left text-sm hover:bg-muted ${
-                  code === r.code ? 'bg-muted font-medium' : ''
+                role="tab"
+                aria-selected={editMode === m}
+                onClick={() =>
+                  requestChange(() => {
+                    setEditMode(m);
+                    resetDirty();
+                  })
+                }
+                className={`rounded px-2.5 py-1 ${
+                  editMode === m
+                    ? 'bg-primary font-medium text-primary-foreground'
+                    : 'text-muted-foreground hover:bg-muted'
                 }`}
               >
-                <span className="block">{r.label}</span>
-                <span className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                  {r.code}
-                  <StatusBadge
-                    label={r.built_in ? 'Hệ thống' : 'Tùy chỉnh'}
-                    tone={r.built_in ? 'muted' : 'warn'}
-                  />
-                  <span>{r.affected_accounts} TK</span>
-                  {r.customized_count > 0 && (
-                    <StatusBadge label={`${r.customized_count} tuỳ chỉnh`} tone="warn" />
-                  )}
-                  {!r.active && <StatusBadge label="Đã vô hiệu" tone="bad" />}
-                </span>
+                {label}
               </button>
             ))}
           </div>
-        </div>
-
-        {/* Ma trận quyền */}
-        <div className="space-y-3">
-          {!code && (
-            <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
-              Chọn một vai trò bên trái để xem ma trận phân quyền.
-            </div>
-          )}
-          {code && (
-            <>
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="relative min-w-56 flex-1">
-                  <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    className="pl-8"
-                    placeholder="Tìm quyền theo mã hoặc tên..."
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    aria-label="Tìm kiếm quyền"
-                  />
-                </div>
-                <Can permission="rbac:manage">
-                  <Button variant="outline" onClick={() => setCopyOpen(true)} disabled={!d}>
-                    <Copy className="h-4 w-4" /> Sao chép từ vai trò
-                  </Button>
-                  <Button
-                    variant="outline"
-                    onClick={() => setConfirmRestore(true)}
-                    disabled={!d || !(d.overrides?.length)}
-                  >
-                    <RotateCcw className="h-4 w-4" /> Khôi phục mặc định
-                  </Button>
-                  <Button variant="outline" onClick={() => setCloneOpen(true)} disabled={!d}>
-                    <GitBranchPlus className="h-4 w-4" /> Nhân bản
-                  </Button>
-                  {isCustom && (
-                    <>
-                      <Button variant="outline" onClick={() => setEditOpen(true)} disabled={!d}>
-                        <Pencil className="h-4 w-4" /> Sửa tên/mô tả
-                      </Button>
-                      <Button
-                        variant={selected?.active ? 'destructive' : 'default'}
-                        onClick={() => setConfirmToggle(true)}
-                        disabled={!d}
-                      >
-                        <Power className="h-4 w-4" />
-                        {selected?.active ? 'Vô hiệu hoá' : 'Kích hoạt'}
-                      </Button>
-                    </>
-                  )}
-                </Can>
-                <Button variant="outline" onClick={() => setHistoryOpen(true)}>
-                  <History className="h-4 w-4" /> Lịch sử
-                </Button>
-              </div>
-
-              {/* Chế độ chỉnh sửa — chỉ custom role có baseline sửa
-                  được; system role luôn override. */}
-              {isCustom && (
-                <div
-                  className="flex w-fit gap-1 rounded-md border p-0.5 text-xs"
-                  role="tablist"
-                  aria-label="Chế độ chỉnh quyền"
-                >
-                  {(
-                    [
-                      ['baseline', 'Quyền gốc (baseline)'],
-                      ['overrides', 'Tuỳ chỉnh (override)'],
-                    ] as const
-                  ).map(([mode, label]) => (
-                    <button
-                      key={mode}
-                      type="button"
-                      role="tab"
-                      aria-selected={editMode === mode}
-                      onClick={() => {
-                        setEditMode(mode);
-                        resetDirty();
-                      }}
-                      className={`rounded px-2.5 py-1 ${
-                        editMode === mode
-                          ? 'bg-primary font-medium text-primary-foreground'
-                          : 'text-muted-foreground hover:bg-muted'
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {selected && (
-                <div className="flex flex-wrap gap-x-4 gap-y-1 rounded-md border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-                  <span>
-                    Mã: <b>{selected.code}</b> — {selected.models.join(', ')}
-                  </span>
-                  <span>
-                    Loại: {selected.built_in ? 'Vai trò hệ thống' : 'Vai trò tùy chỉnh'}
-                  </span>
-                  {selected.source_role_code && (
-                    <span>Nhân bản từ: <b>{selected.source_role_code}</b></span>
-                  )}
-                  <span>Phạm vi: {selected.scope_kind || 'toàn hệ thống'}</span>
-                  {selected.aggregate_only && <span>Chỉ số liệu tổng hợp</span>}
-                  <span>
-                    Tài khoản bị ảnh hưởng: <b>{affected.data?.data?.affected_accounts ?? '…'}</b>
-                  </span>
-                  {d?.description && <span className="w-full">{d.description}</span>}
-                </div>
-              )}
-
-              {detail.isPending && <p className="text-sm text-muted-foreground">Đang tải ma trận...</p>}
-              {detail.isError && (
-                <p role="alert" className="text-sm text-destructive">
-                  {getErrorMessage(detail.error)}
-                </p>
-              )}
-
-              {d && (
-                <div className="space-y-4">
-                  {groups.map(([mod, entries]) => {
-                    const toggleable = entries.filter((e) => !e.locked);
-                    const allOn = toggleable.length > 0 && toggleable.every((e) =>
-                      editMode === 'baseline'
-                        ? baseChecked(e)
-                        : pending.has(e.code)
-                          ? checkedOf(
-                              pending.get(e.code) === 'GRANT'
-                                ? 'GRANTED'
-                                : pending.get(e.code) === 'REVOKE'
-                                  ? 'REVOKED'
-                                  : 'AVAILABLE',
-                              )
-                          : checkedOf(e.state),
-                    );
-                    return (
-                      <div key={mod} className="rounded-lg border">
-                        <div className="flex items-center justify-between border-b bg-muted/40 px-3 py-2">
-                          <span className="text-sm font-semibold">
-                            {MODULE_LABELS[mod] ?? mod}
-                            <span className="ml-2 text-xs font-normal text-muted-foreground">
-                              {entries.length} quyền
-                            </span>
-                          </span>
-                          {!!toggleable.length && (
-                            <label className="flex items-center gap-2 text-xs">
-                              <input
-                                type="checkbox"
-                                checked={allOn}
-                                onChange={(ev) => {
-                                  const check = ev.target.checked;
-                                  if (editMode === 'baseline') {
-                                    setBasePending((prev) => {
-                                      const next = new Map(prev);
-                                      for (const e of toggleable) {
-                                        if (check === (e.state === 'DEFAULT'))
-                                          next.delete(e.code);
-                                        else next.set(e.code, check);
-                                      }
-                                      return next;
-                                    });
-                                    return;
-                                  }
-                                  setPending((prev) => {
-                                    const next = new Map(prev);
-                                    for (const e of toggleable) {
-                                      const eff = nextEffect(e.state, check);
-                                      const original: Record<string, PendingEffect | undefined> = {
-                                        DEFAULT: undefined,
-                                        AVAILABLE: undefined,
-                                        GRANTED: 'GRANT',
-                                        REVOKED: 'REVOKE',
-                                      };
-                                      if (original[e.state] === eff) next.delete(e.code);
-                                      else next.set(e.code, eff);
-                                    }
-                                    return next;
-                                  });
-                                }}
-                              />
-                              {allOn ? 'Bỏ chọn nhóm' : 'Chọn cả nhóm'}
-                            </label>
-                          )}
-                        </div>
-                        <div className="divide-y">
-                          {entries.map((e) => {
-                            const effState = pending.has(e.code)
-                              ? pending.get(e.code) === 'GRANT'
-                                ? 'GRANTED'
-                                : pending.get(e.code) === 'REVOKE'
-                                  ? 'REVOKED'
-                                  : 'AVAILABLE'
-                              : e.state;
-                            const dirty = editMode === 'baseline'
-                              ? basePending.has(e.code)
-                              : pending.has(e.code);
-                            return (
-                              <div
-                                key={e.code}
-                                className={`flex items-center gap-3 px-3 py-2 ${dirty ? 'bg-amber-50/60' : ''}`}
-                              >
-                                {e.locked ? (
-                                  <span
-                                    className="inline-flex h-4 w-4 items-center justify-center text-muted-foreground"
-                                    title={e.lock_reason ?? 'Không thể chỉnh sửa'}
-                                  >
-                                    <Lock className="h-4 w-4" />
-                                  </span>
-                                ) : editMode === 'baseline' ? (
-                                  <input
-                                    type="checkbox"
-                                    aria-label={e.code}
-                                    checked={baseChecked(e)}
-                                    onChange={(ev) =>
-                                      toggleBaseline(e, ev.target.checked)
-                                    }
-                                  />
-                                ) : (
-                                  <input
-                                    type="checkbox"
-                                    aria-label={e.code}
-                                    checked={checkedOf(effState)}
-                                    onChange={(ev) => toggle(e, ev.target.checked)}
-                                  />
-                                )}
-                                <div className="min-w-0 flex-1">
-                                  <span className="text-sm">
-                                    {PERMISSION_LABELS[e.code] ?? e.code}
-                                  </span>
-                                  <span className="ml-2 text-xs text-muted-foreground">{e.code}</span>
-                                  {e.locked && e.lock_reason && (
-                                    <p className="text-xs text-muted-foreground">{e.lock_reason}</p>
-                                  )}
-                                </div>
-                                {editMode === 'baseline' ? (
-                                  <StatusBadge
-                                    label={baseChecked(e) ? 'Quyền gốc' : 'Không có'}
-                                    tone={baseChecked(e) ? 'good' : 'muted'}
-                                  />
-                                ) : (
-                                  stateBadge(effState, e.locked)
-                                )}
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    );
-                  })}
-                  {!groups.length && (
-                    <p className="text-sm text-muted-foreground">Không có quyền khớp tìm kiếm.</p>
-                  )}
-                </div>
-              )}
-
-              {/* Thanh preview thay đổi — overrides mode */}
-              {editMode === 'overrides' && pending.size > 0 && (
-                <div className="sticky bottom-0 space-y-2 rounded-lg border bg-card p-3 shadow">
-                  <p className="text-sm font-medium">
-                    {pending.size} thay đổi chưa lưu —{' '}
-                    {pendingList.filter((p) => p.effect === 'GRANT').length} cấp,{' '}
-                    {pendingList.filter((p) => p.effect === 'REVOKE').length} thu hồi,{' '}
-                    {pendingList.filter((p) => p.effect === 'CLEAR').length} về mặc định.
-                  </p>
-                  <div className="flex flex-wrap gap-1 text-xs">
-                    {pendingList.map((p) => (
-                      <StatusBadge
-                        key={p.code}
-                        label={`${p.code} → ${p.effect}`}
-                        tone={p.effect === 'REVOKE' ? 'bad' : p.effect === 'GRANT' ? 'good' : 'muted'}
-                      />
-                    ))}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Input
-                      className="min-w-48 flex-1"
-                      placeholder="Lý do thay đổi (ghi vào nhật ký)"
-                      value={reason}
-                      onChange={(e) => setReason(e.target.value)}
-                      aria-label="Lý do thay đổi"
-                    />
-                    <Can permission="rbac:manage">
-                      <Button onClick={() => setConfirmSave(true)}>
-                        <Save className="h-4 w-4" /> Lưu thay đổi
-                      </Button>
-                    </Can>
-                    <Button variant="outline" onClick={resetDirty}>
-                      Huỷ thay đổi
-                    </Button>
-                  </div>
-                </div>
-              )}
-
-              {/* Thanh preview — baseline mode (custom role) */}
-              {editMode === 'baseline' && basePending.size > 0 && (
-                <div className="sticky bottom-0 space-y-2 rounded-lg border bg-card p-3 shadow">
-                  <p className="text-sm font-medium">
-                    {basePending.size} thay đổi baseline chưa lưu — baseline mới gồm{' '}
-                    {newBaselineList().length} quyền.
-                  </p>
-                  <div className="flex flex-wrap gap-1 text-xs">
-                    {[...basePending.entries()].map(([p, on]) => (
-                      <StatusBadge
-                        key={p}
-                        label={`${p} → ${on ? '+baseline' : '−baseline'}`}
-                        tone={on ? 'good' : 'bad'}
-                      />
-                    ))}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Input
-                      className="min-w-48 flex-1"
-                      placeholder="Lý do thay đổi (ghi vào nhật ký)"
-                      value={reason}
-                      onChange={(e) => setReason(e.target.value)}
-                      aria-label="Lý do thay đổi"
-                    />
-                    <Can permission="rbac:manage">
-                      <Button onClick={() => setConfirmSave(true)}>
-                        <Save className="h-4 w-4" /> Lưu baseline
-                      </Button>
-                    </Can>
-                    <Button variant="outline" onClick={resetDirty}>
-                      Huỷ thay đổi
-                    </Button>
-                  </div>
-                </div>
-              )}
-            </>
-          )}
+        )}
+        <div className="ml-auto flex items-center gap-2">
+          <Button
+            variant="outline"
+            onClick={() => setHistoryOpen(true)}
+            disabled={!code}
+          >
+            <History className="h-4 w-4" /> Lịch sử
+          </Button>
+          <Can permission="rbac:manage">
+            <MenuBtn items={menuItems} />
+          </Can>
         </div>
       </div>
+      {roles.isError && (
+        <p role="alert" className="text-sm text-destructive">
+          {getErrorMessage(roles.error)}
+        </p>
+      )}
+
+      {!code && (
+        <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
+          Chọn một vai trò để xem ma trận phân quyền.
+        </div>
+      )}
+      {code && (
+        <>
+          {selected && (
+            <p className="text-xs text-muted-foreground">
+              {selected.built_in ? 'Vai trò hệ thống' : 'Vai trò tùy chỉnh'}
+              {' · Phạm vi: '}
+              {selected.scope_kind || 'toàn hệ thống'}
+              {selected.aggregate_only ? ' · chỉ số liệu tổng hợp' : ''}
+              {' · Đang hiệu lực: '}
+              <b>{d?.effective?.length ?? '…'}</b> quyền
+              {' · Tài khoản bị ảnh hưởng: '}
+              <b>{affected.data?.data?.affected_accounts ?? '…'}</b>
+              {selected.source_role_code
+                ? ` · nhân bản từ ${selected.source_role_code}`
+                : ''}
+              {d?.description ? ` — ${d.description}` : ''}
+            </p>
+          )}
+          {detail.isPending && (
+            <p className="text-sm text-muted-foreground">Đang tải ma trận...</p>
+          )}
+          {detail.isError && (
+            <p role="alert" className="text-sm text-destructive">
+              {getErrorMessage(detail.error)}
+            </p>
+          )}
+          {d && (
+            <PermMatrix
+              entries={matrixEntries}
+              onToggle={onToggle}
+              search={search}
+              onSearch={setSearch}
+              footer={matrixFooter}
+            />
+          )}
+        </>
+      )}
 
       <ConfirmDialog
         open={confirmSave}
@@ -660,13 +545,31 @@ export default function RolePermissionsPanel() {
             : `Lưu ${pending.size} thay đổi phân quyền cho ${selected?.label ?? code}?`
         }
         description={
-          editMode === 'baseline'
+          (editMode === 'baseline'
             ? `Baseline mới gồm ${newBaselineList().length} quyền — thay đổi áp dụng ngay cho mọi phiên đăng nhập của các tài khoản mang vai trò này; override đang có vẫn được áp lên baseline.`
-            : 'Thay đổi áp dụng ngay cho mọi phiên đăng nhập đang hoạt động của các tài khoản mang vai trò này; quyền bị thu hồi sẽ bị từ chối ở request kế tiếp.'
+            : 'Thay đổi áp dụng ngay cho mọi phiên đăng nhập đang hoạt động của các tài khoản mang vai trò này; quyền bị thu hồi sẽ bị từ chối ở request kế tiếp.') +
+          (impactWarns.length
+            ? ` ⚠ Thay đổi lớn: ${impactWarns.join('; ')}.`
+            : '')
         }
         confirmLabel={editMode === 'baseline' ? 'Lưu baseline' : 'Lưu thay đổi'}
+        tone={impactWarns.length ? 'warning' : 'default'}
         pending={editMode === 'baseline' ? baselineMut.isPending : update.isPending}
         onConfirm={editMode === 'baseline' ? submitBaseline : submitSave}
+      />
+
+      <ConfirmDialog
+        open={confirmSwitch !== null}
+        onOpenChange={(o) => !o && setConfirmSwitch(null)}
+        title="Bỏ thay đổi chưa lưu?"
+        description={`Có ${dirtyCount} thay đổi chưa lưu sẽ bị mất nếu bạn tiếp tục.`}
+        confirmLabel="Bỏ thay đổi"
+        tone="destructive"
+        onConfirm={() => {
+          const fn = confirmSwitch;
+          setConfirmSwitch(null);
+          fn?.();
+        }}
       />
 
       <ConfirmDialog

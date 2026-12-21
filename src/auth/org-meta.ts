@@ -96,18 +96,13 @@ export function useRoleDef(role?: string | null): OrgRoleDef | undefined {
   );
 }
 
-/** RoleDef + structural flags Phase 2 (sys_config/finance_narrow) —
- * mở rộng cục bộ vì orval models regenerate sau. */
-export interface OrgRoleDefExtended extends OrgRoleDef {
-  sys_config?: boolean;
-  finance_narrow?: boolean;
-}
-
-/** catalogRoleDef mở rộng — structural flags cho route constraints. */
+/** catalogRoleDef mở rộng — alias giữ tên cũ (Phase 5: structural
+ * flags sys_config/finance_narrow đã thành quyền thật — console
+ * Cài đặt → setting:console, sổ cái tài chính → finance:hub). */
 export function catalogRoleDefExt(
   role?: string | null,
-): OrgRoleDefExtended | undefined {
-  return catalogRoleDef(role) as OrgRoleDefExtended | undefined;
+): OrgRoleDef | undefined {
+  return catalogRoleDef(role);
 }
 
 /** Catalog permission codes từ BE (admin — user:read/manage mới có

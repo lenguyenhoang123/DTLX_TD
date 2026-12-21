@@ -10,7 +10,11 @@ import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { Select } from '@/components/shared/Field';
 import { FormDialog } from '@/components/shared/FormDialog';
 import { ServerTable, type ServerColumn } from '@/components/shared/ServerTable';
-import { hasPermission } from '@/auth/permissions';
+import {
+  hasPermission,
+  isAggregateOnlyRole,
+  isEntityScopedRole,
+} from '@/auth/permissions';
 import { useServerList } from '@/hooks/use-server-list';
 import { getErrorMessage } from '@/utils/error';
 import { queryClient } from '@/lib/query-client';
@@ -99,7 +103,7 @@ export function EnrollmentsTab() {
   const permissions = useAuthStore((s) => s.permissions);
   const role = useAuthStore((s) => s.user?.role);
   const canWrite = hasPermission(permissions, 'enrollment:write') &&
-    !!role && !['INVESTOR','TEACHER','STUDENT','OWNER'].includes(role);
+    !isEntityScopedRole(role) && !isAggregateOnlyRole(role);
 
   const studentName = (id?: string) => canReadStudents ? (school ? visibleById.get(id ?? '')?.full_name : (students.data?.data ?? []).find((s) => s.id === id)?.full_name) ?? '—' : '—';
   const courseLabel = useMemo(

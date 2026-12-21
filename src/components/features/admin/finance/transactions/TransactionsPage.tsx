@@ -7,7 +7,11 @@ import { ServerTable, type ServerColumn } from '@/components/shared/ServerTable'
 import { FormDialog } from '@/components/shared/FormDialog';
 import { Loading } from '@/components/shared/Feedback';
 import { useServerList } from '@/hooks/use-server-list';
-import { hasPermission } from '@/auth/permissions';
+import {
+  hasPermission,
+  isAggregateOnlyRole,
+  isEntityScopedRole,
+} from '@/auth/permissions';
 import { getErrorMessage } from '@/utils/error';
 import { queryClient } from '@/lib/query-client';
 import { useAuthStore } from '@/stores/auth';
@@ -64,7 +68,7 @@ export function TransactionsPage() {
   const perms = useAuthStore((s) => s.permissions);
   const actorRole = useAuthStore((s) => s.user?.role);
   const canConfirm = hasPermission(perms, 'finance:write') &&
-    !!actorRole && !['INVESTOR', 'TEACHER', 'STUDENT', 'OWNER'].includes(actorRole);
+    !isEntityScopedRole(actorRole) && !isAggregateOnlyRole(actorRole);
   const confirmRemit = useConfirmYardRemittance();
   const rejectRemit = useRejectYardRemittance();
   const [rejecting, setRejecting] = useState<FinancialTransaction | null>(null);
