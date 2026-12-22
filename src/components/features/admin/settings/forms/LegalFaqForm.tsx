@@ -30,6 +30,8 @@ interface FaqItem {
   q: string;
   a: string;
   verified: boolean;
+  cc: string;
+  pm: string;
 }
 
 interface FaqTopic {
@@ -53,6 +55,8 @@ function parseTopics(initial: JsonMap): FaqTopic[] {
               q: typeof i.q === 'string' ? i.q : '',
               a: typeof i.a === 'string' ? i.a : '',
               verified: i.verified === true,
+              cc: typeof i.cc === 'string' ? i.cc : '',
+              pm: typeof i.pm === 'string' ? i.pm : '',
             }))
         : [],
     }));
@@ -100,6 +104,8 @@ export function LegalFaqForm({ initial, onSave, pending, canManage }: FormProps)
               q: it.q.trim(),
               a: it.a.trim(),
               verified: it.verified,
+              ...(it.cc.trim() ? { cc: it.cc.trim() } : {}),
+              ...(it.pm.trim() ? { pm: it.pm.trim() } : {}),
             })),
           })),
         });
@@ -138,7 +144,7 @@ export function LegalFaqForm({ initial, onSave, pending, canManage }: FormProps)
                   (c) => c === t.code || !topics.some((x) => x.code === c),
                 ).map((c) => (
                   <option key={c} value={c}>
-                    {TOPIC_HINTS[c]} ({c})
+                    {TOPIC_HINTS[c]}
                   </option>
                 ))}
               </Select>
@@ -163,8 +169,42 @@ export function LegalFaqForm({ initial, onSave, pending, canManage }: FormProps)
             )}
           </div>
           {t.items.map((it, ii) => (
-            <div key={ii} className="grid gap-2 rounded border border-dashed p-2 sm:grid-cols-[1fr_1fr_auto_auto]">
-              <Field label="Câu hỏi">
+            <div key={ii} className="space-y-3 rounded-md border bg-muted/30 p-3">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-xs font-semibold text-muted-foreground">
+                  Câu hỏi {ii + 1}
+                </span>
+                <div className="flex items-center gap-3">
+                  <label className="flex items-center gap-1.5 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={it.verified}
+                      onChange={(e) => patchItem(ti, ii, 'verified', e.target.checked)}
+                      disabled={!canManage}
+                    />
+                    Đã xác nhận
+                  </label>
+                  {canManage && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="ops-row-action h-7 w-7"
+                      aria-label="Xoá câu hỏi"
+                      onClick={() =>
+                        patchTopic(
+                          ti,
+                          'items',
+                          t.items.filter((_, j) => j !== ii),
+                        )
+                      }
+                    >
+                      <Trash2 className="h-4 w-4 text-destructive" />
+                    </Button>
+                  )}
+                </div>
+              </div>
+              <Field label="Nội dung câu hỏi">
                 <Input
                   value={it.q}
                   onChange={(e) => patchItem(ti, ii, 'q', e.target.value)}
@@ -172,39 +212,32 @@ export function LegalFaqForm({ initial, onSave, pending, canManage }: FormProps)
                 />
               </Field>
               <Field label="Trả lời">
-                <Input
+                <textarea
                   value={it.a}
                   onChange={(e) => patchItem(ti, ii, 'a', e.target.value)}
+                  rows={2}
                   disabled={!canManage}
+                  className="w-full rounded-md border bg-background p-2 text-sm focus:border-primary focus:outline-none"
                 />
               </Field>
-              <label className="flex items-center gap-1.5 self-end pb-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={it.verified}
-                  onChange={(e) => patchItem(ti, ii, 'verified', e.target.checked)}
-                  disabled={!canManage}
-                />
-                Đã xác nhận
-              </label>
-              {canManage && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="ops-row-action self-end"
-                  aria-label="Xoá câu hỏi"
-                  onClick={() =>
-                    patchTopic(
-                      ti,
-                      'items',
-                      t.items.filter((_, j) => j !== ii),
-                    )
-                  }
-                >
-                  <Trash2 className="h-4 w-4 text-destructive" />
-                </Button>
-              )}
+              <div className="grid gap-2 sm:grid-cols-2">
+                <Field label="Căn cứ">
+                  <Input
+                    value={it.cc}
+                    placeholder="VD: TT 17/2026 Điều 4"
+                    onChange={(e) => patchItem(ti, ii, 'cc', e.target.value)}
+                    disabled={!canManage}
+                  />
+                </Field>
+                <Field label="Trong phần mềm">
+                  <Input
+                    value={it.pm}
+                    placeholder="VD: Đã cập nhật Cài đặt → Chương trình"
+                    onChange={(e) => patchItem(ti, ii, 'pm', e.target.value)}
+                    disabled={!canManage}
+                  />
+                </Field>
+              </div>
             </div>
           ))}
           {canManage && (
@@ -213,7 +246,7 @@ export function LegalFaqForm({ initial, onSave, pending, canManage }: FormProps)
               variant="outline"
               size="sm"
               onClick={() =>
-                patchTopic(ti, 'items', [...t.items, { q: '', a: '', verified: false }])
+                patchTopic(ti, 'items', [...t.items, { q: '', a: '', verified: false, cc: '', pm: '' }])
               }
             >
               <Plus className="h-4 w-4" /> Thêm câu hỏi

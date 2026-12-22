@@ -82,6 +82,15 @@ export function MetaFieldset({
               disabled={!canManage}
             />
           </Field>
+          <Field label="Link bản chính thức">
+            <Input
+              type="url"
+              placeholder="https://congbao.chinhphu.vn/…"
+              value={meta.source_url}
+              onChange={(e) => set('source_url', e.target.value)}
+              disabled={!canManage}
+            />
+          </Field>
           <Field label="Ngày ban hành">
             <Input
               type="date"

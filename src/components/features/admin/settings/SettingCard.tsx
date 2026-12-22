@@ -107,7 +107,6 @@ export function SettingCard({ settingKey, configured }: { settingKey: SettingKey
           </h2>
           <p className="mt-0.5 text-sm text-muted-foreground">{meta.description}</p>
         </div>
-        <code className="rounded bg-slate-100 px-2 py-1 text-xs">{settingKey}</code>
       </header>
 
       {configured && detail.isPending && <Loading label="Đang tải cấu hình..." />}
@@ -118,12 +117,6 @@ export function SettingCard({ settingKey, configured }: { settingKey: SettingKey
             Thử lại
           </Button>
         </div>
-      )}
-      {notConfigured && (
-        <p className="mb-3 rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-          Key chưa có giá trị trên hệ thống — form bên dưới bắt đầu trống, không điền sẵn dữ liệu
-          mẫu.
-        </p>
       )}
       {detail.data?.data?.updated_at && (
         <p className="mb-3 text-xs text-muted-foreground">

@@ -7526,6 +7526,12 @@ paths:
                                     type: string
                                   verified:
                                     type: boolean
+                                  cc:
+                                    type: string
+                                    description: Căn cứ pháp lý (optional)
+                                  pm:
+                                    type: string
+                                    description: 'Trong phần mềm: cách hệ thống áp dụng (optional)'
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }

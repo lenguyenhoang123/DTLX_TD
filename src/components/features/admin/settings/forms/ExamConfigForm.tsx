@@ -131,7 +131,7 @@ export function ExamConfigForm({ initial, onSave, pending, canManage }: FormProp
       }}
     >
       <p className="text-xs text-muted-foreground">
-        Cấu trúc điểm đạt từng phần thi + trỏ mã phí trong <code>fees.schedule</code> — không đổi
+        Cấu trúc điểm đạt từng phần thi + trỏ mã phí tại Cài đặt → Biểu phí — không đổi
         cách tính điểm/thu phí hiện hành (chờ Gate G3).
       </p>
       <fieldset className="space-y-2 rounded-md border p-3">
@@ -184,7 +184,7 @@ export function ExamConfigForm({ initial, onSave, pending, canManage }: FormProp
       </fieldset>
       <fieldset className="space-y-2 rounded-md border p-3">
         <legend className="px-1 text-xs font-medium text-muted-foreground">
-          Mapping mã phí (trỏ fees.schedule)
+          Mapping mã phí (tham chiếu Biểu phí)
         </legend>
         {feeRows.map((r, i) => (
           <div key={i} className="grid grid-cols-2 items-end gap-3 sm:grid-cols-3">

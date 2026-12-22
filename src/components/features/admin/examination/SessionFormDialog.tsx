@@ -208,7 +208,7 @@ export function SessionFormDialog({
             ))}
             {!classes.length && (
               <span className="text-xs text-muted-foreground">
-                Chưa cấu hình hạng trong training.programs — để trống nếu áp dụng mọi hạng.
+                Chưa cấu hình hạng tại Cài đặt → Định mức chương trình đào tạo — để trống nếu áp dụng mọi hạng.
               </span>
             )}
           </div>

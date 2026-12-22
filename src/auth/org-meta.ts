@@ -20,6 +20,12 @@ import { useAuthStore } from '@/stores/auth';
 
 export type OrgModel = 'INDEPENDENT' | 'SCHOOL_ATTACHED';
 
+/** Nhãn hiển thị tiếng Việt của org model — enum kỹ thuật không lộ ra UI. */
+export const ORG_MODEL_LABELS: Record<OrgModel, string> = {
+  INDEPENDENT: 'Trung tâm độc lập',
+  SCHOOL_ATTACHED: 'Trực thuộc trường',
+};
+
 /** Toàn bộ role trong registry — fallback khi meta chưa tải
  * (mọi role đều active/assignable trên một môi trường thống nhất;
  * org.model không còn gate role). */

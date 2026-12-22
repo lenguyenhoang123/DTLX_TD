@@ -194,7 +194,7 @@ export const EXTENDED_MODULES: Module[] = [
   },
   {
     key: 'regulations',
-    title: 'Quy định & lộ trình',
+    title: 'Văn bản & giải đáp',
     add: 'Thêm mốc quy định',
     description:
       'Mục 18.2 – ghi nhận văn bản, nguồn và mốc áp dụng. Không tự tạo thông tin pháp luật.',

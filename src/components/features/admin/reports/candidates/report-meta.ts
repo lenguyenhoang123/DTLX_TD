@@ -31,3 +31,17 @@ export const PART_RESULT: Record<string, { label: string; tone: 'good' | 'bad' |
 // Nhãn mã phần thi — tái dùng catalog động của examination
 // (fallback = chính mã code khi catalog thiếu).
 export { partLabel } from '@/components/features/admin/examination/exam-meta';
+
+export const FIN_DIRECTION: Record<string, string> = {
+  IN: 'Thu',
+  OUT: 'Chi',
+};
+
+export const FIN_STATUS: Record<string, { label: string; tone: 'good' | 'bad' | 'warn' | 'muted' }> = {
+  PAID: { label: 'Đã thanh toán', tone: 'good' },
+  APPROVED: { label: 'Đã duyệt', tone: 'good' },
+  PARTIAL: { label: 'Thanh toán một phần', tone: 'warn' },
+  PENDING: { label: 'Chờ duyệt', tone: 'warn' },
+  REJECTED: { label: 'Từ chối', tone: 'bad' },
+  CANCELLED: { label: 'Đã huỷ', tone: 'muted' },
+};

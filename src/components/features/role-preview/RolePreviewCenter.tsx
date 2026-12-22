@@ -48,6 +48,7 @@ import {
   type OrgModelKind,
   type PreviewRole,
 } from './role-preview-model';
+import { ORG_MODEL_LABELS } from '@/auth/org-meta';
 
 const roleIcons: Record<PreviewRole, LucideIcon> = {
   BOARD_CHAIRMAN: Landmark,
@@ -228,8 +229,8 @@ export default function RolePreviewCenter() {
             <div className="ops-view-switch" aria-label="Mô hình tổ chức">
               {(
                 [
-                  { id: 'INDEPENDENT', label: 'Trung tâm độc lập' },
-                  { id: 'SCHOOL_ATTACHED', label: 'Trực thuộc trường' },
+                  { id: 'INDEPENDENT', label: ORG_MODEL_LABELS.INDEPENDENT },
+                  { id: 'SCHOOL_ATTACHED', label: ORG_MODEL_LABELS.SCHOOL_ATTACHED },
                 ] as const
               ).map((item) => (
                 <button
@@ -297,7 +298,10 @@ export default function RolePreviewCenter() {
                               ? pageCount + ' phân hệ'
                               : !item.currentRole
                                 ? 'Chờ BE bổ sung'
-                                : 'Chỉ ' + (model === 'INDEPENDENT' ? 'SCHOOL_ATTACHED' : 'INDEPENDENT')}
+                                : 'Chỉ ' +
+                                  ORG_MODEL_LABELS[
+                                    model === 'INDEPENDENT' ? 'SCHOOL_ATTACHED' : 'INDEPENDENT'
+                                  ]}
                           </span>
                           <ArrowRight className="ops-role-arrow" size={18} />
                         </Link>

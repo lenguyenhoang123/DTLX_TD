@@ -61,7 +61,7 @@ export const KEY_META: Record<SettingKey, { title: string; description: string }
   'org.model': {
     title: 'Mô hình tổ chức',
     description:
-      'INDEPENDENT — trung tâm độc lập (12 vai trò) hoặc SCHOOL_ATTACHED — trung tâm trực thuộc trường (19 vai trò). Chuyển đổi bị chặn khi hệ thống đã có dữ liệu nghiệp vụ.',
+      'Trung tâm độc lập (12 vai trò) hoặc trung tâm trực thuộc trường (19 vai trò). Chuyển đổi bị chặn khi hệ thống đã có dữ liệu nghiệp vụ.',
   },
   'legal.faq': {
     title: 'FAQ pháp lý',
