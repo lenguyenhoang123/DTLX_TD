@@ -316,7 +316,7 @@ export const NAV_GROUPS = [
     title: 'Tài liệu & chất lượng',
     items: [
       ['documents', 'Giáo án, tài liệu'],
-      ['regulations', 'Quy định & lộ trình'],
+      ['regulations', 'Văn bản & giải đáp'],
       ['evaluations', 'Đánh giá học viên'],
       ['quality', 'Chất lượng đào tạo'],
     ],

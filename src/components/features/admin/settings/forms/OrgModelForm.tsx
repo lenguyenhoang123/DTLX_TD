@@ -6,12 +6,12 @@ import { cn } from '@/lib/utils';
 const MODELS = [
   {
     value: 'INDEPENDENT',
-    label: 'INDEPENDENT — Trung tâm độc lập',
+    label: 'Trung tâm độc lập',
     desc: '12 vai trò: Chủ sở hữu, Giám đốc, Phòng ban và các role gắn đối tượng (NĐT, GV, học viên).',
   },
   {
     value: 'SCHOOL_ATTACHED',
-    label: 'SCHOOL_ATTACHED — Trực thuộc trường',
+    label: 'Trực thuộc trường',
     desc: '19 vai trò: thêm Ban giám hiệu (Hiệu trưởng/Phó HT theo cơ sở), tách tuyển sinh khỏi nghiệp vụ.',
   },
 ] as const;
@@ -28,10 +28,6 @@ export function OrgModelForm({ initial, onSave, pending, canManage }: FormProps)
         onSave({ model });
       }}
     >
-      <p className="text-xs text-muted-foreground">
-        Mô hình tổ chức quyết định bộ vai trò và cách phân quyền của toàn hệ thống. Backend từ
-        chối chuyển đổi khi đã phát sinh dữ liệu nghiệp vụ (409) — key vắng mặc định INDEPENDENT.
-      </p>
       <div className="grid gap-3 sm:grid-cols-2">
         {MODELS.map((m) => (
           <label

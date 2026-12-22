@@ -48,7 +48,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     // A04 §5 (HDSD §19.1) — "cảnh báo được phép xem"; BE lọc
     // aggregate-only, cảnh báo theo giao dịch vẫn cần quyền mở rộng.
     'alert:read',
-    // CN-I05: cổng chủ sở hữu có trang "Quy định & lộ trình".
+    // CN-I05: cổng chủ sở hữu có trang "Văn bản & giải đáp".
     'legal:read',
   ],
   [UserRole.DIRECTOR]: [
@@ -695,7 +695,7 @@ export const PAGE_PERMISSIONS: Record<string, readonly string[]> = {
   'finance-alerts': ['finance:read'],
   'data-hub': ['data:import'],
   documents: ['document:read'],
-  // [BUG-08] HDSD §1.2 tr.4–5: "Quy định & lộ trình" thuộc menu mọi
+  // [BUG-08] HDSD §1.2 tr.4–5: "Văn bản & giải đáp" thuộc menu mọi
   // vai trò trừ học viên — gate bằng setting:read (khớp BE, không
   // cấp document:read cho OWNER/SYSADMIN/INVESTOR chỉ để hiện trang).
   // CN-I05: legal:read mở trang Văn bản & giải đáp độc lập

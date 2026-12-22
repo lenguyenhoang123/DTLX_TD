@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Pencil } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Pencil, Plus, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Tabs } from '@/components/ui/premium-controls';
@@ -22,6 +22,27 @@ const BUDGET_STATUS_TONE: Record<string, 'good' | 'warn' | 'bad' | 'muted'> = {
   OVER_BUDGET: 'bad',
 };
 
+// slugBudgetCategory sinh mã danh mục UPPER_SNAKE từ tên VN do người
+// dùng nhập (BE lưu nguyên lines, chỉ yêu cầu category ≤50 ký tự).
+function slugBudgetCategory(label: string): string {
+  const slug = label
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  return slug || 'CUSTOM';
+}
+
+interface AddedLine {
+  key: number;
+  direction: 'IN' | 'OUT';
+  label: string;
+  amount: string;
+}
+
 export function BudgetsPage() {
   const perms = useAuthStore((s) => s.permissions);
   const canWrite = hasPermission(perms, 'finance:write');
@@ -30,6 +51,8 @@ export function BudgetsPage() {
   const [editing, setEditing] = useState(false);
   const [budgetDir, setBudgetDir] = useState<'IN' | 'OUT'>('IN');
   const [draft, setDraft] = useState<Record<string, string>>({});
+  const [added, setAdded] = useState<AddedLine[]>([]);
+  const addedSeq = useRef(0);
 
   const q = useGetBudgetReport({ year });
   const saveMut = useSaveBudget();
@@ -41,21 +64,45 @@ export function BudgetsPage() {
       map[l.category] = String(l.planned_amount);
     }
     setDraft(map);
+    setAdded([]);
     setEditing(true);
+  };
+
+  const addLine = (direction: 'IN' | 'OUT') => {
+    setAdded((a) => [...a, { key: ++addedSeq.current, direction, label: '', amount: '' }]);
   };
 
   const onSave = async () => {
     if (!rep) return;
+    // Danh mục mới: bỏ dòng chưa nhập tên, slug category + chống trùng.
+    const taken = new Set(rep.lines.map((l) => l.category));
+    const newLines = [];
+    for (const a of added) {
+      const label = a.label.trim();
+      if (!label) continue;
+      let cat = slugBudgetCategory(label).slice(0, 50);
+      while (taken.has(cat)) cat = `${cat.slice(0, 47)}_X`;
+      taken.add(cat);
+      newLines.push({
+        category: cat,
+        label,
+        direction: a.direction,
+        planned_amount: Math.max(0, Math.round(Number(a.amount) || 0)),
+      });
+    }
     try {
       await saveMut.mutateAsync({
         year: String(year),
-        data: { lines: rep.lines.map((l) => ({
-          category: l.category,
-          label: l.label,
-          direction: l.direction,
-          planned_amount: Math.max(0, Math.round(Number(draft[l.category]) || 0)),
-          note: l.note,
-        })) },
+        data: { lines: [
+          ...rep.lines.map((l) => ({
+            category: l.category,
+            label: l.label,
+            direction: l.direction,
+            planned_amount: Math.max(0, Math.round(Number(draft[l.category]) || 0)),
+            note: l.note,
+          })),
+          ...newLines,
+        ] },
       });
       toast.success(`Đã lưu dự toán ngân sách năm ${year}`);
       setEditing(false);
@@ -85,6 +132,7 @@ export function BudgetsPage() {
             onChange={(e) => {
               setYear(Number(e.target.value));
               setEditing(false);
+              setAdded([]);
             }}
             className="w-40"
           >
@@ -101,7 +149,7 @@ export function BudgetsPage() {
           )}
           {canWrite && editing && (
             <>
-              <Button variant="outline" onClick={() => setEditing(false)}>
+              <Button variant="outline" onClick={() => { setEditing(false); setAdded([]); }}>
                 Huỷ
               </Button>
               <Button onClick={() => void onSave()} disabled={saveMut.isPending}>
@@ -210,10 +258,61 @@ export function BudgetsPage() {
                         </td>
                       </tr>
                     ))}
+                    {editing &&
+                      added
+                        .filter((a) => a.direction === dir)
+                        .map((a) => (
+                          <tr key={`new-${a.key}`}>
+                            <td>
+                              <Input
+                                value={a.label}
+                                placeholder="Tên danh mục mới..."
+                                aria-label="Tên danh mục mới"
+                                onChange={(e) =>
+                                  setAdded((lst) =>
+                                    lst.map((x) => (x.key === a.key ? { ...x, label: e.target.value } : x)),
+                                  )
+                                }
+                              />
+                            </td>
+                            <td className="whitespace-nowrap text-right">
+                              <Input
+                                type="number"
+                                min={0}
+                                value={a.amount}
+                                aria-label="Dự toán danh mục mới"
+                                onChange={(e) =>
+                                  setAdded((lst) =>
+                                    lst.map((x) => (x.key === a.key ? { ...x, amount: e.target.value } : x)),
+                                  )
+                                }
+                                className="ml-auto w-40 text-right"
+                              />
+                            </td>
+                            <td colSpan={3} className="whitespace-nowrap text-right text-xs text-muted-foreground">
+                              {a.label.trim() ? `Mã: ${slugBudgetCategory(a.label)}` : 'Danh mục mới'}
+                            </td>
+                            <td className="text-right">
+                              <button
+                                type="button"
+                                aria-label="Xoá danh mục mới"
+                                className="text-muted-foreground hover:text-red-600"
+                                onClick={() => setAdded((lst) => lst.filter((x) => x.key !== a.key))}
+                              >
+                                <X size={15} />
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
                   </tbody>
                 </table>
               </div>
             </div>
+            {editing && (
+              <Button variant="outline" size="sm" className="mt-3" onClick={() => addLine(dir)}>
+                <Plus size={14} /> Thêm danh mục {dir === 'IN' ? 'doanh thu' : 'chi phí'}
+              </Button>
+            )}
           </div>
         );
       })}

@@ -41,7 +41,7 @@ export function DetailRow({ label, children }: { label: string; children: React.
       <span className="w-44 shrink-0 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
         {label}
       </span>
-      <span className="font-medium text-foreground">{children}</span>
+      <span className="min-w-0 flex-1 break-words font-medium text-foreground">{children}</span>
     </div>
   );
 }

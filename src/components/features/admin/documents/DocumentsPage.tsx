@@ -202,4 +202,4 @@ export function DocumentsPage() {
   );
 }
 
-/** Quy định & lộ trình — documents category=REGULATION + trạng thái pháp lý. */
+/** Văn bản & giải đáp — documents category=REGULATION + trạng thái pháp lý. */

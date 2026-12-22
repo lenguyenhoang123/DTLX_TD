@@ -70,7 +70,28 @@ export function RegulationsPage({ school = false }: { school?: boolean }) {
       header: 'Tình trạng hiệu lực',
       cell: (d) => <EffectivenessBadge status={d.meta?.effectiveness_status} />,
     },
-    { id: 'src', header: 'Nguồn', cell: (d) => d.meta?.source ?? '—' },
+    {
+      id: 'src',
+      header: 'Nguồn',
+      cell: (d) => (
+        <span className="text-sm">
+          {d.meta?.source ?? '—'}
+          {d.meta?.source_url && (
+            <>
+              {' · '}
+              <a
+                href={d.meta.source_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-primary hover:underline"
+              >
+                Công báo
+              </a>
+            </>
+          )}
+        </span>
+      ),
+    },
     {
       id: 'status',
       header: 'Trạng thái',

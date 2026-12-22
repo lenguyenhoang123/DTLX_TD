@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from 'react';
-import { useOrgModel } from '@/auth/org-meta';
+import { useOrgModel, ORG_MODEL_LABELS } from '@/auth/org-meta';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -1476,8 +1476,8 @@ return (
         <div role="alert" className="ops-demo-note">
           <Info size={16} />
           <span>
-            Menu hiển thị theo vai trò ({menuModel}), nhưng Backend đang chạy{' '}
-            <strong>{orgModel}</strong>. Duyệt chi, chuyển bước và quyền thực tế vẫn theo
+            Menu hiển thị theo vai trò ({ORG_MODEL_LABELS[menuModel] ?? menuModel}), nhưng Backend đang chạy{' '}
+            <strong>{ORG_MODEL_LABELS[orgModel] ?? orgModel}</strong>. Duyệt chi, chuyển bước và quyền thực tế vẫn theo
             Backend; chưa nghiệm thu nghiệp vụ khác mô hình.
           </span>
         </div>

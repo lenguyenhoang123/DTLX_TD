@@ -82,7 +82,7 @@ export function LegalFaqPanel({school = false}: {school?: boolean}) {
       <header className="mb-3">
         <h2 className="text-lg font-semibold">{school ? 'Vướng mắc thường gặp' : 'Vướng mắc thường gặp và cách xử lý'}</h2>
         <p className="mt-0.5 text-sm text-muted-foreground">
-          Nội dung tham khảo được quản trị qua cấu hình <code>legal.faq</code>. Mục "Đã xác
+          Nội dung tham khảo được quản trị tại Cài đặt → FAQ pháp lý. Mục "Đã xác
           nhận" do quản trị viên đánh dấu — mục chưa xác nhận chỉ mang tính tham khảo.
         </p>
       </header>
@@ -110,23 +110,41 @@ export function LegalFaqPanel({school = false}: {school?: boolean}) {
             </span>
           </button>
           {open[t.code] && (
-            <div className="space-y-3 border-t px-4 py-3">
-              {(t.items ?? []).map((it, i) => (
-                <div key={i}>
-                  <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
-                    {it.q}
-                    <StatusBadge
-                      label={it.verified ? 'Đã xác nhận' : 'Tham khảo'}
-                      tone={it.verified ? 'good' : 'muted'}
-                    />
-                  </p>
-                  <p className="mt-1 whitespace-pre-line text-sm text-muted-foreground">
-                    {it.a}
-                  </p>
-                </div>
-              ))}
+            <div className="space-y-2 border-t px-3 py-3">
+              {(t.items ?? []).map((it, i) => {
+                const k = `${t.code}-${i}`;
+                const expanded = !!open[k];
+                return (
+                  <div key={i} className="rounded-md border">
+                    <button
+                      className="flex w-full flex-wrap items-center gap-2 px-3 py-2 text-left text-sm font-medium"
+                      aria-expanded={expanded}
+                      onClick={() => setOpen((o) => ({ ...o, [k]: !o[k] }))}
+                    >
+                      {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                      {it.q}
+                      {!it.verified && (
+                        <StatusBadge label="Chưa xác minh" tone="warn" />
+                      )}
+                    </button>
+                    {expanded && (
+                      <div className="space-y-1.5 border-t px-4 py-2.5">
+                        <p className="whitespace-pre-line text-sm">{it.a}</p>
+                        {it.cc && (
+                          <p className="text-xs text-muted-foreground">Căn cứ: {it.cc}</p>
+                        )}
+                        {it.pm && (
+                          <p className="text-xs text-muted-foreground">
+                            Trong phần mềm: {it.pm}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
               {!t.items?.length && (
-                <p className="text-sm text-muted-foreground">Chủ đề chưa có nội dung.</p>
+                <p className="px-1 text-sm text-muted-foreground">Chủ đề chưa có nội dung.</p>
               )}
             </div>
           )}

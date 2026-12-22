@@ -11,11 +11,16 @@ import { toApiError } from '@/lib/api-error';
 import { getErrorMessage } from '@/utils/error';
 import { queryClient } from '@/lib/query-client';
 import { useAuthStore } from '@/stores/auth';
-import { useCreateStudent, useParseStudentQR, useParseStudentQRImage } from '@/api/endpoints/students/students';
+import { useCreateStudent, useParseStudentQR } from '@/api/endpoints/students/students';
 import { useCreateEnrollment, useMarkEnrollmentDocument } from '@/api/endpoints/enrollments/enrollments';
 import { useListCourses } from '@/api/endpoints/courses/courses';
 import { useListTrainingClasses } from '@/api/admissions';
-import { isUpgradeClass } from '@/components/features/admissions/admissions-domain';
+import {
+  detectQrFromDataUrl,
+  isUpgradeClass,
+  parseCccdQrPayload,
+  readImageAsDataUrl,
+} from '@/components/features/admissions/admissions-domain';
 import { useListInvestors } from '@/api/endpoints/investors/investors';
 import { useListInstructors, useUpdateInstructor } from '@/api/endpoints/instructors/instructors';
 import type { CreateStudentRequest, Student } from '@/api/models';
@@ -30,7 +35,7 @@ export function IntakeDialog({ onClose, existing }: { onClose: () => void; exist
   const [uncertain, setUncertain] = useState(false);
   const permissions = useAuthStore((state) => state.permissions);
   const parseQR = useParseStudentQR();
-  const parseQRImage = useParseStudentQRImage();
+  const [qrReading, setQrReading] = useState(false);
   const qrImageInput = useRef<HTMLInputElement>(null);
   const createStudent = useCreateStudent();
   const createEnrollment = useCreateEnrollment();
@@ -60,7 +65,7 @@ export function IntakeDialog({ onClose, existing }: { onClose: () => void; exist
     createEnrollment.isPending ||
     markDoc.isPending ||
     parseQR.isPending ||
-    parseQRImage.isPending;
+    qrReading;
   const {
     register,
     handleSubmit,
@@ -153,11 +158,34 @@ export function IntakeDialog({ onClose, existing }: { onClose: () => void; exist
       return;
     }
     setCccdWarning('');
+    setQrReading(true);
     try {
-      const d = await parseQRImage.mutateAsync({ data: { file } });
-      if (d) applyParsed(d);
+      // Giải mã cục bộ trên thiết bị (giống trang tuyển sinh) —
+      // BarcodeDetector trước, jsQR nhiều mức phân giải/crop sau.
+      const raw = await detectQrFromDataUrl(await readImageAsDataUrl(file));
+      if (!raw) {
+        toast.error(
+          'Không nhận diện được mã QR CCCD trong ảnh — thử ảnh rõ mã QR hơn.',
+        );
+        return;
+      }
+      try {
+        const d = await parseQR.mutateAsync({ data: { qr_data: raw } });
+        if (d) applyParsed(d);
+      } catch {
+        // Endpoint parse không dùng được → điền từ parse cục bộ
+        // (mất phần kiểm tra hồ sơ tồn tại, vẫn còn guard CONFLICT khi lưu).
+        const p = parseCccdQrPayload(raw)!;
+        setValue('cccd_number', p.cccd);
+        setValue('full_name', p.fullName);
+        if (p.birthDate) setValue('birth_year', p.birthDate.slice(0, 4));
+        if (p.address) setValue('address', p.address);
+        toast.success('Đã đọc QR — kiểm tra lại trước khi lưu (đọc QR ≠ xác thực định danh)');
+      }
     } catch (err) {
       toast.error(getErrorMessage(err));
+    } finally {
+      setQrReading(false);
     }
   };
 
@@ -332,7 +360,7 @@ export function IntakeDialog({ onClose, existing }: { onClose: () => void; exist
                   disabled={pending}
                 >
                   <Camera className="h-4 w-4" />
-                  {parseQRImage.isPending ? 'Đang giải mã...' : 'QR từ ảnh'}
+                  {qrReading ? 'Đang giải mã...' : 'QR từ ảnh'}
                 </Button>
                 <input
                   ref={qrImageInput}
@@ -347,8 +375,8 @@ export function IntakeDialog({ onClose, existing }: { onClose: () => void; exist
               </div>
             </Field>
             <p className="mt-1 text-xs text-muted-foreground">
-              Ảnh thẻ CCCD chứa mã QR (JPEG/PNG ≤ 100 MB) — giải mã phía máy chủ, ảnh không được lưu
-              lại.
+              Ảnh thẻ CCCD chứa mã QR (JPEG/PNG ≤ 100 MB) — mã QR được đọc ngay trên thiết
+              bị này, ảnh không được lưu lại.
             </p>
             {cccdWarning && (
               <p role="alert" className="mt-2 rounded-md bg-amber-50 p-2 text-sm text-amber-800">

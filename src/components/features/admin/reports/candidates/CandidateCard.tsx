@@ -13,6 +13,8 @@ import type {
 } from '@/api/models';
 import {
   CANDIDATE_SOURCES,
+  FIN_DIRECTION,
+  FIN_STATUS,
   PART_RESULT,
   RESULT_STATUS,
   SESSION_TYPES,
@@ -151,11 +153,11 @@ export function CandidateCardView({
           headers: ['Nghiệp vụ', 'Chiều', 'Số tiền', 'Đã thu/chi', 'Còn lại', 'Trạng thái'],
           rows: (finance.items ?? []).map((f) => [
             f.ref_label ?? f.tx_type,
-            f.direction,
+            FIN_DIRECTION[f.direction] ?? f.direction,
             fmtMoney(f.amount),
             fmtMoney(f.paid_amount ?? 0),
             fmtMoney(f.outstanding),
-            f.status ?? '—',
+            FIN_STATUS[f.status ?? '']?.label ?? f.status ?? '—',
           ]),
         }),
       );
@@ -371,11 +373,11 @@ export function CandidateCardView({
                   {(finance.items ?? []).map((f) => (
                     <tr key={f.tx_id} className="border-t">
                       <td className="p-2">{f.ref_label ?? f.tx_type}</td>
-                      <td className="p-2">{f.direction}</td>
+                      <td className="p-2">{FIN_DIRECTION[f.direction] ?? f.direction}</td>
                       <td className="p-2">{fmtMoney(f.amount)}</td>
                       <td className="p-2">{fmtMoney(f.paid_amount ?? 0)}</td>
                       <td className="p-2">{fmtMoney(f.outstanding)}</td>
-                      <td className="p-2">{f.status ?? '—'}</td>
+                      <td className="p-2">{FIN_STATUS[f.status ?? '']?.label ?? f.status ?? '—'}</td>
                     </tr>
                   ))}
                 </tbody>

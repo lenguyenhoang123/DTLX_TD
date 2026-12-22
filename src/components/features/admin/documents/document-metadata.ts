@@ -10,6 +10,7 @@ export interface MetaFields {
   effective_date: string;
   effectiveness_status: DocMetaEffectivenessStatus | '';
   source: string;
+  source_url: string;
   summary: string;
   legal_status: DocMetaLegalStatus | '';
   milestones: DocMetaMilestonesItem[];
@@ -25,6 +26,7 @@ export const EMPTY_META: MetaFields = {
   effective_date: '',
   effectiveness_status: '',
   source: '',
+  source_url: '',
   summary: '',
   legal_status: '',
   milestones: [],
@@ -41,6 +43,7 @@ export function metaFrom(m?: DocMeta): MetaFields {
     effective_date: m?.effective_date ?? '',
     effectiveness_status: m?.effectiveness_status ?? '',
     source: m?.source ?? '',
+    source_url: m?.source_url ?? '',
     summary: m?.summary ?? '',
     legal_status: m?.legal_status ?? '',
     milestones: m?.milestones ?? [],

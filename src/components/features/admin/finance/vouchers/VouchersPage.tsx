@@ -478,7 +478,7 @@ function ApprovalTierHint({ amount }: { amount: string }) {
     return (
       <p className="mt-1 text-xs text-amber-700">
         Chưa cấu hình hạn mức duyệt chi — khoản chi này sẽ không thể phê duyệt cho tới khi quản
-        trị thiết lập <code>spending.limits</code>.
+        trị thiết lập tại Cài đặt → Hạn mức duyệt chi.
       </p>
     );
   }

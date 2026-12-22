@@ -17,7 +17,7 @@ export const ROLE_MENU: Record<(typeof ROLES)[number], readonly string[]> = {
   'Chủ sở hữu trung tâm': [
     'Tổng quan chủ sở hữu (chỉ xem)',
     'Phân bổ lưu lượng',
-    'Quy định & lộ trình',
+    'Văn bản & giải đáp',
     'Chất lượng đào tạo',
     'Hóa đơn',
   ],

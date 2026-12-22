@@ -57,8 +57,7 @@ function FacilityComparePanel({
         </div>
       ) : (
         <p className="rounded-md bg-amber-50 p-2 text-sm text-amber-800">
-          Chưa khai báo đủ 3 chỉ số CSVC trong <code>quota.config</code>{' '}
-          (Cài đặt → Lưu lượng) — CONFIGURATION_REQUIRED, hệ thống
+          Chưa khai báo đủ 3 chỉ số CSVC tại Cài đặt → Hệ số lưu lượng — hệ thống
           không tự suy diễn năng lực.
         </p>
       )}
@@ -241,8 +240,8 @@ export function QuotaTab({ course }: { course: Course }) {
           </div>
           {!p.coefficients_configured && (
             <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-800">
-              Chưa cấu hình hệ số lưu lượng cho hạng <b>{course.license_class}</b> trong{' '}
-              <code>quota.config</code> — hệ thống KHÔNG tự giả lập hệ số. Phân bổ chỉ tiêu vẫn
+              Chưa cấu hình hệ số lưu lượng cho hạng <b>{course.license_class}</b> tại{' '}
+              Cài đặt → Hệ số lưu lượng — hệ thống không tự giả lập hệ số. Phân bổ chỉ tiêu vẫn
               tính theo điểm đủ điều kiện; đối chiếu lưu lượng Sở chờ G1.
             </p>
           )}

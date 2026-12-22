@@ -242,7 +242,7 @@ export function Report1Tab({ course }: { course: Course }) {
               {String(center.name ?? '—')} · {String(center.address ?? '')}
             </p>
           ) : (
-            <p className="text-amber-700">Chưa cấu hình center.info</p>
+            <p className="text-amber-700">Chưa cấu hình tại Cài đặt → Thông tin trung tâm</p>
           )}
         </div>
       </div>
