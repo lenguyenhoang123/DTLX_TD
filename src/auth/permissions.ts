@@ -1126,10 +1126,12 @@ export function canAccessUserPage(
   model: HtmlMenuModel = 'SCHOOL_ATTACHED',
 ): boolean {
   const role = user?.role;
-  if (!role || !Object.hasOwn(ROLE_PERMISSIONS, role)) return false;
+  if (!role) return false;
   // Phase 2 — BE single source of truth: `accessible_routes` là đáp
   // án duy nhất cho chính session hiện tại (role + deployment model
   // phải khớp meta — menu model khác nhau giữa hai loại tổ chức).
+  // Phải đánh giá TRƯỚC guard mirror bên dưới: custom role (Phase 6)
+  // không có mặt trong ROLE_PERMISSIONS nhưng vẫn được BE cấp route.
   const meta = orgMetaCached();
   const cu = meta?.current_user;
   if (
@@ -1142,7 +1144,10 @@ export function canAccessUserPage(
   // Phase 3-A2 — production fail-closed: session thật + meta chưa
   // tải → không cấp quyền từ mirror.
   if (mirrorDeniedForSession(role)) return false;
-  // Mirror — demo / đánh giá role khác / meta chưa tải.
+  // Mirror — demo / đánh giá role khác / meta chưa tải. Mirror tĩnh
+  // chỉ mô tả built-in role; role không có trong ROLE_PERMISSIONS
+  // (custom role) không đánh giá được ở đây → fail-closed.
+  if (!Object.hasOwn(ROLE_PERMISSIONS, role)) return false;
   const scoped = isEntityScopedRole(role);
   if (scoped && !user?.linked_entity_id) return false;
   if (page === 'workspace') return true;

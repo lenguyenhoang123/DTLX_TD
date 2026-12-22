@@ -1,11 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Phone } from 'lucide-react';
 import { useForm } from 'react-hook-form';
-import { Link } from 'react-router-dom';
 import { z } from 'zod';
 import { cn } from '@/lib/utils';
 import { appConfig } from '@/configs/base';
-import { appRoutes, canPreviewAdmin } from '@/configs/app-routes';
 import {
   LAC_GALLERY,
   LAC_INFO,
@@ -17,7 +15,6 @@ import { useAuthStore } from '@/stores/auth';
 import {
   V10LacBanner,
   V10Footer,
-  v10Btn as btn,
   v10BtnPri as btnPri,
   v10Card as card,
 } from '@/components/shared/v10-landing';
@@ -180,24 +177,8 @@ function LoginCardInner() {
           {login.isPending ? 'Đang xác thực...' : 'Đăng nhập'}
         </button>
       </form>
-      {canPreviewAdmin(!!appConfig.apiBaseUrl, appConfig.adminDemo) && (
-        <>
-          <div className="mb-0.5 mt-3.5 flex items-center gap-2.5 text-[12.5px] text-[#6B7A8C]">
-            <span className="h-px flex-1 bg-[#D5DCE4]" />
-            hoặc
-            <span className="h-px flex-1 bg-[#D5DCE4]" />
-          </div>
-          <Link
-            to={appRoutes.demo}
-            className={cn(btn, 'mt-3 block w-full text-center font-semibold')}
-          >
-            Xem thử không cần đăng nhập
-          </Link>
-        </>
-      )}
       <p className="mt-3 text-[12.5px] text-[#5A6676]">
-        Bản dùng thử: dữ liệu là minh hoạ, lưu trong trình duyệt của bạn. Tài khoản do quản
-        trị hệ thống cấp. Quên mật khẩu: liên hệ quản trị để đặt lại.
+        Tài khoản do quản trị hệ thống cấp. Quên mật khẩu: liên hệ quản trị để đặt lại.
       </p>
     </>
   );
