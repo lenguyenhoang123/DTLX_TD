@@ -10,7 +10,7 @@ import { hasPermission } from '@/auth/permissions';
 import { getErrorMessage } from '@/utils/error';
 import { useAuthStore } from '@/stores/auth';
 import { useQueryClient } from '@tanstack/react-query';
-import { getListDocumentsQueryKey, useDeleteDocument, useListDocuments } from '@/api/endpoints/documents/documents';
+import { useDeleteDocument, useListDocuments } from '@/api/endpoints/documents/documents';
 import type { Document } from '@/api/models';
 import { fmtDateTime, CATEGORY_LABELS } from '@/components/features/admin/format';
 import { UPLOAD_CATEGORIES, LICENSE_CLASSES, fmtSize, openDownload } from '@/components/features/admin/documents/document-helpers';
@@ -36,10 +36,7 @@ export function DocumentsPage() {
   const [editing, setEditing] = useState<Document | null>(null);
   const [deleting, setDeleting] = useState<Document | null>(null);
   const del = useDeleteDocument();
-  const invalidate = () =>
-    qc
-      .invalidateQueries({ queryKey: getListDocumentsQueryKey(list.params) })
-      .then(() => query.refetch());
+  const invalidate = () => qc.invalidateQueries().then(() => query.refetch());
 
   const columns: ServerColumn<Document>[] = [
     {

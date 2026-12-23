@@ -38,7 +38,7 @@ export interface DocMeta {
   effectiveness_status?: DocMetaEffectivenessStatus;
   /** Nguồn tham chiếu */
   source?: string;
-  /** Link bản chính thức (Công báo…) */
+  /** Link bản chính thức của văn bản (Công báo/portal) */
   source_url?: string;
   /** Nội dung tóm tắt */
   summary?: string;

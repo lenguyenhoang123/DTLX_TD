@@ -20,15 +20,17 @@ export function UploadDialog({
   onOpenChange,
   courseOptions,
   onDone,
+  defaultCategory = UploadCat.OTHER,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   courseOptions: { id: string; label: string }[];
   onDone: () => void;
+  defaultCategory?: DocumentUploadRequestCategory;
 }) {
   const [file, setFile] = useState<File | null>(null);
   const [title, setTitle] = useState('');
-  const [category, setCategory] = useState<DocumentUploadRequestCategory>(UploadCat.OTHER);
+  const [category, setCategory] = useState<DocumentUploadRequestCategory>(defaultCategory);
   const [courseId, setCourseId] = useState('');
   const [meta, setMeta] = useState<MetaFields>(EMPTY_META);
   const upload = useUploadDocument();
@@ -55,7 +57,9 @@ export function UploadDialog({
           file: prepared,
           category,
           title: title.trim(),
-          ...(courseId ? { course_id: courseId } : {}),
+          ...(courseId && category !== UploadCat.REGULATION
+            ? { course_id: courseId }
+            : {}),
           ...(Object.keys(m).length ? { meta: JSON.stringify(m) } : {}),
         },
       });
@@ -120,20 +124,22 @@ export function UploadDialog({
               ))}
             </Select>
           </Field>
-          <Field label="Khóa học" hint="Bỏ trống = dùng chung" className="sm:col-span-2">
-            <Select
-              aria-label="Khóa học"
-              value={courseId}
-              onChange={(e) => setCourseId(e.target.value)}
-            >
-              <option value="">— Dùng chung —</option>
-              {courseOptions.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.label}
-                </option>
-              ))}
-            </Select>
-          </Field>
+          {category !== UploadCat.REGULATION && (
+            <Field label="Khóa học" hint="Bỏ trống = dùng chung" className="sm:col-span-2">
+              <Select
+                aria-label="Khóa học"
+                value={courseId}
+                onChange={(e) => setCourseId(e.target.value)}
+              >
+                <option value="">— Dùng chung —</option>
+                {courseOptions.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.label}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          )}
         </div>
         <MetaFieldset
           meta={meta}

@@ -1,8 +1,9 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Phone } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { appRoutes } from '@/configs/app-routes';
+import { appConfig } from '@/configs/base';
 import {
   CENTER_INFO,
   LAC_INFO,
@@ -42,6 +43,22 @@ export const v10Pill = (tone: keyof typeof V10_PILL = 'gray') =>
   );
 
 const LOGO = import.meta.env.BASE_URL + 'landing/logo.jpg';
+// Logo động: GET /public/logo 302 → presigned MinIO (center.info
+// .logo_file_key). 404/lỗi → rớt về asset tĩnh.
+const LOGO_API = `${appConfig.apiBaseUrl}/api/v1/public/logo`;
+function BannerLogo({ className }: { className?: string }) {
+  const [src, setSrc] = useState(LOGO_API);
+  return (
+    <img
+      src={src}
+      onError={() => {
+        if (src !== LOGO) setSrc(LOGO);
+      }}
+      alt="Logo trung tâm"
+      className={className}
+    />
+  );
+}
 export const landingImg = (key: string) =>
   import.meta.env.BASE_URL + 'landing/' + key + '.jpg';
 
@@ -142,11 +159,7 @@ export function V10LacBanner({
       <div className="relative">
         <div className="h-1.5 bg-[linear-gradient(90deg,#E31E24_0_33%,#F6C343_33%_66%,#2E9E4A_66%_100%)]" />
         <div className="mx-auto flex max-w-[1180px] flex-wrap items-center gap-3.5 px-5 py-3.5">
-          <img
-            src={LOGO}
-            alt="Logo Trường Cao đẳng Long An"
-            className="h-[62px] w-[62px] rounded-full bg-white p-0.5 shadow-[0_2px_10px_rgba(0,0,0,0.25)]"
-          />
+          <BannerLogo className="h-[62px] w-[62px] rounded-full bg-white object-cover p-0.5 shadow-[0_2px_10px_rgba(0,0,0,0.25)]" />
           <div>
             <div className="text-xs font-bold uppercase tracking-[0.08em] text-[#F6C343]">
               Trường Cao đẳng Long An

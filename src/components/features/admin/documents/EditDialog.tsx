@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/shared/Field';
@@ -36,6 +36,12 @@ export function EditDialog({
   const [title, setTitle] = useState(doc?.title ?? '');
   const [courseId, setCourseId] = useState(doc?.course_id ?? '');
   const [meta, setMeta] = useState<MetaFields>(() => metaFrom(doc?.meta));
+  // Dialog mount sẵn với doc=null — re-init state mỗi lần chọn tài liệu khác.
+  useEffect(() => {
+    setTitle(doc?.title ?? '');
+    setCourseId(doc?.course_id ?? '');
+    setMeta(metaFrom(doc?.meta));
+  }, [doc]);
   const submit = async () => {
     if (!doc?.id) return;
     try {
@@ -80,20 +86,21 @@ export function EditDialog({
             disabled={isRegulation && !canManage}
           />
         </Field>
-        <Field label="Khóa học" hint="Để trống + lưu = chuyển về dùng chung">
-          <Select
-            value={courseId}
-            onChange={(e) => setCourseId(e.target.value)}
-            disabled={isRegulation && !canManage}
-          >
-            <option value="">— Dùng chung —</option>
-            {courseOptions.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.label}
-              </option>
-            ))}
-          </Select>
-        </Field>
+        {!isRegulation && (
+          <Field label="Khóa học" hint="Để trống + lưu = chuyển về dùng chung">
+            <Select
+              value={courseId}
+              onChange={(e) => setCourseId(e.target.value)}
+            >
+              <option value="">— Dùng chung —</option>
+              {courseOptions.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.label}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        )}
         <MetaFieldset
           meta={meta}
           onChange={setMeta}

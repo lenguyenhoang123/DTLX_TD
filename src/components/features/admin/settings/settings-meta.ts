@@ -6,7 +6,10 @@ export const LICENSE_CLASSES = ['B', 'B1', 'C', 'C1', 'CE', 'D', 'D1', 'D2', 'DE
 
 export type JsonMap = Record<string, unknown>;
 
-export const KEY_META: Record<SettingKey, { title: string; description: string }> = {
+// Partial: một số key tồn tại trong registry nhưng không hiển thị
+// trên UI (vd instructor.code — đã bỏ, mã GV nội bộ nay tự sinh
+// GV-{năm}-{STT} như HV bên học viên).
+export const KEY_META: Partial<Record<SettingKey, { title: string; description: string }>> = {
   'center.info': {
     title: 'Thông tin trung tâm',
     description: 'Tên, địa chỉ, liên hệ và giấy phép hoạt động hiển thị trên biểu mẫu.',
@@ -52,11 +55,6 @@ export const KEY_META: Record<SettingKey, { title: string; description: string }
     title: 'Mốc định danh điện tử',
     description:
       'Thời hạn áp dụng xác thực định danh điện tử bắt buộc và văn bản pháp lý căn cứ.',
-  },
-  'instructor.code': {
-    title: 'Mã đơn vị (đầu mã giáo viên)',
-    description:
-      'Tiền tố sinh mã giáo viên nội bộ tự động theo định dạng đơn vị–năm–số thứ tự (khác với mã chứng chỉ do Sở cấp).',
   },
   'org.model': {
     title: 'Mô hình tổ chức',
@@ -126,9 +124,8 @@ export function stripEmpty(v: JsonMap): JsonMap {
   );
 }
 
-export const SETTING_TAB_BY_KEY: Record<SettingKey, 'center' | 'training' | 'exam' | 'finance'> = {
+export const SETTING_TAB_BY_KEY: Partial<Record<SettingKey, 'center' | 'training' | 'exam' | 'finance'>> = {
   'center.info': 'center',
-  'instructor.code': 'center',
   'ekyc.roadmap': 'center',
   'org.model': 'center',
   'training.programs': 'training',

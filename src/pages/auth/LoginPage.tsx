@@ -4,11 +4,10 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { cn } from '@/lib/utils';
 import { appConfig } from '@/configs/base';
-import {
-  LAC_GALLERY,
-  LAC_INFO,
-  TRAINING_PROGRAMS,
-} from '@/configs/center-info';
+import type { TrainingProgramCard } from '@/configs/center-info';
+import { usePublicAdmissionCatalog } from '@/api/admissions';
+import type { PublicAdmissionCatalogCenter } from '@/api/models/publicAdmissionCatalogCenter';
+import type { PublicCatalogProgram } from '@/api/models/publicCatalogProgram';
 import { useLogin } from '@/hooks/use-auth';
 import { toApiError, validationDetails, normalizeFieldName } from '@/lib/api-error';
 import { useAuthStore } from '@/stores/auth';
@@ -184,14 +183,40 @@ function LoginCardInner() {
   );
 }
 
-function ProgramsSection() {
+// ===== Catalog center map helpers =====
+// `center` là map tự do từ `center.info` — field nào trống/vắng thì
+// không render (không fallback — admin xoá trong Cài đặt là ẩn luôn).
+
+const cstr = (m: PublicAdmissionCatalogCenter | undefined, k: string): string =>
+  typeof m?.[k] === 'string' ? (m[k] as string).trim() : '';
+
+const carr = (m: PublicAdmissionCatalogCenter | undefined, k: string): string[] =>
+  Array.isArray(m?.[k])
+    ? (m[k] as unknown[]).map((x) => String(x).trim()).filter(Boolean)
+    : [];
+
+function programCardOf(p: PublicCatalogProgram): TrainingProgramCard {
+  const practice = p.practice_hours ?? 0;
+  return {
+    ten: p.license_class,
+    thang: p.duration_months ?? 0,
+    tong: p.total_hours ?? p.theory_hours + practice + p.cabin_hours,
+    lt: p.theory_hours,
+    th: practice + p.cabin_hours,
+    kmKhoa: p.dat_km,
+  };
+}
+
+function ProgramsSection({ programs }: { programs?: PublicCatalogProgram[] }) {
+  const cards: TrainingProgramCard[] = (programs ?? []).map(programCardOf);
+  if (!cards.length) return null;
   return (
     <>
       <h2 className="mb-3 mt-1.5 text-[19px] font-semibold">
         Chương trình đào tạo (TT 14/2025/TT-BXD, sửa bởi TT 17/2026/TT-BXD)
       </h2>
       <div className="grid grid-cols-4 gap-3.5 max-[860px]:grid-cols-2">
-        {TRAINING_PROGRAMS.map((c) => (
+        {cards.map((c) => (
           <div className={cn(card, 'flex flex-col gap-1.5')} key={c.ten}>
             <WheelIcon />
             <b className="text-base">{`Hạng ${c.ten}`}</b>
@@ -209,11 +234,11 @@ function ProgramsSection() {
   );
 }
 
-function OrgSection() {
-  const li = (items: readonly (readonly [string, string] | string)[]) => (
+function OrgSection({ center }: { center?: PublicAdmissionCatalogCenter }) {
+  const li = (items: readonly string[]) => (
     <ul className="ml-[18px] mt-1 list-disc text-[13px] leading-[1.65]">
       {items.map((x, i) => (
-        <li key={i}>{Array.isArray(x) ? `${x[0]}: ${x[1]}` : x}</li>
+        <li key={i}>{x}</li>
       ))}
     </ul>
   );
@@ -227,13 +252,53 @@ function OrgSection() {
       ))}
     </div>
   );
+  const website = cstr(center, 'website');
+  const facebook = cstr(center, 'facebook');
+  const webHost = website.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  const contactName = cstr(center, 'contact_name');
+  const contactPhone = cstr(center, 'contact_phone');
+  const contactTel = contactPhone.replace(/[^\d+]/g, '');
+  const name = cstr(center, 'name');
+  const parentOrg = cstr(center, 'parent_org');
+  const authority = cstr(center, 'authority');
+  const address = cstr(center, 'address');
+  const phone = cstr(center, 'phone');
+  const email = cstr(center, 'email');
+  const board = carr(center, 'board');
+  const departments = carr(center, 'departments');
+  const faculties = carr(center, 'faculties');
+  const subUnits = carr(center, 'sub_units');
+  const facilities = carr(center, 'facilities');
+  const authorities = carr(center, 'authorities');
+  const legalBases = carr(center, 'legal_bases');
+  const trainingScope = cstr(center, 'training_scope');
+  const examScope = cstr(center, 'exam_scope');
+  const enrollmentPhones = cstr(center, 'enrollment_phones');
+  const enrollmentPoints = cstr(center, 'enrollment_points');
+  // Card rỗng hoàn toàn thì ẩn hẳn (admin xoá hết data = block biến mất).
+  const hasCard1 = !!(
+    parentOrg || authority || address || phone || email ||
+    website || facebook || board.length
+  );
+  const hasCard2 = departments.length + faculties.length > 0;
+  const hasCard3 = !!(
+    name || trainingScope || examScope || enrollmentPhones ||
+    enrollmentPoints || subUnits.length || facilities.length
+  );
+  const hasBottom = authorities.length + legalBases.length > 0;
   return (
     <>
-      <h2 className="mb-3 mt-6 text-[19px] font-semibold">
-        Trung tâm đào tạo lái xe – Trường Cao đẳng Long An
-      </h2>
-      <p className="-mt-1.5 mb-3 font-semibold italic text-[#0D47A1]">{LAC_INFO.slogan}</p>
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3">
+      {name && (
+        <h2 className="mb-3 mt-6 text-[19px] font-semibold">{name}</h2>
+      )}
+      {cstr(center, 'slogan') && (
+        <p className="-mt-1.5 mb-3 font-semibold italic text-[#0D47A1]">
+          {cstr(center, 'slogan')}
+        </p>
+      )}
+      {/* Gallery tạm ẩn — ảnh static trong public/landing/, bật lại khi
+          có nguồn ảnh động. */}
+      {/* <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3">
         {LAC_GALLERY.map((g) => (
           <figure
             key={g.img}
@@ -250,90 +315,173 @@ function OrgSection() {
             </figcaption>
           </figure>
         ))}
-      </div>
-      <div className="mt-3.5 grid grid-cols-3 gap-3.5 max-[900px]:grid-cols-2">
+      </div> */}
+      {(hasCard1 || hasCard2 || hasCard3) && (
+      <div className="mt-3.5 grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-3.5">
+        {hasCard1 && (
         <div className={card}>
-          <b>{LAC_INFO.ten}</b>
-          <div className="text-[12.5px] text-[#5A6676]">
-            Cơ quan chủ quản: {LAC_INFO.chuquan}
-          </div>
+          {parentOrg && <b>{parentOrg}</b>}
+          {authority && (
+            <div className="text-[12.5px] text-[#5A6676]">
+              Cơ quan chủ quản: {authority}
+            </div>
+          )}
           <div className="mt-1.5 text-[13px]">
-            {LAC_INFO.tru}
-            <br />
-            ĐT {LAC_INFO.dt} · {LAC_INFO.email}
-            <br />
-            <a href={LAC_INFO.web} target="_blank" rel="noopener" className="text-[#1565C0]">
-              lac.edu.vn
-            </a>{' '}
-            ·{' '}
-            <a href={LAC_INFO.fb} target="_blank" rel="noopener" className="text-[#1565C0]">
-              Fanpage
-            </a>
+            {address && (
+              <>
+                {address}
+                <br />
+              </>
+            )}
+            {phone && `ĐT ${phone}`}
+            {phone && email && ' · '}
+            {email}
+            {(website || facebook) && (
+              <>
+                <br />
+                {website && (
+                  <a
+                    href={website}
+                    target="_blank"
+                    rel="noopener"
+                    className="text-[#1565C0]"
+                  >
+                    {webHost || website}
+                  </a>
+                )}
+                {website && facebook && ' · '}
+                {facebook && (
+                  <a
+                    href={facebook}
+                    target="_blank"
+                    rel="noopener"
+                    className="text-[#1565C0]"
+                  >
+                    Fanpage
+                  </a>
+                )}
+              </>
+            )}
           </div>
-          <div className="mt-2.5 text-[13px] font-semibold">Ban Giám hiệu</div>
-          {li(LAC_INFO.bgh)}
+          {board.length > 0 && (
+            <>
+              <div className="mt-2.5 text-[13px] font-semibold">Ban Giám hiệu</div>
+              {li(board)}
+            </>
+          )}
         </div>
+        )}
+        {hasCard2 && (
         <div className={card}>
           <b>Cơ cấu tổ chức</b>
-          <div className="mt-1.5 text-[13px] font-semibold">Phòng, trung tâm</div>
-          {dGrid(LAC_INFO.phong)}
-          <div className="mt-2 text-[13px] font-semibold">7 khoa</div>
-          {dGrid(LAC_INFO.khoa, 'Khoa ')}
+          {departments.length > 0 && (
+            <>
+              <div className="mt-1.5 text-[13px] font-semibold">Phòng, trung tâm</div>
+              {dGrid(departments)}
+            </>
+          )}
+          {faculties.length > 0 && (
+            <>
+              <div className="mt-2 text-[13px] font-semibold">
+                {faculties.length} khoa
+              </div>
+              {dGrid(faculties, 'Khoa ')}
+            </>
+          )}
         </div>
+        )}
+        {hasCard3 && (
         <div className={card}>
-          <b>Trung tâm Đào tạo lái xe</b>
+          {name && <b>{name}</b>}
           <div className="mt-1 text-[13px]">
-            Đào tạo: <b>{LAC_INFO.daotao}</b>
-            <br />
-            {LAC_INFO.sathach}
-            <br />
-            Phòng tuyển sinh: {LAC_INFO.tsDt} · 0393 121 280
+            {trainingScope && (
+              <>
+                Đào tạo: <b>{trainingScope}</b>
+                <br />
+              </>
+            )}
+            {examScope && (
+              <>
+                {examScope}
+                <br />
+              </>
+            )}
+            {enrollmentPhones && `Phòng tuyển sinh: ${enrollmentPhones}`}
           </div>
-          <div className="mt-1 text-[12.5px] text-[#5A6676]">
-            Hai điểm ghi danh: 740 Đỗ Trình Thoại (Phường Long An) và 277 QL1A (Bến Lức)
-          </div>
-          <div className="mt-1.5 text-[13px] font-semibold">Bộ phận (theo phần mềm)</div>
-          {li(LAC_INFO.ttlx)}
-          <div className="mt-2 text-[13px] font-semibold">Các cơ sở của trường</div>
-          {li(LAC_INFO.coso.map((x) => `${x[0]} – ${x[1]} – ${x[2]}`))}
+          {enrollmentPoints && (
+            <div className="mt-1 text-[12.5px] text-[#5A6676]">
+              {enrollmentPoints}
+            </div>
+          )}
+          {subUnits.length > 0 && (
+            <>
+              <div className="mt-1.5 text-[13px] font-semibold">
+                Bộ phận (theo phần mềm)
+              </div>
+              {li(subUnits)}
+            </>
+          )}
+          {facilities.length > 0 && (
+            <>
+              <div className="mt-2 text-[13px] font-semibold">Các cơ sở của trường</div>
+              {li(facilities)}
+            </>
+          )}
         </div>
+        )}
       </div>
-      <div className="mt-3.5 grid grid-cols-2 gap-3.5 max-[900px]:grid-cols-1">
+      )}
+      {hasBottom && (
+      <div className="mt-3.5 grid grid-cols-[repeat(auto-fit,minmax(320px,1fr))] gap-3.5">
+        {authorities.length > 0 && (
         <div className={card}>
           <b>Cơ quan quản lý</b>
-          {li(LAC_INFO.quanly)}
+          {li(authorities)}
           <p className="m-0 mt-1.5 text-xs text-[#5A6676]">
             Địa chỉ theo đơn vị hành chính 2 cấp (từ 01/7/2025). Số máy bàn mã 0272 vẫn dùng
             song song với 0276 trong thời gian chuyển tiếp.
           </p>
         </div>
+        )}
+        {legalBases.length > 0 && (
         <div className={card}>
           <b>Căn cứ pháp lý</b>
-          {li(LAC_INFO.cancu)}
+          {li(legalBases)}
         </div>
+        )}
       </div>
-      <div className={cn(card, 'mt-[22px] flex flex-wrap items-center gap-4 border-l-4 border-l-[#1565C0]')}>
-        <span
-          aria-hidden
-          className="grid h-11 w-11 flex-none place-items-center rounded-xl bg-[#E8F1FC] text-[#1565C0]"
-        >
-          <Phone size={22} />
-        </span>
-        <div className="min-w-[220px] flex-1">
-          <div className="text-[12.5px] text-[#5A6676]">
-            Đơn vị nhận thiết kế, triển khai và quản lý phần mềm
+      )}
+      {(contactName || contactPhone) && (
+        <div className={cn(card, 'mt-[22px] flex flex-wrap items-center gap-4 border-l-4 border-l-[#1565C0]')}>
+          <span
+            aria-hidden
+            className="grid h-11 w-11 flex-none place-items-center rounded-xl bg-[#E8F1FC] text-[#1565C0]"
+          >
+            <Phone size={22} />
+          </span>
+          <div className="min-w-[220px] flex-1">
+            <div className="text-[12.5px] text-[#5A6676]">
+              Đơn vị nhận thiết kế, triển khai và quản lý phần mềm
+            </div>
+            {contactName && (
+              <div className="text-[17px] font-bold">Liên hệ {contactName}</div>
+            )}
           </div>
-          <div className="text-[17px] font-bold">Liên hệ Thầy Thành CN</div>
+          {contactPhone && (
+            <a className={btnPri} href={`tel:${contactTel}`}>
+              Gọi {contactPhone}
+            </a>
+          )}
         </div>
-        <a className={btnPri} href="tel:0916668839">
-          Gọi 0916.66.88.39
-        </a>
-      </div>
+      )}
     </>
   );
 }
 
 export default function LoginPage() {
+  const catalog = usePublicAdmissionCatalog();
+  const center = catalog.data?.data.center;
+  const programs = catalog.data?.data.programs;
   return (
     <div className="min-h-screen bg-[#F3F6FA] font-sans text-[14px] leading-[1.45] text-[#14202E]">
       <V10LacBanner
@@ -345,8 +493,8 @@ export default function LoginPage() {
         }
       />
       <div className="mx-auto max-w-[1180px] px-5 pb-7">
-        <ProgramsSection />
-        <OrgSection />
+        <ProgramsSection programs={programs} />
+        <OrgSection center={center} />
       </div>
       <V10Footer />
     </div>

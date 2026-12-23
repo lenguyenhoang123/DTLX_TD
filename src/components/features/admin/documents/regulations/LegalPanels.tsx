@@ -1,19 +1,63 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Loading, EmptyState } from '@/components/shared/Feedback';
 import { getErrorMessage } from '@/utils/error';
-import { useLegalFaq, useLegalTimeline } from '@/api/endpoints/health/health';
-import { fmtDate, fmtDateTime } from '@/components/features/admin/format';
+import {
+  getLegalTimelineQueryKey,
+  useLegalFaq,
+  useLegalTimeline,
+} from '@/api/endpoints/health/health';
+import {
+  getDocument,
+  useUpdateDocument,
+} from '@/api/endpoints/documents/documents';
+import type { LegalTimeline200DataItemsItem } from '@/api/models';
+import { queryClient } from '@/lib/query-client';
+import { hasPermission } from '@/auth/permissions';
+import { useAuthStore } from '@/stores/auth';
 import { StatusBadge } from '@/components/features/admin/common';
-import { openDownload } from '@/components/features/admin/documents/document-helpers';
 import { panel } from '@/components/features/admin/settings/settings-meta';
+
+const DAY_MS = 86_400_000;
+
+function ddmmyyyy(date: string): string {
+  const d = new Date(date);
+  if (Number.isNaN(d.getTime())) return date;
+  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+}
 
 /** Timeline tổng hợp các mốc chuẩn bị trích từ văn bản quy định
  * trong scope (GET /documents/legal-timeline — CN-I05). */
 export function LegalTimelinePanel() {
   const q = useLegalTimeline();
   const items = q.data?.data?.items ?? [];
+  const update = useUpdateDocument();
+  const canReady = hasPermission(useAuthStore((s) => s.permissions), 'legal:ready');
+  const [pendingKey, setPendingKey] = useState<string | null>(null);
+  const today = new Date().toISOString().slice(0, 10);
+
+  const toggle = async (it: LegalTimeline200DataItemsItem, key: string) => {
+    if (!it.document_id || pendingKey) return;
+    setPendingKey(key);
+    try {
+      const res = await getDocument(it.document_id);
+      const milestones = (res.data?.meta?.milestones ?? []).map((m) =>
+        m.date === it.date && m.label === it.label ? { ...m, ready: !it.ready } : m,
+      );
+      await update.mutateAsync({
+        id: it.document_id,
+        data: { meta: { milestones } },
+      });
+      void queryClient.invalidateQueries({ queryKey: getLegalTimelineQueryKey() });
+    } catch (e) {
+      toast.error(getErrorMessage(e));
+    } finally {
+      setPendingKey(null);
+    }
+  };
+
   return (
     <section className={panel}>
       <header className="mb-3">
@@ -37,34 +81,66 @@ export function LegalTimelinePanel() {
         <EmptyState title="Chưa có mốc lộ trình nào trong văn bản quy định" />
       )}
       {!!items.length && (
-        <ol className="relative space-y-3 border-l border-border pl-5">
-          {items.map((it, i) => (
-            <li key={`${it.document_id}-${i}`} className="relative">
-              <span className="absolute -left-[26px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-background bg-primary" />
-              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                <span className="font-medium tabular-nums">{fmtDate(it.date)}</span>
-                <span>{it.label}</span>
-                <StatusBadge
-                  label={it.ready ? 'Sẵn sàng' : 'Chưa sẵn sàng'}
-                  tone={it.ready ? 'good' : 'warn'}
-                />
-              </div>
-              <p className="mt-0.5 text-sm text-muted-foreground">
-                <button
-                  className="font-medium hover:underline"
-                  title="Tải văn bản"
-                  onClick={() => openDownload(it.document_id)}
-                >
-                  {it.document_title}
-                </button>
-                {it.doc_no ? ` — ${it.doc_no}` : ''}
-                {it.basis ? ` · căn cứ: ${it.basis}` : ''}
-                {it.owner ? ` · phụ trách: ${it.owner}` : ''}
-                {it.updated_at ? ` · cập nhật ${fmtDateTime(it.updated_at)}` : ''}
-              </p>
-            </li>
-          ))}
-        </ol>
+        <div className="overflow-x-auto rounded-md border">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b bg-muted/50 text-left text-xs text-muted-foreground">
+                <th className="whitespace-nowrap px-3 py-2 font-medium">Ngày</th>
+                <th className="px-3 py-2 font-medium">Nội dung, căn cứ</th>
+                <th className="px-3 py-2" />
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((it, i) => {
+                const key = `${it.document_id}-${i}`;
+                const past = !it.date || it.date <= today;
+                const daysLeft = past
+                  ? 0
+                  : Math.ceil((new Date(it.date).getTime() - new Date(today).getTime()) / DAY_MS);
+                return (
+                  <tr key={key} className="border-t align-top odd:bg-muted/30">
+                    <td className="whitespace-nowrap px-3 py-2.5">
+                      <p className="font-semibold tabular-nums">
+                        {it.date ? ddmmyyyy(it.date) : '—'}
+                      </p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        {past ? 'đã áp dụng' : `còn ${daysLeft} ngày`}
+                      </p>
+                    </td>
+                    <td className="px-3 py-2.5">
+                      <p>{it.label}</p>
+                      {it.basis ? (
+                        <p className="mt-0.5 text-xs text-muted-foreground">{it.basis}</p>
+                      ) : null}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-2.5">
+                      {past ? (
+                        <StatusBadge label="Hiệu lực" tone="good" />
+                      ) : (
+                        <label
+                          className="inline-flex items-center gap-1.5 text-xs font-medium"
+                          title={
+                            canReady
+                              ? undefined
+                              : 'Cần quyền cập nhật trạng thái sẵn sàng'
+                          }
+                        >
+                          <input
+                            type="checkbox"
+                            checked={!!it.ready}
+                            disabled={!canReady || pendingKey === key}
+                            onChange={() => toggle(it, key)}
+                          />
+                          Trung tâm đã sẵn sàng
+                        </label>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   );
