@@ -13,6 +13,8 @@ import type { ExamCandidateView, ExamSession } from '@/api/models';
 import { RESULT_LABELS, PART_RESULT_LABELS, partLabel, parseParts, orderParts, ruleSnapshotView, partLockReason } from '@/components/features/admin/examination/exam-meta';
 import type { PartOutcomeMap } from '@/components/features/admin/examination/exam-meta';
 
+const ABSENCE_REASONS = ['Bận', 'Bệnh', 'Không liên lạc được', 'Khác'];
+
 export function ResultDialog({
   session,
   candidate,
@@ -23,10 +25,11 @@ export function ResultDialog({
   onClose: () => void;
 }) {
   const snap = ruleSnapshotView(candidate?.rule_snapshot ?? undefined);
-  // Thứ tự thi theo catalog của quy tắc đã pin, không theo chuỗi exam_parts.
+  // Thứ tự thi theo danh mục của quy tắc đã pin, không theo chuỗi exam_parts.
   const parts = orderParts(parseParts(candidate?.exam_parts), snap?.partOrder);
   const [overall, setOverall] = useState<string>(candidate?.result_status ?? 'PASS');
   const [reason, setReason] = useState('');
+  const [reasonNote, setReasonNote] = useState('');
   const [rows, setRows] = useState<Record<string, { score: string; result: string }>>(() => {
     const init: Record<string, { score: string; result: string }> = {};
     for (const p of parts) {
@@ -48,7 +51,7 @@ export function ResultDialog({
   const retained = (candidate?.retained_results ?? {}) as PartOutcomeMap;
 
   // Thi tuần tự: điểm đang sửa (dòng đã nhập) hợp với điểm đã ghi trên
-  // server; phần sau chỉ mở khi phần trước ĐẠT hoặc còn bảo lưu.
+  // hệ thống; phần sau chỉ mở khi phần trước ĐẠT hoặc còn bảo lưu.
   const merged = useMemo<PartOutcomeMap>(() => {
     const m: PartOutcomeMap = { ...(candidate?.scores ?? {}) };
     for (const [part, r] of Object.entries(rows)) {
@@ -72,7 +75,10 @@ export function ResultDialog({
         cid: candidate.id,
         data: {
           result_status: overall as 'PASS' | 'FAIL' | 'ABSENT',
-          reason: overall === 'ABSENT' ? reason || undefined : undefined,
+          reason:
+            overall === 'ABSENT'
+              ? (reason === 'Khác' ? reasonNote.trim() || reason : reason) || undefined
+              : undefined,
           scores: Object.fromEntries(
             Object.entries(rows)
               .filter(([, r]) => r.result !== '')
@@ -132,7 +138,7 @@ export function ResultDialog({
               return (
                 <tr key={p} className="border-b last:border-none">
                   <td className="p-2 font-medium">
-                    {partLabel(p)} <span className="text-xs text-muted-foreground">({p})</span>
+                    {partLabel(p)}
                     {(snap?.maxScore[p] !== undefined || snap?.passScore[p] !== undefined) && (
                       <span className="ml-1 block text-[11px] font-normal text-muted-foreground">
                         {snap?.maxScore[p] !== undefined ? `tối đa ${snap.maxScore[p]}` : ''}
@@ -178,11 +184,10 @@ export function ResultDialog({
               .map((p) => (
                 <tr key={`na-${p}`} className="border-b last:border-none opacity-50">
                   <td className="p-2 font-medium">
-                    {partLabel(p)}{' '}
-                    <span className="text-xs text-muted-foreground">({p})</span>
+                    {partLabel(p)}
                   </td>
                   <td colSpan={2} className="p-2 text-xs text-muted-foreground">
-                    Không áp dụng cho hạng này (theo quy tắc {snap.versionCode ?? 'hiện hành'})
+                    Không áp dụng cho hạng này
                   </td>
                 </tr>
               ))}
@@ -197,8 +202,7 @@ export function ResultDialog({
         </table>
         {session.session_type === 'OFFICIAL_EXAM' && (
           <p className="text-xs text-muted-foreground">
-            Thứ tự thi L→H→Đ theo catalog: một phần chỉ được ghi kết quả khi các phần trước đã
-            đạt hoặc còn bảo lưu — hệ thống kiểm tra phía server.
+            Hệ thống cho ghi kết quả từng phần khi các phần thi trước đã đạt hoặc còn bảo lưu.
           </p>
         )}
         <div className="grid grid-cols-2 gap-3">
@@ -217,11 +221,21 @@ export function ResultDialog({
           </Field>
           {overall === 'ABSENT' && (
             <Field label="Lý do vắng">
+              <Select disabled={!editable} value={reason} onChange={(e) => setReason(e.target.value)}>
+                <option value="">Chọn lý do</option>
+                {ABSENCE_REASONS.map((item) => (
+                  <option key={item} value={item}>{item}</option>
+                ))}
+              </Select>
+            </Field>
+          )}
+          {overall === 'ABSENT' && reason === 'Khác' && (
+            <Field label="Lý do khác (ghi rõ)">
               <Input
                 disabled={!editable}
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                placeholder="Nhập lý do nếu có"
+                value={reasonNote}
+                maxLength={300}
+                onChange={(e) => setReasonNote(e.target.value)}
               />
             </Field>
           )}
@@ -231,7 +245,7 @@ export function ResultDialog({
             <b>Bảo lưu hiện có:</b>{' '}
             {Object.entries(candidate?.retained_results ?? {})
               .filter(([k]) => !k.startsWith('_'))
-              .map(([k, v]) => `${partLabel(k)} (${v.result})`)
+              .map(([k, v]) => `${partLabel(k)} (${(v.result && PART_RESULT_LABELS[v.result]) || 'Chưa xác định'})`)
               .join(', ') || '—'}
           </div>
         )}

@@ -1,3 +1,4 @@
+import { INSTRUCTOR_DOC_SLOTS } from '@/components/features/admin/DocumentsPanel';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Eye, FileSpreadsheet, History, Pencil, Plus, Trash2 } from 'lucide-react';
@@ -18,7 +19,7 @@ import { useListVehicles } from '@/api/endpoints/vehicles/vehicles';
 import type { Instructor } from '@/api/models';
 import { fmtDate } from '@/components/features/admin/format';
 
-import { INSTRUCTOR_TYPE_LABELS, INSTRUCTOR_STATUS_LABELS, LICENSE_CLASSES } from './instructor-meta';
+import { EMPLOYMENT_LABELS, INSTRUCTOR_TYPE_LABELS, INSTRUCTOR_STATUS_LABELS, LICENSE_CLASSES } from './instructor-meta';
 
 import { InstructorFormDialog } from './InstructorFormDialog';
 import { InstructorDetailDialog } from './InstructorDetailDialog';
@@ -93,10 +94,11 @@ export default function InstructorsPage() {
     status?: string;
     instructor_type?: string;
     license_class?: string;
-  }>({ perPage: 10, sort: 'code' });
+  }>({ perPage: 10, sort: 'full_name', filters: { status: 'ACTIVE' } });
   const query = useListInstructors(list.params);
   const [form, setForm] = useState<Instructor | 'new' | null>(null);
   const [viewingId, setViewingId] = useState<string | null>(null);
+  const [documentsId, setDocumentsId] = useState<string | null>(null);
   useDeepLinkParam('instructor', setViewingId);
   const [historyFor, setHistoryFor] = useState<Instructor | null>(null);
   const [deleting, setDeleting] = useState<Instructor | null>(null);
@@ -116,12 +118,6 @@ export default function InstructorsPage() {
   const columns: ServerColumn<Instructor>[] = useMemo(
     () => [
       {
-        id: 'code',
-        header: 'Mã GV',
-        sortKey: 'code',
-        cell: (t) => <span className="font-semibold text-slate-800">{t.code}</span>,
-      },
-      {
         id: 'instructor',
         header: 'Giáo viên',
         sortKey: 'full_name',
@@ -137,7 +133,7 @@ export default function InstructorsPage() {
             )}
             <div className="min-w-0">
               <div className="truncate font-medium text-slate-800">{t.full_name || '—'}</div>
-              <div className="text-xs text-slate-500">{t.code}</div>
+              <div className="text-xs text-slate-500">{[t.code, t.employment_type && EMPLOYMENT_LABELS[t.employment_type]].filter(Boolean).join(' · ')}</div>
             </div>
           </div>
         ),
@@ -146,7 +142,7 @@ export default function InstructorsPage() {
         id: 'type',
         header: 'Loại',
         sortKey: 'instructor_type',
-        cell: (t) => (t.instructor_type ? INSTRUCTOR_TYPE_LABELS[t.instructor_type] : '—'),
+        cell: (t) => <div>{t.instructor_type ? INSTRUCTOR_TYPE_LABELS[t.instructor_type] : '—'}<div className="whitespace-nowrap text-xs text-muted-foreground">{t.phone || '—'}{t.has_zalo && ' · Zalo'}</div></div>,
       },
       { id: 'class', header: 'Hạng', cell: (t) => t.license_class || '—' },
       {
@@ -159,7 +155,7 @@ export default function InstructorsPage() {
         header: 'Xe phân công',
         cell: (t) =>
           t.vehicle_id
-            ? (vehiclePlate.get(t.vehicle_id) || t.vehicle_plate || `${t.vehicle_id.slice(0, 8)}…`)
+            ? <span className="whitespace-nowrap">{vehiclePlate.get(t.vehicle_id) || t.vehicle_plate || `${t.vehicle_id.slice(0, 8)}…`}</span>
             : '—',
       },
       // ORM-031 ([D] §8) — cột NĐT giải qua xe phân công từ BE.
@@ -168,7 +164,30 @@ export default function InstructorsPage() {
         header: 'Nhà đầu tư',
         cell: (t) => [t.investor_code, t.investor_name].filter(Boolean).join(' · ') || '—',
       },
-      { id: 'phone', header: 'Điện thoại', cell: (t) => t.phone || '—' },
+      {
+        id: 'latest-event',
+        header: 'Sự kiện gần nhất',
+        cell: (t) => {
+          const latest = (t.history ?? []).reduce<NonNullable<Instructor['history']>[number] | undefined>(
+            (current, event) => !current || Date.parse(event.at ?? '') >= Date.parse(current.at ?? '') ? event : current,
+            undefined,
+          );
+          if (!latest) return t.hired_at ? `Vào làm · ${fmtDate(t.hired_at)}` : '—';
+          const label = latest.to === 'ACTIVE' ? 'Vào dạy' : latest.to === 'PAUSED' ? 'Tạm nghỉ' : latest.to === 'INACTIVE' ? 'Nghỉ dạy' : 'Cập nhật phân công';
+          return `${label} · ${fmtDate(latest.at)}`;
+        },
+      },
+      {
+        id: 'documents',
+        header: 'Hồ sơ',
+        cell: (t) => {
+          const count = INSTRUCTOR_DOC_SLOTS.filter(({ type }) => {
+            const document = t.documents?.[type];
+            return document?.file_key || document?.files?.some((file) => file.file_key);
+          }).length;
+          return <Button variant="ghost" disabled={!t.id} onClick={() => t.id && setDocumentsId(t.id)}>{count}/{INSTRUCTOR_DOC_SLOTS.length}</Button>;
+        },
+      },
       {
         id: 'cert',
         header: 'Hạn chứng chỉ',
@@ -245,7 +264,7 @@ export default function InstructorsPage() {
             <Button variant="outline" asChild>
               <Link to="/data-hub?kind=instructors">
                 <FileSpreadsheet className="h-4 w-4" />
-                Import Excel
+                Nhập từ Excel
               </Link>
             </Button>
           </Can>
@@ -257,6 +276,7 @@ export default function InstructorsPage() {
           </Can>
         </div>
       </header>
+      <div className="[&_td]:!px-2.5 [&_th]:!px-2.5">
       <ServerTable
         data={query.data?.data}
         meta={query.data?.meta}
@@ -320,8 +340,12 @@ export default function InstructorsPage() {
           </>
         }
       />
+      </div>
 
       {form !== null && <InstructorFormDialog instructor={form} onClose={() => setForm(null)} />}
+      {documentsId && (
+        <InstructorDetailDialog instructorId={documentsId} initialTab="documents" onClose={() => setDocumentsId(null)} />
+      )}
       {viewingId && (
         <InstructorDetailDialog instructorId={viewingId} onClose={() => setViewingId(null)} />
       )}

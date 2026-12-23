@@ -20,5 +20,6 @@ export type ListInstructorsStatus = typeof ListInstructorsStatus[keyof typeof Li
 // eslint-disable-next-line @typescript-eslint/no-redeclare
 export const ListInstructorsStatus = {
   ACTIVE: 'ACTIVE',
+  PAUSED: 'PAUSED',
   INACTIVE: 'INACTIVE',
 } as const;

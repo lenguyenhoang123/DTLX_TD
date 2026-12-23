@@ -65,6 +65,6 @@ describe('audit-labels', () => {
     expect(flattenAuditChanges([])).toEqual([]);
     const rows = flattenAuditChanges([{ field: 'meta', old: { a: 1 }, new: { a: 2 } }]);
     expect(rows[0].field).toBe('meta.a');
-    expect(rows[0].label).toBe('meta.a');
+    expect(rows[0].label).toBe('Thông tin kèm theo');
   });
 });

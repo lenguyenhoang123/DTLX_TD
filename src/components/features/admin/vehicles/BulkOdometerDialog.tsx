@@ -5,7 +5,7 @@ import { Field, Input } from '@/components/shared/Field';
 import { FormDialog } from '@/components/shared/FormDialog';
 import { getErrorMessage } from '@/utils/error';
 import { queryClient } from '@/lib/query-client';
-import { getListMaintenanceQueryKey, useBulkUpdateOdometer } from '@/api/endpoints/vehicles/vehicles';
+import { getListMaintenanceQueryKey, useBulkUpdateOdometer, useListMaintenance } from '@/api/endpoints/vehicles/vehicles';
 import type { BulkUpdateOdometer200DataItemsItem, ListMaintenance200DataItemsItem } from '@/api/models';
 
 import { fmtKm } from './maintenance-meta';
@@ -14,15 +14,18 @@ import { fmtKm } from './maintenance-meta';
 // — dialog nhập km cho từng xe được tick và hiển thị kết quả theo
 // dòng (không âm thầm bỏ qua lỗi).
 export function BulkOdometerDialog({
-  candidates,
   onClose,
 }: {
-  candidates: ListMaintenance200DataItemsItem[];
   onClose: () => void;
 }) {
   const update = useBulkUpdateOdometer();
   const [km, setKm] = useState<Record<string, string>>({});
-  const [picked, setPicked] = useState<Record<string, boolean>>({});
+  const [picked, setPicked] = useState<Record<string, ListMaintenance200DataItemsItem>>({});
+  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState('');
+  const query = useListMaintenance({ page, per_page: 20, sort: 'plate_number', search: search.trim() || undefined });
+  const candidates = query.data?.data?.items ?? [];
+  const total = query.data?.data?.total ?? 0;
   const [recordedAt, setRecordedAt] = useState(
     new Date().toISOString().slice(0, 10),
   );
@@ -31,10 +34,7 @@ export function BulkOdometerDialog({
     BulkUpdateOdometer200DataItemsItem[] | null
   >(null);
 
-  const chosen = useMemo(
-    () => candidates.filter((r) => picked[r.vehicle_id ?? '']),
-    [candidates, picked],
-  );
+  const chosen = useMemo(() => Object.values(picked), [picked]);
   const valid = useMemo(
     () =>
       chosen.filter((r) => {
@@ -111,6 +111,17 @@ export function BulkOdometerDialog({
           </Field>
         </div>
 
+        <Field label="Tìm biển số">
+          <Input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
+        </Field>
+        {query.isError && <p role="alert">{getErrorMessage(query.error)}</p>}
+        <div className="flex items-center justify-between gap-2 text-sm">
+          <span>Đã chọn {chosen.length} xe</span>
+          <div className="flex gap-2">
+            <Button variant="outline" disabled={page <= 1 || query.isFetching} onClick={() => setPage(page - 1)}>Trang trước</Button>
+            <Button variant="outline" disabled={page * 20 >= total || query.isFetching} onClick={() => setPage(page + 1)}>Trang sau</Button>
+          </div>
+        </div>
         <div className="max-h-72 overflow-y-auto rounded-md border">
           <table className="w-full text-sm">
             <thead className="sticky top-0 bg-card">
@@ -136,9 +147,15 @@ export function BulkOdometerDialog({
                         type="checkbox"
                         aria-label={`Chọn ${r.plate_number}`}
                         checked={!!picked[id]}
-                        onChange={(e) =>
-                          setPicked((p) => ({ ...p, [id]: e.target.checked }))
-                        }
+                        onChange={(e) => {
+                          const checked = e.target.checked;
+                          setPicked((previous) => {
+                            const next = { ...previous };
+                            if (checked) next[id] = r;
+                            else delete next[id];
+                            return next;
+                          });
+                        }}
                       />
                     </td>
                     <td className="p-2 font-medium">{r.plate_number}</td>

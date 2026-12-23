@@ -1,3 +1,11 @@
+import { PERMISSION_LABELS } from '@/auth/permissions';
+import {
+  AUDIT_ACTION_NAMES,
+  AUDIT_FIELD_NAMES,
+  AUDIT_SETTING_NAMES,
+  AUDIT_TABLE_NAMES,
+  AUDIT_VALUE_NAMES,
+} from '@/lib/audit-names';
 import { maskStudentIdentity } from '@/lib/mask-student-identity';
 
 /**
@@ -18,28 +26,12 @@ export interface AuditChangeRow {
   label: string;
   old: string;
   new: string;
+  /** Câu thay cho "cũ → mới" khi một dòng gom nhiều ô con. */
+  note?: string;
 }
 
-const TABLE_LABELS: Record<string, string> = {
-  students: 'Học viên',
-  enrollments: 'Ghi danh',
-  enrollment_progress: 'Tiến độ học viên',
-  instructors: 'Giáo viên',
-  vehicles: 'Xe tập lái',
-  courses: 'Khoá học',
-  investors: 'Nhà đầu tư',
-  exam_sessions: 'Kỳ sát hạch',
-  exam_candidates: 'Thí sinh sát hạch',
-  exam_results: 'Kết quả sát hạch',
-  vouchers: 'Phiếu chi',
-  invoices: 'Hoá đơn',
-  submissions: 'Phiếu nộp',
-  users: 'Người dùng',
-  schedules: 'Lịch học',
-  documents: 'Giấy tờ',
-};
-
 const FIELD_LABELS: Record<string, string> = {
+  ...AUDIT_FIELD_NAMES,
   // Học viên
   full_name: 'Họ tên',
   cccd_number: 'Số CCCD',
@@ -120,22 +112,6 @@ const FIELD_LABELS: Record<string, string> = {
   payment_method: 'Hình thức thanh toán',
 };
 
-const ACTION_LABELS: Record<string, string> = {
-  CREATE: 'Thêm',
-  UPDATE: 'Sửa',
-  DELETE: 'Xoá',
-  RESTORE: 'Khôi phục',
-  APPROVE: 'Duyệt',
-  REJECT: 'Từ chối',
-  PAY: 'Chi tiền',
-  STATUS_CHANGE: 'Đổi trạng thái',
-  IMPORT: 'Nhập tệp',
-  SYNC: 'Đồng bộ API',
-  LOGIN: 'Đăng nhập',
-  PERMISSION_CHANGE: 'Đổi quyền',
-  SETTING_CHANGE: 'Đổi cài đặt',
-};
-
 const STATUS_LABELS: Record<string, string> = {
   ACTIVE: 'Đang hoạt động',
   INACTIVE: 'Ngừng hoạt động',
@@ -159,6 +135,17 @@ const STATUS_LABELS: Record<string, string> = {
   ABSENT: 'Vắng thi',
   NOT_TAKEN: 'Chưa thi',
   GRADUATED: 'Đã tốt nghiệp',
+  PLANNED: 'Dự kiến',
+  CONFIRMED: 'Đã chốt',
+  ISSUED: 'Đã ban hành',
+  ASSIGNED: 'Đã giao',
+  DONE: 'Hoàn thành',
+  MAINTENANCE: 'Bảo dưỡng',
+  REVIEWING: 'Đang xem xét',
+  NEED_SUPPLEMENT: 'Cần bổ sung',
+  ENROLLED: 'Đã tiếp nhận',
+  REGISTERED: 'Đã xếp lịch',
+  ATTENDED: 'Đã tham gia',
 };
 
 const DATE_FIELDS = new Set([
@@ -191,6 +178,15 @@ const MONEY_FIELDS = new Set([
   'paid_amount',
   'balance',
   'cost',
+  'tuition_fee',
+  'fee_amount',
+  'cash_warn_amount',
+  'EXAM_FEE',
+  'YARD_HOUR',
+  'GRADUATION_FEE',
+  'SUBMISSION_FEE',
+  'OWNER',
+  'DIRECTOR',
 ]);
 
 const SENSITIVE_FIELDS = new Set(['cccd_number', 'id_number', 'phone', 'phone_number', 'identity_number']);
@@ -203,38 +199,60 @@ const numberFormat = new Intl.NumberFormat('vi-VN');
 export function tableLabel(table?: string | null): string {
   const key = (table ?? '').trim();
   if (!key) return 'Dữ liệu';
-  return TABLE_LABELS[key] ?? key;
+  return AUDIT_TABLE_NAMES[key] ?? key;
+}
+
+const LICENSE_CLASS_RE = /^(?:A|A1|B|B1|B2|C|C1|D|D1|D2|E|F|BE|C1E|CE|D1E|D2E|DE)$/;
+
+/** Nhãn của đúng ô (hoặc hậu tố của nó); không có thì undefined. */
+function ownFieldLabel(segments: string[]): string | undefined {
+  // Ghép hậu tố: progress.theory.hours → theory.hours / hours / theory_hours…
+  for (let i = 0; i < segments.length; i += 1) {
+    const rest = segments.slice(i);
+    const found = FIELD_LABELS[rest.join('.')] ?? FIELD_LABELS[rest.join('_')];
+    if (!found) continue;
+    const licenseClass = segments.slice(0, i).find((part) => LICENSE_CLASS_RE.test(part));
+    return licenseClass ? `${found} (hạng ${licenseClass})` : found;
+  }
+  return undefined;
+}
+
+/** Ô con chưa có nhãn riêng thì mượn nhãn của ô chứa nó. */
+function parentField(segments: string[]): string | undefined {
+  for (let end = segments.length - 1; end > 0; end -= 1) {
+    if (ownFieldLabel(segments.slice(0, end))) return segments.slice(0, end).join('.');
+  }
+  return undefined;
 }
 
 /** Nhãn cột tiếng Việt; cột chưa có nhãn hiện đúng tên cột. */
 export function fieldLabel(field?: string | null): string {
   const key = (field ?? '').trim();
   if (!key) return '—';
-  const exact = FIELD_LABELS[key];
-  if (exact) return exact;
   const segments = key.split('.').filter(Boolean);
-  // Ghép hậu tố: progress.theory.hours → theory.hours / hours / theory_hours…
-  for (let i = 0; i < segments.length; i += 1) {
-    const rest = segments.slice(i);
-    const dotted = rest.join('.');
-    const snake = rest.join('_');
-    const found = FIELD_LABELS[dotted] ?? FIELD_LABELS[snake];
-    if (found) return found;
-  }
-  return key;
+  const own = ownFieldLabel(segments);
+  if (own) return own;
+  const parent = parentField(segments);
+  return parent ? fieldLabel(parent) : key;
 }
 
 /** Nhãn hành động; mã lạ hiện đúng mã. */
 export function actionLabel(action?: string | null): string {
   const key = (action ?? '').trim();
   if (!key) return 'Thay đổi';
-  return ACTION_LABELS[key.toUpperCase()] ?? key;
+  return AUDIT_ACTION_NAMES[key.toUpperCase()] ?? key;
 }
 
 /** Nhãn giá trị trạng thái (ACTIVE…) nếu có. */
 export function statusLabel(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined;
   return STATUS_LABELS[value.trim().toUpperCase()];
+}
+
+/** Tên mục cài đặt ("org.model" → "Mô hình tổ chức"). */
+export function settingLabel(key?: string | null): string {
+  const value = (key ?? '').trim();
+  return AUDIT_SETTING_NAMES[value] ?? value;
 }
 
 /** Tên bản ghi: ưu tiên nhãn BE trả, không có thì lấy tên bảng. */
@@ -265,11 +283,40 @@ export function formatMoney(value: number): string {
   return `${numberFormat.format(value)} đ`;
 }
 
-/** Một giá trị cũ/mới thành chuỗi dễ đọc. */
-export function formatAuditValue(field: string, value: unknown): string {
+const UUID_RE = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+/** Tên của một phần tử trong danh sách, nếu có. */
+function itemName(item: unknown): string | undefined {
+  if (!isPlainObject(item)) return undefined;
+  for (const key of ['name', 'full_name', 'title', 'label', 'code']) {
+    const value = item[key];
+    if (typeof value === 'string' && value.trim()) return value.trim();
+  }
+  return undefined;
+}
+
+function formatList(field: string, items: unknown[], reveal: boolean): string {
+  if (!items.length) return '—';
+  const names = items.map((item) =>
+    item !== null && typeof item === 'object' ? itemName(item) : formatAuditValue(field, item, reveal),
+  );
+  return names.every(Boolean) ? names.join(', ') : `${items.length} mục`;
+}
+
+/** Chuỗi máy chủ trả thay cho dữ liệu bị che. */
+export const MASKED_VALUE = '***';
+
+/**
+ * Một giá trị cũ/mới thành chuỗi dễ đọc; không bao giờ in JSON. `reveal` chỉ
+ * bật cho dòng người dùng đã bấm "Xem đủ" và máy chủ đã cho phép.
+ */
+export function formatAuditValue(field: string, value: unknown, reveal = false): string {
   if (value === null || value === undefined || value === '') return '—';
   const key = lastSegment(field);
-  if (typeof value === 'string' && SENSITIVE_FIELDS.has(key)) return maskStudentIdentity(value);
+  if (Array.isArray(value)) return formatList(field, value, reveal);
+  if (value === MASKED_VALUE) return '(đã che)';
+  if (typeof value === 'string' && SENSITIVE_FIELDS.has(key))
+    return reveal ? value : maskStudentIdentity(value);
   if (typeof value === 'boolean') return value ? 'Có' : 'Không';
   if (typeof value === 'number') {
     if (MONEY_FIELDS.has(key)) return formatMoney(value);
@@ -277,19 +324,24 @@ export function formatAuditValue(field: string, value: unknown): string {
   }
   if (typeof value === 'string') {
     const trimmed = value.trim();
+    const named = AUDIT_VALUE_NAMES[key]?.[trimmed];
+    if (named) return named;
+    if (key === 'setting_key') return settingLabel(trimmed);
+    if (key === 'role' || key.endsWith('role_code')) return roleLabel(trimmed);
+    if (key.endsWith('file_key')) return 'Tệp đính kèm';
+    if (PERMISSION_LABELS[trimmed]) return PERMISSION_LABELS[trimmed];
+    if (UUID_RE.test(trimmed)) return `mã ${trimmed.slice(0, 8)}`;
     if (DATE_FIELDS.has(key) || ISO_DATE_RE.test(trimmed)) return formatDate(trimmed);
-    const status = statusLabel(trimmed);
-    if (status && (key === 'status' || key === 'result' || key === 'result_status')) return status;
     if (MONEY_FIELDS.has(key) && /^\d+(?:\.\d+)?$/.test(trimmed)) {
       return formatMoney(Number(trimmed));
     }
-    return status ?? trimmed;
+    return statusLabel(trimmed) ?? trimmed;
   }
-  try {
-    return JSON.stringify(value);
-  } catch {
-    return String(value);
+  if (isPlainObject(value)) {
+    const size = Object.keys(value).length;
+    return size ? (itemName(value) ?? `${size} mục`) : '—';
   }
+  return String(value);
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -322,22 +374,45 @@ function expandChange(field: string, oldValue: unknown, newValue: unknown, out: 
  * Duỗi changes từ BE thành từng dòng phẳng: tách ô con của progress/scores
  * (JSON lồng nhau) và gắn nhãn tiếng Việt.
  */
-export function flattenAuditChanges(changes?: AuditChange[] | null): AuditChangeRow[] {
+export function flattenAuditChanges(
+  changes?: AuditChange[] | null,
+  reveal = false,
+): AuditChangeRow[] {
   const expanded: AuditChange[] = [];
   for (const change of changes ?? []) {
     const field = typeof change.field === 'string' ? change.field : '';
     expandChange(field, change.old, change.new, expanded);
   }
-  return expanded.map((change) => ({
-    field: change.field ?? '',
-    label: fieldLabel(change.field),
-    old: formatAuditValue(change.field ?? '', change.old),
-    new: formatAuditValue(change.field ?? '', change.new),
-  }));
+  const rows: AuditChangeRow[] = [];
+  const grouped = new Map<string, { row: AuditChangeRow; count: number }>();
+  for (const change of expanded) {
+    const field = change.field ?? '';
+    const row: AuditChangeRow = {
+      field,
+      label: fieldLabel(field),
+      old: formatAuditValue(field, change.old, reveal),
+      new: formatAuditValue(field, change.new, reveal),
+    };
+    // Nhiều ô con không có nhãn riêng gom thành một dòng của ô chứa chúng.
+    const segments = field.split('.').filter(Boolean);
+    const parent = ownFieldLabel(segments) ? undefined : parentField(segments);
+    const group = parent ? grouped.get(parent) : undefined;
+    if (group) {
+      group.count += 1;
+      group.row.field = parent!;
+      group.row.note = `đã sửa ${group.count} mục`;
+      continue;
+    }
+    if (parent) grouped.set(parent, { row, count: 1 });
+    rows.push(row);
+  }
+  return rows;
 }
 
-/** "Nhãn: cũ → mới" cho một dòng. */
+/** "Nhãn: cũ → mới"; giá trị đọc ra giống nhau thì chỉ nói là đã sửa. */
 export function auditChangeLine(row: AuditChangeRow): string {
+  if (row.note) return `${row.label}: ${row.note}`;
+  if (row.old === row.new) return `${row.label}: đã sửa nội dung`;
   return `${row.label}: ${row.old} → ${row.new}`;
 }
 
@@ -375,7 +450,7 @@ const SOURCE_LABELS: Record<string, string> = {
   manual: 'Nhập tay',
   import: 'Tệp',
   api: 'Tự động',
-  public: 'Công khai',
+  public: 'Trang công khai',
   system: 'Hệ thống',
 };
 

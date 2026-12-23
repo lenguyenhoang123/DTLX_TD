@@ -3,9 +3,10 @@ import { getErrorMessage } from '@/utils/error';
 import { useGetStudent } from '@/api/endpoints/students/students';
 import { DetailRow } from '@/components/features/admin/common';
 import { panel } from '@/components/features/admin/operations/operations-meta';
+import { fmtDate } from '@/components/features/admin/format';
+import { statusLabel } from '@/lib/audit-labels';
 
 const VIOLATION_FIELD_LABELS: Record<string, string> = {
-  key: 'Khoá',
   violation_code: 'Mã vi phạm',
   description: 'Nội dung',
   decision_no: 'Số quyết định',
@@ -14,6 +15,14 @@ const VIOLATION_FIELD_LABELS: Record<string, string> = {
   source: 'Nguồn',
   imported_at: 'Ngày nhập',
 };
+
+const DATE_FIELDS = new Set(['violated_at', 'imported_at']);
+
+function fieldValue(key: string, raw: unknown): string {
+  if (key === 'status') return statusLabel(raw) ?? 'Chưa cập nhật';
+  if (DATE_FIELDS.has(key) && typeof raw === 'string') return fmtDate(raw);
+  return typeof raw === 'string' || typeof raw === 'number' ? String(raw) : '—';
+}
 
 export function StudentViolationDetail({
   studentId,
@@ -24,13 +33,13 @@ export function StudentViolationDetail({
 }) {
   const q = useGetStudent(studentId);
   const st = q.data?.data;
-  const violations = st?.violations ?? [];
+  const violations = Array.isArray(st?.violations) ? st.violations : [];
   return (
     <FormDialog
       open={!!studentId}
       onOpenChange={(open) => !open && onClose()}
       title={`Vi phạm — ${st?.code ?? ''} ${st?.full_name ?? ''}`}
-      description="Bản ghi violations JSONB từ import C08 — chỉ đọc; không sửa/xoá thủ công."
+      description="Vi phạm nhập từ C08. Chỉ xem."
     >
       <div className="space-y-3">
         {q.isPending && <p className="text-sm">Đang tải...</p>}
@@ -49,7 +58,7 @@ export function StudentViolationDetail({
               if (raw === undefined || raw === null || raw === '') return null;
               return (
                 <DetailRow key={k} label={label}>
-                  {String(raw)}
+                  {fieldValue(k, raw)}
                 </DetailRow>
               );
             })}

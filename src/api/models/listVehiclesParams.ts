@@ -20,6 +20,7 @@ import type { SortParamParameter } from './sortParamParameter';
 import type { OrderParamParameter } from './orderParamParameter';
 import type { VehicleStatus } from './vehicleStatus';
 import type { OwnershipType } from './ownershipType';
+import type { ListVehiclesPermitExpiry } from './listVehiclesPermitExpiry';
 
 export type ListVehiclesParams = {
 /**
@@ -77,4 +78,8 @@ hợp đồng thuê (HDSD §7.2 xét xe gom hết/sắp hết hạn
  * @minimum 0
  */
 docs_expiring_days?: number;
+inspection_days?: number;
+all_vehicles?: boolean;
+permit_expiry?: ListVehiclesPermitExpiry;
+permit_days?: number;
 };

@@ -62,11 +62,12 @@ export function CardPrintDialog({
     >
       {previews.isPending ? (
         <Loading label="Đang tải dữ liệu thẻ..." />
+      ) : previews.isError ? (
+        <p role="alert">Không tải được dữ liệu thẻ.</p>
       ) : (
         <div className="space-y-3">
           <p className="text-xs text-muted-foreground">
-            Bản xem trước nội bộ — chưa phải mẫu thẻ chính thức. Ảnh chân dung lấy từ giấy tờ
-            "portrait" đã upload.
+            Bản xem trước nội bộ — chưa phải mẫu thẻ chính thức. Ảnh chân dung lấy từ giấy tờ đã tải lên.
           </p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {rows.map((r) => (

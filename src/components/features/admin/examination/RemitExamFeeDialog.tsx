@@ -72,7 +72,7 @@ export function RemitExamFeeDialog({
             <option value="CASH">Tiền mặt</option>
           </Select>
         </Field>
-        <Field label="Số chứng từ" hint="Khoá chống trùng — trùng sẽ báo lỗi 409.">
+        <Field label="Số chứng từ" hint="Mã này không được trùng. Hệ thống sẽ thông báo khi trùng.">
           <Input value={ref} onChange={(e) => setRef(e.target.value)} />
         </Field>
         <Field label="Ghi chú" className="col-span-2">

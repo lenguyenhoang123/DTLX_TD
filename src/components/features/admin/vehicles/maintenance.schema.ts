@@ -28,6 +28,7 @@ export type CorrectionFormValues = z.infer<typeof correctionSchema>;
 export const recordSchema = z.object({
   performed_at: z.string().min(1, 'Chọn ngày bảo dưỡng'),
   km_at_service: kmField,
+  next_interval_km: z.string().refine((value) => value === '' || (/^\d+$/.test(value) && Number(value) > 0 && Number(value) <= 1000000), 'Nhập chu kỳ từ 1 đến 1.000.000 km').optional(),
   work_content: z
     .string()
     .trim()

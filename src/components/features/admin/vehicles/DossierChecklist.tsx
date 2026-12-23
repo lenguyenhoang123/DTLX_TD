@@ -15,27 +15,15 @@ import { StatusBadge } from '@/components/features/admin/common';
 // Checklist hồ sơ phương tiện theo Khoản 2 Điều 9 Nghị định 94/2025/NĐ-CP (HDSD §7.3);
 // lưu map[hạng mục]bool trong compliance.dossier_checklist; BE suy ra dossier_complete.
 
-const DEFAULT_VEHICLE_CHECKLIST_ITEMS: readonly string[] = [
-  'Giấy đăng ký xe và biển số hợp lệ',
-  'Giấy chứng nhận kiểm định ATKT & BVMT còn hạn',
-  'Bảo hiểm trách nhiệm dân sự bắt buộc còn hạn',
-  'Hệ thống phanh phụ bên ghế giáo viên bảo đảm hiệu quả',
-  'Biển "TẬP LÁI" và thiết bị DAT hoạt động đúng quy chuẩn',
-];
+import { ifMatchHeader } from '@/lib/if-match';
+import { dossier } from './dossier';
 
 export function DossierChecklist({ vehicle }: { vehicle: Vehicle }) {
   const permissions = useAuthStore((s) => s.permissions);
   const canManage = hasPermission(permissions, 'vehicle:manage');
   const [pending, setPending] = useState(false);
   const [newItem, setNewItem] = useState('');
-  const raw = vehicle.compliance?.dossier_checklist;
-  const saved: Record<string, boolean> =
-    raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, boolean>) : {};
-  const checklist: Record<string, boolean> = {
-    ...Object.fromEntries(DEFAULT_VEHICLE_CHECKLIST_ITEMS.map((k) => [k, false])),
-    ...saved,
-  };
-  const defaultSet = new Set<string>(DEFAULT_VEHICLE_CHECKLIST_ITEMS);
+  const { checklist, defaultSet } = dossier(vehicle);
   const allChecked = Object.values(checklist).length > 0 && Object.values(checklist).every(Boolean);
   const complete = vehicle.compliance?.dossier_complete === true && allChecked;
 
@@ -43,10 +31,12 @@ export function DossierChecklist({ vehicle }: { vehicle: Vehicle }) {
     if (!vehicle.id || pending) return;
     setPending(true);
     try {
-      await updateVehicle(vehicle.id, { dossier_checklist: next });
+      await updateVehicle(vehicle.id, { dossier_checklist: next }, {
+        headers: ifMatchHeader('vehicles', vehicle.id, vehicle.version),
+      });
       void queryClient.invalidateQueries({ queryKey: getGetVehicleQueryKey(vehicle.id) });
       void queryClient.invalidateQueries({ queryKey: getListVehiclesQueryKey() });
-      toast.success('Đã cập nhật checklist hồ sơ');
+      toast.success('Đã cập nhật danh mục hồ sơ');
     } catch (err) {
       toast.error(getErrorMessage(err));
     } finally {
@@ -58,7 +48,7 @@ export function DossierChecklist({ vehicle }: { vehicle: Vehicle }) {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="text-sm font-semibold">
-          Checklist điều kiện xe tập lái (Khoản 2 Điều 9 NĐ 94)
+          Điều kiện xe tập lái (Khoản 2 Điều 9 NĐ 94)
         </h3>
         {complete ? (
           <StatusBadge label="Đủ điều kiện" tone="good" />

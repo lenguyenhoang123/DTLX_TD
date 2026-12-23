@@ -16,16 +16,18 @@ import { RecordHistoryTab } from '@/components/features/admin/operations/audit/R
 export function InstructorDetailDialog({
   instructorId,
   onClose,
+  initialTab = 'info',
 }: {
   instructorId: string;
   onClose: () => void;
+  initialTab?: 'info' | 'documents';
 }) {
-  const [tab, setTab] = useState<'info' | 'history' | 'documents' | 'checklist' | 'audit'>('info');
+  const [tab, setTab] = useState<'info' | 'history' | 'documents' | 'checklist' | 'audit'>(initialTab);
   const detail = useGetInstructor(instructorId);
   const t = detail.data?.data;
   const tabs = [
     ['info', 'Thông tin'],
-    ['checklist', 'Checklist hồ sơ'],
+    ['checklist', 'Kiểm tra hồ sơ'],
     ['history', 'Lịch sử vào/ra'],
     ['documents', 'Hồ sơ'],
     ['audit', 'Lịch sử thay đổi'],
@@ -84,7 +86,7 @@ export function InstructorDetailDialog({
           <DetailRow label="Hạn chứng chỉ">{fmtDate(t.cert_expires_at)}</DetailRow>
           <DetailRow label="Điện thoại">{t.phone || '—'}</DetailRow>
           <DetailRow label="Zalo">{t.has_zalo ? 'Có' : 'Không'}</DetailRow>
-          <DetailRow label="Loại hợp đồng">
+          <DetailRow label="Chế độ làm việc">
             {t.employment_type ? EMPLOYMENT_LABELS[t.employment_type] : '—'}
           </DetailRow>
           <DetailRow label="Trạng thái">{instructorStatusBadge(t.status)}</DetailRow>

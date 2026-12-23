@@ -559,12 +559,11 @@ paths:
         `key` là một trong: `center.info`, `training.programs`,
         `fees.schedule`, `spending.limits`, `alerts.config`,
         `quota.config`, `exam.config`, `documents.rules`,
-        `quality.targets`, `ekyc.roadmap`, `instructor.code`,
+        `quality.targets`, `ekyc.roadmap`,
         `org.model`, `legal.faq`
         (`documents.rules`/`quality.targets`/`ekyc.roadmap` —
         cấu trúc cài đặt trống = chưa xác nhận nghiệp vụ, xem
-        BUSINESS_PENDING; `instructor.code` — mã đơn vị
-        tiền tố sinh mã GV nội bộ, HDSD tr.9; `org.model` —
+        BUSINESS_PENDING; `org.model` —
         mô hình tổ chức INDEPENDENT/SCHOOL_ATTACHED, chuyển đổi
         bị chặn khi đã có dữ liệu nghiệp vụ).
         `value` là JSONB đã qua validation theo schema của key.
@@ -587,8 +586,8 @@ paths:
               - documents.rules
               - quality.targets
               - ekyc.roadmap
-              - instructor.code
               - org.model
+              - vehicle.maintenance
               - legal.faq
       responses:
         '200':
@@ -639,8 +638,8 @@ paths:
               - documents.rules
               - quality.targets
               - ekyc.roadmap
-              - instructor.code
               - org.model
+              - vehicle.maintenance
               - legal.faq
       requestBody:
         required: true
@@ -665,6 +664,63 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+
+  /api/v1/settings/logo:
+    post:
+      tags: [settings]
+      operationId: uploadCenterLogo
+      x-permissions: [setting:manage]
+      x-permission-mode: any
+      summary: Upload logo trung tâm (banner trang public)
+      description: |
+        Multipart field `file` — ảnh JPEG/PNG/WebP tối đa 2 MB.
+        Lưu object vào MinIO (`branding/`) rồi merge `logo_file_key`
+        vào `center.info` qua luồng PUT thường (validation + audit).
+        Trang public lấy ảnh qua `GET /public/logo` (302 → presigned
+        URL). _Trạng thái: đã triển khai._
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Logo đã lưu — trả setting `center.info` mới.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SettingResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          description: Storage chưa sẵn sàng (MinIO offline).
+
+  /api/v1/public/logo:
+    get:
+      tags: [public]
+      operationId: getPublicLogo
+      security: []
+      summary: Logo trung tâm (redirect → MinIO presigned URL)
+      description: |
+        Public — 302 tới presigned URL mới của `logo_file_key` trong
+        `center.info`. Không cache client-side vì presigned URL hết
+        hạn; 404 khi chưa cấu hình logo.
+        _Trạng thái: đã triển khai._
+      responses:
+        '302':
+          description: Redirect tới presigned URL của object logo.
+        '404':
+          $ref: '#/components/responses/NotFound'
 
   # ========================= AUDIT LOGS =========================
 
@@ -1473,6 +1529,23 @@ paths:
           schema:
             type: integer
             minimum: 0
+        - name: inspection_days
+          in: query
+          schema:
+            type: integer
+        - name: all_vehicles
+          in: query
+          schema:
+            type: boolean
+        - name: permit_expiry
+          in: query
+          schema:
+            type: string
+            enum: [expired, soon]
+        - name: permit_days
+          in: query
+          schema:
+            type: integer
       responses:
         '200':
           description: Danh sách có phân trang.
@@ -1855,7 +1928,7 @@ paths:
           in: query
           schema:
             type: string
-            enum: [ACTIVE, INACTIVE]
+            enum: [ACTIVE, PAUSED, INACTIVE]
         - name: instructor_type
           in: query
           schema:
@@ -15727,6 +15800,76 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
 
+  /api/v1/vehicles/investor-options:
+    get:
+      tags: [vehicles]
+      operationId: listVehicleInvestorOptions
+      x-permissions: [vehicle:manage]
+      x-permission-mode: any
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PerPageParam'
+        - $ref: '#/components/parameters/SearchParam'
+      responses:
+        '200':
+          description: Danh mục phân công theo phạm vi
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, total]
+                properties:
+                  total:
+                    type: integer
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, code, full_name]
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        code:
+                          type: string
+                        full_name:
+                          type: string
+
+  /api/v1/instructors/vehicle-options:
+    get:
+      tags: [instructors]
+      operationId: listInstructorVehicleOptions
+      x-permissions: [instructor:manage]
+      x-permission-mode: any
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PerPageParam'
+        - $ref: '#/components/parameters/SearchParam'
+      responses:
+        '200':
+          description: Danh mục phân công theo phạm vi
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, total]
+                properties:
+                  total:
+                    type: integer
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, plate_number, license_class]
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        plate_number:
+                          type: string
+                        license_class:
+                          type: string
+
   /api/v1/vehicles/maintenance:
     get:
       x-genswagger: auto
@@ -15796,6 +15939,10 @@ paths:
                               format: uuid
                             plate_number:
                               type: string
+                            brand:
+                              type: string
+                            service_count:
+                              type: integer
                             license_class:
                               type: string
                             ownership_type:
@@ -15849,11 +15996,17 @@ paths:
                       total:
                         type: integer
                         format: int64
+                      default_interval_km:
+                        type: integer
+                      default_warn_km:
+                        type: integer
                       counts:
                         type: object
                         required: [total, not_due, due_soon, due, overdue, insufficient_data]
                         properties:
                           total:
+                            type: integer
+                          inspection_soon:
                             type: integer
                           not_due:
                             type: integer
@@ -16181,6 +16334,10 @@ paths:
                 performed_at:
                   type: string
                   format: date
+                next_interval_km:
+                  type: integer
+                  minimum: 1
+                  maximum: 1000000
                 km_at_service:
                   type: integer
                 work_content:
@@ -17228,8 +17385,8 @@ components:
         - documents.rules
         - quality.targets
         - ekyc.roadmap
-        - instructor.code
         - org.model
+        - vehicle.maintenance
         - legal.faq
 
     SettingKeyInfo:
@@ -17485,6 +17642,12 @@ components:
           type: integer
           format: int64
           description: Tổng xe của NĐT (list-only).
+        alerts_expiring_vehicles:
+          type: integer
+          format: int64
+        alerts_expiring_certs:
+          type: integer
+          format: int64
         vehicles_permit_valid:
           type: integer
           format: int64
@@ -17926,6 +18089,14 @@ components:
           type: string
           maxLength: 500
 
+        permit_no:
+          type: string
+          maxLength: 50
+        permit_expires_at:
+          type: string
+          format: date
+          nullable: true
+
     VehicleResponse:
       type: object
       properties:
@@ -17935,6 +18106,12 @@ components:
     VehicleListResponse:
       type: object
       properties:
+        inspection_counts:
+          type: array
+          minItems: 5
+          maxItems: 5
+          items:
+            type: integer
         data:
           type: array
           items:
@@ -18035,7 +18212,7 @@ components:
           nullable: true
         status:
           type: string
-          enum: [ACTIVE, INACTIVE]
+          enum: [ACTIVE, PAUSED, INACTIVE]
         hired_at:
           type: string
           format: date
@@ -18131,7 +18308,7 @@ components:
           nullable: true
         status:
           type: string
-          enum: [ACTIVE, INACTIVE]
+          enum: [ACTIVE, PAUSED, INACTIVE]
         hired_at:
           type: string
           format: date
@@ -22111,7 +22288,7 @@ components:
 
     PublicAdmissionCatalog:
       type: object
-      required: [center, campuses, classes, courses, doc_slots,
+      required: [center, campuses, classes, courses, programs, doc_slots,
                  max_upload_mb]
       properties:
         center:
@@ -22129,6 +22306,13 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PublicCatalogCourse'
+        programs:
+          type: array
+          description: >-
+            Định mức chương trình theo hạng (flat layer của
+            training.programs) cho card đào tạo trên trang public.
+          items:
+            $ref: '#/components/schemas/PublicCatalogProgram'
         doc_slots:
           type: array
           items:
@@ -22147,6 +22331,20 @@ components:
                 duration_months: { type: number }
                 total_hours: { type: number }
                 practice_hours: { type: number }
+
+    PublicCatalogProgram:
+      type: object
+      required: [license_class, theory_hours, cabin_hours, dat_km,
+                 passing_score]
+      properties:
+        license_class: { type: string, example: B }
+        theory_hours:  { type: number }
+        cabin_hours:   { type: number }
+        dat_km:        { type: number }
+        passing_score: { type: number }
+        duration_months: { type: number, nullable: true }
+        total_hours:     { type: number, nullable: true }
+        practice_hours:  { type: number, nullable: true }
 
     PublicAdmissionReceipt:
       type: object

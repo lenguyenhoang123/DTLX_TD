@@ -13,6 +13,8 @@ import type { SortOrder } from '@/hooks/use-server-list';
 export interface ServerColumn<T> {
   id: string;
   header: ReactNode;
+  /** Tên cột ở dạng thẻ (điện thoại) khi `header` không phải chữ. */
+  label?: string;
   /** Server sort whitelist key — enables the sort toggle button. */
   sortKey?: string;
   cell: (row: T) => ReactNode;
@@ -295,7 +297,7 @@ export function ServerTable<T>({
                   {visible.map((col) => (
                     <td
                       key={col.id}
-                      data-label={typeof col.header === 'string' ? col.header : col.id}
+                      data-label={col.label ?? (typeof col.header === 'string' ? col.header : col.id)}
                     >
                       {col.cell(row)}
                     </td>

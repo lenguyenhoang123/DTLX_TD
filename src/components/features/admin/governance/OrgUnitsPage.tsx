@@ -4,7 +4,7 @@
 import { useMemo, useState } from 'react';
 import { SchoolOrgReference } from './SchoolOrgReference';
 import { LiveOrganizationTree } from './LiveOrganizationTree';
-import { orgSubtreeIds, schoolPersonnelGroups } from './school-org-reference';
+import { findReferenceUnit, orgSubtreeIds, schoolPersonnelGroups } from './school-org-reference';
 import './school-governance.css';
 import { Pencil, Plus, Trash2, UserPlus, X } from 'lucide-react';
 import { toast } from 'sonner';
@@ -71,12 +71,17 @@ function buildTree(units: Unit[]): { unit: Unit; depth: number }[] {
   return out;
 }
 
-export default function OrgUnitsPage({ school = false }: { school?: boolean }) {
+export default function OrgUnitsPage({ school: schoolModel = false }: { school?: boolean }) {
   const [kindFilter, setKindFilter] = useState('');
   const [manageOpen, setManageOpen] = useState(false);
   const [treeOpen, setTreeOpen] = useState(false);
   const [personnelOpen, setPersonnelOpen] = useState(false);
   const fullOrg = useListOrgUnits({ members: 'true' });
+  // Theo đơn vị có thật chứ không chỉ theo menu của vai trò: đã có Hội
+  // đồng trường thì mọi tài khoản cùng thấy một sơ đồ.
+  const school =
+    schoolModel || !!findReferenceUnit(fullOrg.data?.data ?? [], 'Hội đồng trường', 'BOARD');
+  const layoutPending = !school && fullOrg.isPending;
   const list = useListOrgUnits({
     members: 'true',
     ...(kindFilter ? { kind: kindFilter } : {}),
@@ -133,6 +138,15 @@ export default function OrgUnitsPage({ school = false }: { school?: boolean }) {
       )}
     </div>
   );
+
+  // Chưa biết dạng trang thì chờ, tránh nháy bảng rồi mới đổi sang sơ đồ.
+  if (layoutPending) {
+    return (
+      <p role="status" className="text-sm text-muted-foreground">
+        Đang tải cơ cấu...
+      </p>
+    );
+  }
 
   return (
     <section className="space-y-4">

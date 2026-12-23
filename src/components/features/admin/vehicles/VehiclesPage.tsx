@@ -1,3 +1,4 @@
+import { Expiry } from './Expiry';
 import { useMemo, useState } from 'react';
 import { Download, Eye, Pencil, Plus, Printer, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -17,11 +18,12 @@ import { useListInvestors } from '@/api/endpoints/investors/investors';
 import { DatStatus } from '@/api/models';
 import type { Vehicle } from '@/api/models';
 import { fetchAllFiltered } from '@/lib/fetch-all';
-import { printPages, printTableHtml } from '@/lib/print';
+import { printPages } from '@/lib/print';
+import { licensedVehiclesPrint } from './licensed-vehicles-print';
 import { StatusBadge } from '@/components/features/admin/common';
 import { VehicleImportDialog } from '@/components/features/admin/VehicleImportDialog';
 
-import { OWNERSHIP_LABELS, VEHICLE_STATUS_LABELS, LICENSE_CLASSES, DAT_STATUS_LABELS, inspectionStepLabel, daysRemaining, expiryTone, remainingLabel, EXPIRY_TONE_CLASS, fmtVnDate } from './vehicle-meta';
+import { OWNERSHIP_LABELS, VEHICLE_STATUS_LABELS, LICENSE_CLASSES, DAT_STATUS_LABELS, inspectionStepLabel, datStatusLabel, fmtVnDate } from './vehicle-meta';
 import { useVehicleExpiryWarnDays } from '@/hooks/use-vehicle-expiry-warn-days';
 
 import { VehicleFormDialog } from './VehicleFormDialog';
@@ -101,8 +103,10 @@ export default function VehiclesPage() {
     investor_id?: string;
     dat_status?: string;
     dossier?: string;
-  }>({ perPage: 10, sort: 'plate_number' });
-  const query = useListVehicles(list.params);
+    permit_expiry?: 'expired' | 'soon';
+  }>({ perPage: 10, sort: 'permit_expires_at' });
+  const { days: expiryWarnDays } = useVehicleExpiryWarnDays();
+  const query = useListVehicles({ ...list.params, permit_days: expiryWarnDays });
   const [form, setForm] = useState<Vehicle | 'new' | null>(null);
   const [viewingId, setViewingId] = useState<string | null>(null);
   useDeepLinkParam('vehicle', setViewingId);
@@ -123,7 +127,6 @@ export default function VehiclesPage() {
   const [importing, setImporting] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [printing, setPrinting] = useState(false);
-  const { days: expiryWarnDays } = useVehicleExpiryWarnDays();
   // HDSD §7.1: "In danh sách xe đã cấp giấy phép ở cuối trang" —
   // bản in nội bộ, toàn bộ xe inspection_step=4 trong scope.
   const onPrintLicensed = async () => {
@@ -141,37 +144,7 @@ export default function VehiclesPage() {
         toast.warning('Danh sách vượt 2.000 xe — chỉ in phần đầu.');
       }
       await printPages(
-        printTableHtml({
-          title: 'Danh sách xe đã cấp giấy phép xe tập lái',
-          subtitle: `In lúc ${new Date().toLocaleString('vi-VN')} · ${rows.length} xe`,
-          headers: [
-            'Biển số',
-            'Hạng',
-            'Nguồn gốc',
-            'Số giấy phép',
-            'Hạn giấy phép',
-            'Còn lại',
-            'Hợp đồng thuê',
-            'Giáo viên',
-            'Lưu lượng',
-          ],
-          rows: rows.map((v) => [
-            v.plate_number ?? '',
-            v.license_class ?? '',
-            v.ownership_type ? OWNERSHIP_LABELS[v.ownership_type] : '',
-            v.permit_no ?? '',
-            fmtVnDate(v.permit_expires_at),
-            remainingLabel(daysRemaining(v.permit_expires_at)),
-            v.ownership_type === 'RENTED'
-              ? v.rental_expires_at
-                ? fmtVnDate(v.rental_expires_at)
-                : 'Chưa có'
-              : '—',
-            (v.instructors ?? []).map((i) => i.full_name).filter(Boolean).join(', ') || '—',
-            v.quota_points == null ? '—' : String(v.quota_points),
-          ]),
-          draftNote: 'Bản in nội bộ — không phải biểu mẫu chính thức của Sở.',
-        }),
+        licensedVehiclesPrint(rows),
       );
     } catch (err) {
       toast.error(getErrorMessage(err));
@@ -212,7 +185,12 @@ export default function VehiclesPage() {
         id: 'plate',
         header: 'Biển số',
         sortKey: 'plate_number',
-        cell: (v) => <span className="font-semibold text-slate-800">{v.plate_number}</span>,
+        cell: (v) => (
+          <div>
+            <div className="whitespace-nowrap font-semibold text-slate-800">{v.plate_number}</div>
+            <div className="text-xs text-muted-foreground">{[v.license_class, v.compliance?.brand].filter(Boolean).join(' · ')}</div>
+          </div>
+        ),
       },
   {
   id: 'picture',
@@ -230,50 +208,32 @@ export default function VehiclesPage() {
     ),
 },
       {
-        id: 'class',
-        header: 'Hạng',
-        sortKey: 'license_class',
-        cell: (v) => v.license_class || '—',
-      },
-      {
         id: 'ownership',
         header: 'Nguồn gốc',
         sortKey: 'ownership_type',
-        cell: (v) => (v.ownership_type ? OWNERSHIP_LABELS[v.ownership_type] : '—'),
-      },
-      {
-        id: 'permit-no',
-        header: 'Số giấy phép',
-        cell: (v) => v.permit_no || '—',
-      },
-      {
-        id: 'permit-remaining',
-        header: 'Còn lại',
-        cell: (v) => {
-          const days = daysRemaining(v.permit_expires_at);
-          const tone = expiryTone(days, expiryWarnDays);
-          return (
-            <span className={tone ? EXPIRY_TONE_CLASS[tone] : ''}>
-              {remainingLabel(days)}
-            </span>
-          );
-        },
-      },
-      {
-        id: 'rental',
-        header: 'Hợp đồng thuê',
-        cell: (v) =>
-          v.ownership_type === 'RENTED'
-            ? v.rental_expires_at
-              ? fmtVnDate(v.rental_expires_at)
-              : 'Chưa có'
-            : '—',
+        cell: (v) => (
+          <div>
+            {v.ownership_type ? OWNERSHIP_LABELS[v.ownership_type] : '—'}
+            <div className="text-xs text-muted-foreground">DAT: {datStatusLabel(v.dat_status)}</div>
+            {v.ownership_type === 'RENTED' && (
+              <div className="text-xs text-muted-foreground">
+                Hạn thuê {v.rental_expires_at ? fmtVnDate(v.rental_expires_at) : 'chưa có'}
+              </div>
+            )}
+          </div>
+        ),
       },
       {
         id: 'instructors',
         header: 'Giáo viên',
-        cell: (v) =>
-          (v.instructors ?? []).map((i) => i.full_name).filter(Boolean).join(', ') || '—',
+        cell: (v) => (
+          <div>
+            <div>{v.instructors?.length ?? 0}</div>
+            <div className="max-w-28 whitespace-normal text-xs text-muted-foreground">
+              {(v.instructors ?? []).map((i) => i.full_name).filter(Boolean).join(', ')}
+            </div>
+          </div>
+        ),
       },
       {
         id: 'quota',
@@ -303,20 +263,18 @@ export default function VehiclesPage() {
         id: 'permit',
         header: 'Hạn giấy phép',
         sortKey: 'permit_expires_at',
-        cell: (v) => {
-          const expired = (daysRemaining(v.permit_expires_at) ?? 0) < 0;
-          return (
-            <span className={expired ? 'font-semibold text-destructive' : ''}>
-              {fmtVnDate(v.permit_expires_at)}
-            </span>
-          );
-        },
+        cell: (v) => (
+          <div>
+            <Expiry date={v.permit_expires_at} days={expiryWarnDays} />
+            {v.permit_no && <div className="text-xs text-muted-foreground">{v.permit_no}</div>}
+          </div>
+        ),
       },
       {
         id: 'inspection',
-        header: 'Hạn đăng kiểm',
+        header: 'Hạn hồ sơ',
         sortKey: 'inspection_expires_at',
-        cell: (v) => fmtVnDate(v.inspection_expires_at),
+        cell: (v) => <div className="text-xs"><div>Đăng kiểm {fmtVnDate(v.inspection_expires_at)}</div><div>Bảo hiểm {fmtVnDate(v.insurance_expires_at)}</div></div>,
       },
       {
         id: 'status',
@@ -406,6 +364,7 @@ export default function VehiclesPage() {
           </Can>
         </div>
       </header>
+      <div className="[&_td]:!px-2.5 [&_th]:!px-2.5">
       <ServerTable
         data={query.data?.data}
         meta={query.data?.meta}
@@ -466,6 +425,19 @@ export default function VehiclesPage() {
                 </option>
               ))}
             </Select>
+            <Select
+              value={list.filters.permit_expiry ?? ''}
+              onChange={(e) => {
+                const value = e.target.value;
+                list.setFilter('permit_expiry', value === 'expired' || value === 'soon' ? value : undefined);
+              }}
+              aria-label="Lọc hạn giấy phép"
+              className="w-44"
+            >
+              <option value="">Mọi hạn giấy phép</option>
+              <option value="expired">Hết hạn</option>
+              <option value="soon">Sắp hết hạn</option>
+            </Select>
             {canInvestorRead && (
               <Select
                 value={list.filters.investor_id ?? ''}
@@ -506,6 +478,7 @@ export default function VehiclesPage() {
           </>
         }
       />
+      </div>
 
       {importing && <VehicleImportDialog onClose={() => setImporting(false)} />}
       {form !== null && <VehicleFormDialog vehicle={form} onClose={() => setForm(null)} />}

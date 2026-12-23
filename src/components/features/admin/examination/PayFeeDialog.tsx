@@ -73,7 +73,7 @@ export function PayFeeDialog({
             <option value="TRANSFER">Chuyển khoản</option>
           </Select>
         </Field>
-        <Field label="Số phiếu thu / mã GD" className="col-span-2" hint="Khoá chống trùng — trùng sẽ báo lỗi 409.">
+        <Field label="Số phiếu thu / mã giao dịch" className="col-span-2" hint="Mã này không được trùng. Hệ thống sẽ thông báo khi trùng.">
           <Input value={ref} onChange={(e) => setRef(e.target.value)} />
         </Field>
       </div>

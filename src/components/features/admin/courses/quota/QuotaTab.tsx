@@ -38,6 +38,13 @@ function UnallocatedSlots({ target, rows }: {
     : null;
 }
 
+function quotaSubmissionStatus(allocatedSlots?: number | null, submittedSlots?: number | null) {
+  const difference = Math.trunc((submittedSlots ?? 0) - (allocatedSlots ?? 0));
+  if (difference > 0) return { label: `Vượt ${difference}`, tone: 'bad' as const };
+  if (difference === 0) return { label: 'Đã đủ', tone: 'good' as const };
+  return { label: `Còn ${Math.abs(difference)}`, tone: 'warn' as const };
+}
+
 function FacilityComparePanel({
   facility,
 }: {
@@ -141,10 +148,7 @@ export function QuotaTab({ course }: { course: Course }) {
                 r.allocated_slots ?? '',
                 r.submitted_slots ?? '',
                 r.next_remainder ?? '',
-                (r.submitted_slots ?? 0) >= (r.allocated_slots ?? 0) &&
-                (r.allocated_slots ?? 0) > 0
-                  ? 'Đã đủ'
-                  : 'Còn nhận',
+                quotaSubmissionStatus(r.allocated_slots, r.submitted_slots).label,
               ])
             }
           />
@@ -180,12 +184,7 @@ export function QuotaTab({ course }: { course: Course }) {
                     <td>{r.submitted_slots}</td>
                     <td>{r.next_remainder}</td>
                     <td>
-                      {(r.submitted_slots ?? 0) >= (r.allocated_slots ?? 0) &&
-                      (r.allocated_slots ?? 0) > 0 ? (
-                        <StatusBadge label="Đã đủ" tone="good" />
-                      ) : (
-                        <StatusBadge label="Còn nhận" tone="warn" />
-                      )}
+                      <StatusBadge {...quotaSubmissionStatus(r.allocated_slots, r.submitted_slots)} />
                     </td>
                   </tr>
                 ))}
@@ -305,12 +304,7 @@ export function QuotaTab({ course }: { course: Course }) {
                     <td>{a.submitted_slots ?? 0}</td>
                     <td>{a.next_remainder}</td>
                     <td>
-                      {(a.submitted_slots ?? 0) >= (a.allocated_slots ?? 0) &&
-                      (a.allocated_slots ?? 0) > 0 ? (
-                        <StatusBadge label="Đã đủ" tone="good" />
-                      ) : (
-                        <StatusBadge label="Còn nhận" tone="warn" />
-                      )}
+                      <StatusBadge {...quotaSubmissionStatus(a.allocated_slots, a.submitted_slots)} />
                     </td>
                   </tr>
                 ))}
@@ -344,10 +338,7 @@ export function QuotaTab({ course }: { course: Course }) {
                   a.allocated_slots ?? '',
                   a.submitted_slots ?? 0,
                   a.next_remainder ?? '',
-                  (a.submitted_slots ?? 0) >= (a.allocated_slots ?? 0) &&
-                    (a.allocated_slots ?? 0) > 0
-                    ? 'Đã đủ'
-                    : 'Còn nhận',
+                  quotaSubmissionStatus(a.allocated_slots, a.submitted_slots).label,
                 ])
               }
             />

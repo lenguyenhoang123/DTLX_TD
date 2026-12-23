@@ -1,68 +1,30 @@
+import { useState } from 'react';
+import { AssignmentPicker } from '@/components/shared/AssignmentPicker';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/shared/Field';
 import { FormDialog } from '@/components/shared/FormDialog';
-import { hasPermission } from '@/auth/permissions';
 import { applyServerValidation } from '@/lib/api-validation';
 import { toApiError } from '@/lib/api-error';
 import { getErrorMessage } from '@/utils/error';
 import { queryClient } from '@/lib/query-client';
 import { useIfMatchHeader } from '@/lib/if-match';
-import { useAuthStore } from '@/stores/auth';
 import { getListInstructorsQueryKey, getGetInstructorQueryKey, useCreateInstructor, useUpdateInstructor } from '@/api/endpoints/instructors/instructors';
-import { useListVehicles } from '@/api/endpoints/vehicles/vehicles';
+import { useListInstructorVehicleOptions } from '@/api/endpoints/instructors/instructors';
 import type { Instructor, InstructorCreateRequest, InstructorUpdateRequest } from '@/api/models';
 
 import { INSTRUCTOR_TYPE_LABELS, EMPLOYMENT_LABELS, INSTRUCTOR_STATUS_LABELS, LICENSE_CLASSES } from './instructor-meta';
 
 import { formSchema, type FormValues } from './instructor.schema';
 
-function VehiclePicker({
-  value,
-  onChange,
-  error,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  error?: string;
-}) {
-  const canRead = hasPermission(
-    useAuthStore((s) => s.permissions),
-    'vehicle:read',
-  );
-  const vehicles = useListVehicles(
-    { per_page: 100, status: 'ACTIVE', sort: 'plate_number' },
-    { query: { enabled: canRead } },
-  );
-  if (!canRead) {
-    return (
-      <Field
-        label="Mã xe phân công"
-        error={error}
-        hint="Không tải được danh sách xe — nhập trực tiếp mã định danh xe"
-      >
-        <Input
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder="Mã định danh tài khoản (để trống nếu chưa phân công)"
-        />
-      </Field>
-    );
-  }
-  return (
-    <Field label="Xe phân công" error={error}>
-      <Select value={value} onChange={(e) => onChange(e.target.value)}>
-        <option value="">-- Không phân công --</option>
-        {(vehicles.data?.data ?? []).map((v) => (
-          <option key={v.id} value={v.id}>
-            {v.plate_number} {v.license_class ? `(${v.license_class})` : ''}
-          </option>
-        ))}
-      </Select>
-    </Field>
-  );
+function VehiclePicker(props: { value: string; selectedLabel?: string; onChange: (value: string) => void; error?: string; disabled?: boolean }) {
+  const [search, setSearch] = useState('');
+  const query = useListInstructorVehicleOptions({ search: search.trim(), page: 1, per_page: 25 });
+  return <AssignmentPicker {...props} label="Xe phân công" placeholder="Tìm biển số" 
+    search={search} setSearch={setSearch} loading={query.isFetching} failed={query.isError}
+    options={(query.data?.data ?? []).map((option) => ({ id: option.id, label: option.plate_number }))} />;
 }
 
 export function InstructorFormDialog({
@@ -190,6 +152,9 @@ export function InstructorFormDialog({
           <Field label="Hạng đào tạo" error={errors.license_class?.message}>
             <Select {...register('license_class')}>
               <option value="">-- Hạng --</option>
+              {editing?.license_class && !LICENSE_CLASSES.includes(editing.license_class) && (
+                <option value={editing.license_class}>{editing.license_class}</option>
+              )}
               {LICENSE_CLASSES.map((c) => (
                 <option key={c} value={c}>
                   {c}
@@ -198,6 +163,7 @@ export function InstructorFormDialog({
             </Select>
           </Field>
           <VehiclePicker
+            selectedLabel={editing?.vehicle_plate}
             value={watch('vehicle_id')}
             onChange={(v) => setValue('vehicle_id', v)}
             error={errors.vehicle_id?.message}
@@ -208,9 +174,9 @@ export function InstructorFormDialog({
           <Field label="Điện thoại" error={errors.phone?.message}>
             <Input {...register('phone')} />
           </Field>
-          <Field label="Loại hợp đồng" error={errors.employment_type?.message}>
+          <Field label="Chế độ làm việc" error={errors.employment_type?.message}>
             <Select {...register('employment_type')}>
-              <option value="">-- Loại hợp đồng --</option>
+              <option value="">-- Chế độ làm việc --</option>
               {Object.entries(EMPLOYMENT_LABELS).map(([v, label]) => (
                 <option key={v} value={v}>
                   {label}

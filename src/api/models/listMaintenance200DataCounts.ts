@@ -16,6 +16,7 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 
 export type ListMaintenance200DataCounts = {
   total: number;
+  inspection_soon?: number;
   not_due: number;
   due_soon: number;
   due: number;

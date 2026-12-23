@@ -2,7 +2,7 @@
 export function fmtDate(value?: string | null): string {
   if (!value) return '—';
   const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? value : d.toLocaleDateString('vi-VN');
+  return Number.isNaN(d.getTime()) ? value : d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
 
 export function fmtDateTime(value?: string | null): string {
