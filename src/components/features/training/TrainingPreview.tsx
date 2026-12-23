@@ -86,9 +86,6 @@ const AuditLogPage = lazy(() =>
 const InspectionsPage = lazy(() =>
   import('../admin/OperationsPages').then((m) => ({ default: m.InspectionsPage })),
 );
-const ViolationsPage = lazy(() =>
-  import('../admin/OperationsPages').then((m) => ({ default: m.ViolationsPage })),
-);
 const ExamSessionsPage = lazy(() =>
   import('@/components/features/admin/ExamsPages').then((m) => ({
     default: m.ExamSessionsPage,
@@ -829,10 +826,9 @@ export default function TrainingAdmin({
     graduation: pageIsReal ? <GraduationEligibilityPage /> : <Graduation />,
     settings: pageIsReal ? <SettingsPage /> : <Settings />,
     audit: pageIsReal ? <AuditLogPage /> : <Audit />,
-    // inspections/violations: khi pageIsReal dùng trang API; demo
+    // inspections: khi pageIsReal dùng trang API; demo
     // mode rơi về RecordPage mock qua nhánh `module && !pageIsReal`.
     inspections: <InspectionsPage />,
-    violations: <ViolationsPage />,
     quality: pageIsReal ? <QualityDashboardPage /> : apiOnly,
     documents: <DocumentsPage />,
     regulations: <RegulationsPage school={menuModel === 'SCHOOL_ATTACHED'} />,

@@ -150,6 +150,11 @@ export default function InstructorsPage() {
       },
       { id: 'class', header: 'Hạng', cell: (t) => t.license_class || '—' },
       {
+        id: 'students',
+        header: 'Học viên phụ trách',
+        cell: (t) => String(t.student_count ?? 0),
+      },
+      {
         id: 'vehicle',
         header: 'Xe phân công',
         cell: (t) =>

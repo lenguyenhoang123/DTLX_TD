@@ -20,4 +20,8 @@ to?: string;
 course_id?: string;
 instructor_id?: string;
 investor_id?: string;
+/**
+ * Năm của monthly[12]; bỏ trống = năm hiện tại giờ Việt Nam.
+ */
+year?: number;
 };

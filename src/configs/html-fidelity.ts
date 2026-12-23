@@ -30,7 +30,7 @@ export const HTML_PAGES = {
   hdqt: { label: 'Tổng quan HĐQT', routes: ['my-center'], source: '1327–1341' },
   overview: { label: 'Tổng quan', routes: ['overview'], source: '363–378' },
   workflow: { label: 'Quy trình khoá học', routes: ['workflow'], source: '1123–1134' },
-  alerts: { label: 'Cảnh báo hồ sơ', routes: ['alerts', 'violations'], source: '1135–1147' },
+  alerts: { label: 'Cảnh báo hồ sơ', routes: ['alerts'], source: '1135–1147' },
   courses: { label: 'Khoá học – báo cáo 1', routes: ['courses', 'report1'], source: '1203–1224' },
   students: { label: 'Học viên', routes: ['students'], source: '1148–1200' },
   certificates: {
@@ -374,7 +374,7 @@ export const SCHOOL_HTML_MENUS = {
   BOARD_CHAIRMAN: ['school-council', 'org-units', 'school-board-finance', 'school-candidate-report', 'school-reports', 'allocation', 'budgets'],
   BOARD_MEMBER: ['school-council', 'org-units', 'school-board-finance', 'school-candidate-report', 'school-reports'],
   PRINCIPAL: ['school-management', 'school-governance', 'school-council', 'org-units', 'overview', 'approvals', 'school-finance-overview', 'school-candidate-report', 'school-reports', 'school-admissions', 'courses', 'cabins', 'exams', 'inspections', 'allocation', 'budgets', 'audit', 'school-legal'],
-  VICE_PRINCIPAL: ['school-management', 'school-governance', 'org-units', 'overview', 'workflow', 'alerts', 'school-admissions', 'courses', 'cabins', 'students', 'school-candidate-report', 'exams', 'yard-bookings', 'inspections', 'allocation', 'approvals', 'school-legal'],
+  VICE_PRINCIPAL: ['school-management', 'school-governance', 'org-units', 'overview', 'workflow', 'alerts', 'school-admissions', 'courses', 'cabins', 'students', 'school-candidate-report', 'exams', 'yard-bookings', 'inspections', 'allocation', 'school-legal'],
   ACADEMIC_DEPARTMENT: ['org-units', 'workflow', 'courses', 'cabins', 'school-candidate-report', 'exams', 'audit', 'school-legal'],
   ACCOUNTANT: ['finance', 'transactions', 'submissions', 'exams', 'yard-bookings', 'payroll', 'budgets', 'approvals', 'school-reports'],
   INSPECTION_STAFF: ['org-units', 'exams', 'school-candidate-report', 'alerts', 'workflow', 'audit', 'school-legal'],

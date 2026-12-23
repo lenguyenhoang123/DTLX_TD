@@ -17,6 +17,8 @@ import type { Summary200DataByCourseItem } from './summary200DataByCourseItem';
 import type { Summary200DataByClassItem } from './summary200DataByClassItem';
 import type { Summary200DataByStepItem } from './summary200DataByStepItem';
 import type { Summary200DataBySourceItem } from './summary200DataBySourceItem';
+import type { Summary200DataPassByCourseItem } from './summary200DataPassByCourseItem';
+import type { Summary200DataPassTotal } from './summary200DataPassTotal';
 
 /**
  * @nullable
@@ -34,4 +36,6 @@ export type Summary200Data = {
   by_class: Summary200DataByClassItem[];
   by_step: Summary200DataByStepItem[];
   by_source: Summary200DataBySourceItem[];
+  pass_by_course: Summary200DataPassByCourseItem[];
+  pass_total: Summary200DataPassTotal;
 } | null;

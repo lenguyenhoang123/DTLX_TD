@@ -6,6 +6,7 @@ import { FormDialog } from '@/components/shared/FormDialog';
 import { getErrorMessage } from '@/utils/error';
 import type { PaymentRequest } from '@/api/models';
 import { PAYMENT_METHODS } from '@/components/features/admin/format';
+import { ProofPicker } from '@/components/features/admin/finance/payments/ProofPicker';
 
 export function PaymentFormDialog({
   open,
@@ -22,7 +23,7 @@ export function PaymentFormDialog({
   title: string;
   hint?: string;
   showAllowOverpay?: boolean;
-  /** Cho phép đính kèm file minh chứng (ảnh/PDF) — tập sân. */
+  /** Cho phép đính kèm file minh chứng (ảnh/PDF) — phiếu nộp, tập sân, thu chi. */
   showProof?: boolean;
   defaultAmount?: number;
   onSubmit: (v: PaymentRequest, proof?: File) => Promise<void>;
@@ -35,6 +36,7 @@ export function PaymentFormDialog({
   const [note, setNote] = useState('');
   const [allowOverpay, setAllowOverpay] = useState(false);
   const [proof, setProof] = useState<File | null>(null);
+  const [preparing, setPreparing] = useState(false);
   const [pending, setPending] = useState(false);
   const submit = async () => {
     const n = Math.round(Number(amount));
@@ -42,16 +44,9 @@ export function PaymentFormDialog({
       toast.error('Nhập số tiền hợp lệ (> 0)');
       return;
     }
-    if (proof) {
-      const ext = proof.name.split('.').pop()?.toLowerCase() ?? '';
-      if (!['jpg', 'jpeg', 'png', 'webp', 'pdf'].includes(ext)) {
-        toast.error('Minh chứng chỉ nhận ảnh JPG/PNG/WebP hoặc PDF.');
-        return;
-      }
-      if (proof.size > 100 * 1024 * 1024) {
-        toast.error('Tệp vượt quá giới hạn 100 MB.');
-        return;
-      }
+    if (preparing) {
+      toast.error('Đang xử lý tệp chứng từ, vui lòng chờ.');
+      return;
     }
     setPending(true);
     try {
@@ -118,13 +113,13 @@ export function PaymentFormDialog({
         <Field
           label="File minh chứng"
           className="mt-3"
-          hint="Ảnh biên nhận / chuyển khoản (JPG, PNG, WebP, PDF — tuỳ chọn)"
+          hint="Ảnh biên nhận / chuyển khoản (tối đa 10 MB; ảnh được thu nhỏ trước khi gửi)"
         >
-          <input
-            type="file"
-            accept=".jpg,.jpeg,.png,.webp,.pdf"
-            className="w-full text-sm file:mr-3 file:rounded-md file:border file:bg-muted file:px-3 file:py-1.5 file:text-xs"
-            onChange={(e) => setProof(e.target.files?.[0] ?? null)}
+          <ProofPicker
+            value={proof}
+            onChange={setProof}
+            onBusy={setPreparing}
+            disabled={pending}
           />
         </Field>
       )}
@@ -142,7 +137,7 @@ export function PaymentFormDialog({
         <Button variant="outline" onClick={onClose} disabled={pending}>
           Đóng
         </Button>
-        <Button variant="success" onClick={() => void submit()} loading={pending}>
+        <Button variant="success" onClick={() => void submit()} loading={pending} disabled={preparing}>
           {pending ? 'Đang ghi...' : 'Ghi nhận'}
         </Button>
       </div>

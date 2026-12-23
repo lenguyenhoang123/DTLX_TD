@@ -297,7 +297,6 @@ export const NAV_GROUPS = [
       ['report1', 'Quản lý báo cáo 1'],
       ['online-admissions', 'Hồ sơ online'],
       ['students', 'Học viên – hồ sơ'],
-      ['violations', 'Danh sách vi phạm'],
       ['cabins', 'Lịch cabin'],
       ['dat', 'Lịch DAT'],
     ],

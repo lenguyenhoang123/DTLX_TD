@@ -20,6 +20,8 @@ export interface ServerListOptions<F extends Record<string, unknown>> {
   order?: SortOrder;
   filters?: F;
   debounceMs?: number;
+  initialSearch?: string;
+  initialPage?: number;
   preferenceKey?: string;
 }
 
@@ -56,7 +58,7 @@ export function nextSort(
 export function useServerList<F extends Record<string, unknown> = Record<string, never>>(
   options?: ServerListOptions<F>,
 ) {
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(options?.initialPage ?? 1);
   const key =
     'dtlx360:server-page-size:v4:' +
     (options?.preferenceKey ??
@@ -73,8 +75,8 @@ export function useServerList<F extends Record<string, unknown> = Record<string,
       return options?.perPage ?? 10;
     }
   });
-  const [searchInput, setSearchInput] = useState('');
-  const [search, setSearch] = useState('');
+  const [searchInput, setSearchInput] = useState(options?.initialSearch ?? '');
+  const [search, setSearch] = useState(options?.initialSearch ?? '');
   const [sort, setSort] = useState<string | undefined>(options?.sort);
   const [order, setOrder] = useState<SortOrder>(options?.order ?? 'asc');
   const [filters, setFilters] = useState<F>(options?.filters ?? ({} as F));

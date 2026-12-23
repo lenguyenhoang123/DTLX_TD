@@ -14,9 +14,9 @@ export function StatusBadge({
 /** Badge trạng thái xác nhận pháp lý của văn bản quy định. */
 export function LegalStatusBadge({ status }: { status?: DocMetaLegalStatus | string }) {
   if (status === DocMetaLegalStatus.VERIFIED) {
-    return <span className="ops-badge ops-badge-ok">Đã xác nhận</span>;
+    return <span className="ops-badge ops-badge-ok">Đã xác minh</span>;
   }
-  return <span className="ops-badge">Chưa xác nhận — tham khảo</span>;
+  return <span className="ops-badge">Chưa xác minh — tham khảo</span>;
 }
 
 /** Badge tình trạng hiệu lực văn bản quy định (CN-I05) — UNKNOWN

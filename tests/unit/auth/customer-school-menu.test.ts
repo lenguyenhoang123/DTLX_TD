@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { htmlMenuForRole, HTML_PAGES } from '@/configs/html-fidelity';
 import { UserRole } from '@/api/models';
-import { referenceLabels, schoolRoles } from './customer-school-reference';
+import { expectedMenu, referenceLabels, schoolRoles } from './customer-school-reference';
 
 const normalize = (value: string) => value.normalize('NFC').replace(/[–—]/g, '-').replace(/oá/g, 'óa').replace(/oà/g, 'òa').trim().toLocaleLowerCase('vi');
 
@@ -14,7 +14,7 @@ describe('BQA-03/04 customer SCHOOL_ATTACHED menu configuration', () => {
   });
   for (const fixture of schoolRoles) {
     it(`BQA-MENU ${fixture.role}: exact customer menu configuration`, () => {
-      const expected = fixture.menu.map((key) => normalize(referenceLabels[key])).sort();
+      const expected = expectedMenu(fixture).map((key) => normalize(referenceLabels[key])).sort();
       const actual = (htmlMenuForRole(fixture.role) ?? []).map((key) => normalize(HTML_PAGES[key].label)).sort();
       expect(actual).toEqual(expected);
     });

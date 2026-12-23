@@ -246,6 +246,8 @@ export function InvoicesPage() {
       {creating && <InvoiceCreateDialog onClose={() => setCreating(false)} />}
       {detail && <InvoiceDetailDialog invoice={detail} onClose={() => setDetail(null)} />}
       <PaymentFormDialog
+        // Dialog luôn mount: đổi hoá đơn phải xoá số tiền/ảnh của lần trước.
+        key={paying?.id ?? 'none'}
         open={!!paying}
         onClose={() => setPaying(null)}
         title={`Ghi thực chi — còn phải chi ${fmtMoney(paying?.outstanding)}`}

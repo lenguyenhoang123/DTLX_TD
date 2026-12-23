@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { customerMenuModel, customerRolesForModel, permittedHtmlNavigation, SCHOOL_ONLY_ROLES } from '@/configs/html-fidelity';
 import { canAccessUserPage, resolveAdminHomePage, resolvePermissions } from '@/auth/permissions';
-import { schoolRoles, referenceLabels } from './customer-school-reference';
+import { expectedMenu, schoolRoles, referenceLabels } from './customer-school-reference';
 
 describe('Word V5 / HTML index(6) customer model contract', () => {
   it('defines 12 independent and 19 school roles with 11 shared and 8 school-only', () => {
@@ -19,7 +19,7 @@ describe('Word V5 / HTML index(6) customer model contract', () => {
     it('matches the HTML menu ordering for ' + fixture.role, () => {
       const model = customerMenuModel(fixture.role,'SCHOOL_ATTACHED');
       const navigation = permittedHtmlNavigation(fixture.role, () => true, model);
-      expect(navigation.map(i=>i.label)).toEqual(fixture.menu.map(id=>referenceLabels[id]));
+      expect(navigation.map(i=>i.label)).toEqual(expectedMenu(fixture).map(id=>referenceLabels[id]));
       expect(model).toBe('SCHOOL_ATTACHED');
     });
   }

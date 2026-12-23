@@ -74,7 +74,8 @@ import type {
   UpdateResolutionBody,
   UpdateTask200,
   UpdateTaskBody,
-  VersionConflictResponse
+  VersionConflictResponse,
+  WorkSummary200
 } from '../../models';
 
 import { customInstance } from '../../mutator/custom-instance';
@@ -257,6 +258,98 @@ export function useDashboard<TData = Awaited<ReturnType<typeof dashboard>>, TErr
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getDashboardQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+/**
+ * @summary GET /governance/work-summary (C7).
+ */
+export const workSummary = (
+    
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<WorkSummary200>(
+      {url: `/api/v1/governance/work-summary`, method: 'GET', signal
+    },
+      options);
+    }
+  
+
+
+
+export const getWorkSummaryQueryKey = () => {
+    return [
+    `/api/v1/governance/work-summary`
+    ] as const;
+    }
+
+    
+export const getWorkSummaryQueryOptions = <TData = Awaited<ReturnType<typeof workSummary>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workSummary>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getWorkSummaryQueryKey();
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof workSummary>>> = ({ signal }) => workSummary(requestOptions, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof workSummary>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type WorkSummaryQueryResult = NonNullable<Awaited<ReturnType<typeof workSummary>>>
+export type WorkSummaryQueryError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse
+
+
+export function useWorkSummary<TData = Awaited<ReturnType<typeof workSummary>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof workSummary>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof workSummary>>,
+          TError,
+          Awaited<ReturnType<typeof workSummary>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useWorkSummary<TData = Awaited<ReturnType<typeof workSummary>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workSummary>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof workSummary>>,
+          TError,
+          Awaited<ReturnType<typeof workSummary>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useWorkSummary<TData = Awaited<ReturnType<typeof workSummary>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workSummary>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary GET /governance/work-summary (C7).
+ */
+
+export function useWorkSummary<TData = Awaited<ReturnType<typeof workSummary>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workSummary>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getWorkSummaryQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

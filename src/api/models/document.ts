@@ -23,6 +23,7 @@ export interface Document {
   course_id?: string | null;
   course_code?: string;
   title?: string;
+  has_file?: boolean;
   /** @nullable */
   file_size?: number | null;
   meta?: DocMeta;

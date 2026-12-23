@@ -12,6 +12,7 @@ import { useDeepLinkParam } from '@/hooks/use-deep-link';
 import { getErrorMessage } from '@/utils/error';
 import { queryClient } from '@/lib/query-client';
 import { useDeleteCourse, useListCourses } from '@/api/endpoints/courses/courses';
+import { useSummary } from '@/api/endpoints/reports/reports';
 import type { Course } from '@/api/models';
 import { StatusBadge } from '@/components/features/admin/common';
 import { fmtDate } from '@/components/features/admin/format';
@@ -19,6 +20,9 @@ import { REPORT1_LABELS } from '@/components/features/admin/courses/course-meta'
 import { useTrainingClassOptions } from '@/components/features/admin/courses/useLicenseClasses';
 import { CourseFormDialog } from '@/components/features/admin/courses/CourseFormDialog';
 import { CourseDetail } from '@/components/features/admin/courses/CourseDetail';
+import { PassRateByCourse } from '@/components/features/admin/reports/candidates/PassRateByCourse';
+import { useAuthStore } from '@/stores/auth';
+import { hasPermission } from '@/auth/permissions';
 
 export default function CoursesPage({ mode = 'courses' }: { mode?: 'courses' | 'report1' }) {
   const list = useServerList<{
@@ -53,6 +57,9 @@ export default function CoursesPage({ mode = 'courses' }: { mode?: 'courses' | '
   useDeepLinkParam('course', setViewingId);
   const [deleting, setDeleting] = useState<Course | null>(null);
   const del = useDeleteCourse();
+  const perms = useAuthStore((s) => s.permissions);
+  const canReport = hasPermission(perms, 'report:read');
+  const summary = useSummary(undefined, { query: { enabled: canReport } });
 
   const columns: ServerColumn<Course>[] = useMemo(
     () => [
@@ -289,6 +296,15 @@ export default function CoursesPage({ mode = 'courses' }: { mode?: 'courses' | '
           </div>
         }
       />
+
+      {canReport && summary.data?.data ? (
+        <div className="mt-4">
+          <PassRateByCourse
+            rows={summary.data.data.pass_by_course}
+            total={summary.data.data.pass_total}
+          />
+        </div>
+      ) : null}
 
       {form !== null && <CourseFormDialog course={form} onClose={() => setForm(null)} />}
 

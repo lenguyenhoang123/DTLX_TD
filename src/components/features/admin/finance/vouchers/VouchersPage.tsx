@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Check, Plus, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -13,10 +13,13 @@ import { useAuthStore } from '@/stores/auth';
 import { queryClient } from '@/lib/query-client';
 import { getErrorMessage } from '@/utils/error';
 import { StatusBadge } from '@/components/features/admin/common';
-import { fmtDateTime, fmtMoney, PAYMENT_METHODS } from '@/components/features/admin/format';
+import { fmtDate, fmtDateTime, fmtMoney, PAYMENT_METHODS } from '@/components/features/admin/format';
 import { PaymentFormDialog } from '@/components/features/admin/finance/payments/PaymentFormDialog';
+import { ProofPicker } from '@/components/features/admin/finance/payments/ProofPicker';
+import { recordWithProof } from '@/components/features/admin/finance/payments/payment-proof';
+import { ALLOWED_DOC_EXT, validateAndPrepareDocumentFile } from '@/components/features/admin/upload';
 import { RecordHistoryTab } from '@/components/features/admin/operations/audit/RecordHistoryTab';
-import { useApprovalPreview, useApproveVoucher, useCreateVoucher, useListVouchers, usePayVoucher, useRejectVoucher } from '@/api/endpoints/finance/finance';
+import { uploadVoucherProof, useApprovalPreview, useApproveVoucher, useAttachVoucherPaymentProof, useCreateVoucher, useListVouchers, usePayVoucher, useRejectVoucher, voucherProofUrl } from '@/api/endpoints/finance/finance';
 import type { ListVouchers200DataItem as VoucherView, ListVouchersParams } from '@/api/models';
 type ListVouchersDirection = NonNullable<ListVouchersParams['direction']>;
 type CreateVoucherRequestPaymentMethod = string;
@@ -46,6 +49,7 @@ export function VouchersPage({approvalOnly = false}: {approvalOnly?: boolean}) {
   const approve = useApproveVoucher();
   const reject = useRejectVoucher();
   const pay = usePayVoucher();
+  const attach = useAttachVoucherPaymentProof();
 
   const [openNew, setOpenNew] = useState(false);
   const [paying, setPaying] = useState<VoucherView | null>(null);
@@ -62,6 +66,8 @@ export function VouchersPage({approvalOnly = false}: {approvalOnly?: boolean}) {
   const [paidBy, setPaidBy] = useState('');
   const [desc, setDesc] = useState('');
   const [payNow, setPayNow] = useState(false);
+  const [proof, setProof] = useState<File | null>(null);
+  const [proofBusy, setProofBusy] = useState(false);
 
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ['/api/v1/finance/vouchers'] });
@@ -219,8 +225,12 @@ export function VouchersPage({approvalOnly = false}: {approvalOnly?: boolean}) {
       toast.error('Nhập nội dung chứng từ');
       return;
     }
+    if (proofBusy) {
+      toast.error('Đang xử lý tệp chứng từ, vui lòng chờ.');
+      return;
+    }
     try {
-      await create.mutateAsync({ data: {
+      const created = await create.mutateAsync({ data: {
         direction: dir,
         category: cat,
         voucher_no: vNo.trim() || undefined,
@@ -232,12 +242,39 @@ export function VouchersPage({approvalOnly = false}: {approvalOnly?: boolean}) {
         description: desc.trim(),
         pay_immediately: payNow,
       } });
-      toast.success(dir === 'IN' ? 'Đã ghi nhận phiếu thu' : 'Đã tạo phiếu chi vận hành');
+      const voucher = created.data;
+      const paymentCount = (
+        (voucher?.details as { payments?: unknown[] } | undefined)?.payments ?? []
+      ).length;
+      if (proof && voucher?.id) {
+        // Có ảnh: đính vào dòng thanh toán vừa tạo (index 0). Phiếu chưa
+        // có payment (chờ duyệt) thì để trống, đính sau ở Lịch sử.
+        if (paymentCount === 0) {
+          toast.warning('Đã lưu phiếu; ảnh chưa được đính vì phiếu chưa ghi nhận thanh toán. Hãy chọn lại ảnh khi ghi thực chi.');
+        } else {
+          try {
+            await recordWithProof(
+              proof,
+              async (file) => (await uploadVoucherProof(voucher.id, { file })).data?.file_key,
+              async (proofKey) => {
+                if (!proofKey) throw new Error('Không nhận được mã tệp chứng từ.');
+                await attach.mutateAsync({ id: voucher.id, index: 0, data: { proof_key: proofKey } });
+              },
+            );
+            toast.success('Đã lưu phiếu và đính ảnh chứng từ');
+          } catch {
+            toast.error('Đã lưu phiếu nhưng chưa đính được ảnh; mở Lịch sử để thêm.');
+          }
+        }
+      } else {
+        toast.success(dir === 'IN' ? 'Đã ghi nhận phiếu thu' : 'Đã tạo phiếu chi vận hành');
+      }
       setOpenNew(false);
       setAmount('');
       setDesc('');
       setVNo('');
       setCounterparty('');
+      setProof(null);
       invalidate();
     } catch (e) {
       toast.error(getErrorMessage(e));
@@ -258,7 +295,7 @@ export function VouchersPage({approvalOnly = false}: {approvalOnly?: boolean}) {
             onClick={() => {
               setDir('OUT');
               setCat('UTILITIES');
-              setOpenNew(true);
+              setProof(null); setOpenNew(true);
             }}
           >
             <Plus size={16} /> Lập phiếu thu / chi
@@ -403,25 +440,50 @@ export function VouchersPage({approvalOnly = false}: {approvalOnly?: boolean}) {
               Ghi nhận đã thực chi ngay nếu nằm trong hạn mức tự duyệt
             </label>
           )}
+          {(dir === 'IN' || payNow) && (
+            <Field
+              label="Ảnh chứng từ"
+              className="sm:col-span-2"
+              hint="Tối đa 10 MB; ảnh được thu nhỏ trước khi gửi. Ảnh được đính sau khi lập phiếu."
+            >
+              <ProofPicker
+                value={proof}
+                onChange={setProof}
+                onBusy={setProofBusy}
+                disabled={create.isPending}
+              />
+            </Field>
+          )}
         </div>
         <div className="mt-4 flex justify-end gap-2">
           <Button variant="outline" onClick={() => setOpenNew(false)}>
             Huỷ
           </Button>
-          <Button onClick={() => void onCreate()} disabled={create.isPending}>
+          <Button onClick={() => void onCreate()} disabled={create.isPending || proofBusy}>
             {create.isPending ? 'Đang lưu...' : 'Lưu chứng từ'}
           </Button>
         </div>
       </FormDialog>
 
       <PaymentFormDialog
+        key={paying?.id ?? 'none'}
         open={!!paying}
         onClose={() => setPaying(null)}
         title={`Ghi nhận thực chi — ${paying?.voucher_no || paying?.description || ''}`}
         hint={paying ? `Còn phải chi: ${fmtMoney(paying.outstanding)}` : undefined}
-        onSubmit={async (v) => {
+        showProof
+        onSubmit={async (v, proof) => {
           if (!paying) return;
-          await pay.mutateAsync({ id: paying.id, data: v });
+          const id = paying.id;
+          // Hai bước: tải chứng từ lấy file_key → đính vào entry.
+          // Tải lỗi thì ném ra, KHÔNG ghi nhận thực chi.
+          await recordWithProof(
+            proof,
+            async (file) => (await uploadVoucherProof(id, { file })).data?.file_key,
+            async (proofKey) => {
+              await pay.mutateAsync({ id, data: { ...v, proof_key: proofKey } });
+            },
+          );
           toast.success('Đã ghi nhận thực chi');
           invalidate();
         }}
@@ -446,11 +508,16 @@ export function VouchersPage({approvalOnly = false}: {approvalOnly?: boolean}) {
         onOpenChange={(o) => !o && setHistoryFor(null)}
         title={`Lịch sử thay đổi — ${historyFor?.voucher_no || historyFor?.description || ''}`}
       >
-        <RecordHistoryTab
-          entityType="financial_transactions"
-          entityId={historyFor?.id}
-          enabled={!!historyFor}
-        />
+        <div className="space-y-4">
+          {historyFor && (
+            <VoucherPaymentHistory key={historyFor.id} voucher={historyFor} />
+          )}
+          <RecordHistoryTab
+            entityType="financial_transactions"
+            entityId={historyFor?.id}
+            enabled={!!historyFor}
+          />
+        </div>
       </FormDialog>
     </section>
   );
@@ -483,6 +550,145 @@ function ApprovalTierHint({ amount }: { amount: string }) {
         {TIER_BADGE[d.required_tier ?? ''] ?? '—'}
       </span>
     </p>
+  );
+}
+
+type VoucherPayment = {
+  amount?: number;
+  paid_at?: string;
+  payment_method?: string;
+  reference?: string;
+  proof_key?: string;
+};
+
+/** Lịch sử thực chi của phiếu: xem ảnh chứng từ, hoặc đính ảnh còn
+ * thiếu (dòng tạo ngay khi lập phiếu hay ảnh quên đính) — YC-46. */
+function VoucherPaymentHistory({ voucher }: { voucher: VoucherView }) {
+  const [view, setView] = useState(voucher);
+  const [opening, setOpening] = useState<string | null>(null);
+  const [attachIndex, setAttachIndex] = useState<number | null>(null);
+  const attach = useAttachVoucherPaymentProof();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const canWrite = hasPermission(useAuthStore((s) => s.permissions), 'finance:write');
+  const payments = (view.details?.payments ?? []) as VoucherPayment[];
+  const openProof = async (key: string) => {
+    setOpening(key);
+    try {
+      const res = await voucherProofUrl(view.id, { key });
+      const url = res.data?.url;
+      if (!url) {
+        toast.error('Không mở được chứng từ.');
+        return;
+      }
+      window.open(url, '_blank', 'noopener');
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setOpening(null);
+    }
+  };
+  const onPick = async (f: File | null) => {
+    if (!f || attachIndex == null) return;
+    const index = attachIndex;
+    try {
+      const prepared = await validateAndPrepareDocumentFile(f);
+      if (!prepared.ok) {
+        toast.error(prepared.error);
+        return;
+      }
+      let savedKey: string | undefined;
+      await recordWithProof(
+        prepared.file,
+        async (file) => (await uploadVoucherProof(view.id, { file })).data?.file_key,
+        async (proofKey) => {
+          if (!proofKey) throw new Error('Không nhận được mã tệp chứng từ.');
+          savedKey = proofKey;
+          await attach.mutateAsync({ id: view.id, index, data: { proof_key: proofKey } });
+        },
+      );
+      // Cập nhật ngay bảng đang mở, không phải đóng rồi mở lại.
+      if (savedKey) {
+        setView((prev) => {
+          const details = { ...(prev.details ?? {}) };
+          const rows = [...(((details.payments ?? []) as VoucherPayment[]))];
+          rows[index] = { ...rows[index], proof_key: savedKey };
+          details.payments = rows;
+          return { ...prev, details };
+        });
+      }
+      toast.success('Đã đính chứng từ');
+      void queryClient.invalidateQueries({ queryKey: ['/api/v1/finance/vouchers'] });
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    }
+  };
+  return (
+    <div>
+      <input
+        ref={fileRef}
+        type="file"
+        accept={ALLOWED_DOC_EXT.map((ext) => `.${ext}`).join(',')}
+        className="hidden"
+        onChange={(e) => {
+          void onPick(e.target.files?.[0] ?? null);
+          e.target.value = '';
+        }}
+      />
+      <p className="mb-1 font-medium">Lịch sử thanh toán</p>
+      {payments.length ? (
+        <div className="ops-mini-table">
+          <table>
+            <thead>
+              <tr className="border-b text-left">
+                <th className="p-1">Ngày</th>
+                <th className="p-1 text-right">Số tiền</th>
+                <th className="p-1">Phương thức</th>
+                <th className="p-1">Tham chiếu</th>
+                <th className="p-1">Chứng từ</th>
+              </tr>
+            </thead>
+            <tbody>
+              {payments.map((p, i) => (
+                <tr key={i} className="border-b last:border-none">
+                  <td className="p-1">{fmtDate(p.paid_at)}</td>
+                  <td className="p-1 text-right">{fmtMoney(p.amount)}</td>
+                  <td className="p-1">{PAYMENT_METHODS[p.payment_method ?? ''] ?? '—'}</td>
+                  <td className="p-1">{p.reference ?? '—'}</td>
+                  <td className="p-1">
+                    {p.proof_key ? (
+                      <button
+                        type="button"
+                        className="text-primary underline"
+                        disabled={opening === p.proof_key}
+                        onClick={() => void openProof(p.proof_key!)}
+                      >
+                        Xem chứng từ
+                      </button>
+                    ) : canWrite ? (
+                      <button
+                        type="button"
+                        className="text-primary underline"
+                        disabled={attach.isPending}
+                        onClick={() => {
+                          setAttachIndex(i);
+                          fileRef.current?.click();
+                        }}
+                      >
+                        Thêm chứng từ
+                      </button>
+                    ) : (
+                      '—'
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className="text-xs text-muted-foreground">Chưa ghi nhận khoản thanh toán nào.</p>
+      )}
+    </div>
   );
 }
 
