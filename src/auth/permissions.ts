@@ -633,6 +633,11 @@ export function resolvePermissions(
   const known = catalogPermissionCodes();
   const knownSet = known ? new Set(known) : KNOWN_PERMISSIONS;
   for (const p of extra ?? []) if (knownSet.has(p)) perms.add(p);
+  // Phó Hiệu trưởng không duyệt chi, kể cả khi được cấp thêm quyền.
+  if (role === 'VICE_PRINCIPAL') {
+    perms.delete('finance:approve');
+    perms.delete('owner:approve_large');
+  }
   if (isReadOnlyRole(role)) {
     const readPermissions = new Set([
       'finance:hub', 'board:finance_detail', 'board:salary_view', 'board:debt_view',

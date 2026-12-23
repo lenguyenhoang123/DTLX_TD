@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { HTML_PAGES, htmlMenuForRole, permittedHtmlNavigation } from '@/configs/html-fidelity';
 import { canAccessUserPage, unavailableHtmlPage, resolvePermissions } from '@/auth/permissions';
 import { previewGroups } from '@/components/features/role-preview/role-preview-model';
-import { referenceLabels, schoolRoles } from './customer-school-reference';
+import { expectedMenu, referenceLabels, schoolRoles } from './customer-school-reference';
 
 const normalize = (value: string) => value.normalize('NFC').replace(/[–—]/g, '-').replace(/oá/g, 'óa').replace(/oà/g, 'òa').trim().toLocaleLowerCase('vi');
 
 describe('BQA school navigation and authorization boundaries', () => {
   for (const fixture of schoolRoles) {
     it('preserves ordered school navigation and preview for ' + fixture.role, () => {
-      const expected = fixture.menu.map((id) => normalize(referenceLabels[id]));
+      const expected = expectedMenu(fixture).map((id) => normalize(referenceLabels[id]));
       const menu = (htmlMenuForRole(fixture.role, 'SCHOOL_ATTACHED') ?? []).map((id) => normalize(HTML_PAGES[id].label));
       const preview = previewGroups(fixture.role, 'SCHOOL_ATTACHED').flatMap((group) => group.pages).map((p) => normalize(p.label));
       expect(menu).toEqual(expected);

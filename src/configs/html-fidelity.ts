@@ -374,7 +374,7 @@ export const SCHOOL_HTML_MENUS = {
   BOARD_CHAIRMAN: ['school-council', 'org-units', 'school-board-finance', 'school-candidate-report', 'school-reports', 'allocation', 'budgets'],
   BOARD_MEMBER: ['school-council', 'org-units', 'school-board-finance', 'school-candidate-report', 'school-reports'],
   PRINCIPAL: ['school-management', 'school-governance', 'school-council', 'org-units', 'overview', 'approvals', 'school-finance-overview', 'school-candidate-report', 'school-reports', 'school-admissions', 'courses', 'cabins', 'exams', 'inspections', 'allocation', 'budgets', 'audit', 'school-legal'],
-  VICE_PRINCIPAL: ['school-management', 'school-governance', 'org-units', 'overview', 'workflow', 'alerts', 'school-admissions', 'courses', 'cabins', 'students', 'school-candidate-report', 'exams', 'yard-bookings', 'inspections', 'allocation', 'approvals', 'school-legal'],
+  VICE_PRINCIPAL: ['school-management', 'school-governance', 'org-units', 'overview', 'workflow', 'alerts', 'school-admissions', 'courses', 'cabins', 'students', 'school-candidate-report', 'exams', 'yard-bookings', 'inspections', 'allocation', 'school-legal'],
   ACADEMIC_DEPARTMENT: ['org-units', 'workflow', 'courses', 'cabins', 'school-candidate-report', 'exams', 'audit', 'school-legal'],
   ACCOUNTANT: ['finance', 'transactions', 'submissions', 'exams', 'yard-bookings', 'payroll', 'budgets', 'approvals', 'school-reports'],
   INSPECTION_STAFF: ['org-units', 'exams', 'school-candidate-report', 'alerts', 'workflow', 'audit', 'school-legal'],

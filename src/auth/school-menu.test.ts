@@ -26,6 +26,15 @@ const cases = [
 ] as const;
 
 describe('school role home and menu', () => {
+  it('never lets the vice principal approve spending, even with extra grants', () => {
+    const perms = resolvePermissions(UserRole.VICE_PRINCIPAL, ['finance:read', 'finance:approve', 'owner:approve_large']);
+    expect(perms.has('finance:read')).toBe(true);
+    expect(perms.has('finance:approve')).toBe(false);
+    expect(perms.has('owner:approve_large')).toBe(false);
+    const menu = permittedHtmlNavigation(UserRole.VICE_PRINCIPAL, () => true);
+    expect(menu.map((item) => item.id)).not.toContain('approvals');
+  });
+
   it.each(cases)('%s follows the school menu contract', (role, expected) => {
     const perms = resolvePermissions(role, []);
     const menu = permittedHtmlNavigation(role, (route) => routeAccessibleForRole(role, perms, route));

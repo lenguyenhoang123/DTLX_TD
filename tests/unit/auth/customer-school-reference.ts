@@ -304,6 +304,10 @@ export const schoolRoles = [
   }
 ] as const;
 
+// Chủ dự án chốt 23/12/2026: Phó Hiệu trưởng không duyệt chi, khác bản HTML của khách.
+export const expectedMenu = (fixture: (typeof schoolRoles)[number]): readonly string[] =>
+  fixture.role === 'VICE_PRINCIPAL' ? fixture.menu.filter((id) => id !== 'duyetchi') : fixture.menu;
+
 export const referenceLabels: Record<string, string> = {
   hdtruong: 'Hội đồng trường', cocau: 'Cơ cấu tổ chức', hdqt: 'Tổng quan tài chính',
   bcthisinh: 'Báo cáo thí sinh', baocao: 'Báo cáo', luuluong: 'Phân bổ lưu lượng',
