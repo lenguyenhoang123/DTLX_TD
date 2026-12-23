@@ -129,11 +129,10 @@ export function ExamSessionsPage({
           ))}
         </div>
       )}
-      <SessionFormDialog
-        type={type}
-        session={editing}
-        onClose={() => setEditing(null)}
-      />
+      {/* Chỉ gắn khi mở: ô nhập lấy giá trị của kỳ thi đúng một lần lúc gắn. */}
+      {editing !== null && (
+        <SessionFormDialog type={type} session={editing} onClose={() => setEditing(null)} />
+      )}
     </div>
   );
 }
