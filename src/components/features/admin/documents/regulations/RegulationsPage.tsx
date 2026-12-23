@@ -162,7 +162,7 @@ export function RegulationsPage({ school = false }: { school?: boolean }) {
             <header>
               <h2 className="text-lg font-semibold">Văn bản đang áp dụng</h2>
             </header>
-            <p className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+            <p className="rounded-md border border-warning/30 bg-warning-soft p-3 text-sm text-warning">
               Văn bản chưa xác nhận chỉ mang tính tham khảo — trạng thái pháp lý do người quản trị
               đánh dấu, hệ thống không tự suy diễn quy định hiện hành.
             </p>

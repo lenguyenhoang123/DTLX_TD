@@ -26,13 +26,28 @@ export function canReadPortalScope(
   );
 }
 
-/** Quota rows come from dashboard/me, not the unrestricted course catalog. */
-export function investorCourseOptions(quota: QuotaRow[], investorId: string) {
-  if (!investorId) return [];
+export function remainingSubmissionSlots(row: QuotaRow) {
+  return Math.max(0, (row.allocated_slots ?? 0) - (row.filed_count ?? 0));
+}
+
+export function investorSubmissionAvailability(
+  quota: readonly QuotaRow[],
+  investorId: string,
+  state: 'loading' | 'error' | 'ready',
+) {
+  const allocated = quota.filter((row) => investorId && row.investor_id === investorId && row.course_id);
   const options = new Map<string, { id: string; label: string }>();
-  for (const row of quota) {
-    if (!row.course_id || (row.investor_id && row.investor_id !== investorId)) continue;
+  for (const row of allocated) {
+    if (!row.course_id || row.filed_count == null || remainingSubmissionSlots(row) === 0) continue;
     options.set(row.course_id, { id: row.course_id, label: row.course_code ?? row.course_id });
   }
-  return [...options.values()];
+  const courses = [...options.values()];
+  if (state === 'loading') return { courses, reason: 'Đang kiểm tra số hồ sơ được nộp.' };
+  if (state === 'error') return { courses, reason: 'Không tải được số hồ sơ được nộp.' };
+  if (!allocated.length) return { courses, reason: 'Chưa được phân bổ số hồ sơ được nộp.' };
+  if (courses.length) return { courses, reason: undefined };
+  if (allocated.some((row) => row.filed_count == null)) {
+    return { courses, reason: 'Không tải được số hồ sơ được nộp.' };
+  }
+  return { courses, reason: 'Đã hết số hồ sơ được nộp.' };
 }

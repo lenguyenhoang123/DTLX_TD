@@ -11,7 +11,7 @@ export function MetricCard({
 }: {
   label: string;
   value: ReactNode;
-  hint?: string;
+  hint?: ReactNode;
   warn?: boolean;
   className?: string;
 }) {

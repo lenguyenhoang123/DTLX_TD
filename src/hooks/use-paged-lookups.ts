@@ -15,13 +15,13 @@ export async function fetchLookupPages<T extends { id?: string }>(
     signal?.throwIfAborted();
     const result = await fetchPage(page, LOOKUP_PAGE_SIZE);
     signal?.throwIfAborted();
-    if (!Array.isArray(result.data)) throw new Error('API không trả danh sách hợp lệ.');
+    if (!Array.isArray(result.data)) throw new Error('Không tải được danh sách.');
     const pages = result.meta?.total_pages;
     if (typeof pages !== 'number' || !Number.isSafeInteger(pages) || pages < 0) {
-      throw new Error('API không trả thông tin phân trang hợp lệ.');
+      throw new Error('Không tải được thông tin phân trang.');
     }
     if (result.meta?.page != null && result.meta.page !== page)
-      throw new Error('API trả sai trang dữ liệu.');
+      throw new Error('Không tải được trang đã chọn.');
     if (page === 1) totalPages = Math.max(1, pages);
     if (page < totalPages && !result.data.length)
       throw new Error('Danh sách thay đổi trong khi tải. Vui lòng thử lại.');

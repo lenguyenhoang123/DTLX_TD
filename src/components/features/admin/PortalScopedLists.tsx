@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useListStudents } from '@/api/endpoints/students/students';
 import {
   useGetEnrollmentProgress,
   useListEnrollments,
 } from '@/api/endpoints/enrollments/enrollments';
 import { useListSubmissions } from '@/api/endpoints/finance/finance';
-import type { QuotaRow, Student, SubmissionView } from '@/api/models';
+import type { Student, SubmissionView } from '@/api/models';
 import { useAuthStore } from '@/stores/auth';
 import { FormDialog } from '@/components/shared/FormDialog';
 import { EmptyState, Loading } from '@/components/shared/Feedback';
@@ -18,7 +18,7 @@ import { EnrollmentDocumentsPanel } from './EnrollmentDocumentsPanel';
 import { SubmissionCreateDialog, SubmissionDetailDialog } from './BillingPages';
 import { fmtDate, fmtMoney, WORKFLOW_STEPS } from './format';
 
-import { canReadPortalScope, investorCourseOptions, type PortalScope } from './portal-scope';
+import { canReadPortalScope, type investorSubmissionAvailability, type PortalScope } from './portal-scope';
 
 function EnrollmentProgress({ id }: { id: string }) {
   const progress = useGetEnrollmentProgress(id);
@@ -212,19 +212,40 @@ const submissionColumns: ServerColumn<SubmissionView>[] = [
   { id: 'debt', header: 'Còn lại', cell: (s) => money(s.outstanding) },
 ];
 
+export function ScopedSubmissionButton({
+  availability,
+  label,
+}: {
+  availability: ReturnType<typeof investorSubmissionAvailability>;
+  label: string;
+}) {
+  const canWrite = useAuthStore((s) => s.permissions.has('finance:write'));
+  const [creating, setCreating] = useState(false);
+  const reasonId = useId();
+  const { courses, reason } = availability;
+  if (!canWrite) return null;
+  return (
+    <div className="space-y-1">
+      <Button disabled={!!reason} aria-describedby={reason ? reasonId : undefined}
+        onClick={() => setCreating(true)}>
+        {label}
+      </Button>
+      {reason && <p id={reasonId} className="text-sm text-muted-foreground">{reason}</p>}
+      {creating && <SubmissionCreateDialog scopedCourses={courses} onClose={() => setCreating(false)} />}
+    </div>
+  );
+}
+
 export function ScopedSubmissions({
   investorId,
-  quota,
+  availability,
 }: {
   investorId: string;
-  quota: QuotaRow[];
+  availability: ReturnType<typeof investorSubmissionAvailability>;
 }) {
   const user = useAuthStore((s) => s.user);
   const permissions = useAuthStore((s) => s.permissions);
-  const canWrite = permissions.has('finance:write');
-  const [creating, setCreating] = useState(false);
   const [detail, setDetail] = useState<SubmissionView | null>(null);
-  const courses = investorCourseOptions(quota, investorId);
   const allowed = canReadPortalScope(
     user,
     { role: 'INVESTOR', entityId: investorId },
@@ -240,11 +261,9 @@ export function ScopedSubmissions({
   return (
     <>
       <ServerTable
-        toolbar={
-          canWrite && courses.length > 0 ? (
-            <Button onClick={() => setCreating(true)}>Lập phiếu nộp</Button>
-          ) : undefined
-        }
+        toolbar={permissions.has('finance:write')
+          ? <ScopedSubmissionButton availability={availability} label="Lập phiếu nộp" />
+          : undefined}
         columns={[
           ...submissionColumns,
           {
@@ -275,9 +294,6 @@ export function ScopedSubmissions({
         onPage={list.setPage}
         onPerPage={list.setPageSize}
       />
-      {canWrite && creating && (
-        <SubmissionCreateDialog scopedCourses={courses} onClose={() => setCreating(false)} />
-      )}
       {detail && <SubmissionDetailDialog submission={detail} onClose={() => setDetail(null)} />}
     </>
   );

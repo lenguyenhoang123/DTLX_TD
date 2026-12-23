@@ -51,3 +51,22 @@ export function detailLabel(detail?: string): string {
   }
   return detail;
 }
+
+export const VEHICLE_ALERT_LABELS: Record<string, string> = {
+  permit: 'Giấy phép tập lái',
+  inspection: 'Đăng kiểm',
+  insurance: 'Bảo hiểm',
+  rental: 'Hợp đồng thuê',
+};
+
+export const STUDENT_ALERT_LABELS: Record<string, string> = {
+  health_check_expired: 'Giấy khám SK hết hạn',
+  dossier_incomplete: 'Hồ sơ chưa đủ',
+  c08_violations: 'Vi phạm C08',
+  ekyc_unverified: 'Chưa xác thực định danh',
+  progress_below_standard: 'Tiến độ chưa đạt',
+  cccd_address_changed: 'CCCD đổi địa chỉ',
+  exam_absent: 'Vắng thi sát hạch',
+  retention_expiring: 'Bảo lưu sắp hết hạn',
+  retention_expired: 'Bảo lưu đã hết hạn',
+};

@@ -162,7 +162,7 @@ export function TeacherStudentRow({
                 </span>
               )}
               {totalFeeDebt > 0 && (
-                <span className="font-medium text-amber-800">
+                <span className="font-medium text-warning">
                   Còn nợ lệ phí thi: {fmtMoney(totalFeeDebt)}
                 </span>
               )}

@@ -17,19 +17,14 @@ import { workflowStepLabel } from '@/lib/workflow-steps';
 import { hasPermission } from '@/auth/permissions';
 import { useAuthStore } from '@/stores/auth';
 import type { AlertItem, InstructorAlert, MaintenanceAlert, VehicleAlert } from '@/api/models';
-import { detailLabel, MISSING_FIELD_LABELS } from '@/components/features/admin/alerts-labels';
+import { detailLabel, MISSING_FIELD_LABELS, STUDENT_ALERT_LABELS, VEHICLE_ALERT_LABELS } from '@/components/features/admin/alerts-labels';
 import { MetricCard } from './MetricCard';
 import { StatusBadge } from './common';
 import { fmtDate } from './format';
 
 const panel = 'rounded-lg border bg-card p-4 sm:p-5';
 
-const ALERT_TYPE_LABELS: Record<string, string> = {
-  permit: 'Giấy phép tập lái',
-  inspection: 'Đăng kiểm',
-  insurance: 'Bảo hiểm',
-  rental: 'Hợp đồng thuê',
-};
+const ALERT_TYPE_LABELS = VEHICLE_ALERT_LABELS;
 
 function ExpiryBadge({ daysLeft }: { daysLeft?: number }) {
   const d = daysLeft ?? 0;
@@ -48,7 +43,7 @@ function VehicleAlertRow({ alert }: { alert: VehicleAlert }) {
         <AlertTriangle
           className={cn(
             'mt-0.5 h-5 w-5 shrink-0',
-            (alert.days_left ?? 0) < 0 ? 'text-destructive' : 'text-amber-600',
+            (alert.days_left ?? 0) < 0 ? 'text-destructive' : 'text-warning',
           )}
         />
         <div className="min-w-0">
@@ -85,7 +80,7 @@ function MaintenanceAlertRow({ alert }: { alert: MaintenanceAlert }) {
         <AlertTriangle
           className={cn(
             'mt-0.5 h-5 w-5 shrink-0',
-            overdue ? 'text-destructive' : 'text-amber-600',
+            overdue ? 'text-destructive' : 'text-warning',
           )}
         />
         <div className="min-w-0">
@@ -116,7 +111,7 @@ function InstructorAlertRow({ alert }: { alert: InstructorAlert }) {
         <AlertTriangle
           className={cn(
             'mt-0.5 h-5 w-5 shrink-0',
-            (alert.days_left ?? 0) < 0 ? 'text-destructive' : 'text-amber-600',
+            (alert.days_left ?? 0) < 0 ? 'text-destructive' : 'text-warning',
           )}
         />
         <div className="min-w-0">
@@ -172,7 +167,7 @@ export default function AlertsPage() {
     <section className="space-y-4">
       <header className="ops-page-heading">
         <div>
-          <h1 className="text-2xl font-semibold">Trung tâm cảnh báo</h1>
+          <h1 className="text-2xl font-semibold">Cảnh báo hồ sơ</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Theo dõi hạn giấy tờ phương tiện, chứng chỉ giáo viên và cảnh báo hồ sơ/tiến độ học viên cần xử lý.
           </p>
@@ -256,7 +251,7 @@ export default function AlertsPage() {
                 <div className={panel}>
                   <EmptyState title="Không có cảnh báo — tất cả giấy tờ còn hạn theo ngưỡng cấu hình" />
                   <p className="-mt-4 flex items-center justify-center gap-1 pb-4 text-sm text-muted-foreground">
-                    <CircleCheck className="h-4 w-4 text-emerald-600" />
+                    <CircleCheck className="h-4 w-4 text-success" />
                     Mọi thứ đều trong tầm kiểm soát.
                   </p>
                 </div>
@@ -345,7 +340,7 @@ function GovernanceAlertsSection({
                 <AlertTriangle
                   className={cn(
                     'mt-0.5 h-5 w-5 shrink-0',
-                    r.overdue ? 'text-destructive' : 'text-amber-600',
+                    r.overdue ? 'text-destructive' : 'text-warning',
                   )}
                 />
                 <div className="min-w-0">
@@ -375,7 +370,7 @@ function GovernanceAlertsSection({
                 <AlertTriangle
                   className={cn(
                     'mt-0.5 h-5 w-5 shrink-0',
-                    t.overdue ? 'text-destructive' : 'text-amber-600',
+                    t.overdue ? 'text-destructive' : 'text-warning',
                   )}
                 />
                 <div className="min-w-0">
@@ -394,17 +389,7 @@ function GovernanceAlertsSection({
   );
 }
 
-const STUDENT_GROUP_LABELS: Record<string, string> = {
-  health_check_expired: 'Giấy khám SK hết hạn',
-  dossier_incomplete: 'Hồ sơ chưa đủ',
-  c08_violations: 'Vi phạm C08',
-  ekyc_unverified: 'Chưa xác thực định danh',
-  progress_below_standard: 'Tiến độ chưa đạt',
-  cccd_address_changed: 'CCCD đổi địa chỉ',
-  exam_absent: 'Vắng thi sát hạch',
-  retention_expiring: 'Bảo lưu sắp hết hạn',
-  retention_expired: 'Bảo lưu đã hết hạn',
-};
+const STUDENT_GROUP_LABELS = STUDENT_ALERT_LABELS;
 
 // [Alignment-02 §11/HDSD Hình 28] MỨC: chỉ 2 mức trong tài liệu —
 // "Gấp" (đã xác nhận trên hình) và "Chú ý" (mặc định cho nhóm chưa

@@ -57,14 +57,14 @@ export function StageTimeline({ step }: { step?: number }) {
                 aria-hidden
                 className={cn(
                   'absolute left-[15px] top-8 h-6 w-px bg-border',
-                  done && 'bg-emerald-600',
+                  done && 'bg-primary',
                 )}
               />
             )}
             <span
               className={cn(
                 'relative z-10 grid h-8 w-8 shrink-0 place-items-center rounded-full border bg-card text-xs font-semibold',
-                done && 'border-emerald-600 bg-emerald-600 text-white',
+                done && 'border-primary bg-primary text-white',
                 current && 'border-primary bg-primary text-primary-foreground',
               )}
             >
@@ -112,7 +112,7 @@ export function PortalMetric({
         aria-valuenow={bounded}
       >
         <div
-          className="h-full rounded-full bg-emerald-600"
+          className="h-full rounded-full bg-primary"
           style={{ width: (bounded ?? 0) + '%' }}
         />
       </div>

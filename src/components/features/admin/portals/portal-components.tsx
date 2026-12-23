@@ -7,6 +7,7 @@ import { downloadDocument } from '@/api/endpoints/documents/documents';
 import type { Document, Schedule } from '@/api/models';
 import { CATEGORY_LABELS, fmtDateTime } from '@/components/features/admin/format';
 import { MetricCard } from '@/components/features/admin/MetricCard';
+import { scheduleTypeLabel } from '@/components/features/admin/scheduling/schedule-meta';
 
 export function Tile({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return <MetricCard label={label} value={value} hint={sub} />;
@@ -59,14 +60,6 @@ export function SimpleTable({
 
 /* ================= OWNER — Tổng quan chủ sở hữu ================= */
 
-const SCHEDULE_TYPE_LABEL: Record<string, string> = {
-  THEORY: 'Lý thuyết',
-  CABIN: 'Cabin',
-  DAT: 'DAT',
-  PRACTICE_YARD: 'Tập sân',
-  OTHER: 'Khác',
-};
-
 export function ScheduleRows({ items }: { items: Schedule[] }) {
   return (
     <SimpleTable
@@ -80,7 +73,7 @@ export function ScheduleRows({ items }: { items: Schedule[] }) {
           },
           {
             h: 'Loại',
-            c: (s: Schedule) => SCHEDULE_TYPE_LABEL[s.schedule_type ?? ''] ?? s.schedule_type,
+            c: (s: Schedule) => scheduleTypeLabel(s),
           },
           { h: 'HV', c: (s: Schedule) => s.participants?.length ?? '—' },
         ] as never
