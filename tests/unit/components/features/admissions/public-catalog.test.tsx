@@ -12,6 +12,7 @@ const catalog = {
   classes: [],
   doc_slots: [],
   max_upload_mb: 100,
+  programs: [],
   courses: [
     { id: 'past', name: 'Khoá trước', code: 'B-TRUOC', license_class: 'B', start_date: '2000-01-01', enrolled_count: 1, is_open: false },
     { id: 'next', name: 'Khoá sau', code: 'B-SAU', license_class: 'B', start_date: '2099-01-01', enrolled_count: 0, is_open: true },

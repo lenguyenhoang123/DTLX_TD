@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Download, Pencil } from 'lucide-react';
+import { Download, Pencil, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tabs } from '@/components/ui/premium-controls';
 import { ServerTable, type ServerColumn } from '@/components/shared/ServerTable';
@@ -9,12 +9,14 @@ import { useAuthStore } from '@/stores/auth';
 import { useQueryClient } from '@tanstack/react-query';
 import { useListDocuments } from '@/api/endpoints/documents/documents';
 import type { Document } from '@/api/models';
+import { DocumentUploadRequestCategory as UploadCat } from '@/api/models';
 import { fmtDate } from '@/components/features/admin/format';
 import { EffectivenessBadge, LegalStatusBadge } from '@/components/features/admin/common';
 import { useCourseOptions } from '@/components/features/admin/documents/useCourseOptions';
 import { openDownload } from '@/components/features/admin/documents/document-helpers';
 import { EditDialog } from '@/components/features/admin/documents/EditDialog';
 import { DetailDialog } from '@/components/features/admin/documents/DetailDialog';
+import { UploadDialog } from '@/components/features/admin/documents/UploadDialog';
 import { EkycRoadmapPanel } from '@/components/features/admin/documents/regulations/EkycRoadmapPanel';
 import { LegalFaqPanel, LegalTimelinePanel } from '@/components/features/admin/documents/regulations/LegalPanels';
 
@@ -31,8 +33,9 @@ export function RegulationsPage({ school = false }: { school?: boolean }) {
   // CN-I05: mở dialog sửa khi có bất kỳ quyền legal nào — từng
   // field trong form disable theo effective permissions và BE
   // enforce lại per-field trên PATCH.
+  const canManage = hasPermission(permissions, 'legal:manage');
   const canWrite =
-    hasPermission(permissions, 'legal:manage') ||
+    canManage ||
     hasPermission(permissions, 'legal:verify') ||
     hasPermission(permissions, 'legal:milestone') ||
     hasPermission(permissions, 'legal:ready');
@@ -40,6 +43,7 @@ export function RegulationsPage({ school = false }: { school?: boolean }) {
   const qc = useQueryClient();
   const [viewing, setViewing] = useState<Document | null>(null);
   const [editing, setEditing] = useState<Document | null>(null);
+  const [uploading, setUploading] = useState(false);
   const invalidate = () => qc.invalidateQueries().then(() => query.refetch());
 
   const columns: ServerColumn<Document>[] = [
@@ -161,8 +165,13 @@ export function RegulationsPage({ school = false }: { school?: boolean }) {
               thường gặp và cách xử lý. */}
           {!school && <LegalTimelinePanel />}
           <section className="space-y-3">
-            <header>
+            <header className="flex items-center justify-between gap-3">
               <h2 className="text-lg font-semibold">Văn bản đang áp dụng</h2>
+              {canManage && (
+                <Button size="sm" onClick={() => setUploading(true)}>
+                  <Upload size={15} /> Tải lên văn bản
+                </Button>
+              )}
             </header>
             <p className="rounded-md border border-warning/30 bg-warning-soft p-3 text-sm text-warning">
               Văn bản chưa xác nhận chỉ mang tính tham khảo — trạng thái pháp lý do người quản trị
@@ -200,6 +209,13 @@ export function RegulationsPage({ school = false }: { school?: boolean }) {
         courseOptions={courseOptions}
         onOpenChange={() => setEditing(null)}
         onDone={invalidate}
+      />
+      <UploadDialog
+        open={uploading}
+        onOpenChange={setUploading}
+        courseOptions={courseOptions}
+        onDone={invalidate}
+        defaultCategory={UploadCat.REGULATION}
       />
     </div>
   );

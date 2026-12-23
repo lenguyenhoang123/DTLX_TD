@@ -40,25 +40,27 @@ export function MetaFieldset({
     });
   return (
     <div className="grid gap-3 sm:grid-cols-2">
-      <Field label="Môn học / nội dung liên quan">
-        <Input
-          value={meta.subject}
-          onChange={(e) => set('subject', e.target.value)}
-          disabled={isRegulation && !canManage}
-        />
-      </Field>
-      <Field label="Hạng đào tạo">
-        <Select
-          value={meta.license_class}
-          onChange={(e) => set('license_class', e.target.value)}
-          disabled={isRegulation && !canManage}
-        >
-          <option value="">— Không áp dụng —</option>
-          {LICENSE_CLASSES.map((c) => (
-            <option key={c}>{c}</option>
-          ))}
-        </Select>
-      </Field>
+      {!isRegulation && (
+        <>
+          <Field label="Môn học / nội dung liên quan">
+            <Input
+              value={meta.subject}
+              onChange={(e) => set('subject', e.target.value)}
+            />
+          </Field>
+          <Field label="Hạng đào tạo">
+            <Select
+              value={meta.license_class}
+              onChange={(e) => set('license_class', e.target.value)}
+            >
+              <option value="">— Không áp dụng —</option>
+              {LICENSE_CLASSES.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </Select>
+          </Field>
+        </>
+      )}
       {isRegulation && (
         <>
           <Field label="Số hiệu văn bản">
@@ -226,13 +228,14 @@ export function MetaFieldset({
           </div>
         </>
       )}
-      <Field label="Mô tả" className="sm:col-span-2">
-        <Input
-          value={meta.description}
-          onChange={(e) => set('description', e.target.value)}
-          disabled={isRegulation && !canManage}
-        />
-      </Field>
+      {!isRegulation && (
+        <Field label="Mô tả" className="sm:col-span-2">
+          <Input
+            value={meta.description}
+            onChange={(e) => set('description', e.target.value)}
+          />
+        </Field>
+      )}
     </div>
   );
 }

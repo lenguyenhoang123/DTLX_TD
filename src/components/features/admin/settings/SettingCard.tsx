@@ -7,7 +7,7 @@ import { getErrorMessage } from '@/utils/error';
 import { queryClient } from '@/lib/query-client';
 import { useAuthStore } from '@/stores/auth';
 import { useGetSetting, useUpsertSetting } from '@/api/endpoints/settings/settings';
-import { getOrgMetaQueryKey } from '@/api/endpoints/health/health';
+import { getLegalFaqQueryKey, getOrgMetaQueryKey } from '@/api/endpoints/health/health';
 import { PUBLIC_ADMISSION_CATALOG_KEY } from '@/api/admissions';
 import { type SettingKey } from '@/api/models';
 import { StatusBadge } from '@/components/features/admin/common';
@@ -22,12 +22,12 @@ import { QuotaConfigForm } from '@/components/features/admin/settings/forms/Quot
 import { ExamConfigForm } from '@/components/features/admin/settings/forms/ExamConfigForm';
 import { DocumentsRulesForm } from '@/components/features/admin/settings/forms/DocumentsRulesForm';
 import { QualityTargetsForm } from '@/components/features/admin/settings/forms/QualityTargetsForm';
-import { InstructorCodeForm } from '@/components/features/admin/settings/forms/InstructorCodeForm';
 import { EkycRoadmapForm } from '@/components/features/admin/settings/forms/EkycRoadmapForm';
 import { OrgModelForm } from '@/components/features/admin/settings/forms/OrgModelForm';
 import { LegalFaqForm } from '@/components/features/admin/settings/forms/LegalFaqForm';
 
-const FORM_BY_KEY: Record<SettingKey, (p: FormProps) => React.ReactNode> = {
+// Partial: key không có form = key ẩn khỏi UI (xem KEY_META).
+const FORM_BY_KEY: Partial<Record<SettingKey, (p: FormProps) => React.ReactNode>> = {
   'center.info': (p) => <CenterInfoForm {...p} />,
   'training.programs': (p) => <TrainingProgramsForm {...p} />,
   'fees.schedule': (p) => <FeeScheduleForm {...p} />,
@@ -38,9 +38,8 @@ const FORM_BY_KEY: Record<SettingKey, (p: FormProps) => React.ReactNode> = {
   'documents.rules': (p) => <DocumentsRulesForm {...p} />,
   'quality.targets': (p) => <QualityTargetsForm {...p} />,
   'ekyc.roadmap': (p) => <EkycRoadmapForm {...p} />,
-  'instructor.code': (p) => <InstructorCodeForm {...p} />,
-  'org.model': (p) => <OrgModelForm {...p} />,
   'legal.faq': (p) => <LegalFaqForm {...p} />,
+  'org.model': (p) => <OrgModelForm {...p} />,
 };
 
 export function SettingCard({ settingKey, configured }: { settingKey: SettingKey; configured: boolean }) {
@@ -78,6 +77,13 @@ export function SettingCard({ settingKey, configured }: { settingKey: SettingKey
           void queryClient.invalidateQueries({ queryKey: ['/api/v1/settings'] });
           if (settingKey === 'center.info' || settingKey === 'training.programs') {
             void queryClient.invalidateQueries({ queryKey: PUBLIC_ADMISSION_CATALOG_KEY });
+          }
+          if (settingKey === 'legal.faq') {
+            // Panel FAQ trên trang Văn bản & giải đáp đọc qua
+            // GET /documents/faq — key khác namespace /settings.
+            void queryClient.invalidateQueries({
+              queryKey: getLegalFaqQueryKey(),
+            });
           }
           if (settingKey === 'org.model') {
             // V5.1: đổi mô hình tổ chức → role catalog/menus đổi
@@ -125,7 +131,7 @@ export function SettingCard({ settingKey, configured }: { settingKey: SettingKey
         </p>
       )}
       {(notConfigured || detail.data) &&
-        FORM_BY_KEY[settingKey]({
+        FORM_BY_KEY[settingKey]?.({
           initial,
           onSave: save,
           pending: upsert.isPending,

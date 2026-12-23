@@ -29,7 +29,6 @@ export const SettingKey = {
   documentsrules: 'documents.rules',
   qualitytargets: 'quality.targets',
   ekycroadmap: 'ekyc.roadmap',
-  instructorcode: 'instructor.code',
   orgmodel: 'org.model',
   legalfaq: 'legal.faq',
 } as const;
