@@ -1,18 +1,18 @@
+import { useState } from 'react';
+import { AssignmentPicker } from '@/components/shared/AssignmentPicker';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/shared/Field';
 import { FormDialog } from '@/components/shared/FormDialog';
-import { hasPermission } from '@/auth/permissions';
 import { applyServerValidation } from '@/lib/api-validation';
 import { toApiError } from '@/lib/api-error';
 import { getErrorMessage } from '@/utils/error';
 import { queryClient } from '@/lib/query-client';
-import { useAuthStore } from '@/stores/auth';
 import { getListVehiclesQueryKey, getGetVehicleQueryKey, useCreateVehicle, useUpdateVehicle } from '@/api/endpoints/vehicles/vehicles';
 import { useIfMatchHeader } from '@/lib/if-match';
-import { useListInvestors } from '@/api/endpoints/investors/investors';
+import { useListVehicleInvestorOptions } from '@/api/endpoints/vehicles/vehicles';
 import { DatStatus } from '@/api/models';
 import type { Vehicle, VehicleCreateRequest, VehicleUpdateRequest } from '@/api/models';
 
@@ -20,53 +20,12 @@ import { OWNERSHIP_LABELS, VEHICLE_STATUS_LABELS, LICENSE_CLASSES, DAT_STATUS_LA
 
 import { formSchema, type FormValues } from './vehicle.schema';
 
-function InvestorPicker({
-  value,
-  onChange,
-  disabled,
-  error,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  disabled?: boolean;
-  error?: string;
-}) {
-  const canRead = hasPermission(
-    useAuthStore((s) => s.permissions),
-    'investor:read',
-  );
-  const investors = useListInvestors(
-    { per_page: 100, is_active: true, sort: 'code' },
-    { query: { enabled: canRead } },
-  );
-  if (!canRead) {
-    return (
-      <Field
-        label="Mã nhà đầu tư"
-        error={error}
-        hint="Không tải được danh sách chọn — nhập trực tiếp mã định danh nhà đầu tư"
-      >
-        <Input
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          disabled={disabled}
-          placeholder="Nhập mã định danh"
-        />
-      </Field>
-    );
-  }
-  return (
-    <Field label="Nhà đầu tư" required error={error}>
-      <Select value={value} onChange={(e) => onChange(e.target.value)} disabled={disabled}>
-        <option value="">-- Chọn nhà đầu tư --</option>
-        {(investors.data?.data ?? []).map((i) => (
-          <option key={i.id} value={i.id}>
-            {i.code} — {i.full_name}
-          </option>
-        ))}
-      </Select>
-    </Field>
-  );
+function InvestorPicker(props: { value: string; selectedLabel?: string; onChange: (value: string) => void; error?: string; disabled?: boolean }) {
+  const [search, setSearch] = useState('');
+  const query = useListVehicleInvestorOptions({ search: search.trim(), page: 1, per_page: 25 });
+  return <AssignmentPicker {...props} label="Nhà đầu tư" placeholder="Tìm nhà đầu tư" required
+    search={search} setSearch={setSearch} loading={query.isFetching} failed={query.isError}
+    options={(query.data?.data ?? []).map((option) => ({ id: option.id, label: option.full_name }))} />;
 }
 
 export function VehicleFormDialog({
@@ -205,7 +164,7 @@ export function VehicleFormDialog({
       onOpenChange={(open) => !open && onClose()}
       pending={pending}
       title={isNew ? 'Thêm xe tập lái' : `Sửa xe ${editing?.plate_number ?? ''}`}
-      description="Bước xét xe định kỳ được cập nhật tại phân hệ Xét xe – giấy phép tập lái."
+      description="Bước xét xe định kỳ được cập nhật tại phân hệ Xét xe – giấy phép xe tập lái."
     >
       <form onSubmit={onSubmit} className="ops-dialog-form space-y-4">
         <div className="grid gap-4 sm:grid-cols-3">
@@ -215,7 +174,10 @@ export function VehicleFormDialog({
           <Field label="Hạng đào tạo" required error={errors.license_class?.message}>
             <Select {...register('license_class')}>
               <option value="">-- Hạng --</option>
-              {LICENSE_CLASSES.map((c) => (
+              {editing?.license_class && !LICENSE_CLASSES.includes(editing.license_class) && (
+                  <option value={editing.license_class}>{editing.license_class}</option>
+                )}
+                {LICENSE_CLASSES.map((c) => (
                 <option key={c} value={c}>
                   {c}
                 </option>
@@ -234,6 +196,7 @@ export function VehicleFormDialog({
           </Field>
           {ownership === 'INVESTOR' && (
             <InvestorPicker
+            selectedLabel={editing?.investor_name}
               value={watch('investor_id')}
               onChange={(v) => setValue('investor_id', v, { shouldValidate: true })}
               error={errors.investor_id?.message}
@@ -276,7 +239,7 @@ export function VehicleFormDialog({
           </Field>
           <Field label="Trạng thái DAT" error={errors.dat_status?.message}>
             <Select {...register('dat_status')}>
-              <option value="">-- Chưa gắn/không rõ --</option>
+              <option value="">Chưa rõ</option>
               {Object.entries(DAT_STATUS_LABELS).map(([v, label]) => (
                 <option key={v} value={v}>
                   {label}

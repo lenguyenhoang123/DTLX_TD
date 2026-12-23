@@ -36,6 +36,7 @@ export function MaintenanceRecordDialog({
       km_at_service:
         row.current_km != null ? String(row.current_km) : '',
       work_content: '',
+      next_interval_km: '',
       location: '',
       cost: '',
       invoice_id: '',
@@ -59,6 +60,7 @@ export function MaintenanceRecordDialog({
         data: {
           performed_at: values.performed_at,
           km_at_service: km,
+          ...(values.next_interval_km && { next_interval_km: Number(values.next_interval_km) }),
           work_content: values.work_content.trim(),
           ...(values.location.trim()
             ? { location: values.location.trim() }
@@ -116,6 +118,9 @@ export function MaintenanceRecordDialog({
             error={errors.km_at_service?.message}
           >
             <Input inputMode="numeric" {...register('km_at_service')} />
+          </Field>
+          <Field label="Chu kỳ tiếp theo (km)" error={errors.next_interval_km?.message} hint={`Chu kỳ hiện tại: ${fmtKm(row.interval_km)}`}>
+            <Input type="number" min={1} max={1000000} placeholder={String(row.interval_km ?? '')} {...register('next_interval_km')} />
           </Field>
           <Field
             label="Nội dung công việc"

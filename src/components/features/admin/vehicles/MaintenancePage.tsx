@@ -1,3 +1,5 @@
+import { MaintenanceDefaults } from './MaintenanceDefaults';
+import { Expiry } from './Expiry';
 import { useMemo, useState } from 'react';
 import { Gauge, History, Settings2, Wrench } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -35,7 +37,7 @@ export default function MaintenancePage() {
     license_class?: string;
     investor_id?: string;
     maint_state?: string;
-  }>({ perPage: 10, sort: 'plate_number' });
+  }>({ perPage: 10, sort: 'priority' });
   const query = useListMaintenance(list.params);
   const rows = query.data?.data?.items ?? [];
   const counts = query.data?.data?.counts;
@@ -61,20 +63,21 @@ export default function MaintenancePage() {
         sortKey: 'plate_number',
         cell: (v) => (
           <span className="font-semibold text-slate-800">
-            {v.plate_number}
+            <span className="whitespace-nowrap">{v.plate_number}</span>
+            <span className="block text-xs font-normal text-muted-foreground">{[v.license_class, v.brand].filter(Boolean).join(' · ')}</span>
           </span>
         ),
-      },
-      {
-        id: 'class',
-        header: 'Hạng',
-        cell: (v) => v.license_class || '—',
       },
       {
         id: 'current_km',
         header: 'Km hiện tại',
         sortKey: 'current_km',
-        cell: (v) => fmtKm(v.current_km),
+        cell: (v) => (
+          <div>
+            <div>{fmtKm(v.current_km)}</div>
+            {v.km_updated_at && <div className="text-xs text-muted-foreground">{fmtDate(v.km_updated_at)}</div>}
+          </div>
+        ),
       },
       {
         id: 'interval',
@@ -96,7 +99,7 @@ export default function MaintenancePage() {
         sortKey: 'last_service_at',
         cell: (v) =>
           v.last_service_km != null
-            ? `${fmtKm(v.last_service_km)} · ${fmtDate(v.last_service_at)}`
+            ? <div>{fmtKm(v.last_service_km)}<div className="text-xs">{fmtDate(v.last_service_at)}</div></div>
             : '—',
       },
       {
@@ -105,42 +108,28 @@ export default function MaintenancePage() {
         cell: (v) => fmtKm(v.due_km),
       },
       {
-        id: 'remaining',
-        header: 'Km còn lại',
-        sortKey: 'remaining_km',
-        cell: (v) =>
-          v.remaining_km == null ? (
-            '—'
-          ) : (
-            <span
-              className={
-                v.remaining_km < 0
-                  ? 'font-semibold text-destructive'
-                  : v.remaining_km <= v.warn_km
-                    ? 'font-semibold text-warning'
-                    : ''
-              }
-            >
-              {v.remaining_km.toLocaleString('vi-VN')}
-            </span>
-          ),
-      },
-      {
         id: 'state',
         header: 'Trạng thái BD',
         sortKey: 'maint_state',
-        cell: (v) => maintStateBadge(v.state),
+        cell: (v) => (
+          <div>
+            {maintStateBadge(v.state)}
+            {v.remaining_km != null && (
+              <div className="text-xs text-muted-foreground">{v.remaining_km < 0 ? `Quá ${fmtKm(-v.remaining_km)}` : `${fmtKm(v.remaining_km)} còn lại`}</div>
+            )}
+          </div>
+        ),
       },
       {
         id: 'inspection',
-        header: 'Hạn đăng kiểm',
+        header: 'Hạn hồ sơ',
         sortKey: 'inspection_expires_at',
-        cell: (v) => fmtDate(v.inspection_expires_at),
+        cell: (v) => <div className="text-xs"><div>Đăng kiểm <Expiry date={v.inspection_expires_at} days={30} /></div><div>Bảo hiểm <Expiry date={v.insurance_expires_at} days={30} /></div></div>,
       },
       {
-        id: 'insurance',
-        header: 'Hạn bảo hiểm',
-        cell: (v) => fmtDate(v.insurance_expires_at),
+        id: 'service-count',
+        header: 'Số lần bảo dưỡng',
+        cell: (v) => v.service_count ?? '—',
       },
       {
         id: 'investor',
@@ -173,7 +162,9 @@ export default function MaintenancePage() {
         </Can>
       </header>
 
-      <div className="ops-metrics mb-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
+      <MaintenanceDefaults interval={query.data?.data?.default_interval_km} warning={query.data?.data?.default_warn_km} />
+      <div className="ops-metrics mb-4 grid grid-cols-2 gap-3 sm:grid-cols-6">
+        <MetricCard label="Đăng kiểm trong 30 ngày" value={counts?.inspection_soon ?? '—'} />
         <MetricCard label="Tổng phương tiện" value={counts?.total ?? '—'} />
         <MetricCard
           label="Chưa đến hạn"
@@ -198,6 +189,7 @@ export default function MaintenancePage() {
         />
       </div>
 
+      <div className="[&_td]:!px-2.5 [&_th]:!px-2.5">
       <ServerTable
         data={rows}
         meta={
@@ -325,6 +317,11 @@ export default function MaintenancePage() {
           </>
         }
       />
+      </div>
+
+      <p className="mt-3 text-xs text-muted-foreground">
+        Km đến hạn = km bảo dưỡng gần nhất + chu kỳ. Km còn lại = km đến hạn − km hiện tại.
+      </p>
 
       {odometer && (
         <OdometerDialog row={odometer} onClose={() => setOdometer(null)} />
@@ -349,7 +346,6 @@ export default function MaintenancePage() {
       )}
       {bulk && (
         <BulkOdometerDialog
-          candidates={rows}
           onClose={() => setBulk(false)}
         />
       )}

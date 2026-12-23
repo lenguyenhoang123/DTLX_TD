@@ -3,6 +3,18 @@ import { getErrorMessage } from '@/utils/error';
 import { useGetInvestorOverview, useListInvestorInstructors, useListInvestorVehicles } from '@/api/endpoints/investors/investors';
 import { StatusBadge } from '@/components/features/admin/common';
 import { fmtDate } from '@/components/features/admin/format';
+import { VEHICLE_STATUS_LABELS } from '@/components/features/admin/vehicles/vehicle-meta';
+import { INSTRUCTOR_STATUS_LABELS, INSTRUCTOR_TYPE_LABELS } from '@/components/features/admin/instructors/instructor-meta';
+
+function vehicleStatusLabel(value?: string | null) {
+  if (!value) return '—';
+  return VEHICLE_STATUS_LABELS[value]?.label ?? 'Chưa cập nhật';
+}
+
+function instructorStatusLabel(value?: string | null) {
+  if (!value) return '—';
+  return INSTRUCTOR_STATUS_LABELS[value]?.label ?? 'Chưa cập nhật';
+}
 
 export function NestedVehicles({ investorId }: { investorId: string }) {
   const q = useListInvestorVehicles(investorId, { per_page: 50 });
@@ -46,7 +58,7 @@ export function NestedVehicles({ investorId }: { investorId: string }) {
                 )}
               </td>
               <td>{v.dat_imei || '—'}</td>
-              <td>{v.status || '—'}</td>
+              <td>{vehicleStatusLabel(v.status)}</td>
             </tr>
           );
         })}
@@ -67,11 +79,6 @@ export function NestedInstructors({ investorId }: { investorId: string }) {
   const rows = q.data?.data ?? [];
   if (!rows.length) return <EmptyState title="Chưa có giáo viên liên quan" />;
   const today = new Date().toISOString().slice(0, 10);
-  const TYPE_LABELS: Record<string, string> = {
-    THEORY: 'Lý thuyết',
-    PRACTICE: 'Thực hành',
-    BOTH: 'LT + TH',
-  };
   return (
     <table>
       <thead>
@@ -91,7 +98,7 @@ export function NestedInstructors({ investorId }: { investorId: string }) {
               <td className="font-semibold">{t.code}</td>
               <td>{t.full_name}</td>
               <td>
-                {t.instructor_type ? (TYPE_LABELS[t.instructor_type] ?? t.instructor_type) : '—'}
+                {t.instructor_type ? (INSTRUCTOR_TYPE_LABELS[t.instructor_type] ?? 'Chưa cập nhật') : '—'}
               </td>
               <td>
                 {exp ? (
@@ -103,7 +110,7 @@ export function NestedInstructors({ investorId }: { investorId: string }) {
                   '—'
                 )}
               </td>
-              <td>{t.status || '—'}</td>
+              <td>{instructorStatusLabel(t.status)}</td>
             </tr>
           );
         })}
