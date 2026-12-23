@@ -40,6 +40,7 @@ import { realPages } from '@/lib/real-pages';
 import { cn } from '@/lib/utils';
 import { findPreviewPage, isPreviewRole } from '@/components/features/role-preview/role-preview-model';
 import { useTrainingSnapshot, useTrainingActions, useTrainingQuery } from './use-training';
+import { PreviewAuditList } from './PreviewAuditList';
 import {
   AccountsPage,
   ReportOnePage,
@@ -668,25 +669,41 @@ function Settings() {
 }
 function Audit() {
   const audit = useTrainingSnapshot().audit;
+  const mutation = useTrainingActions();
+  const important = audit.filter((a) => a.important && !a.reviewedAt);
+  const restore = async (auditId: string) => {
+    try {
+      await mutation.mutateAsync({ type: 'restore', auditId });
+      toast.success('Đã khôi phục bản ghi');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Không thể khôi phục.');
+    }
+  };
+  const markReviewed = async () => {
+    if (!important.length) return;
+    await mutation.mutateAsync({ type: 'reviewAudit', ids: important.map((a) => a.id) });
+    toast.success('Đã đánh dấu đã xem');
+  };
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">Nhật ký thử nghiệm</h1>
+      <h1 className="text-2xl font-semibold">Nhật ký hoạt động</h1>
       <p className="text-sm text-muted-foreground">
-        Nhật ký chỉ ghi các thao tác trong bản xem thử.
+        Nhật ký chỉ ghi các thao tác trong bản xem thử và giữ nguyên khi đổi vai trò.
       </p>
+      {important.length > 0 && (
+        <section className={panel + ' space-y-2'}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-semibold">Thay đổi quan trọng gần đây</h2>
+            <span className="ops-status muted">{important.length} chưa xem</span>
+            <Button variant="outline" size="sm" onClick={() => void markReviewed()}>
+              Đã xem
+            </Button>
+          </div>
+          <PreviewAuditList entries={important.slice(0, 3)} />
+        </section>
+      )}
       <div className={panel}>
-        {audit.length ? (
-          audit.map((a) => (
-            <div key={a.id} className="border-b py-3 text-sm">
-              <b>
-                {a.action} · {MODULES.find((m) => m.key === a.module)?.title || a.module}
-              </b>
-              <p className="text-muted-foreground">{new Date(a.time).toLocaleString('vi-VN')}</p>
-            </div>
-          ))
-        ) : (
-          <EmptyState />
-        )}
+        <PreviewAuditList entries={audit} onRestore={restore} />
       </div>
     </div>
   );

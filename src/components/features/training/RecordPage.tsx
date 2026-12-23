@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { Plus, Pencil, Trash2, X } from 'lucide-react';
+import { Plus, Pencil, Trash2, X, Clock } from 'lucide-react';
 import { toast } from 'sonner';
 import type { CellContext, ColumnDef } from '@tanstack/react-table';
 import { cn } from '@/lib/utils';
@@ -11,6 +11,7 @@ import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { MODULES, type Module, type Field } from './modules';
 import type { RecordRow, Records } from './domain';
 import { useTrainingSnapshot, useTrainingActions } from './use-training';
+import { PreviewAuditList } from './PreviewAuditList';
 function labelFor(records: Records, field: Field, value: string) {
   if (field.relation) {
     const mod = MODULES.find((m) => m.key === field.relation);
@@ -31,10 +32,13 @@ export default function RecordPage({
   canCreate?: boolean;
   canEdit?: boolean;
 }) {
-  const { records } = useTrainingSnapshot();
+  const { records, audit } = useTrainingSnapshot();
   const mutation = useTrainingActions();
   const [editing, setEditing] = useState<RecordRow | null>(null);
   const [deleting, setDeleting] = useState<RecordRow | null>(null);
+  const [historyFor, setHistoryFor] = useState<RecordRow | null>(null);
+  const [reason, setReason] = useState('');
+  const [deleteReason, setDeleteReason] = useState('');
   const [error, setError] = useState('');
   const columns = useMemo<ColumnDef<RecordRow>[]>(() => {
     const fields: ColumnDef<RecordRow>[] = [
@@ -117,6 +121,7 @@ export default function RecordPage({
               aria-label="Chỉnh sửa"
               onClick={() => {
                 setError('');
+                setReason('');
                 setEditing(row.original);
               }}
             >
@@ -127,10 +132,19 @@ export default function RecordPage({
               className="ops-row-action"
               title="Xoá"
               aria-label="Xoá"
-              onClick={() => setDeleting(row.original)}
+              onClick={() => { setDeleteReason(''); setDeleting(row.original); }}
             >
               <Trash2 className="h-4 w-4 text-destructive" />
             </Button>}
+            <Button
+              variant="ghost"
+              className="ops-row-action"
+              title="Lịch sử"
+              aria-label="Lịch sử"
+              onClick={() => setHistoryFor(row.original)}
+            >
+              <Clock className="h-4 w-4" />
+            </Button>
           </div>
         ),
       },
@@ -138,6 +152,7 @@ export default function RecordPage({
   }, [canEdit, module, readOnly, records]);
   function openNew() {
     setError('');
+    setReason('');
     setEditing({
       id: crypto.randomUUID(),
       values: Object.fromEntries(module.fields.map((f) => [f.key, f.options?.[0] ?? ''])),
@@ -148,13 +163,22 @@ export default function RecordPage({
     if (!editing || mutation.isPending) return;
     setError('');
     try {
-      await mutation.mutateAsync({ type: 'save', entity: module.key, row: editing });
+      await mutation.mutateAsync({
+        type: 'save',
+        entity: module.key,
+        row: editing,
+        reason: reason.trim() || undefined,
+      });
       toast.success('Đã lưu dữ liệu thử nghiệm');
+      setReason('');
       setEditing(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể lưu bản ghi.');
     }
   }
+  const recordHistory = historyFor
+    ? audit.filter((entry) => entry.entity === module.key && entry.entityId === historyFor.id)
+    : [];
   return (
     <section>
       <header className="ops-page-heading">
@@ -250,6 +274,16 @@ export default function RecordPage({
                     );
                   })}
                 </div>
+                {editing && records[module.key].some((r) => r.id === editing.id) && (
+                  <label className="block space-y-1.5 text-sm font-medium">
+                    <span>Lý do thay đổi (bắt buộc khi sửa ô quan trọng)</span>
+                    <Input
+                      aria-label="Lý do thay đổi"
+                      value={reason}
+                      onChange={(e) => setReason(e.target.value)}
+                    />
+                  </label>
+                )}
                 {error && (
                   <p role="alert" className="rounded-md bg-destructive-soft p-3 text-sm text-destructive">
                     {error}
@@ -275,19 +309,71 @@ export default function RecordPage({
           if (!open) setDeleting(null);
         }}
         title="Xoá bản ghi?"
-        description="Bản ghi đã xoá không thể khôi phục trong bản xem thử."
+        description="Bản ghi đã xoá vẫn khôi phục được từ Nhật ký hoạt động."
         pending={mutation.isPending}
         onConfirm={async () => {
           if (!deleting || mutation.isPending) return;
           try {
-            await mutation.mutateAsync({ type: 'remove', entity: module.key, id: deleting.id });
+            await mutation.mutateAsync({
+              type: 'remove',
+              entity: module.key,
+              id: deleting.id,
+              reason: deleteReason.trim() || undefined,
+            });
             toast.success('Đã xoá');
             setDeleting(null);
+            setDeleteReason('');
           } catch (err) {
             toast.error(err instanceof Error ? err.message : 'Không thể xoá.');
           }
         }}
-      />
+      >
+        <label className="block space-y-1.5 text-sm font-medium">
+          <span>Lý do xoá</span>
+          <Input
+            aria-label="Lý do xoá"
+            value={deleteReason}
+            onChange={(e) => setDeleteReason(e.target.value)}
+          />
+        </label>
+      </ConfirmDialog>
+      <Dialog.Root
+        open={!!historyFor}
+        onOpenChange={(open) => {
+          if (!open) setHistoryFor(null);
+        }}
+      >
+        <Dialog.Portal>
+          <Dialog.Overlay className="ui-overlay fixed inset-0 z-40" />
+          <Dialog.Content className="ops-record-dialog ui-modal fixed left-1/2 top-1/2 z-50 max-h-[90dvh] w-[calc(100%-2rem)] max-w-3xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[12px] bg-card shadow-xl">
+            <div className="ops-dialog-head">
+              <Dialog.Title className="text-xl font-semibold">Lịch sử bản ghi</Dialog.Title>
+              <Dialog.Close asChild>
+                <button
+                  type="button"
+                  aria-label="Đóng lịch sử"
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-md hover:bg-slate-100"
+                >
+                  <X size={19} />
+                </button>
+              </Dialog.Close>
+            </div>
+            <div className="ops-dialog-body">
+              <PreviewAuditList
+                entries={recordHistory}
+                onRestore={async (auditId) => {
+                  try {
+                    await mutation.mutateAsync({ type: 'restore', auditId });
+                    toast.success('Đã khôi phục bản ghi');
+                  } catch (err) {
+                    toast.error(err instanceof Error ? err.message : 'Không thể khôi phục.');
+                  }
+                }}
+              />
+            </div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
     </section>
   );
 }
