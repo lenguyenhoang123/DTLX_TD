@@ -1,3 +1,4 @@
+import { maskStudentIdentity } from '@/lib/mask-student-identity';
 import { useState } from 'react';
 import { FileSpreadsheet, Search } from 'lucide-react';
 import { toast } from 'sonner';
@@ -8,7 +9,7 @@ import { EmptyState, Loading } from '@/components/shared/Feedback';
 import { ServerTable, type ServerColumn } from '@/components/shared/ServerTable';
 import { CopyTableButton } from '@/components/shared/CopyTableButton';
 import { useServerList } from '@/hooks/use-server-list';
-import { hasPermission } from '@/auth/permissions';
+import { hasPermission, isAggregateOnlyRole } from '@/auth/permissions';
 import { useAuthStore } from '@/stores/auth';
 import { getErrorMessage } from '@/utils/error';
 import { StatusBadge } from '@/components/features/admin/common';
@@ -164,7 +165,7 @@ function CandidateListTab({ onPickCard }: { onPickCard: (studentId: string) => v
         </button>
       ),
     },
-    { id: 'phone', header: 'Liên hệ', cell: (r) => r.phone ?? '—' },
+    { id: 'phone', header: 'Liên hệ', cell: (r) => maskStudentIdentity(r.phone) },
     { id: 'cccd', header: 'CCCD', cell: (r) => r.cccd_masked ?? '—' },
     {
       id: 'source',
@@ -355,12 +356,12 @@ function ExamResultsTab() {
             kind: 'select',
             options: options.result_status,
           },
-          { key: 'session_id', label: 'Kỳ thi (ID)', kind: 'text', placeholder: 'UUID kỳ thi' },
+          { key: 'session_id', label: 'Mã kỳ thi', kind: 'text', placeholder: 'Nhập mã định danh kỳ thi' },
           {
             key: 'student_id',
             label: 'Thí sinh (ID)',
             kind: 'text',
-            placeholder: canCard ? 'UUID học viên' : '—',
+            placeholder: canCard ? 'Nhập mã định danh học viên' : '—',
           },
         ]}
       />
@@ -553,7 +554,7 @@ function SummaryTab() {
         </div>
         <p className="mt-2 text-xs text-muted-foreground">
           Mẫu số tỷ lệ đạt = số thí sinh thực tế dự thi (kỳ sát hạch đã diễn ra). Số liệu do
-          Backend tổng hợp — FE không tự tính lại.
+          Số liệu tổng hợp theo điều kiện đã chọn.
         </p>
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
@@ -653,35 +654,32 @@ type TabKey = 'list' | 'results' | 'progress' | 'summary' | 'card';
 
 export function CandidateReportPage() {
   const perms = useAuthStore((s) => s.permissions);
-  // CN-C15 §4 — phiếu thí sinh chỉ khi student:read; BOARD/aggregate
-  // không gọi trực tiếp (list đã mask PII phía BE).
-  const canCard = hasPermission(perms, 'student:read');
-  const [selectedTab, setTab] = useState<TabKey>(canCard ? 'card' : 'list');
-  const tab = selectedTab === 'card' && !canCard ? 'list' : selectedTab;
+  const role = useAuthStore((s) => s.user?.role);
+  const aggregate = isAggregateOnlyRole(role);
+  const [selectedTab, setTab] = useState<TabKey>();
   const [cardStudent, setCardStudent] = useState<string>();
 
-  const items: readonly { value: TabKey; label: string }[] = [
-    ...(canCard
-      ? [{ value: 'card' as TabKey, label: 'Phiếu thí sinh' }]
-      : []),
-    { value: 'list', label: 'Danh sách tổng hợp' },
-    { value: 'results', label: 'Kết quả sát hạch' },
-    { value: 'progress', label: 'Tiến độ đào tạo' },
-    { value: 'summary', label: 'Thống kê' },
-  ];
+  const items: { value: TabKey; label: string }[] = [];
+  if (!aggregate) {
+    if (hasPermission(perms, 'student:read')) items.push({ value: 'card', label: 'Phiếu thí sinh' });
+    items.push({ value: 'list', label: 'Danh sách tổng hợp' });
+    if (hasPermission(perms, 'exam:read')) items.push({ value: 'results', label: 'Kết quả sát hạch' });
+    if (hasPermission(perms, 'enrollment:read')) items.push({ value: 'progress', label: 'Tiến độ đào tạo' });
+  }
+  items.push({ value: 'summary', label: 'Thống kê' });
+  const tab = items.find((item) => item.value === selectedTab)?.value ?? items[0]?.value ?? 'summary';
 
   return (
     <div className="space-y-4">
       <header className="ops-page-heading">
         <div>
           <h1>Báo cáo thí sinh</h1>
-          <p>
-            Tổng hợp thí sinh theo khoá, hạng, cơ sở và nguồn hồ sơ — kết quả sát hạch,
-            tiến độ đào tạo và phiếu thí sinh đầy đủ. Dữ liệu do Backend lọc và tổng hợp.
-          </p>
+          <p>Tổng hợp thí sinh theo khoá, hạng, cơ sở và nguồn hồ sơ.</p>
         </div>
       </header>
-      <Tabs items={items} value={tab} onChange={setTab} label="Chế độ báo cáo thí sinh" />
+      {items.length > 1 && (
+        <Tabs items={items} value={tab} onChange={setTab} label="Chế độ báo cáo thí sinh" />
+      )}
       {tab === 'list' && (
         <CandidateListTab
           onPickCard={(id) => {
@@ -693,7 +691,7 @@ export function CandidateReportPage() {
       {tab === 'results' && <ExamResultsTab />}
       {tab === 'progress' && <ProgressTab />}
       {tab === 'summary' && <SummaryTab />}
-      {tab === 'card' && canCard && (
+      {tab === 'card' && (
         <CardTab studentId={cardStudent} onPick={setCardStudent} />
       )}
     </div>

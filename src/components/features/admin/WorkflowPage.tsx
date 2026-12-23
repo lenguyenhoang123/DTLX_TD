@@ -9,9 +9,7 @@ import { MetricCard } from './MetricCard';
 import { WORKFLOW_STEP_LABELS as STEP_LABELS } from '@/lib/workflow-steps';
 
 /**
- * Quy trình khóa học — phân bố học viên theo workflow_step thật
- * (course stats). Chuyển bước qua nghiệp vụ (Báo cáo 1 / transition)
- * — giao diện không ghi trực tiếp.
+ * Phân bố học viên theo bước do hệ thống tính từ dữ liệu.
  */
 export function WorkflowPage({ path }: { path: (page: string) => string }) {
   const [courseId, setCourseId] = useState('');
@@ -56,7 +54,7 @@ export function WorkflowPage({ path }: { path: (page: string) => string }) {
       ) : stats.isPending ? (
         <Loading label="Đang tải thống kê..." />
       ) : stats.isError || !data ? (
-        <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-destructive">
+        <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive-soft p-4 text-sm text-destructive">
           {getErrorMessage(stats.error)}
         </p>
       ) : (

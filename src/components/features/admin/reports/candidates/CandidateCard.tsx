@@ -1,3 +1,4 @@
+import { maskStudentIdentity } from '@/lib/mask-student-identity';
 import { Printer } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -88,7 +89,7 @@ export function CandidateCardView({
     <tr><th>CCCD</th><td>${escapeHtml(s.cccd_masked ?? '—')}</td><th>Ngày sinh</th><td>${escapeHtml(
       s.date_of_birth ? fmtDate(s.date_of_birth) : s.birth_year ? String(s.birth_year) : '—',
     )}</td></tr>
-    <tr><th>Điện thoại</th><td>${escapeHtml(s.phone ?? '—')}</td><th>Địa chỉ</th><td>${escapeHtml(s.address ?? '—')}</td></tr>
+    <tr><th>Điện thoại</th><td>${escapeHtml(maskStudentIdentity(s.phone))}</td><th>Địa chỉ</th><td>${escapeHtml(s.address ?? '—')}</td></tr>
     <tr><th>Nguồn hồ sơ</th><td>${escapeHtml(
       CANDIDATE_SOURCES[s.source] ?? s.source,
     )}</td><th>Nhập học</th><td>${escapeHtml(fmtDate(s.enrolled_at))}</td></tr>
@@ -211,7 +212,7 @@ export function CandidateCardView({
                   : '—'
             }
           />
-          <Field2 label="Điện thoại" value={s?.phone} />
+          <Field2 label="Điện thoại" value={maskStudentIdentity(s?.phone)} />
           <Field2 label="Địa chỉ" value={s?.address} />
           <Field2
             label="Nguồn hồ sơ"

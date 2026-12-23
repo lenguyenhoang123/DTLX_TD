@@ -6,7 +6,9 @@ import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { CopyTableButton } from '@/components/shared/CopyTableButton';
 import { printPages, printTableHtml } from '@/lib/print';
 import { Can } from '@/auth/PermissionGuard';
-import { hasPermission, isEntityScopedRole } from '@/auth/permissions';
+import { hasPermission, isAggregateOnlyRole, isEntityScopedRole } from '@/auth/permissions';
+import { customInstance } from '@/api/mutator/custom-instance';
+import { sanitizeCell } from '@/lib/clipboard';
 import { useAuthStore } from '@/stores/auth';
 import { getErrorMessage } from '@/utils/error';
 import { queryClient } from '@/lib/query-client';
@@ -15,12 +17,23 @@ import { fmtDate } from '@/components/features/admin/format';
 import { exportExamCandidates, useConfirmExamResultsImport, useConfirmExamSession, useConfirmSbdImport, useExamSessionStats, useListExamCandidates, useListExamRetakes, usePreviewExamResultsImport, usePreviewSbdImport, useRemoveExamCandidate } from '@/api/endpoints/examination/examination';
 import { useExamSessionFees } from '@/api/endpoints/exam-fees/exam-fees';
 import type { ExamCandidateView, ExamFeeRemitView, ExamSession } from '@/api/models';
-import { panel, SESSION_STATUS, SESSION_TONE, RESULT_LABELS, RESULT_TONE, ELIGIBILITY_LABELS, ELIGIBILITY_TONE, partLabel, parseParts } from '@/components/features/admin/examination/exam-meta';
+import { panel, SESSION_STATUS, SESSION_TONE, RESULT_LABELS, RESULT_TONE, ELIGIBILITY_LABELS, ELIGIBILITY_TONE, partLabel, parseParts, sessionTabs, candidateColumns, candidateWarnings, resultOverview } from '@/components/features/admin/examination/exam-meta';
+import type { SessionTabKey } from '@/components/features/admin/examination/exam-meta';
 import { ResultDialog } from '@/components/features/admin/examination/ResultDialog';
 import { SessionImportCard } from '@/components/features/admin/examination/SessionImportCard';
 import { AddCandidateDialog } from '@/components/features/admin/examination/AddCandidateDialog';
 import { PayFeeDialog } from '@/components/features/admin/examination/PayFeeDialog';
 import { RemitExamFeeDialog } from '@/components/features/admin/examination/RemitExamFeeDialog';
+
+const filingHeaders = ['SBD', 'Họ và tên', 'Số CCCD', 'Năm sinh', 'Hạng', 'Nội dung'];
+type FilingCandidate = {
+  sbd?: string;
+  full_name: string;
+  cccd_number?: string;
+  birth_year?: number;
+  license_class: string;
+  exam_parts?: string;
+};
 
 export function SessionDetail({ session: sourceSession }: { session: ExamSession }) {
   const [confirmedHere, setConfirmedHere] = useState<string | null>(null);
@@ -31,8 +44,9 @@ export function SessionDetail({ session: sourceSession }: { session: ExamSession
   const isGrad = session.session_type === 'GRADUATION';
   const candidates = useListExamCandidates(session.id ?? '');
   const stats = useExamSessionStats(session.id ?? '');
+  const [tab, setTab] = useState<SessionTabKey>('list');
   const retakes = useListExamRetakes(session.id ?? '', {
-    query: { enabled: !isGrad },
+    query: { enabled: !isGrad && tab === 'retakes' },
   });
   const confirm = useConfirmExamSession();
   const remove = useRemoveExamCandidate();
@@ -43,7 +57,7 @@ export function SessionDetail({ session: sourceSession }: { session: ExamSession
   const [remitOpen, setRemitOpen] = useState(false);
   const [remitView, setRemitView] = useState<ExamFeeRemitView | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [tab, setTab] = useState<'list' | 'retakes' | 'fees' | 'imports'>('list');
+  const [importOpen, setImportOpen] = useState(false);
   const [feeDebtOnly, setFeeDebtOnly] = useState(false);
   const fees = useExamSessionFees(session.id ?? '', {
     query: { enabled: tab === 'fees' },
@@ -56,6 +70,53 @@ export function SessionDetail({ session: sourceSession }: { session: ExamSession
   // INVESTOR có finance:write nhưng bị BE chặn ghi thu (scoped) → ẩn nút.
   const canCollectFee =
     hasPermission(permissions, 'finance:write') && !isEntityScopedRole(user?.role);
+  const canExportFiling = session.session_type === 'OFFICIAL_EXAM' &&
+    permissions.has('exam:read') && permissions.has('exam:manage') &&
+    !isEntityScopedRole(user?.role) && !isAggregateOnlyRole(user?.role);
+
+  const loadFilingRows = async (format: 'clipboard' | 'csv' | 'print') => {
+    if (!session.id || !canExportFiling) return [];
+    const response = await customInstance<{ data: FilingCandidate[] }>({
+      method: 'POST',
+      url: `/api/v1/exam-sessions/${session.id}/candidates/filing-export`,
+      data: { format },
+    });
+    return response.data.map((row) => [
+      row.sbd ?? '', row.full_name,
+      format === 'clipboard' && row.cccd_number?.startsWith('0') ? "'" + row.cccd_number : (row.cccd_number ?? ''),
+      row.birth_year ?? '',
+      row.license_class, parseParts(row.exam_parts).map(partLabel).join(' → '),
+    ]);
+  };
+
+  const exportFiling = async (format: 'csv' | 'print') => {
+    setExporting(true);
+    try {
+      const rows = await loadFilingRows(format);
+      if (format === 'print') {
+        await printPages(printTableHtml({
+          title: 'Danh sách đăng ký dự sát hạch',
+          subtitle: [session.code, session.name, fmtDate(session.exam_date)].filter(Boolean).join(' · '),
+          headers: filingHeaders,
+          rows,
+        }));
+        return;
+      }
+      const csv = [filingHeaders, ...rows].map((r) =>
+        r.map((cell) => `"${sanitizeCell(cell).replaceAll('"', '""')}"`).join(','),
+      ).join('\r\n');
+      const url = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${session.code ?? 'ky-thi'}-dang-ky-sat-hach.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const onExport = async () => {
     if (!session.id || exporting) return;
@@ -83,7 +144,7 @@ export function SessionDetail({ session: sourceSession }: { session: ExamSession
     try {
       await confirm.mutateAsync({ id: session.id });
       setConfirmedHere(session.id);
-      toast.success('Đã chốt kỳ — áp dụng chuyển bước workflow');
+      toast.success('Đã chốt kết quả kỳ thi.');
       setConfirmOpen(false);
       void queryClient.invalidateQueries({ queryKey: ['/api/v1/exam-sessions'] });
       void queryClient.invalidateQueries({ queryKey: ['/api/v1/enrollments'] });
@@ -93,6 +154,7 @@ export function SessionDetail({ session: sourceSession }: { session: ExamSession
   };
 
   const s = stats.data?.data;
+  const overview = resultOverview(candidates.data?.data ?? []);
   const sbdPreview = usePreviewSbdImport();
   const sbdConfirm = useConfirmSbdImport();
   const resPreview = usePreviewExamResultsImport();
@@ -135,17 +197,29 @@ export function SessionDetail({ session: sourceSession }: { session: ExamSession
                 }
               >
                 <Plus size={15} />
-                {isGrad ? 'Thêm học viên' : 'Đăng ký thí sinh'}
+                {isGrad ? 'Thêm học viên' : 'Thêm học viên đủ điều kiện'}
               </Button>
             </Can>
             <Button variant="outline" onClick={onExport} disabled={exporting}>
               <Download size={15} />
-              Xuất danh sách
+              Xuất danh sách nội bộ
             </Button>
+            {canExportFiling && (
+              <>
+                <Button variant="outline" onClick={() => void exportFiling('csv')} disabled={exporting}>
+                  Xuất CSV đăng ký sát hạch
+                </Button>
+                <CopyTableButton label="Sao chép danh sách dự sát hạch" scope="filtered"
+                  headers={filingHeaders} rows={() => loadFilingRows('clipboard')} />
+                <Button variant="outline" onClick={() => void exportFiling('print')} disabled={exporting}>
+                  In danh sách đăng ký sát hạch
+                </Button>
+              </>
+            )}
             {/* HDSD §16: "Bấm Sao chép danh sách dự sát hạch khi cần
                 gửi danh sách." */}
             <CopyTableButton
-              label={isGrad ? 'Sao chép danh sách' : 'Sao chép danh sách dự sát hạch'}
+              label="Sao chép danh sách nội bộ"
               scope="filtered"
               headers={[
                 'Mã HV',
@@ -268,124 +342,168 @@ export function SessionDetail({ session: sourceSession }: { session: ExamSession
             </div>
           )}
           <div className="ui-tabs mb-0" role="tablist" aria-label="Phân mục kỳ thi">
-            {(
-              [
-                ['list', isGrad ? 'Học viên' : 'Thí sinh', true],
-                ['retakes', 'Thi lại & bảo lưu', !isGrad],
-                ['fees', 'Lệ phí', true],
-                ['imports', 'Import', !isGrad && hasPermission(permissions, 'data:import')],
-              ] as const
-            )
-              .filter(([, , visible]) => visible)
-              .map(([k, l]) => (
-                <button
-                  key={k}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === k}
-                  aria-pressed={tab === k}
-                  onClick={() => setTab(k)}
-                >
-                  {l}
-                </button>
-              ))}
+            {sessionTabs(isGrad, hasPermission(permissions, 'data:import')).map((t) => (
+              <button
+                key={t.key}
+                type="button"
+                role="tab"
+                aria-selected={tab === t.key}
+                aria-pressed={tab === t.key}
+                onClick={() => setTab(t.key)}
+              >
+                {t.label}
+              </button>
+            ))}
           </div>
         </div>
       </div>
 
       {(isGrad || tab === 'list') && (
         <div className="ops-data-table">
+          {!isGrad && hasPermission(permissions, 'data:import') && (
+            <div className="ops-table-toolbar">
+              <div className="flex flex-wrap gap-2">
+                <Button variant="outline" size="sm" onClick={() => setImportOpen((v) => !v)}>
+                  Nhập tệp số báo danh
+                </Button>
+              </div>
+            </div>
+          )}
+          {!isGrad && importOpen && (
+            <div className="p-3">
+              {session.status === 'CONFIRMED' || session.status === 'CANCELLED' ? (
+                <p className="text-sm text-muted-foreground">Kỳ đã đóng, không thể nhập thêm dữ liệu.</p>
+              ) : (
+                <SessionImportCard
+                  title="Nhập danh sách số báo danh"
+                  description="Tên cột Excel: student_code (mã học viên hoặc số CCCD), sbd; cột tuỳ chọn cccd. Không cho phép nhập khi kỳ thi đã chốt."
+                  preview={sbdPreview}
+                  confirm={sbdConfirm}
+                  sessionId={session.id ?? ''}
+                />
+              )}
+            </div>
+          )}
           <div className="ops-table-scroll">
             <table>
               <thead>
                 <tr>
-                  <th>Học viên</th>
-                  <th>Khoá</th>
-                  <th>{isGrad ? 'Điều kiện' : 'SBD'}</th>
-                  <th>Phần thi</th>
-                  <th>Lệ phí</th>
-                  <th>Kết quả</th>
-                  <th className="text-right">Thao tác</th>
+                  {candidateColumns(isGrad).map((col) => (
+                    <th key={col} className={col === 'Thao tác' ? 'text-right' : undefined}>
+                      {col}
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
-                {(candidates.data?.data ?? []).map((c) => (
-                  <tr key={c.id}>
-                    <td>
-                      <p className="font-semibold text-foreground">{c.student_code}</p>
-                      <p className="text-xs text-muted-foreground">{c.full_name}</p>
-                    </td>
-                    <td className="text-xs font-medium">{c.course_code ?? '—'}</td>
-                    <td>
-                      {isGrad ? (
-                        <StatusBadge
-                          label={
-                            ELIGIBILITY_LABELS[c.eligibility?.status ?? ''] ??
-                            c.eligibility?.status ??
-                            '—'
-                          }
-                          tone={ELIGIBILITY_TONE[c.eligibility?.status ?? ''] ?? 'muted'}
-                        />
-                      ) : (
-                        <span className="font-mono font-semibold">{c.sbd || '—'}</span>
+                {(candidates.data?.data ?? []).map((c) => {
+                  const warnings = candidateWarnings(c, { official: !isGrad });
+                  return (
+                    <tr key={c.id}>
+                      {!isGrad && (
+                        <td>
+                          <span className="font-mono font-semibold">{c.sbd || '—'}</span>
+                        </td>
                       )}
-                    </td>
-                    <td className="text-xs">
-                      {parseParts(c.exam_parts).map(partLabel).join(' → ') || '—'}
-                    </td>
-                    <td className="text-xs font-mono">
-                      {(c.fee_amount ?? 0).toLocaleString('vi-VN')}đ /{' '}
-                      {(c.fee_paid ?? 0).toLocaleString('vi-VN')}đ
-                      {(c.fee_amount ?? 0) > (c.fee_paid ?? 0) && (
-                        <span className="block font-sans font-semibold text-amber-700">
-                          Nợ {((c.fee_amount ?? 0) - (c.fee_paid ?? 0)).toLocaleString('vi-VN')}đ
+                      <td>
+                        <p className="font-semibold text-foreground">{c.student_code}</p>
+                        <p className="text-xs text-muted-foreground">{c.full_name}</p>
+                      </td>
+                      <td className="text-xs font-medium">{c.course_code ?? '—'}</td>
+                      {isGrad && (
+                        <td>
+                          <StatusBadge
+                            label={
+                              ELIGIBILITY_LABELS[c.eligibility?.status ?? ''] ??
+                              c.eligibility?.status ??
+                              '—'
+                            }
+                            tone={ELIGIBILITY_TONE[c.eligibility?.status ?? ''] ?? 'muted'}
+                          />
+                        </td>
+                      )}
+                      <td className="text-xs">
+                        {c.license_class || session.license_classes?.join(', ') || '—'}
+                      </td>
+                      <td className="text-xs">
+                        {parseParts(c.exam_parts).map(partLabel).join(' → ') || '—'}
+                      </td>
+                      <td className="text-xs">
+                        {c.instructor_name || '—'}
+                        <span className="block text-muted-foreground">
+                          {c.investor_name || '—'}
                         </span>
-                      )}
-                    </td>
-                    <td>
-                      {c.result_status ? (
-                        <StatusBadge
-                          label={RESULT_LABELS[c.result_status] ?? c.result_status}
-                          tone={RESULT_TONE[c.result_status] ?? 'muted'}
-                        />
-                      ) : (
-                        <span className="text-xs text-muted-foreground">Chưa có</span>
-                      )}
-                    </td>
-                    <td>
-                      <div className="ui-row-actions justify-end">
-                        <Button
-                          variant={editable && hasPermission(permissions, 'exam:manage') ? 'soft' : 'outline'}
-                          size="sm"
-                          onClick={() => setResultFor(c)}
-                        >
-                          {editable && hasPermission(permissions, 'exam:manage')
-                            ? 'Ghi kết quả'
-                            : 'Xem kết quả'}
-                        </Button>
-                        {canCollectFee && (
-                          <Button variant="outline" size="sm" onClick={() => setPayFor(c)}>
-                            Thu phí
-                          </Button>
+                      </td>
+                      <td>
+                        {warnings.length ? (
+                          <div className="flex flex-wrap gap-1">
+                            {warnings.map((w) => (
+                              <span key={w.key} title={w.title}>
+                                <StatusBadge label={w.label} tone={w.tone} />
+                              </span>
+                            ))}
+                          </div>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">—</span>
                         )}
-                        <Can permission="exam:manage">
+                      </td>
+                      <td className="text-xs font-mono">
+                        {(c.fee_amount ?? 0).toLocaleString('vi-VN')}đ /{' '}
+                        {(c.fee_paid ?? 0).toLocaleString('vi-VN')}đ
+                        {(c.fee_amount ?? 0) > (c.fee_paid ?? 0) && (
+                          <span className="block font-sans font-semibold text-warning">
+                            Nợ {((c.fee_amount ?? 0) - (c.fee_paid ?? 0)).toLocaleString('vi-VN')}đ
+                          </span>
+                        )}
+                      </td>
+                      <td>
+                        {c.result_status ? (
+                          <StatusBadge
+                            label={RESULT_LABELS[c.result_status] ?? c.result_status}
+                            tone={RESULT_TONE[c.result_status] ?? 'muted'}
+                          />
+                        ) : (
+                          <span className="text-xs text-muted-foreground">Chưa có</span>
+                        )}
+                      </td>
+                      <td>
+                        <div className="ui-row-actions justify-end">
                           <Button
-                            variant="outline"
+                            variant={editable && hasPermission(permissions, 'exam:manage') ? 'soft' : 'outline'}
                             size="sm"
-                            className="border-red-200 text-destructive hover:bg-red-50"
-                            disabled={!editable}
-                            onClick={() => setRemoving(c)}
+                            onClick={() => setResultFor(c)}
                           >
-                            Loại khỏi kỳ
+                            {editable && hasPermission(permissions, 'exam:manage')
+                              ? 'Ghi kết quả'
+                              : 'Xem kết quả'}
                           </Button>
-                        </Can>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                          {canCollectFee && (
+                            <Button variant="outline" size="sm" onClick={() => setPayFor(c)}>
+                              Thu phí
+                            </Button>
+                          )}
+                          <Can permission="exam:manage">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="border-destructive/30 text-destructive hover:bg-destructive-soft"
+                              disabled={!editable}
+                              onClick={() => setRemoving(c)}
+                            >
+                              Loại khỏi kỳ
+                            </Button>
+                          </Can>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
                 {!candidates.data?.data?.length && (
                   <tr>
-                    <td colSpan={7} className="p-6 text-center text-muted-foreground">
+                    <td
+                      colSpan={candidateColumns(isGrad).length}
+                      className="p-6 text-center text-muted-foreground"
+                    >
                       {candidates.isPending ? 'Đang tải...' : 'Chưa có danh sách.'}
                     </td>
                   </tr>
@@ -450,7 +568,7 @@ export function SessionDetail({ session: sourceSession }: { session: ExamSession
                     <td className="text-xs">
                       {(r.parts_to_retake ?? []).map(partLabel).join(', ') || '—'}
                     </td>
-                    <td className="text-xs font-medium text-emerald-700">
+                    <td className="text-xs font-medium text-success">
                       {(r.retained_valid ?? []).map(partLabel).join(', ') || '—'}
                     </td>
                     <td className="text-xs font-medium text-destructive">
@@ -484,7 +602,7 @@ export function SessionDetail({ session: sourceSession }: { session: ExamSession
           <div className={panel}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="font-display text-base font-bold">
-                {isGrad ? 'Lệ phí xét tốt nghiệp' : 'Lệ phí sát hạch'}
+                {isGrad ? 'Lệ phí xét tốt nghiệp' : 'Công nợ lệ phí sát hạch'}
               </h3>
               {fees.data?.data && (
                 <div className="flex flex-wrap gap-2 text-sm">
@@ -544,6 +662,21 @@ export function SessionDetail({ session: sourceSession }: { session: ExamSession
                 />
                 <span>Chỉ hiện chưa đóng</span>
               </label>
+              <CopyTableButton
+                label="Sao chép danh sách chưa đóng"
+                scope="filtered"
+                headers={['Học viên', 'Phải thu', 'Đã thu', 'Còn nợ']}
+                rows={() =>
+                  (fees.data?.data?.candidates ?? [])
+                    .filter((f) => (f.debt ?? 0) > 0)
+                    .map((f) => [
+                      `${f.student_code ?? ''} ${f.full_name ?? ''}`.trim(),
+                      f.fee_amount ?? 0,
+                      f.fee_paid ?? 0,
+                      f.debt ?? 0,
+                    ])
+                }
+              />
             </div>
             <div className="ops-table-scroll">
               <table>
@@ -572,7 +705,7 @@ export function SessionDetail({ session: sourceSession }: { session: ExamSession
                         </td>
                         <td className="font-mono text-xs">
                           {(f.debt ?? 0) > 0 ? (
-                            <span className="font-semibold text-amber-700">
+                            <span className="font-semibold text-warning">
                               {(f.debt ?? 0).toLocaleString('vi-VN')}đ
                             </span>
                           ) : (
@@ -614,7 +747,64 @@ export function SessionDetail({ session: sourceSession }: { session: ExamSession
         </div>
       )}
 
-      {!isGrad &&
+      {tab === 'results' && (
+        <div className="space-y-4">
+          <div className="grid gap-2 sm:grid-cols-3">
+            <div className={panel}>
+              <p className="text-xs text-muted-foreground">Đã nhập kết quả</p>
+              <p className="font-display text-xl font-bold">
+                {overview.entered}/{overview.total}
+              </p>
+            </div>
+            <div className={panel}>
+              <p className="text-xs text-muted-foreground">Vắng thi</p>
+              <p className="font-display text-xl font-bold">{overview.absent}</p>
+            </div>
+            <div className={panel}>
+              <p className="text-xs text-muted-foreground">Đạt toàn bộ</p>
+              <p className="font-display text-xl font-bold">{overview.passedAll}</p>
+            </div>
+          </div>
+          <div className={panel}>
+            <h3 className="font-display text-base font-bold">Tỷ lệ đạt từng phần</h3>
+            {overview.rates.length ? (
+              overview.rates.map((r) => {
+                const pct = r.taken ? Math.round((r.passed / r.taken) * 100) : 0;
+                return (
+                  <div key={r.part} className="mt-3">
+                    <div className="flex justify-between text-sm">
+                      <span>{partLabel(r.part)}</span>
+                      <b>
+                        {r.passed} / {r.taken}
+                        {r.taken ? ` · ${pct}%` : ''}
+                      </b>
+                    </div>
+                    <div className="mt-1 h-2 rounded bg-muted">
+                      <div className="h-2 rounded bg-primary" style={{ width: `${pct}%` }} />
+                    </div>
+                  </div>
+                );
+              })
+            ) : (
+              <p className="mt-2 text-sm text-muted-foreground">Chưa có kết quả phần thi.</p>
+            )}
+          </div>
+          {!isGrad &&
+            hasPermission(permissions, 'data:import') &&
+            session.status !== 'CONFIRMED' &&
+            session.status !== 'CANCELLED' && (
+              <SessionImportCard
+                title="Nhập kết quả sát hạch"
+                description="Đối chiếu theo số báo danh (ưu tiên), mã học viên hoặc CCCD. Tên cột Excel: score_lt/sh/dt/mp/th/cc, result_lt/sh/dt/mp/th/cc, result_status."
+                preview={resPreview}
+                confirm={resConfirm}
+                sessionId={session.id ?? ''}
+              />
+            )}
+        </div>
+      )}
+
+      {isGrad &&
         tab === 'imports' &&
         (session.status === 'CONFIRMED' || session.status === 'CANCELLED' ? (
           <p className="text-sm text-muted-foreground">Kỳ đã đóng, không thể nhập thêm dữ liệu.</p>
