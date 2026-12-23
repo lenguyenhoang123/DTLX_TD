@@ -74,7 +74,7 @@ export function SubmissionsPage() {
         const over = (r as SubmissionExt).overpaid_amount ?? 0;
         return (
           <div>
-            <span className={(r.outstanding ?? 0) > 0 ? 'font-medium text-amber-700' : ''}>
+            <span className={(r.outstanding ?? 0) > 0 ? 'font-medium text-warning' : ''}>
               {fmtMoney(r.outstanding)}
             </span>
             {over > 0 && (

@@ -1,3 +1,4 @@
+import { FinanceRejectionDetails } from '../FinanceRejectionDetails';
 import { useRef } from 'react';
 import { Paperclip } from 'lucide-react';
 import { toast } from 'sonner';
@@ -14,6 +15,15 @@ import { fmtDate, fmtMoney, PAYMENT_METHODS } from '@/components/features/admin/
 import { MAX_DOC_SIZE, prepareDocumentFile, validateUploadFile } from '@/components/features/admin/upload';
 import { INVOICE_KINDS, PAYERS, approvalBadge, tierBadge } from '@/components/features/admin/finance/invoices/invoice-meta';
 import { detailsOf } from '@/components/features/admin/finance/billing-shared';
+
+const APPROVAL_ROLE_LABELS: Readonly<Record<string, string>> = {
+  OWNER: 'Chủ sở hữu',
+  DIRECTOR: 'Giám đốc trung tâm',
+  BOARD_CHAIRMAN: 'Chủ tịch Hội đồng trường',
+  COMPANY_DIRECTOR: 'Giám đốc công ty',
+  PRINCIPAL: 'Hiệu trưởng',
+  VICE_PRINCIPAL: 'Phó Hiệu trưởng phụ trách đào tạo lái xe',
+};
 
 export function InvoiceDetailDialog({
   invoice: selected,
@@ -66,12 +76,12 @@ export function InvoiceDetailDialog({
             <DetailRow label="Số tiền">{fmtMoney(invoice.amount)}</DetailRow>
             <DetailRow label="Đã thực chi">{fmtMoney(invoice.paid_amount)}</DetailRow>
             <DetailRow label="Còn phải chi">
-              <span className={(invoice.outstanding ?? 0) > 0 ? 'font-semibold text-amber-700' : ''}>
+              <span className={(invoice.outstanding ?? 0) > 0 ? 'font-semibold text-warning' : ''}>
                 {fmtMoney(invoice.outstanding)}
               </span>
             </DetailRow>
-            {d.reject_reason != null && (
-              <DetailRow label="Lý do từ chối">{String(d.reject_reason)}</DetailRow>
+            {invoice.approval_status === 'REJECTED' && (
+              <div className="col-span-2"><FinanceRejectionDetails transaction={invoice} /></div>
             )}
             <DetailRow label="Chứng từ">
               {fileKey ? (
@@ -145,8 +155,10 @@ export function InvoiceDetailDialog({
                   {approvals.map((a, i) => (
                     <tr key={i} className="border-b last:border-none">
                       <td className="p-1">{fmtDate(a.at)}</td>
-                      <td className="p-1">{a.tier === 'OWNER' ? 'Chủ sở hữu' : 'Giám đốc'}</td>
-                      <td className="p-1">{a.role ?? '—'}</td>
+                      <td className="p-1">
+                        {a.tier === 'BOARD_CHAIRMAN' ? 'Cấp duyệt cũ' : APPROVAL_ROLE_LABELS[a.tier ?? ''] ?? '—'}
+                      </td>
+                      <td className="p-1">{APPROVAL_ROLE_LABELS[a.role ?? ''] ?? '—'}</td>
                       <td className="p-1">
                         {a.action === 'APPROVED' ? 'Đã duyệt' : 'Đã từ chối'}
                       </td>

@@ -7,6 +7,7 @@ import { Tabs } from '@/components/ui/premium-controls';
 import { Field, Input, Select } from '@/components/shared/Field';
 import { Loading } from '@/components/shared/Feedback';
 import { hasPermission } from '@/auth/permissions';
+import { useOrgModel } from '@/auth/org-meta';
 import { getErrorMessage } from '@/utils/error';
 import { useAuthStore } from '@/stores/auth';
 import { exportDebt, exportPayments } from '@/api/endpoints/finance/finance';
@@ -91,6 +92,7 @@ function DashFilterBar({
 // ============================ Tổng quan tài chính ============================
 
 export function FinanceOverviewPage({ path }: { path: (p: string) => string }) {
+  const topApprover = useOrgModel() === 'SCHOOL_ATTACHED' ? 'Hiệu trưởng' : 'Chủ sở hữu';
   const [filter, setFilterState] = useState<{
     from?: string;
     to?: string;
@@ -186,7 +188,7 @@ export function FinanceOverviewPage({ path }: { path: (p: string) => string }) {
             <StatCard
               label="Chờ duyệt"
               value={fmtMoney(s?.invoice_pending)}
-              hint={`GĐ ${fmtMoney(s?.invoice_pending_director)} · CSH ${fmtMoney(s?.invoice_pending_owner)}`}
+              hint={`Giám đốc ${fmtMoney(s?.invoice_pending_director)} · ${topApprover} ${fmtMoney(s?.invoice_pending_owner)}`}
             />
             <StatCard
               label="Lệ phí đã thu"

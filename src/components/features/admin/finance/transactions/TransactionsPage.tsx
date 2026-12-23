@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { Download } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Field, Input, Select } from '@/components/shared/Field';
+import { Input, Select } from '@/components/shared/Field';
 import { ServerTable, type ServerColumn } from '@/components/shared/ServerTable';
 import { FormDialog } from '@/components/shared/FormDialog';
+import { FinanceRejectionDialog } from '../FinanceRejectionDialog';
+import { FinanceRejectionDetails } from '../FinanceRejectionDetails';
 import { Loading } from '@/components/shared/Feedback';
 import { useServerList } from '@/hooks/use-server-list';
 import {
@@ -15,7 +17,7 @@ import {
 import { getErrorMessage } from '@/utils/error';
 import { queryClient } from '@/lib/query-client';
 import { useAuthStore } from '@/stores/auth';
-import { exportTransactions, useConfirmYardRemittance, useListTransactions, useGetTransaction, useRejectYardRemittance } from '@/api/endpoints/finance/finance';
+import { exportTransactions, getGetTransactionQueryKey, useConfirmYardRemittance, useListTransactions, useGetTransaction, useRejectYardRemittance } from '@/api/endpoints/finance/finance';
 import type { ExportTransactionsDirection, FinancialTransaction } from '@/api/models';
 import { DetailRow, StatusBadge } from '@/components/features/admin/common';
 import { fmtDateTime, fmtMoney, PAYMENT_METHODS } from '@/components/features/admin/format';
@@ -26,7 +28,7 @@ const TX_APPROVAL_STATUS: Record<string, { label: string; tone: 'good' | 'warn' 
   APPROVED: { label: 'Đã duyệt', tone: 'good' },
   PAID: { label: 'Đã thanh toán', tone: 'good' },
   PENDING: { label: 'Chờ duyệt', tone: 'warn' },
-  REJECTED: { label: 'Từ chối', tone: 'bad' },
+  REJECTED: { label: 'Không duyệt', tone: 'bad' },
   CANCELLED: { label: 'Đã huỷ', tone: 'muted' },
 };
 
@@ -75,7 +77,6 @@ export function TransactionsPage() {
   const [viewingId, setViewingId] = useState('');
   const txDetail = useGetTransaction(viewingId, { query: { enabled: !!viewingId } });
   const tx = txDetail.data?.data;
-  const [rejectReason, setRejectReason] = useState('');
   const invalidate = () => {
     void query.refetch();
     void queryClient.invalidateQueries({ queryKey: ['/api/v1/finance/practice-yard/summary'] });
@@ -86,21 +87,6 @@ export function TransactionsPage() {
     try {
       await confirmRemit.mutateAsync({ id: r.id });
       toast.success('Đã xác nhận trung tâm thực nhận khoản nộp');
-      invalidate();
-    } catch (err) {
-      toast.error(getErrorMessage(err));
-    }
-  };
-  const onReject = async () => {
-    if (!rejecting?.id) return;
-    try {
-      await rejectRemit.mutateAsync({
-        id: rejecting.id,
-        data: { reason: rejectReason || undefined },
-      });
-      toast.success('Đã từ chối khoản khai báo nộp');
-      setRejecting(null);
-      setRejectReason('');
       invalidate();
     } catch (err) {
       toast.error(getErrorMessage(err));
@@ -185,10 +171,9 @@ export function TransactionsPage() {
                     size="sm"
                     onClick={() => {
                       setRejecting(r);
-                      setRejectReason('');
                     }}
                   >
-                    Từ chối
+                    Không duyệt
                   </Button>
                 </div>
               ) : null,
@@ -311,33 +296,29 @@ export function TransactionsPage() {
           <DetailRow label="Số tiền">{fmtMoney(tx.amount)}</DetailRow>
           <DetailRow label="Phương thức">{PAYMENT_METHODS[tx.payment_method ?? ''] ?? tx.payment_method ?? '—'}</DetailRow>
           <DetailRow label="Người nộp/chi">{tx.paid_by ?? '—'}</DetailRow>
-          <DetailRow label="Trạng thái duyệt">{tx.approval_status ?? '—'}</DetailRow>
+          <DetailRow label="Trạng thái duyệt">{TX_APPROVAL_STATUS[tx.approval_status ?? '']?.label ?? tx.approval_status ?? '—'}</DetailRow>
           <DetailRow label="Nguồn phát sinh">{tx.ref_type ?? '—'}</DetailRow>
           <DetailRow label="Thời điểm">{fmtDateTime(tx.created_at)}</DetailRow>
+          {tx.approval_status === 'REJECTED' && (
+            <div className="sm:col-span-2"><FinanceRejectionDetails transaction={tx} /></div>
+          )}
         </div>}
       </FormDialog>
-      <FormDialog
-        open={!!rejecting}
-        onOpenChange={(o) => !o && setRejecting(null)}
-        title="Từ chối khoản khai báo nộp"
-        description="Khoản GV khai báo đã nộp sẽ bị từ chối — không tính khai báo lẫn thực thu; GV phải khai báo lại."
-      >
-        <Field label="Lý do từ chối">
-          <Input
-            value={rejectReason}
-            onChange={(e) => setRejectReason(e.target.value)}
-            placeholder="VD: chưa nhận đủ tiền"
-          />
-        </Field>
-        <div className="mt-4 flex justify-end gap-2">
-          <Button variant="outline" onClick={() => setRejecting(null)}>
-            Đóng
-          </Button>
-          <Button onClick={() => void onReject()} disabled={rejectRemit.isPending}>
-            {rejectRemit.isPending ? 'Đang ghi...' : 'Từ chối khoản nộp'}
-          </Button>
-        </div>
-      </FormDialog>
+      {rejecting?.id && (
+        <FinanceRejectionDialog
+          title="Không duyệt khoản khai báo nộp"
+          description="Giáo viên phải khai báo lại khoản nộp này."
+          pending={rejectRemit.isPending}
+          onClose={() => setRejecting(null)}
+          onReject={async (reason) => {
+            await rejectRemit.mutateAsync({ id: rejecting.id!, data: { reason } });
+            toast.success('Đã ghi nhận không duyệt khoản khai báo nộp');
+            setRejecting(null);
+            void queryClient.invalidateQueries({ queryKey: getGetTransactionQueryKey(rejecting.id) });
+            invalidate();
+          }}
+        />
+      )}
     </div>
   );
 }

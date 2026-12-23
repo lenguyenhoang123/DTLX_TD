@@ -4,6 +4,8 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/shared/Field';
 import { FormDialog } from '@/components/shared/FormDialog';
+import { FinanceRejectionDialog } from '../FinanceRejectionDialog';
+import { FinanceRejectionDetails } from '../FinanceRejectionDetails';
 import { ServerTable, type ServerColumn } from '@/components/shared/ServerTable';
 import { useServerList } from '@/hooks/use-server-list';
 import { hasPermission } from '@/auth/permissions';
@@ -24,7 +26,6 @@ const TIER_BADGE: Record<string, string> = {
   DIRECTOR: 'Chờ GĐ duyệt',
   PRINCIPAL: 'Chờ Hiệu trưởng duyệt',
   OWNER: 'Cần CSH duyệt',
-  BOARD_CHAIRMAN: 'Cần Chủ tịch HĐ duyệt',
 };
 
 export function VouchersPage({approvalOnly = false}: {approvalOnly?: boolean}) {
@@ -48,7 +49,6 @@ export function VouchersPage({approvalOnly = false}: {approvalOnly?: boolean}) {
   const [openNew, setOpenNew] = useState(false);
   const [paying, setPaying] = useState<VoucherView | null>(null);
   const [rejecting, setRejecting] = useState<VoucherView | null>(null);
-  const [rejectReason, setRejectReason] = useState('');
 
   const [dir, setDir] = useState<'OUT' | 'IN'>('OUT');
   const [cat, setCat] = useState('UTILITIES');
@@ -100,6 +100,7 @@ export function VouchersPage({approvalOnly = false}: {approvalOnly?: boolean}) {
           {r.voucher_no && <p className="text-xs font-semibold">{r.voucher_no}</p>}
           <p className="text-sm">{r.description || '—'}</p>
           {r.counterparty && <p className="text-xs text-muted-foreground">{r.counterparty}</p>}
+          {r.approval_status === 'REJECTED' && <FinanceRejectionDetails transaction={r} />}
         </div>
       ),
     },
@@ -141,9 +142,9 @@ export function VouchersPage({approvalOnly = false}: {approvalOnly?: boolean}) {
             <StatusBadge label={st.label} tone={st.tone} />
             {r.approval_status === 'PENDING' && r.required_tier && (
               <StatusBadge
-                label={TIER_BADGE[r.required_tier] ?? r.required_tier}
+                label={TIER_BADGE[r.required_tier] ?? 'Chờ duyệt'}
                 tone={
-                  r.required_tier === 'OWNER' || r.required_tier === 'BOARD_CHAIRMAN'
+                  r.required_tier === 'OWNER'
                     ? 'bad'
                     : 'warn'
                 }
@@ -182,10 +183,9 @@ export function VouchersPage({approvalOnly = false}: {approvalOnly?: boolean}) {
               size="sm"
               onClick={() => {
                 setRejecting(r);
-                setRejectReason('');
               }}
             >
-              <X size={14} /> Từ chối
+              <X size={14} /> Không duyệt
             </Button>
           )}
           {!approvalOnly && r.can_pay && (
@@ -200,7 +200,7 @@ export function VouchersPage({approvalOnly = false}: {approvalOnly?: boolean}) {
 
   const approvalColumns: ServerColumn<VoucherView>[] = [
     ...columns.filter(c=>['date','cat','desc','amt'].includes(c.id)),
-    {id:'tier',header:'Cấp duyệt',cell:r=>r.required_tier ? (TIER_BADGE[r.required_tier]??r.required_tier) : '—'},
+    {id:'tier',header:'Cấp duyệt',cell:r=>r.required_tier ? (TIER_BADGE[r.required_tier]??'Chờ duyệt') : '—'},
     ...columns.filter(c=>['status','act'].includes(c.id)),
   ];
 
@@ -245,7 +245,7 @@ export function VouchersPage({approvalOnly = false}: {approvalOnly?: boolean}) {
         <div>
           <h1 className="text-2xl font-semibold">{approvalOnly ? 'Duyệt chi' : 'Thu – chi vận hành'}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {approvalOnly ? 'Xem khoản chi và phê duyệt theo cấp được Backend xác định. Kế toán chỉ thực chi sau khi được duyệt.' : 'Quản lý các khoản thu, chi vận hành trung tâm theo quy trình phê duyệt hạn mức.'}
+            {approvalOnly ? 'Xem khoản chi và phê duyệt theo thẩm quyền. Kế toán chỉ thực chi sau khi được duyệt.' : 'Quản lý các khoản thu, chi vận hành trung tâm theo quy trình phê duyệt hạn mức.'}
           </p>
         </div>
         {!approvalOnly && canWrite && (
@@ -302,7 +302,7 @@ export function VouchersPage({approvalOnly = false}: {approvalOnly?: boolean}) {
               <option value="PENDING">Chờ duyệt</option>
               <option value="APPROVED">Đã duyệt</option>
               <option value="PAID">Đã thu</option>
-              <option value="REJECTED">Từ chối</option>
+              <option value="REJECTED">Không duyệt</option>
             </Select>
           </>
         }
@@ -422,42 +422,19 @@ export function VouchersPage({approvalOnly = false}: {approvalOnly?: boolean}) {
         }}
       />
 
-      <FormDialog
-        open={!!rejecting}
-        onOpenChange={(o) => !o && setRejecting(null)}
-        title="Từ chối phê duyệt phiếu chi"
-      >
-        <Field label="Lý do từ chối">
-          <Input
-            value={rejectReason}
-            onChange={(e) => setRejectReason(e.target.value)}
-            placeholder="Nhập lý do không duyệt..."
-          />
-        </Field>
-        <div className="mt-4 flex justify-end gap-2">
-          <Button variant="outline" onClick={() => setRejecting(null)}>
-            Đóng
-          </Button>
-          <Button
-            onClick={() => {
-              if (!rejecting) return;
-              reject.mutate(
-                { id: rejecting.id, data: { reason: rejectReason } },
-                {
-                  onSuccess: () => {
-                    toast.success('Đã từ chối phiếu chi');
-                    setRejecting(null);
-                    invalidate();
-                  },
-                  onError: (e) => toast.error(getErrorMessage(e)),
-                },
-              );
-            }}
-          >
-            Xác nhận từ chối
-          </Button>
-        </div>
-      </FormDialog>
+      {rejecting && (
+        <FinanceRejectionDialog
+          title="Không duyệt phiếu chi"
+          pending={reject.isPending}
+          onClose={() => setRejecting(null)}
+          onReject={async (reason) => {
+            await reject.mutateAsync({ id: rejecting.id, data: { reason } });
+            toast.success('Đã ghi nhận không duyệt phiếu chi');
+            setRejecting(null);
+            invalidate();
+          }}
+        />
+      )}
     </section>
   );
 }
@@ -486,7 +463,7 @@ function ApprovalTierHint({ amount }: { amount: string }) {
     <p className="mt-1 text-xs text-muted-foreground">
       Tầng duyệt dự kiến:{' '}
       <span className="font-medium text-foreground">
-        {TIER_BADGE[d.required_tier ?? ''] ?? d.required_tier ?? '—'}
+        {TIER_BADGE[d.required_tier ?? ''] ?? '—'}
       </span>
     </p>
   );
