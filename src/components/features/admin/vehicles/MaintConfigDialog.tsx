@@ -102,7 +102,7 @@ export function MaintConfigDialog({
           </Field>
         </div>
         {errors.root?.message && (
-          <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-destructive">
+          <p role="alert" className="rounded-md bg-destructive-soft p-3 text-sm text-destructive">
             {errors.root.message}
           </p>
         )}

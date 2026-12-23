@@ -31,7 +31,7 @@ export function VehicleImportDialog({ onClose }: { onClose: () => void }) {
     setReport(null);
     try {
       const response = await (write ? confirm : preview).mutateAsync({ data: { file } });
-      if (!response.data) throw new Error('API không trả kết quả nhập xe.');
+      if (!response.data) throw new Error('Chưa nhận được kết quả nhập danh sách xe.');
       setReport(response.data);
       setConfirmed(write);
       if (write) {
@@ -58,8 +58,7 @@ export function VehicleImportDialog({ onClose }: { onClose: () => void }) {
     >
       <div className="space-y-4">
         <p className="text-sm text-muted-foreground">
-          Cột bắt buộc: plate_number, license_class, ownership_type. Các cột khác theo OpenAPI. Chưa
-          xác nhận tương thích mẫu chính thức của Sở.
+          Tệp cần có biển số, hạng xe và hình thức sở hữu.
         </p>
         <div className="space-y-1.5">
           <span className="ui-field-label text-sm font-medium">Tệp danh sách xe</span>
@@ -116,7 +115,7 @@ export function VehicleImportDialog({ onClose }: { onClose: () => void }) {
               </ul>
             )}
             {!confirmed && !canConfirm && (
-              <p role="status" className="text-amber-700">
+              <p role="status" className="text-warning">
                 Chỉ xác nhận khi có dòng hợp lệ và không còn lỗi. Sửa tệp rồi kiểm tra lại.
               </p>
             )}

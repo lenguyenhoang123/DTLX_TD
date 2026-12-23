@@ -21,6 +21,8 @@ import { EnrollmentDocumentsPanel } from '@/components/features/admin/Enrollment
 import { EnrollmentExamHistory } from '@/components/features/admin/enrollments/EnrollmentExamHistory';
 import { ProgressPanel } from '@/components/features/admin/enrollments/ProgressPanel';
 import { StudentAlertsCard } from '@/components/features/admin/students/StudentAlertsCard';
+import { StudentIdentityDetails } from '@/components/features/admin/students/StudentIdentityDetails';
+import { RecordHistoryTab } from '@/components/features/admin/operations/audit/RecordHistoryTab';
 
 /**
  * CN-C04→C12 — Hồ sơ học viên theo nhóm nội dung (drawer rộng,
@@ -28,15 +30,16 @@ import { StudentAlertsCard } from '@/components/features/admin/students/StudentA
  * giấy tờ/ảnh, tiến độ động theo rule (NOT_APPLICABLE vs
  * INCOMPLETE do BE trả), lịch sử tốt nghiệp/sát hạch, in hồ sơ.
  */
-type Group = 'info' | 'docs' | 'progress' | 'grad' | 'exam' | 'print';
+type Group = 'info' | 'docs' | 'progress' | 'grad' | 'exam' | 'print' | 'history';
 
 const GROUPS: Array<[Group, string]> = [
-  ['info', 'Thông tin & cảnh báo'],
-  ['docs', 'Giấy tờ & ảnh'],
+  ['info', 'Thông tin và cảnh báo'],
+  ['docs', 'Giấy tờ, ảnh'],
   ['progress', 'Tiến độ'],
   ['grad', 'Tốt nghiệp'],
   ['exam', 'Sát hạch'],
-  ['print', 'In mẫu & thẻ HV'],
+  ['print', 'In mẫu, thẻ học viên'],
+  ['history', 'Lịch sử'],
 ];
 
 export function EnrollmentRecordDrawer({
@@ -141,9 +144,8 @@ export function EnrollmentRecordDrawer({
               {student && <>
                 <DetailRow label="Mã học viên">{student.code ?? '—'}</DetailRow>
                 <DetailRow label="Họ tên">{student.full_name ?? '—'}</DetailRow>
-                <DetailRow label="CCCD">{student.cccd_number ? '…'+student.cccd_number.slice(-4) : '—'}</DetailRow>
+                {e.student_id && <StudentIdentityDetails key={e.student_id} studentId={e.student_id} cccd_number={student.cccd_number} phone={student.phone} />}
                 <DetailRow label="Ngày sinh">{fmtDate(student.date_of_birth)}</DetailRow>
-                <DetailRow label="Điện thoại">{student.phone ? '…'+student.phone.slice(-4) : '—'}</DetailRow>
               </>}
               <DetailRow label="Khoá học">{e.course_code || courseName(e.course_id)}</DetailRow>
               <DetailRow label="Bước quy trình">
@@ -161,9 +163,9 @@ export function EnrollmentRecordDrawer({
               <DetailRow label="Ngày khám sức khoẻ">
                 {fmtDate(e.health_check_date)}
               </DetailRow>
-              {canStudent && studentId && (
+              {permissions.has('alert:read') && (studentId || e.student_id) && (
                 <div className="mt-3">
-                  <StudentAlertsCard studentId={studentId} />
+                  <StudentAlertsCard studentId={studentId || e.student_id || ''} />
                 </div>
               )}
             </div>
@@ -179,6 +181,10 @@ export function EnrollmentRecordDrawer({
 
           {group === 'exam' && e.id && (
             <EnrollmentExamHistory enrollmentId={e.id} kind="OFFICIAL_EXAM" />
+          )}
+
+          {group === 'history' && e.id && (
+            <RecordHistoryTab entityType="enrollments" entityId={e.id} />
           )}
 
           {group === 'print' && e.id && (

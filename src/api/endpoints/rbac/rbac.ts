@@ -49,6 +49,7 @@ import type {
   ListRoles200,
   NotFoundResponse,
   PermissionCatalog200,
+  PreconditionRequiredResponse,
   RbacRevision200,
   ResetUserOverrides200,
   ResetUserOverridesBody,
@@ -65,7 +66,8 @@ import type {
   UpdateUserOverrides200,
   UpdateUserOverridesBody,
   UserOverrideHistory200,
-  UserPermDetail200
+  UserPermDetail200,
+  VersionConflictResponse
 } from '../../models';
 
 import { customInstance } from '../../mutator/custom-instance';
@@ -619,7 +621,7 @@ export const updateRole = (
   
 
 
-export const getUpdateRoleMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const getUpdateRoleMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateRole>>, TError,{code: string;data: UpdateRoleBody}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof updateRole>>, TError,{code: string;data: UpdateRoleBody}, TContext> => {
 
@@ -646,12 +648,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type UpdateRoleMutationResult = NonNullable<Awaited<ReturnType<typeof updateRole>>>
     export type UpdateRoleMutationBody = UpdateRoleBody
-    export type UpdateRoleMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+    export type UpdateRoleMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary PATCH /rbac/roles/:code {label,description}: chỉnh
  */
-export const useUpdateRole = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const useUpdateRole = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateRole>>, TError,{code: string;data: UpdateRoleBody}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateRole>>,
@@ -837,7 +839,7 @@ export const updateRoleBaseline = (
   
 
 
-export const getUpdateRoleBaselineMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const getUpdateRoleBaselineMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateRoleBaseline>>, TError,{code: string;data: UpdateRoleBaselineBody}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof updateRoleBaseline>>, TError,{code: string;data: UpdateRoleBaselineBody}, TContext> => {
 
@@ -864,12 +866,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type UpdateRoleBaselineMutationResult = NonNullable<Awaited<ReturnType<typeof updateRoleBaseline>>>
     export type UpdateRoleBaselineMutationBody = UpdateRoleBaselineBody
-    export type UpdateRoleBaselineMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+    export type UpdateRoleBaselineMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary PUT /rbac/roles/:code/baseline {permissions,
  */
-export const useUpdateRoleBaseline = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const useUpdateRoleBaseline = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateRoleBaseline>>, TError,{code: string;data: UpdateRoleBaselineBody}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateRoleBaseline>>,
@@ -1093,7 +1095,7 @@ export const updateOverrides = (
   
 
 
-export const getUpdateOverridesMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const getUpdateOverridesMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOverrides>>, TError,{code: string;data: UpdateOverridesBody}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof updateOverrides>>, TError,{code: string;data: UpdateOverridesBody}, TContext> => {
 
@@ -1120,12 +1122,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type UpdateOverridesMutationResult = NonNullable<Awaited<ReturnType<typeof updateOverrides>>>
     export type UpdateOverridesMutationBody = UpdateOverridesBody
-    export type UpdateOverridesMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+    export type UpdateOverridesMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary PUT /rbac/roles/:code/overrides: áp 1 bộ
  */
-export const useUpdateOverrides = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const useUpdateOverrides = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOverrides>>, TError,{code: string;data: UpdateOverridesBody}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateOverrides>>,
@@ -1406,7 +1408,7 @@ export const updateUserOverrides = (
   
 
 
-export const getUpdateUserOverridesMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const getUpdateUserOverridesMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateUserOverrides>>, TError,{id: string;data: UpdateUserOverridesBody}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof updateUserOverrides>>, TError,{id: string;data: UpdateUserOverridesBody}, TContext> => {
 
@@ -1433,12 +1435,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type UpdateUserOverridesMutationResult = NonNullable<Awaited<ReturnType<typeof updateUserOverrides>>>
     export type UpdateUserOverridesMutationBody = UpdateUserOverridesBody
-    export type UpdateUserOverridesMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+    export type UpdateUserOverridesMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary PUT /rbac/users/:id/overrides: bind chặt +
  */
-export const useUpdateUserOverrides = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const useUpdateUserOverrides = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateUserOverrides>>, TError,{id: string;data: UpdateUserOverridesBody}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateUserOverrides>>,

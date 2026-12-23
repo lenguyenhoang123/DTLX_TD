@@ -141,11 +141,11 @@ export const ROLE_WORKSPACES: Readonly<Record<UserRole, RoleWorkspace>> = {
         'Theo dõi các giai đoạn',
         'Phối hợp đào tạo và hành chính xử lý hồ sơ còn thiếu.',
       ),
-      step('report2', 'Chuẩn bị Báo cáo 2', 'Danh sách và biểu mẫu theo hợp đồng API hiện hành.'),
+      step('report2', 'Chuẩn bị Báo cáo 2', 'Chuẩn bị danh sách và biểu mẫu Báo cáo 2.'),
       step(
         'certificates',
         'Chứng chỉ và hồ sơ',
-        'Chứng chỉ được cấp số theo API; mẫu in/thẻ còn cần xác nhận.',
+        'Xem số chứng chỉ đã cấp.',
       ),
       step(
         'exams',
@@ -282,7 +282,7 @@ export const ROLE_WORKSPACES: Readonly<Record<UserRole, RoleWorkspace>> = {
       step(
         'my-teaching',
         'Đăng ký giờ tập sân',
-        'Yêu cầu chuyển trung tâm xử lý theo API.',
+        'Gửi yêu cầu để trung tâm xử lý.',
         'yard:book',
       ),
       step('documents', 'Tải giáo án, tài liệu', 'Sử dụng tài liệu được phép theo khóa.'),

@@ -20,6 +20,7 @@ import type { UpdateEnrollmentGplx200DataProgress } from './updateEnrollmentGplx
  * @nullable
  */
 export type UpdateEnrollmentGplx200Data = {
+  readonly version?: number;
   student_id: string;
   course_id: string;
   /** @nullable */

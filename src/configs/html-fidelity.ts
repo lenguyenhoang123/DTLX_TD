@@ -51,7 +51,7 @@ export const HTML_PAGES = {
   },
   teachers: { label: 'Giáo viên', routes: ['teachers'], source: '1377–1389' },
   vehicles: { label: 'Xe tập lái', routes: ['vehicles'], source: '381–406' },
-  maintenance: { label: 'Bảo dưỡng phương tiện', routes: ['maintenance'], source: 'CN-F03' },
+  maintenance: { label: 'Bảo dưỡng xe', routes: ['maintenance'], source: 'CN-F03' },
   inspections: {
     label: 'Xét xe – giấy phép tập lái',
     routes: ['inspections'],
@@ -375,7 +375,7 @@ export const SCHOOL_HTML_MENUS = {
   BOARD_MEMBER: ['school-council', 'org-units', 'school-board-finance', 'school-candidate-report', 'school-reports'],
   PRINCIPAL: ['school-management', 'school-governance', 'school-council', 'org-units', 'overview', 'approvals', 'school-finance-overview', 'school-candidate-report', 'school-reports', 'school-admissions', 'courses', 'cabins', 'exams', 'inspections', 'allocation', 'budgets', 'audit', 'school-legal'],
   VICE_PRINCIPAL: ['school-management', 'school-governance', 'org-units', 'overview', 'workflow', 'alerts', 'school-admissions', 'courses', 'cabins', 'students', 'school-candidate-report', 'exams', 'yard-bookings', 'inspections', 'allocation', 'approvals', 'school-legal'],
-  ACADEMIC_DEPARTMENT: ['org-units', 'workflow', 'courses', 'cabins', 'school-candidate-report', 'exams', 'school-legal'],
+  ACADEMIC_DEPARTMENT: ['org-units', 'workflow', 'courses', 'cabins', 'school-candidate-report', 'exams', 'audit', 'school-legal'],
   ACCOUNTANT: ['finance', 'transactions', 'submissions', 'exams', 'yard-bookings', 'payroll', 'budgets', 'approvals', 'school-reports'],
   INSPECTION_STAFF: ['org-units', 'exams', 'school-candidate-report', 'alerts', 'workflow', 'audit', 'school-legal'],
   DIRECTOR: ['school-governance', 'org-units', 'overview', 'workflow', 'alerts', 'school-admissions', 'courses', 'cabins', 'students', 'school-candidate-report', 'exams', 'yard-bookings', 'teachers', 'vehicles', 'school-maintenance', 'inspections', 'school-partners', 'allocation', 'submissions', 'finance', 'transactions', 'approvals', 'budgets', 'school-reports', 'imports', 'audit', 'school-legal'],
@@ -446,31 +446,31 @@ export function htmlPageForRoute(role: string | undefined, route: string, model:
   );
 }
 export const HTML_GAPS: Partial<Record<HtmlPage, string>> = {
-  'school-council': 'Trang Hội đồng trường riêng, bảng nghị quyết nằm bên trong; còn thiếu KPI API và nghiệm thu giao diện, quyền thực tế.',
-  'school-management': 'Dùng phân hệ giao việc; cần đối chiếu nghiệp vụ Ban Giám hiệu.',
-  'school-governance': 'Dùng dashboard quản trị hiện có; cần nghiệm thu KPI và liên kết theo CN-B01.',
-  'school-admissions': 'Dùng danh sách hồ sơ online hiện có; cần kiểm thử xét duyệt, ghi danh và Data Scope.',
-  'school-board-finance': 'Dữ liệu tổng hợp; quyền tài chính chi tiết cần xác nhận.',
-  'school-finance-overview': 'Dùng tổng quan tài chính hiện có, chưa nghiệm thu toàn bộ KPI theo CN-B05.',
-  'school-candidate-report': 'Dùng báo cáo thí sinh hiện có; cần kiểm thử năm tab, xuất dữ liệu và phạm vi.',
-  'school-reports': 'Dùng báo cáo tài chính hiện có; chưa nghiệm thu xuất báo cáo theo quyền.',
-  'school-legal': 'Dùng trang quy định hiện có; cần đối chiếu văn bản và giải đáp CN-I05.',
-  hdqt: 'Dashboard tài chính tổng hợp đã hoạt động; xem chi tiết row-level cần extra_permissions board:*.',
+  'school-council': 'Một số chỉ số giám sát chưa có dữ liệu.',
+  'school-management': 'Theo dõi các việc được giao cho Ban Giám hiệu.',
+  'school-governance': 'Theo dõi các chỉ số quản trị của Trung tâm Đào tạo lái xe.',
+  'school-admissions': 'Xem hồ sơ trực tuyến, xét duyệt và ghi danh theo phạm vi phụ trách.',
+  'school-board-finance': 'Số liệu tài chính tổng hợp.',
+  'school-finance-overview': 'Một số chỉ số tài chính chưa có dữ liệu.',
+  'school-candidate-report': 'Xem báo cáo thí sinh theo phạm vi phụ trách.',
+  'school-reports': 'Xem báo cáo tài chính theo quyền được cấp.',
+  'school-legal': 'Tra cứu văn bản và quy định áp dụng.',
+  hdqt: 'Xem số liệu tài chính tổng hợp. Quyền xem chi tiết được cấp riêng.',
   finance:
-    'Dashboard tổng hợp hiện có; ngân sách, lương và công nợ theo mẫu HĐQT còn thiếu hợp đồng API.',
-  transactions: 'API sổ cái hiện hành chủ yếu đọc; thêm/sửa/xoá thu chi tự do chưa được xác nhận.',
-  payroll: 'A07 có màn hình và API client mở rộng; cần xác nhận hợp đồng BE và kiểm thử thực tế.',
-  budgets: 'A07 có màn hình ngân sách; cần xác nhận hợp đồng BE và kiểm thử thực tế.',
-  approvals: 'A07 có duyệt phiếu chi; phân quyền HĐQT/GĐ công ty và API BE cần xác nhận.',
+    'Một số chỉ số ngân sách, lương và công nợ chưa có dữ liệu.',
+  transactions: 'Xem các khoản thu, chi đã ghi nhận trong sổ cái.',
+  payroll: 'Xem lương và phụ cấp.',
+  budgets: 'Theo dõi dự toán và thực chi theo kỳ.',
+  approvals: 'Xem phiếu chi trong phạm vi được giao.',
   reports:
-    'Có báo cáo/xuất tài chính hiện hành nhưng chưa có hợp đồng đầy đủ cho báo cáo HĐQT theo tháng/quý/năm.',
+    'Một số báo cáo tài chính theo kỳ chưa có dữ liệu.',
   imports:
-    'Import xe, lý thuyết, DAT, C08 đã có ở phân hệ tương ứng theo quyền; import GV, tích hợp trực tiếp Sở/Cục/BA GPS/Cabin chưa đủ.',
+    'Nhập danh sách xe, giờ lý thuyết, dữ liệu DAT và tệp C08 trong từng phân hệ theo quyền được cấp.',
   certificates:
-    'API chứng chỉ hiện có; in hàng loạt, ảnh thẻ đường trường và hồ sơ học tổng hợp cần mẫu/dữ liệu chính thức.',
+    'Xem chứng chỉ đã cấp. Một số mẫu in và hồ sơ tổng hợp chưa có dữ liệu.',
   'my-group': 'Cảnh báo chi tiết và danh sách sát hạch/SBD/lệ phí của nhóm thiếu quyền/API scoped.',
   'my-teaching':
     'Xe, hạn giấy phép, kỳ sát hạch của HV và thẻ đường trường cần dữ liệu scoped; không gọi API ngoài quyền.',
   'my-learning':
-    'Tiến độ, lịch và kết quả từ API scoped; thông tin liên hệ trung tâm cần nguồn được cấp quyền.',
+    'Xem tiến độ, lịch học và kết quả của bạn.',
 };

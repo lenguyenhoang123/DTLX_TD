@@ -50,16 +50,16 @@ function LearnerAlerts() {
       {items.map(({ key, formatted }) => {
         const toneStyles =
           formatted.tone === 'urgent'
-            ? 'border-red-200 bg-red-50/70'
+            ? 'border-destructive/30 bg-destructive-soft/70'
             : formatted.tone === 'info'
-              ? 'border-emerald-200 bg-emerald-50/50'
-              : 'border-amber-200 bg-amber-50/60';
+              ? 'border-success/30 bg-success-soft/50'
+              : 'border-warning/30 bg-warning-soft/60';
         const badgeStyles =
           formatted.tone === 'urgent'
-            ? 'bg-red-100 text-red-800'
+            ? 'bg-destructive-soft text-destructive'
             : formatted.tone === 'info'
-              ? 'bg-emerald-100 text-emerald-800'
-              : 'bg-amber-100 text-amber-800';
+              ? 'bg-success-soft text-success'
+              : 'bg-warning-soft text-warning';
         const badgeLabel =
           formatted.tone === 'urgent'
             ? 'Cần xử lý gấp'

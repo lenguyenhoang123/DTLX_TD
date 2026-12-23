@@ -3,6 +3,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/shared/Field';
 import { useListAdmissionCampuses, useListTrainingClasses } from '@/api/admissions';
+import { TRAINING_PROGRAM_DEFAULTS } from '@/configs/center-info';
 import {
   flattenProgramEntries,
   LICENSE_CLASSES,
@@ -103,7 +104,7 @@ export function TrainingProgramsForm({ initial, onSave, pending, canManage }: Fo
             : `${tc.code} — ${tc.name}`,
       });
     }
-    for (const fallback of LICENSE_CLASSES) {
+    for (const fallback of [...LICENSE_CLASSES, ...Object.keys(TRAINING_PROGRAM_DEFAULTS)]) {
       const key = fallback.toUpperCase();
       if (seen.has(key)) continue;
       seen.add(key);
@@ -112,8 +113,14 @@ export function TrainingProgramsForm({ initial, onSave, pending, canManage }: Fo
     return list;
   }, [catalogQuery.data]);
 
-  const [rows, setRows] = useState<ProgramRow[]>(() =>
-    flattenProgramEntries(initial).map(({ campus, cls, prog: p }) => {
+  const [rows, setRows] = useState<ProgramRow[]>(() => {
+    const entries = flattenProgramEntries(initial);
+    for (const cls of ['A1', 'A'] as const) {
+      if (!entries.some((entry) => entry.cls.toUpperCase() === cls)) {
+        entries.push({ campus: '', cls, prog: TRAINING_PROGRAM_DEFAULTS[cls] });
+      }
+    }
+    return entries.map(({ campus, cls, prog: p }) => {
       const opt = (k: string) => (p[k] === undefined || p[k] === null ? '' : num(p[k]));
       return {
         campus,
@@ -128,8 +135,8 @@ export function TrainingProgramsForm({ initial, onSave, pending, canManage }: Fo
         dat_night_hours: opt('dat_night_hours'),
         dat_auto_hours: opt('dat_auto_hours'),
       };
-    }),
-  );
+    });
+  });
   const [err, setErr] = useState('');
   const patch = (i: number, k: keyof ProgramRow, val: string | number) =>
     setRows((rs) => rs.map((r, j) => (j === i ? { ...r, [k]: val } : r)));

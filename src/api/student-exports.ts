@@ -75,6 +75,7 @@ export async function downloadOnlineAdmissionsExcel(
     campus_code?: string;
     training_class_code?: string;
     course_id?: string;
+    overdue?: boolean;
   },
   bundle: ExportBundleMode = 'xlsx',
 ): Promise<void> {

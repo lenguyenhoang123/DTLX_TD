@@ -1,3 +1,4 @@
+import { maskStudentIdentity } from '@/lib/mask-student-identity';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useOrgModel } from '@/auth/org-meta';
@@ -369,7 +370,7 @@ export function EnrollmentsTab() {
                 </p>
                 <p className="text-xs text-muted-foreground">
                   Khóa: {co?.code ?? '—'} ({co?.license_class ?? '—'}) · CCCD:{' '}
-                  {st?.cccd_number ?? '—'}
+                  {maskStudentIdentity(st?.cccd_number)}
                 </p>
               </div>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">

@@ -16,6 +16,8 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 import type { YardParticipantView } from './yardParticipantView';
 
 export interface YardBookingView {
+  /** Số phiên bản của dòng (trigger audit tăng khi nội dung đổi). */
+  readonly version?: number;
   schedule_id?: string;
   course_id?: string;
   course_code?: string;

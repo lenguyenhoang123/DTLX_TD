@@ -40,7 +40,10 @@ describe('BQA school navigation and authorization boundaries', () => {
     const admissions = { role: 'ADMISSIONS_STAFF' };
     expect(canAccessUserPage(admissions, 'online-admissions', new Set(['student:read']), 'SCHOOL_ATTACHED')).toBe(false);
     expect(canAccessUserPage(admissions, 'online-admissions', new Set(['admission:read']), 'SCHOOL_ATTACHED')).toBe(true);
-    expect(canAccessUserPage({ role: 'DOCUMENT_STAFF' }, 'online-admissions', undefined, 'SCHOOL_ATTACHED')).toBe(false);
+    const documents = { role: 'DOCUMENT_STAFF' };
+    // §4 (line 588) includes online admissions for the dossier team.
+    expect(canAccessUserPage(documents, 'online-admissions', undefined, 'SCHOOL_ATTACHED')).toBe(true);
+    expect(canAccessUserPage(documents, 'online-admissions', new Set(['student:read']), 'SCHOOL_ATTACHED')).toBe(false);
     const role = 'ADMISSIONS_STAFF';
     const perms = resolvePermissions(role, []);
     expect(perms.has('student:manage')).toBe(false);

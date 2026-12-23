@@ -56,7 +56,7 @@ const BACKEND_MESSAGE_VI: Record<string, string> = {
   'Cannot remove the last active SYSTEM_ADMIN':
     'Không thể xóa hoặc khóa tài khoản Quản trị hệ thống đang hoạt động cuối cùng.',
   'Operation would remove the last account able to manage accounts and permissions — keep at least one active SYSTEM_ADMIN holding user:manage + rbac:manage':
-    'Không thể thực hiện: thao tác sẽ làm hệ thống mất tài khoản quản trị cuối cùng có đủ quyền Quản lý tài khoản và Phân quyền. Cần giữ lại ít nhất một Quản trị hệ thống (SYSTEM_ADMIN) đang hoạt động.',
+    'Không thể thực hiện vì cần giữ ít nhất một tài khoản Quản trị hệ thống đang hoạt động và có đủ quyền Quản lý tài khoản và Phân quyền.',
   'Cannot deactivate own account': 'Không thể tự khóa tài khoản của chính bạn.',
   'Cannot change own role or permissions': 'Không thể tự thay đổi vai trò hoặc quyền của chính bạn.',
   'Cannot delete own account': 'Không thể tự xóa tài khoản của chính bạn.',
@@ -111,13 +111,19 @@ export function getErrorMessage(error: unknown): string {
     case 'VALIDATION_FAILED': {
       const details = validationDetails(err);
       return details.length
-        ? details.map((d) => `${d.field}: ${translateBackendMessage(d.message) ?? d.message}`).join('; ')
+        ? details.map((d) => translateBackendMessage(d.message) ?? d.message).join('; ')
         : translateBackendMessage(err.message) || 'Dữ liệu không hợp lệ.';
     }
     case 'INTERNAL_ERROR':
       return err.requestId
         ? `Lỗi hệ thống. Mã hỗ trợ: ${err.requestId}`
         : 'Lỗi hệ thống. Vui lòng thử lại sau.';
+    case 'CHANGE_REASON_CANCELLED':
+      // Người dùng bấm Huỷ trong hộp lý do: không phải lỗi, không toast đỏ.
+      return '';
+    case 'VERSION_CONFLICT':
+      // Hộp xung đột dùng chung đã hiện thông báo kèm nút Tải lại.
+      return '';
     case 'BAD_REQUEST':
     case 'CONFLICT':
       return translateBackendMessage(err.message) || 'Yêu cầu không thành công.';

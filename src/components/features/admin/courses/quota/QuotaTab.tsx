@@ -5,14 +5,38 @@ import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { CopyTableButton } from '@/components/shared/CopyTableButton';
 import { Input } from '@/components/shared/Field';
 import { Loading } from '@/components/shared/Feedback';
-import { hasPermission } from '@/auth/permissions';
+import { hasPermission, isEntityScopedRole } from '@/auth/permissions';
 import { getErrorMessage } from '@/utils/error';
 import { queryClient } from '@/lib/query-client';
 import { useAuthStore } from '@/stores/auth';
-import { useUpdateCourse } from '@/api/endpoints/courses/courses';
-import { useConfirmQuotaAllocation, useListQuotaAllocations, usePreviewQuotaAllocation } from '@/api/endpoints/quota/quota';
-import type { Course, FacilityComparison } from '@/api/models';
+import { getGetCourseQueryKey, getListCoursesQueryKey, useUpdateCourse } from '@/api/endpoints/courses/courses';
+import {
+  getListQuotaAllocationsQueryKey,
+  getPreviewQuotaAllocationQueryKey,
+  useConfirmQuotaAllocation,
+  useListQuotaAllocations,
+  usePreviewQuotaAllocation,
+} from '@/api/endpoints/quota/quota';
+import type { Course, FacilityComparison, QuotaClassPoints } from '@/api/models';
 import { StatusBadge } from '@/components/features/admin/common';
+
+const number = (value: number) => value.toLocaleString('vi-VN');
+
+function pointsByClass(rows?: QuotaClassPoints[]) {
+  return (rows ?? []).map(({ license_class, instructors, coefficient }) =>
+    `${license_class}: ${instructors} giáo viên × ${number(coefficient)}`,
+  ).join(' · ');
+}
+
+function UnallocatedSlots({ target, rows }: {
+  target?: number | null;
+  rows: { allocated_slots?: number }[];
+}) {
+  const remaining = (target ?? 0) - rows.reduce((sum, row) => sum + (row.allocated_slots ?? 0), 0);
+  return remaining > 0
+    ? <p className="text-sm text-muted-foreground">Số suất chưa chia <b>{number(remaining)}</b></p>
+    : null;
+}
 
 function FacilityComparePanel({
   facility,
@@ -69,6 +93,8 @@ export function QuotaTab({ course }: { course: Course }) {
   const courseId = course.id ?? '';
   const permissions = useAuthStore((s) => s.permissions);
   const canLock = hasPermission(permissions, 'quota:lock');
+  // Tài khoản giới hạn phạm vi chỉ nhận suất của mình nên không cộng ra số còn lại được.
+  const scoped = useAuthStore((s) => isEntityScopedRole(s.user?.role));
   const canManage = hasPermission(permissions, 'course:manage');
   const preview = usePreviewQuotaAllocation(courseId, {
     query: { enabled: !course.quota_locked, retry: false },
@@ -99,6 +125,7 @@ export function QuotaTab({ course }: { course: Course }) {
             headers={[
               'Nhà đầu tư',
               'Điểm',
+              'Giáo viên theo hạng',
               'Phần lẻ khoá trước',
               'Được nộp',
               'Đã nộp',
@@ -109,6 +136,7 @@ export function QuotaTab({ course }: { course: Course }) {
               rows.map((r) => [
                 r.investor_code || r.investor_id || '',
                 r.points ?? '',
+                pointsByClass(r.points_by_class),
                 r.prev_remainder ?? '',
                 r.allocated_slots ?? '',
                 r.submitted_slots ?? '',
@@ -121,6 +149,7 @@ export function QuotaTab({ course }: { course: Course }) {
             }
           />
         </div>
+        {!scoped && locked.isSuccess && <UnallocatedSlots target={course.target_students} rows={rows} />}
         {locked.isPending ? (
           <Loading label="Đang tải phân bổ..." />
         ) : (
@@ -130,6 +159,7 @@ export function QuotaTab({ course }: { course: Course }) {
                 <tr>
                   <th>Nhà đầu tư</th>
                   <th>Điểm</th>
+                  <th>Giáo viên theo hạng</th>
                   <th>Phần lẻ trước</th>
                   <th>Được nộp</th>
                   <th>Đã nộp</th>
@@ -143,7 +173,8 @@ export function QuotaTab({ course }: { course: Course }) {
                     <td className="font-medium">
                       {r.investor_code || r.investor_id}
                     </td>
-                    <td>{r.points}</td>
+                    <td>{r.points == null ? '—' : number(r.points)}</td>
+                    <td>{pointsByClass(r.points_by_class) || '—'}</td>
                     <td>{r.prev_remainder}</td>
                     <td>{r.allocated_slots}</td>
                     <td>{r.submitted_slots}</td>
@@ -171,9 +202,9 @@ export function QuotaTab({ course }: { course: Course }) {
 
   return (
     <div className="space-y-3">
-      {preview.isPending && <Loading label="Đang tính preview..." />}
+      {preview.isPending && <Loading label="Đang tính phân bổ..." />}
       {preview.isError && (
-        <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-destructive">
+        <p role="alert" className="rounded-md bg-destructive-soft p-3 text-sm text-destructive">
           {getErrorMessage(preview.error)}
         </p>
       )}
@@ -209,12 +240,10 @@ export function QuotaTab({ course }: { course: Course }) {
                         onSuccess: () => {
                           toast.success('Đã cập nhật số học viên của khoá');
                           void queryClient.invalidateQueries({
-                            queryKey: [`/api/v1/courses/${courseId}`],
+                            queryKey: getGetCourseQueryKey(courseId),
                           });
                           void queryClient.invalidateQueries({
-                            queryKey: [
-                              `/api/v1/courses/${courseId}/quota-allocation/preview`,
-                            ],
+                            queryKey: getPreviewQuotaAllocationQueryKey(courseId),
                           });
                         },
                         onError: (err) => toast.error(getErrorMessage(err)),
@@ -227,28 +256,22 @@ export function QuotaTab({ course }: { course: Course }) {
               )}
             </span>
             <span>
-              Tổng điểm đủ điều kiện: <b>{p.total_points ?? 0}</b>
-            </span>
-            <span>
-              Lưu lượng được phép:{' '}
-              {p.coefficients_configured ? <b>{p.total_points_value ?? 0}</b> : '—'}
+              Tổng điểm lưu lượng <b>{number(p.total_points ?? 0)}</b>
             </span>
             <span>
               Trần Sở cấp:{' '}
               {p.dept_max_quota != null ? <b>{p.dept_max_quota}</b> : 'Chưa cấu hình'}
             </span>
           </div>
-          {!p.coefficients_configured && (
-            <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-800">
-              Chưa cấu hình hệ số lưu lượng cho hạng <b>{course.license_class}</b> tại{' '}
-              Cài đặt → Hệ số lưu lượng — hệ thống không tự giả lập hệ số. Phân bổ chỉ tiêu vẫn
-              tính theo điểm đủ điều kiện; đối chiếu lưu lượng Sở chờ G1.
+          {p.uses_default_coefficients && (
+            <p className="text-sm text-muted-foreground">
+              Đang dùng hệ số mặc định, đổi tại Cài đặt → Hệ số lưu lượng
             </p>
           )}
+          <UnallocatedSlots target={p.target_students ?? course.target_students} rows={p.allocations ?? []} />
           {p.exceeds_dept_quota && (
-            <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-amber-800">
-              Chỉ tiêu khoá vượt lưu lượng đủ điều kiện ({p.total_points_value}) — kiểm tra lại
-              nguồn lực trước khi chốt.
+            <p role="alert" className="rounded-md bg-destructive-soft p-3 text-sm text-warning">
+              Tổng điểm lưu lượng vượt trần Sở cấp.
             </p>
           )}
           <div className="ops-table-scroll">
@@ -257,7 +280,7 @@ export function QuotaTab({ course }: { course: Course }) {
                 <tr>
                   <th>Nhà đầu tư</th>
                   <th>Điểm</th>
-                  <th>Hệ số</th>
+                  <th>Giáo viên theo hạng</th>
                   <th>Số tính ra</th>
                   <th>Phần lẻ trước</th>
                   <th>Được nộp</th>
@@ -273,8 +296,8 @@ export function QuotaTab({ course }: { course: Course }) {
                       {a.code || a.investor_id}
                       {a.full_name ? ` — ${a.full_name}` : ''}
                     </td>
-                    <td>{a.points}</td>
-                    <td>{a.coefficient ?? '—'}</td>
+                    <td>{a.points == null ? '—' : number(a.points)}</td>
+                    <td>{pointsByClass(a.points_by_class) || '—'}</td>
                     <td>{a.share_raw?.toFixed(2)}</td>
                     <td>{a.prev_remainder}</td>
                     <td className="font-semibold">{a.allocated_slots}</td>
@@ -303,7 +326,7 @@ export function QuotaTab({ course }: { course: Course }) {
               headers={[
                 'Nhà đầu tư',
                 'Điểm',
-                'Hệ số',
+                'Giáo viên theo hạng',
                 'Số tính ra',
                 'Phần lẻ khoá trước',
                 'Được nộp',
@@ -315,7 +338,7 @@ export function QuotaTab({ course }: { course: Course }) {
                 (p.allocations ?? []).map((a) => [
                   `${a.code || a.investor_id}${a.full_name ? ` — ${a.full_name}` : ''}`,
                   a.points ?? '',
-                  a.coefficient ?? '',
+                  pointsByClass(a.points_by_class),
                   a.share_raw?.toFixed(2) ?? '',
                   a.prev_remainder ?? '',
                   a.allocated_slots ?? '',
@@ -347,7 +370,7 @@ export function QuotaTab({ course }: { course: Course }) {
             open={confirmOpen}
             onOpenChange={setConfirmOpen}
             title="Chốt phân bổ lưu lượng?"
-            description="Hệ thống kiểm tra lại toàn bộ điểm năng lực tại thời điểm chốt — nếu nguồn lực xe/giáo viên đã thay đổi so với bản xem trước thì cần tính lại. Sau khi chốt sẽ không thể hoàn tác."
+            description="Hệ thống kiểm tra lại điểm lưu lượng khi chốt. Nếu nguồn lực hoặc hệ số đã thay đổi, hãy tính lại phân bổ. Sau khi chốt sẽ không thể hoàn tác."
             pending={confirm.isPending}
             onConfirm={async () => {
               try {
@@ -358,7 +381,9 @@ export function QuotaTab({ course }: { course: Course }) {
                     preview_hash: p.preview_hash,
                   },
                 });
-                void queryClient.invalidateQueries({ queryKey: ['/api/v1/courses'] });
+                void queryClient.invalidateQueries({ queryKey: getListCoursesQueryKey() });
+                void queryClient.invalidateQueries({ queryKey: getGetCourseQueryKey(courseId) });
+                void queryClient.invalidateQueries({ queryKey: getListQuotaAllocationsQueryKey(courseId) });
                 setConfirmOpen(false);
                 toast.success('Đã chốt phân bổ');
               } catch (err) {

@@ -44,12 +44,14 @@ import type {
   ForbiddenResponse,
   ListCoursesParams,
   NotFoundResponse,
+  PreconditionRequiredResponse,
   ProgressViewListResponse,
   SetTrainingPlanRequest,
   TrainingPlanDraftResponse,
   UnauthorizedResponse,
   UpdateCourseRequest,
-  ValidationErrorResponse
+  ValidationErrorResponse,
+  VersionConflictResponse
 } from '../../models';
 
 import { customInstance } from '../../mutator/custom-instance';
@@ -343,7 +345,7 @@ export const updateCourse = (
   
 
 
-export const getUpdateCourseMutationOptions = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const getUpdateCourseMutationOptions = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCourse>>, TError,{id: string;data: UpdateCourseRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof updateCourse>>, TError,{id: string;data: UpdateCourseRequest}, TContext> => {
 
@@ -370,12 +372,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type UpdateCourseMutationResult = NonNullable<Awaited<ReturnType<typeof updateCourse>>>
     export type UpdateCourseMutationBody = UpdateCourseRequest
-    export type UpdateCourseMutationError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+    export type UpdateCourseMutationError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Cập nhật khóa học
  */
-export const useUpdateCourse = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const useUpdateCourse = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCourse>>, TError,{id: string;data: UpdateCourseRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateCourse>>,
@@ -405,7 +407,7 @@ export const deleteCourse = (
   
 
 
-export const getDeleteCourseMutationOptions = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse,
+export const getDeleteCourseMutationOptions = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCourse>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof deleteCourse>>, TError,{id: string}, TContext> => {
 
@@ -432,12 +434,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type DeleteCourseMutationResult = NonNullable<Awaited<ReturnType<typeof deleteCourse>>>
     
-    export type DeleteCourseMutationError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse
+    export type DeleteCourseMutationError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Xóa mềm khóa học
  */
-export const useDeleteCourse = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse,
+export const useDeleteCourse = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCourse>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof deleteCourse>>,
@@ -474,7 +476,7 @@ export const setCourseTrainingPlan = (
   
 
 
-export const getSetCourseTrainingPlanMutationOptions = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const getSetCourseTrainingPlanMutationOptions = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setCourseTrainingPlan>>, TError,{id: string;data: SetTrainingPlanRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof setCourseTrainingPlan>>, TError,{id: string;data: SetTrainingPlanRequest}, TContext> => {
 
@@ -501,12 +503,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type SetCourseTrainingPlanMutationResult = NonNullable<Awaited<ReturnType<typeof setCourseTrainingPlan>>>
     export type SetCourseTrainingPlanMutationBody = SetTrainingPlanRequest
-    export type SetCourseTrainingPlanMutationError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+    export type SetCourseTrainingPlanMutationError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Đặt kế hoạch đào tạo (JSONB typed)
  */
-export const useSetCourseTrainingPlan = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const useSetCourseTrainingPlan = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setCourseTrainingPlan>>, TError,{id: string;data: SetTrainingPlanRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof setCourseTrainingPlan>>,

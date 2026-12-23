@@ -117,7 +117,7 @@ export function FinanceReportsPage() {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className={panel}>
           <p className="text-xs text-muted-foreground">Doanh thu hoạt động ({year})</p>
-          <p className="mt-1 text-2xl font-semibold tabular-nums text-emerald-800">
+          <p className="mt-1 text-2xl font-semibold tabular-nums text-success">
             {fmtMoney(rep?.operating_revenue)}
           </p>
           <p className="mt-0.5 text-xs text-muted-foreground">
@@ -127,7 +127,7 @@ export function FinanceReportsPage() {
         </div>
         <div className={panel}>
           <p className="text-xs text-muted-foreground">Chi phí hoạt động ({year})</p>
-          <p className="mt-1 text-2xl font-semibold tabular-nums text-amber-800">
+          <p className="mt-1 text-2xl font-semibold tabular-nums text-warning">
             {fmtMoney(rep?.operating_expense)}
           </p>
           <p className="mt-0.5 text-xs text-muted-foreground">
@@ -168,7 +168,7 @@ export function FinanceReportsPage() {
         </div>
         <div className={panel}>
           <p className="text-xs text-muted-foreground">Khoản thu hộ đang giữ / chờ nộp</p>
-          <p className="mt-1 text-lg font-semibold tabular-nums text-amber-700">
+          <p className="mt-1 text-lg font-semibold tabular-nums text-warning">
             {fmtMoney(rep?.pass_through_held)}
           </p>
           <p className="text-xs text-muted-foreground">

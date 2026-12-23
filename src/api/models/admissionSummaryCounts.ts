@@ -23,4 +23,5 @@ export interface AdmissionSummaryCounts {
   approved: number;
   enrolled: number;
   rejected: number;
+  overdue: number;
 }

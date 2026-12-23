@@ -16,7 +16,12 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 import type { EkycInfo } from './ekycInfo';
 import type { StudentViolationsItem } from './studentViolationsItem';
 
+/**
+ * Số căn cước và số điện thoại được che mặc định.
+ */
 export interface Student {
+  /** Số phiên bản của dòng (trigger audit tăng khi nội dung đổi). */
+  readonly version?: number;
   id?: string;
   code?: string;
   full_name?: string;

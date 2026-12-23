@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/shared/Field';
-import { ROLE_LABELS } from '@/auth/permissions';
+import { isReadOnlyRole, ROLE_LABELS } from '@/auth/permissions';
+import { useOrgModel } from '@/auth/org-meta';
 import { UserRole } from '@/api/models';
 import { num, type FormProps } from '@/components/features/admin/settings/settings-meta';
 import { FormFooter } from '@/components/features/admin/settings/forms/FormFooter';
@@ -13,11 +14,15 @@ interface LimitRow {
 }
 
 export function SpendingLimitsForm({ initial, onSave, pending, canManage }: FormProps) {
+  const school = useOrgModel() === 'SCHOOL_ATTACHED';
+  const inactiveTopTier = school ? UserRole.OWNER : UserRole.PRINCIPAL;
   const [rows, setRows] = useState<LimitRow[]>(() =>
-    Object.entries(initial).map(([role, raw]) => ({ role, amount: num(raw) })),
+    Object.entries(initial)
+      .filter(([role]) => !isReadOnlyRole(role))
+      .map(([role, raw]) => ({ role, amount: num(raw) })),
   );
   const [err, setErr] = useState('');
-  const roles = Object.values(UserRole);
+  const roles = Object.values(UserRole).filter((role) => !isReadOnlyRole(role) && role !== inactiveTopTier);
   const patch = (i: number, k: keyof LimitRow, val: string | number) =>
     setRows((rs) => rs.map((r, j) => (j === i ? { ...r, [k]: val } : r)));
   return (
@@ -26,11 +31,12 @@ export function SpendingLimitsForm({ initial, onSave, pending, canManage }: Form
       onSubmit={(e) => {
         e.preventDefault();
         const filled = rows.filter((r) => r.role);
-        if (!filled.length) {
+        const active = filled.filter((r) => r.role !== inactiveTopTier);
+        if (!active.length) {
           setErr('Cần ít nhất một quy tắc hạn mức.');
           return;
         }
-        if (filled.some((r) => num(r.amount) < 0)) {
+        if (active.some((r) => num(r.amount) < 0)) {
           setErr('Hạn mức phải >= 0.');
           return;
         }
@@ -38,7 +44,10 @@ export function SpendingLimitsForm({ initial, onSave, pending, canManage }: Form
         onSave(Object.fromEntries(filled.map((r) => [r.role, num(r.amount)])));
       }}
     >
-      {rows.map((r, i) => (
+      <p className="text-sm text-muted-foreground">
+        Cấp duyệt cao nhất là {school ? 'Hiệu trưởng' : 'Chủ sở hữu trung tâm'}.
+      </p>
+      {rows.map((r, i) => r.role === inactiveTopTier ? null : (
         <div
           key={i}
           className="grid grid-cols-2 items-end gap-3 rounded-md border p-3 sm:grid-cols-3"

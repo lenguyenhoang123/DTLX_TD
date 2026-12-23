@@ -9,12 +9,15 @@ import { useGetInvestorOverview, useListInvestorInstructors, useListInvestorVehi
 import { useDashboardMe } from '@/api/endpoints/dashboard/dashboard';
 import { useListExamSessions, useListExamCandidates } from '@/api/endpoints/examination/examination';
 import { useListQuotaAllocations } from '@/api/endpoints/quota/quota';
-import type { ExamCandidateView, InvestorDashboard } from '@/api/models';
+import type { ExamCandidateView, InvestorDashboard, QuotaRow } from '@/api/models';
 import { fmtDate, fmtMoney } from '@/components/features/admin/format';
 import { PortalCard } from '@/components/features/admin/PortalPresentation';
-import { ScopedStudents, ScopedSubmissions } from '@/components/features/admin/PortalScopedLists';
+import { ScopedStudents, ScopedSubmissionButton, ScopedSubmissions } from '@/components/features/admin/PortalScopedLists';
+import { investorSubmissionAvailability, remainingSubmissionSlots } from '@/components/features/admin/portal-scope';
 import { Tile, Section, SimpleTable } from '@/components/features/admin/portals/portal-components';
 import { daysUntil, fmtExamParts } from '@/components/features/admin/portals/portal-format';
+import { localDate } from '@/components/features/training/domain';
+import { useVehicleExpiryWarnDays } from '@/hooks/use-vehicle-expiry-warn-days';
 
 function QuotaRemainderCell({ courseId }: { courseId?: string }) {
   const allocs = useListQuotaAllocations(courseId ?? '', {
@@ -33,9 +36,10 @@ interface VehicleAlert {
   detail: string;
 }
 
-/** Cảnh báo xe của nhóm — hết hạn / sắp hết hạn (≤30 ngày) giấy phép tập lái,
- * đăng kiểm, bảo hiểm hoặc hợp đồng thuê. Tính từ danh sách xe đã scope. */
-function vehicleAlerts(
+/** Cảnh báo xe của nhóm — hết hạn / sắp hết hạn (≤ ngưỡng cảnh báo hạn giấy tờ
+ * xe theo Cài đặt) giấy phép tập lái, đăng kiểm, bảo hiểm hoặc hợp đồng thuê.
+ * Tính từ danh sách xe đã scope. */
+export function vehicleAlerts(
   vehicles: {
     plate_number?: string;
     permit_expires_at?: string | null;
@@ -43,6 +47,7 @@ function vehicleAlerts(
     insurance_expires_at?: string | null;
     rental_expires_at?: string | null;
   }[],
+  warnDays: number,
 ): VehicleAlert[] {
   const out: VehicleAlert[] = [];
   for (const v of vehicles) {
@@ -56,7 +61,7 @@ function vehicleAlerts(
       if (d === null) continue;
       if (d < 0)
         out.push({ plate: v.plate_number, kind, detail: `đã hết hạn (${fmtDate(iso)})` });
-      else if (d <= 30)
+      else if (d <= warnDays)
         out.push({ plate: v.plate_number, kind, detail: `còn ${d} ngày (${fmtDate(iso)})` });
     }
   }
@@ -66,26 +71,43 @@ function vehicleAlerts(
 /** HV của nhóm ở kỳ sát hạch gần nhất (HDSD §19.2) — sessions/
  * candidates đã scope-filter theo investor_id ở BE. */
 
-function MyGroupLatestExam() {
-  const sessions = useListExamSessions({
+function useMyGroupExam(enabled: boolean) {
+  const now = new Date();
+  const today = localDate(now);
+  now.setDate(now.getDate() - 1);
+  const upcoming = useListExamSessions({
     session_type: 'OFFICIAL_EXAM',
-    per_page: 50,
+    per_page: 1,
+    from: today,
+    sort: 'exam_date',
+    order: 'asc',
+  }, { query: { enabled } });
+  const nextSession = upcoming.data?.data?.[0];
+  const usePast = enabled && upcoming.isSuccess && !nextSession;
+  const past = useListExamSessions({
+    session_type: 'OFFICIAL_EXAM',
+    per_page: 1,
+    to: localDate(now),
     sort: 'exam_date',
     order: 'desc',
-  });
-  // Kỳ gần nhất = kỳ có ngày thi muộn nhất đã/đang diễn ra; nếu chỉ
-  // có kỳ sắp tới thì lấy kỳ sớm nhất trong tương lai.
-  const session = useMemo(() => {
-    const list = sessions.data?.data ?? [];
-    if (!list.length) return undefined;
-    const today = new Date().toISOString().slice(0, 10);
-    const past = list.filter((s) => (s.exam_date ?? '') <= today);
-    return past[0] ?? list[list.length - 1];
-  }, [sessions.data]);
+  }, { query: { enabled: usePast } });
+  const session = nextSession ?? (usePast ? past.data?.data?.[0] : undefined);
   const candidates = useListExamCandidates(session?.id ?? '', {
-    query: { enabled: !!session?.id },
+    query: { enabled: enabled && !!session?.id },
   });
+  const rows = candidates.data?.data ?? [];
+  const feeDue = upcoming.isError || upcoming.isPending
+    ? undefined
+    : nextSession
+      ? candidates.isError || candidates.isPending
+        ? undefined
+        : rows.reduce((sum, row) => sum + Math.max(0, (row.fee_amount ?? 0) - (row.fee_paid ?? 0)), 0)
+      : 0;
+  return { session, sessions: usePast ? past : upcoming, candidates, rows, feeDue };
+}
 
+function MyGroupLatestExam({ exam }: { exam: ReturnType<typeof useMyGroupExam> }) {
+  const { session, sessions, candidates, rows } = exam;
   if (sessions.isPending) return <Loading />;
   if (sessions.isError)
     return (
@@ -101,9 +123,11 @@ function MyGroupLatestExam() {
         {fmtDate(session.exam_date)}
         {session.location ? ` · ${session.location}` : ''}
       </p>
-      <SimpleTable
+      {candidates.isPending ? <Loading /> : candidates.isError ? (
+        <p role="alert" className="text-sm text-destructive">{getErrorMessage(candidates.error)}</p>
+      ) : <SimpleTable
         rowKey={(c: ExamCandidateView) => c.id ?? ''}
-        rows={(candidates.data?.data ?? []) as ExamCandidateView[]}
+        rows={rows}
         cols={
           [
             { h: 'SBD', c: (c: ExamCandidateView) => c.sbd ?? '—' },
@@ -123,7 +147,7 @@ function MyGroupLatestExam() {
             },
           ] as never
         }
-      />
+      />}
     </div>
   );
 }
@@ -134,10 +158,20 @@ export function MyGroupPage() {
   const overview = useGetInvestorOverview(invId, { query: { enabled: !!invId } });
   const vehicles = useListInvestorVehicles(invId, undefined, { query: { enabled: !!invId } });
   const instructors = useListInvestorInstructors(invId, undefined, { query: { enabled: !!invId } });
-  const me = useDashboardMe();
+  const me = useDashboardMe(undefined, { query: { enabled: !!invId } });
   const dash = me.data?.data as InvestorDashboard | undefined;
+  const availability = investorSubmissionAvailability(
+    dash?.quota ?? [],
+    invId,
+    me.isError ? 'error' : me.isPending || me.isFetching ? 'loading' : 'ready',
+  );
+  const exam = useMyGroupExam(!!invId);
   const o = overview.data?.data;
-  const alerts = useMemo(() => vehicleAlerts(vehicles.data?.data ?? []), [vehicles.data]);
+  const { days: expiryWarnDays } = useVehicleExpiryWarnDays();
+  const alerts = useMemo(
+    () => vehicleAlerts(vehicles.data?.data ?? [], expiryWarnDays),
+    [vehicles.data, expiryWarnDays],
+  );
   const [tab, setTab] = useState<'overview' | 'submissions' | 'students' | 'resources'>('overview');
 
   if (!invId) {
@@ -152,6 +186,7 @@ export function MyGroupPage() {
             {o?.code ?? ''} {o?.full_name ?? ''} · chỉ thấy dữ liệu của nhóm mình
           </p>
         </div>
+        <ScopedSubmissionButton key={invId} availability={availability} label="Nộp hồ sơ học viên" />
       </header>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Tile
@@ -170,8 +205,9 @@ export function MyGroupPage() {
           sub={`Phần lẻ chuyển khóa ${o?.carryover_quota ?? '—'}`}
         />
         <Tile
-          label="Công nợ phiếu nộp"
-          value={fmtMoney(dash?.submissions_outstanding)}
+          label="Lệ phí kỳ sát hạch tới còn phải nộp"
+          value={exam.feeDue == null ? '—' : fmtMoney(exam.feeDue)}
+          sub={`Công nợ phiếu nộp ${dash?.submissions_outstanding == null ? '—' : fmtMoney(dash.submissions_outstanding)}`}
         />
       </div>
 
@@ -201,11 +237,10 @@ export function MyGroupPage() {
                       h: 'Được nộp',
                       c: (r: { allocated_slots?: number }) => r.allocated_slots ?? 0,
                     },
-                    { h: 'Đã nộp', c: (r: { submitted_slots?: number }) => r.submitted_slots ?? 0 },
+                    { h: 'Đã nộp', c: (r: QuotaRow) => r.filed_count ?? '—' },
                     {
                       h: 'Còn lại',
-                      c: (r: { allocated_slots?: number; submitted_slots?: number }) =>
-                        Math.max(0, (r.allocated_slots ?? 0) - (r.submitted_slots ?? 0)),
+                      c: (r: QuotaRow) => r.filed_count == null ? '—' : remainingSubmissionSlots(r),
                     },
                     { h: 'Phần lẻ chuyển khóa sau', c: (r: { course_id?: string }) => <QuotaRemainderCell courseId={r.course_id} /> },
                   ] as never
@@ -238,7 +273,7 @@ export function MyGroupPage() {
             </Section>
           )}
           <Section title="Học viên thuộc nhóm ở kỳ sát hạch gần nhất">
-            <MyGroupLatestExam />
+            <MyGroupLatestExam exam={exam} />
           </Section>
         </>
       )}
@@ -249,7 +284,7 @@ export function MyGroupPage() {
             Số phiếu {dash?.submissions ?? '—'} · Còn phải thu{' '}
             {fmtMoney(dash?.submissions_outstanding)}
           </p>
-          <ScopedSubmissions key={invId} investorId={invId} quota={dash?.quota ?? []} />
+          <ScopedSubmissions key={invId} investorId={invId} availability={availability} />
         </Section>
       )}
 

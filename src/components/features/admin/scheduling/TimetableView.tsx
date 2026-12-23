@@ -46,8 +46,8 @@ const TYPE_LABELS: Record<string, string> = {
 
 const TYPE_TONES: Record<string, string> = {
   CABIN: 'border-sky-300 bg-sky-50 text-sky-900',
-  DAT: 'border-emerald-300 bg-emerald-50 text-emerald-900',
-  PRACTICE_YARD: 'border-amber-300 bg-amber-50 text-amber-900',
+  DAT: 'border-primary/30 bg-primary-soft text-primary-dark',
+  PRACTICE_YARD: 'border-primary/30 bg-primary-soft text-primary-dark',
 };
 
 const DAY_MS = 86_400_000;
@@ -122,6 +122,7 @@ function hoursOf(s: Schedule): number {
 export default function TimetableView() {
   const permissions = useAuthStore((s) => s.permissions);
   const canManage = useScheduleManagement();
+  const canEdit = useScheduleManagement('edit');
   const [mode, setMode] = useState<ViewMode>('week');
   const [base, setBase] = useState(() => new Date());
   const [filters, setFilters] = useState<{
@@ -289,24 +290,24 @@ export default function TimetableView() {
             {timeHM(s.start_at)}
             {s.end_at ? `–${timeHM(s.end_at)}` : ''} · {title}
           </button>
-          {canManage && !compact && (
+          {(canEdit || canManage) && !compact && (
             <span className="hidden shrink-0 gap-0.5 group-hover:flex">
-              <button
+              {canEdit && <button
                 type="button"
                 aria-label="Sửa buổi"
                 className="rounded p-0.5 hover:bg-white/60"
                 onClick={() => setEditing(s)}
               >
                 <Pencil className="h-3 w-3" />
-              </button>
-              <button
+              </button>}
+              {canManage && <button
                 type="button"
                 aria-label="Huỷ buổi"
                 className="rounded p-0.5 hover:bg-white/60"
                 onClick={() => setDeleting(s)}
               >
                 <Trash2 className="h-3 w-3" />
-              </button>
+              </button>}
             </span>
           )}
         </div>
@@ -605,7 +606,7 @@ export default function TimetableView() {
           onClose={() => setViewing(null)}
         />
       )}
-      {editing && canManage && (
+      {editing && (editing === 'new' ? canManage : canEdit) && (
         <ScheduleEditorDialog
           type={
             filters.schedule_type === 'DAT' ? 'DAT' : 'CABIN'

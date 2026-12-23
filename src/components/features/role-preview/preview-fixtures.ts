@@ -1,6 +1,6 @@
 /** Fictional, deterministic presentation data. DEV Preview only; no API or auth state. */
 import type { PreviewSection } from './html-preview-schema';
-import { PREVIEW_ROLES, roleDefinition, type PreviewRole } from './role-preview-model';
+import { PREVIEW_ROLES, roleDefinition, type OrgModelKind, type PreviewRole } from './role-preview-model';
 
 export const money = (v: number) => new Intl.NumberFormat('vi-VN').format(v) + ' đ';
 const num = (i: number) => String(i + 1).padStart(3, '0');
@@ -282,7 +282,7 @@ const rows: Record<string, readonly Cells[]> = {
     t.name,
     5,
   ]),
-  'Bảo dưỡng phương tiện': teachers.map((t, i) => {
+  'Bảo dưỡng xe': teachers.map((t, i) => {
     const state = i % 4;
     return [
       t.vehicle,
@@ -412,9 +412,13 @@ const rows: Record<string, readonly Cells[]> = {
   ]),
   'Các nguồn thu': budget(revenues),
   'Các khoản chi': budget(costs),
+  'Hồ sơ online': [
+    ['HS-MẪU-01', 'Nguyễn Minh Anh', 'B số sàn', 'Mới nộp'],
+    ['HS-MẪU-02', 'Trần Thu Hà', 'C1', 'Đang xem xét'],
+  ],
   'Duyệt chi': [
     ['07/12/2026', 'Bảo trì thiết bị', 'DEMO-XE-001', money(24000000), 'Giám đốc', 'Chờ duyệt'],
-    ['07/12/2026', 'Mua cabin', 'Trung tâm mẫu', money(120000000), 'Chủ tịch HĐQT', 'Chờ duyệt'],
+    ['07/12/2026', 'Mua cabin', 'Trung tâm mẫu', money(120000000), '', 'Chờ duyệt'],
     ['05/12/2026', 'Nhiên liệu', 'DEMO-XE-002', money(8500000), 'Giám đốc', 'Đã duyệt'],
   ],
   'I. Doanh thu': revenues.map((r) => [r.name, money(r.amount)]),
@@ -491,7 +495,12 @@ const aliases: Record<string, string> = {
   'Xe của nhóm': 'Xe tập lái',
   'Giáo viên của nhóm': 'Giáo viên',
 };
-export function fixtureRows(section: PreviewSection, role?: PreviewRole): Record<string, string>[] {
+export const previewQueueCounts = {
+  admissions: rows['Hồ sơ online'].filter((row) => row[3] === 'Mới nộp').length,
+  approvals: rows['Duyệt chi'].filter((row) => row[5] === 'Chờ duyệt').length,
+};
+
+export function fixtureRows(section: PreviewSection, role?: PreviewRole, model: OrgModelKind = 'INDEPENDENT'): Record<string, string>[] {
   const title = aliases[section.title] ?? section.title;
   let items = rows[title] ?? [];
   if (
@@ -503,9 +512,13 @@ export function fixtureRows(section: PreviewSection, role?: PreviewRole): Record
   }
   if (role === 'TEACHER' && title === 'Giáo án, tài liệu đào tạo')
     items = items.filter((row) => teacherStudents.some((s) => s.course === row[3]));
-  return items.map((row) =>
-    Object.fromEntries(section.columns.map((_, i) => [String(i), String(row[i] ?? '—')])),
-  );
+  const topApprover = model === 'SCHOOL_ATTACHED' ? 'Hiệu trưởng' : 'Chủ sở hữu';
+  return items.map((row) => Object.fromEntries(section.columns.map((_, i) => [
+    String(i),
+    title === 'Duyệt chi' && i === 4 && row[i] === ''
+      ? topApprover
+      : String(row[i] ?? '—'),
+  ])));
 }
 export const metrics: Record<string, string> = {
   'Học viên': String(students.length),

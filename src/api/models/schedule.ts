@@ -18,6 +18,8 @@ import type { ScheduleMeta } from './scheduleMeta';
 import type { Participant } from './participant';
 
 export interface Schedule {
+  /** Số phiên bản của dòng (trigger audit tăng khi nội dung đổi). */
+  readonly version?: number;
   id?: string;
   schedule_type?: ScheduleScheduleType;
   course_id?: string;

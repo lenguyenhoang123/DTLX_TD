@@ -11,6 +11,7 @@ import { getErrorMessage } from '@/utils/error';
 import { queryClient } from '@/lib/query-client';
 import { useAuthStore } from '@/stores/auth';
 import { getListVehiclesQueryKey, getGetVehicleQueryKey, useCreateVehicle, useUpdateVehicle } from '@/api/endpoints/vehicles/vehicles';
+import { useIfMatchHeader } from '@/lib/if-match';
 import { useListInvestors } from '@/api/endpoints/investors/investors';
 import { DatStatus } from '@/api/models';
 import type { Vehicle, VehicleCreateRequest, VehicleUpdateRequest } from '@/api/models';
@@ -49,7 +50,7 @@ function InvestorPicker({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           disabled={disabled}
-          placeholder="uuid"
+          placeholder="Nhập mã định danh"
         />
       </Field>
     );
@@ -78,7 +79,8 @@ export function VehicleFormDialog({
   const isNew = vehicle === 'new';
   const editing = isNew ? null : vehicle;
   const create = useCreateVehicle();
-  const update = useUpdateVehicle();
+  const ifMatch = useIfMatchHeader('vehicles', editing?.id, editing?.version, onClose);
+  const update = useUpdateVehicle({ request: { headers: ifMatch.header } });
   const pending = create.isPending || update.isPending;
   const {
     register,
@@ -287,7 +289,7 @@ export function VehicleFormDialog({
           </Field>
         </div>
         {errors.root?.message && (
-          <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-destructive">
+          <p role="alert" className="rounded-md bg-destructive-soft p-3 text-sm text-destructive">
             {errors.root.message}
           </p>
         )}

@@ -41,6 +41,7 @@ import type {
   IssueCertificateRequest,
   ListCertificatesParams,
   NotFoundResponse,
+  PreconditionRequiredResponse,
   PrintCertificate200,
   PrintCertificateBody,
   Report2PreviewResponse,
@@ -442,7 +443,7 @@ export const issueCertificate = (
   
 
 
-export const getIssueCertificateMutationOptions = <TError = ValidationErrorResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse,
+export const getIssueCertificateMutationOptions = <TError = ValidationErrorResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof issueCertificate>>, TError,{id: string;data: IssueCertificateRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof issueCertificate>>, TError,{id: string;data: IssueCertificateRequest}, TContext> => {
 
@@ -469,12 +470,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type IssueCertificateMutationResult = NonNullable<Awaited<ReturnType<typeof issueCertificate>>>
     export type IssueCertificateMutationBody = IssueCertificateRequest
-    export type IssueCertificateMutationError = ValidationErrorResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse
+    export type IssueCertificateMutationError = ValidationErrorResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Ghi nhận số chứng chỉ sơ cấp đã cấp
  */
-export const useIssueCertificate = <TError = ValidationErrorResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse,
+export const useIssueCertificate = <TError = ValidationErrorResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof issueCertificate>>, TError,{id: string;data: IssueCertificateRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof issueCertificate>>,

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { UserRole } from '@/api/models/userRole';
+import { permittedHtmlNavigation } from '@/configs/html-fidelity';
 import {
   AGGREGATE_BLOCKED_PAGES,
   canAccessPage,
+  canAccessUserPage,
   defaultHomePathForRole,
   hasPermission,
   isPageAccessibleForRole,
@@ -11,6 +13,52 @@ import {
 } from './permissions';
 
 const perms = (role: UserRole) => new Set(ROLE_PERMISSIONS[role]);
+
+describe('School page catalog', () => {
+  it('opens the academic audit menu and grants the vice principal timetable edits', () => {
+    const role = UserRole.ACADEMIC_DEPARTMENT;
+    const academic = perms(role);
+    expect(academic.has('audit:read')).toBe(true);
+    expect(permittedHtmlNavigation(role, (page) => canAccessUserPage({ role }, page, academic))
+      .some((item) => item.routes.includes('audit'))).toBe(true);
+    const vice = perms(UserRole.VICE_PRINCIPAL);
+    expect(vice.has('schedule:edit')).toBe(true);
+    expect(vice.has('schedule:manage')).toBe(false);
+    expect(vice.has('task:manage')).toBe(false);
+  });
+  const matrix: [string, UserRole[]][] = [
+    ['online-admissions', [UserRole.PRINCIPAL, UserRole.VICE_PRINCIPAL, UserRole.DIRECTOR,
+      UserRole.TRAINING_DIRECTOR, UserRole.ADMISSIONS_STAFF, UserRole.DOCUMENT_STAFF, UserRole.ADMIN_STAFF]],
+    ['school-council', [UserRole.BOARD_CHAIRMAN, UserRole.BOARD_MEMBER, UserRole.PRINCIPAL]],
+    ['candidate-report', [UserRole.BOARD_CHAIRMAN, UserRole.BOARD_MEMBER, UserRole.PRINCIPAL,
+      UserRole.VICE_PRINCIPAL, UserRole.ACADEMIC_DEPARTMENT, UserRole.INSPECTION_STAFF,
+      UserRole.DIRECTOR, UserRole.TRAINING_DIRECTOR, UserRole.ADMISSIONS_STAFF,
+      UserRole.DOCUMENT_STAFF, UserRole.TEACHER_LEADER, UserRole.EXAM_STAFF]],
+  ];
+
+  it('matches the baseline menu matrix and resolves every listed route', () => {
+    for (const role of Object.values(UserRole)) {
+      const menu = permittedHtmlNavigation(role, (page) => canAccessUserPage({ role }, page, perms(role)));
+      const routes = menu.flatMap((item) => item.routes);
+      for (const [route, roles] of matrix) {
+        expect(routes.filter((item) => item === route), role + ' / ' + route)
+          .toEqual(roles.includes(role) ? [route] : []);
+      }
+    }
+  });
+
+  it('reviews online admissions only through the separate permission', () => {
+    const principal = perms(UserRole.PRINCIPAL);
+    expect(principal.has('admission:write')).toBe(false);
+    principal.delete('admission:read');
+    expect(canAccessUserPage({ role: UserRole.PRINCIPAL }, 'online-admissions', principal)).toBe(false);
+    const scoped = { role: UserRole.TEACHER, linked_entity_id: 'teacher-id' };
+    for (const [route] of matrix) {
+      const read = new Set(['admission:read', 'resolution:read', 'report:read']);
+      expect(canAccessUserPage(scoped, route, read)).toBe(false);
+    }
+  });
+});
 
 // Alignment-01 — regression cho các sửa quyền (BUG-03/05/06/07/08).
 describe('Alignment-01 permission matrix', () => {
@@ -163,8 +211,8 @@ describe('Alignment-01 permission matrix', () => {
     expect(defaultHomePathForRole(UserRole.INVESTOR)).toBe('/my-group');
     expect(defaultHomePathForRole(UserRole.TEACHER)).toBe('/my-teaching');
     expect(defaultHomePathForRole(UserRole.STUDENT)).toBe('/my-learning');
-    expect(defaultHomePathForRole(UserRole.DIRECTOR)).toBe('/overview');
-    expect(defaultHomePathForRole(UserRole.ACCOUNTANT)).toBe('/finance');
-    expect(defaultHomePathForRole(UserRole.TECHNICIAN)).toBe('/inspections');
+    expect(defaultHomePathForRole(UserRole.DIRECTOR, 'INDEPENDENT')).toBe('/overview');
+    expect(defaultHomePathForRole(UserRole.ACCOUNTANT, 'INDEPENDENT')).toBe('/finance');
+    expect(defaultHomePathForRole(UserRole.TECHNICIAN, 'INDEPENDENT')).toBe('/inspections');
   });
 });

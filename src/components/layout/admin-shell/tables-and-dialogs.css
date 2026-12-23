@@ -1,12 +1,12 @@
 /* ---------- Data Tables & Toolbars ---------- */
 .ops-data-table {
   background: var(--ops-surface);
-  border: 1px solid #c3d4cc;
+  border: 1px solid #c3cbd4;
   border-radius: 12px;
   overflow: hidden;
   color: var(--ops-ink);
   box-shadow:
-    inset 0 2px 0 #14634d,
+    inset 0 2px 0 #143963,
     var(--ops-shadow);
 }
 
@@ -50,7 +50,7 @@
   left: 12px;
   top: 50%;
   transform: translateY(-50%);
-  color: #6b857a;
+  color: #6b7785;
   pointer-events: none;
 }
 
@@ -61,7 +61,7 @@
 }
 
 .ops-table-count {
-  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-family: var(--font-sans);
   font-size: 11.5px;
   font-weight: 600;
   color: var(--ops-muted);
@@ -87,12 +87,12 @@
 }
 
 .ops-data-table thead {
-  background: #f4f8f6;
-  color: #425a50;
+  background: #f4f6f8;
+  color: #424d5a;
 }
 
 .ops-data-table th {
-  font-family: var(--font-display, 'Plus Jakarta Sans', sans-serif);
+  font-family: var(--font-sans);
   font-weight: 700;
   padding: 12px 16px;
   font-size: 11.5px;
@@ -113,14 +113,14 @@
 }
 
 .ops-data-table th button svg {
-  color: #7d968b;
+  color: #7d8996;
   flex: none;
 }
 
 .ops-data-table td {
   padding: 12px 16px;
   line-height: 1.5;
-  border-bottom: 1px solid #edf2ef;
+  border-bottom: 1px solid #edeff2;
   max-width: 360px;
   overflow-wrap: break-word;
   font-variant-numeric: tabular-nums;
@@ -133,10 +133,10 @@
   word-break: normal;
 }
 .ops-data-table tfoot td {
-  background: #f3f6f0;
+  background: #f0f3f6;
   border-bottom: none;
-  border-top: 2px solid #dde5dc;
-  color: #19382f;
+  border-top: 2px solid #dce0e5;
+  color: #192738;
 }
 
 .ops-table-scroll tbody tr:last-child td {
@@ -148,7 +148,7 @@
 }
 
 .ops-data-table tbody tr:hover td {
-  background: #f3f9f5;
+  background: #f3f6f9;
 }
 
 .ops-data-table td:last-child {
@@ -157,7 +157,7 @@
 
 /* Bảng nhỏ trong dialog chi tiết / panel — card compact đồng bộ ops-data-table */
 .ops-mini-table {
-  border: 1px solid #dde5dc;
+  border: 1px solid #dce0e5;
   border-radius: 8px;
   overflow: hidden;
   background: #fff;
@@ -166,11 +166,11 @@
   width: 100%;
   border-collapse: collapse;
   font-size: 12.5px;
-  color: #19382f;
+  color: #192738;
 }
 .ops-mini-table thead {
-  background: #f3f6f0;
-  color: #526a5c;
+  background: #f0f3f6;
+  color: #525d6a;
 }
 .ops-mini-table th {
   padding: 8px 12px;
@@ -180,14 +180,14 @@
 }
 .ops-mini-table td {
   padding: 7px 12px;
-  border-top: 1px solid #ebf0e9;
+  border-top: 1px solid #e9ecf0;
   font-variant-numeric: tabular-nums;
   vertical-align: middle;
 }
 
 /* Harmonized styling for inline sub-tables (zero-specificity :where so .ops-data-table wins) */
 .ops-table-scroll:not(.ops-data-table .ops-table-scroll) {
-  border: 1px solid #c6d6ce;
+  border: 1px solid #c6cdd6;
   border-radius: 10px;
   background: #ffffff;
 }
@@ -203,26 +203,26 @@
 
 :where(.ops-main, .ops-dialog-body, .ops-record-dialog, .ops-table-scroll)
   :where(thead):not(.ops-data-table thead) {
-  background: linear-gradient(180deg, #f3f7f5 0%, #e9f0ec 100%);
-  color: #284439;
+  background: linear-gradient(180deg, #f3f5f7 0%, #e9ecf0 100%);
+  color: #283544;
 }
 
 :where(.ops-main, .ops-dialog-body, .ops-record-dialog, .ops-table-scroll)
   :where(th):not(.ops-data-table th) {
-  font-family: var(--font-display, 'Plus Jakarta Sans', sans-serif);
+  font-family: var(--font-sans);
   font-size: 11.5px;
   font-weight: 750;
   letter-spacing: 0.035em;
   text-transform: uppercase;
   padding: 10px 14px;
-  border-bottom: 1px solid #c5d5cd;
+  border-bottom: 1px solid #c5ccd5;
   white-space: nowrap;
 }
 
 :where(.ops-main, .ops-dialog-body, .ops-record-dialog, .ops-table-scroll)
   :where(td):not(.ops-data-table td) {
   padding: 10.5px 14px;
-  border-bottom: 1px solid #e7efeb;
+  border-bottom: 1px solid #e7ebef;
   line-height: 1.45;
   vertical-align: middle;
 }
@@ -234,7 +234,7 @@
 
 :where(.ops-main, .ops-dialog-body, .ops-record-dialog, .ops-table-scroll)
   :where(tbody tr:hover td):not(.ops-data-table td) {
-  background: #f2f9f5;
+  background: #f2f5f9;
 }
 
 .ops-table-footer {
@@ -286,9 +286,9 @@
   gap: 6.5px;
   border-radius: 6px;
   padding: 3.5px 9px;
-  background: linear-gradient(180deg, #f4f7f6 0%, #e9efec 100%);
-  color: #3f584e;
-  border: 1px solid #cddad4;
+  background: linear-gradient(180deg, #f4f5f7 0%, #e9ecef 100%);
+  color: #3f4b58;
+  border: 1px solid #cdd3da;
   font-size: 11.5px;
   font-weight: 650;
   line-height: 1.35;
@@ -308,8 +308,8 @@
   white-space: nowrap;
 }
 .ops-badge-ok {
-  background: #e8f5ed;
-  color: #246442;
+  background: #e8eef5;
+  color: #244264;
 }
 
 .ops-status::before {
@@ -323,33 +323,26 @@
 
 .ops-status.good,
 .ops-badge-ok {
-  background: #e5f6ec;
-  color: #146342;
-  border-color: #bfe6cf;
+  background: var(--ok-l);
+  color: var(--ok);
+  border-color: var(--ok-l);
 }
 
 .ops-status.warn {
-  background: #fff3db;
-  color: #8a560f;
-  border-color: #f2daab;
+  background: var(--warn-l);
+  color: var(--warn);
+  border-color: color-mix(in srgb, var(--warn) 30%, transparent);
 }
 
 .ops-status.bad {
-  background: #fdeae8;
-  color: #a6322c;
-  border-color: #f3c8c4;
+  background: var(--bad-l);
+  color: var(--bad);
+  border-color: color-mix(in srgb, var(--bad) 30%, transparent);
 }
 
 /* ---------- Modal Dialogs & Drawers ---------- */
 .ops-record-dialog {
-  --primary: 163 66% 23%;
-  --ring: 162 64% 34%;
-  --muted: 150 18% 94%;
-  --muted-foreground: 160 12% 38%;
-  --border: 155 16% 87%;
-  --input: 155 16% 80%;
-  --foreground: 164 36% 12%;
-  color: var(--ops-ink, #0f241d);
+  color: var(--ink);
 }
 
 .ops-record-dialog .ops-dialog-head {
@@ -357,7 +350,7 @@
   top: 0;
   background: linear-gradient(180deg, #ffffff 0%, #f9fbfa 100%);
   padding: 18px 24px;
-  border-bottom: 1px solid #dce5e0;
+  border-bottom: 1px solid #dce0e5;
   z-index: 2;
   display: flex;
   justify-content: space-between;
@@ -367,7 +360,7 @@
 
 .ops-record-dialog .ops-dialog-head h2,
 .ops-record-dialog [data-radix-dialog-title] {
-  font-family: var(--font-display, 'Plus Jakarta Sans', sans-serif);
+  font-family: var(--font-sans);
   letter-spacing: -0.025em;
 }
 
@@ -389,7 +382,7 @@
   bottom: 0;
   background: #ffffff;
   padding: 14px 0;
-  border-top: 1px solid #dce5e0;
+  border-top: 1px solid #dce0e5;
   display: flex;
   justify-content: flex-end;
   gap: 9px;

@@ -42,6 +42,7 @@ import type {
   CreateMaintenanceRecord201,
   CreateMaintenanceRecordBody,
   DownloadUrlResponse,
+  DownloadVehicleDocumentParams,
   ExportVehiclesParams,
   ForbiddenResponse,
   GetVehicleMaintenance200,
@@ -54,6 +55,7 @@ import type {
   NotFoundResponse,
   OdometerHistory200,
   OdometerHistoryParams,
+  PreconditionRequiredResponse,
   UnauthorizedResponse,
   UpdateMaintenanceConfig200,
   UpdateMaintenanceConfigBody,
@@ -64,7 +66,8 @@ import type {
   VehicleCreateRequest,
   VehicleListResponse,
   VehicleResponse,
-  VehicleUpdateRequest
+  VehicleUpdateRequest,
+  VersionConflictResponse
 } from '../../models';
 
 import { customInstance } from '../../mutator/custom-instance';
@@ -357,7 +360,7 @@ export const updateVehicle = (
   
 
 
-export const getUpdateVehicleMutationOptions = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse,
+export const getUpdateVehicleMutationOptions = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateVehicle>>, TError,{id: string;data: VehicleUpdateRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof updateVehicle>>, TError,{id: string;data: VehicleUpdateRequest}, TContext> => {
 
@@ -384,12 +387,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type UpdateVehicleMutationResult = NonNullable<Awaited<ReturnType<typeof updateVehicle>>>
     export type UpdateVehicleMutationBody = VehicleUpdateRequest
-    export type UpdateVehicleMutationError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse
+    export type UpdateVehicleMutationError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Cập nhật xe
  */
-export const useUpdateVehicle = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse,
+export const useUpdateVehicle = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateVehicle>>, TError,{id: string;data: VehicleUpdateRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateVehicle>>,
@@ -419,7 +422,7 @@ export const deleteVehicle = (
   
 
 
-export const getDeleteVehicleMutationOptions = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const getDeleteVehicleMutationOptions = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteVehicle>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof deleteVehicle>>, TError,{id: string}, TContext> => {
 
@@ -446,12 +449,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type DeleteVehicleMutationResult = NonNullable<Awaited<ReturnType<typeof deleteVehicle>>>
     
-    export type DeleteVehicleMutationError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+    export type DeleteVehicleMutationError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Xóa mềm xe
  */
-export const useDeleteVehicle = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const useDeleteVehicle = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteVehicle>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof deleteVehicle>>,
@@ -600,7 +603,7 @@ export const moveInspectionStep = (
   
 
 
-export const getMoveInspectionStepMutationOptions = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const getMoveInspectionStepMutationOptions = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof moveInspectionStep>>, TError,{id: string;data: InspectionTransitionRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof moveInspectionStep>>, TError,{id: string;data: InspectionTransitionRequest}, TContext> => {
 
@@ -627,12 +630,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type MoveInspectionStepMutationResult = NonNullable<Awaited<ReturnType<typeof moveInspectionStep>>>
     export type MoveInspectionStepMutationBody = InspectionTransitionRequest
-    export type MoveInspectionStepMutationError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+    export type MoveInspectionStepMutationError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Chuyển trạng thái xét xe
  */
-export const useMoveInspectionStep = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const useMoveInspectionStep = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof moveInspectionStep>>, TError,{id: string;data: InspectionTransitionRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof moveInspectionStep>>,
@@ -771,7 +774,7 @@ formData.append(`doc_type`, uploadVehicleDocumentBody.doc_type)
   
 
 
-export const getUploadVehicleDocumentMutationOptions = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const getUploadVehicleDocumentMutationOptions = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadVehicleDocument>>, TError,{id: string;data: UploadVehicleDocumentBody}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof uploadVehicleDocument>>, TError,{id: string;data: UploadVehicleDocumentBody}, TContext> => {
 
@@ -798,12 +801,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type UploadVehicleDocumentMutationResult = NonNullable<Awaited<ReturnType<typeof uploadVehicleDocument>>>
     export type UploadVehicleDocumentMutationBody = UploadVehicleDocumentBody
-    export type UploadVehicleDocumentMutationError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+    export type UploadVehicleDocumentMutationError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Upload giấy tờ xe (MinIO)
  */
-export const useUploadVehicleDocument = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const useUploadVehicleDocument = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadVehicleDocument>>, TError,{id: string;data: UploadVehicleDocumentBody}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof uploadVehicleDocument>>,
@@ -823,12 +826,14 @@ export const useUploadVehicleDocument = <TError = ValidationErrorResponse | Unau
 export const downloadVehicleDocument = (
     id: string,
     docType: string,
+    params?: DownloadVehicleDocumentParams,
  options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
 ) => {
       
       
       return customInstance<DownloadUrlResponse>(
-      {url: `/api/v1/vehicles/${id}/documents/${docType}/download`, method: 'GET', signal
+      {url: `/api/v1/vehicles/${id}/documents/${docType}/download`, method: 'GET',
+        params, signal
     },
       options);
     }
@@ -837,24 +842,26 @@ export const downloadVehicleDocument = (
 
 
 export const getDownloadVehicleDocumentQueryKey = (id?: string,
-    docType?: string,) => {
+    docType?: string,
+    params?: DownloadVehicleDocumentParams,) => {
     return [
-    `/api/v1/vehicles/${id}/documents/${docType}/download`
+    `/api/v1/vehicles/${id}/documents/${docType}/download`, ...(params ? [params]: [])
     ] as const;
     }
 
     
 export const getDownloadVehicleDocumentQueryOptions = <TData = Awaited<ReturnType<typeof downloadVehicleDocument>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(id: string,
-    docType: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadVehicleDocument>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+    docType: string,
+    params?: DownloadVehicleDocumentParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadVehicleDocument>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getDownloadVehicleDocumentQueryKey(id,docType);
+  const queryKey =  queryOptions?.queryKey ?? getDownloadVehicleDocumentQueryKey(id,docType,params);
 
   
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof downloadVehicleDocument>>> = ({ signal }) => downloadVehicleDocument(id,docType, requestOptions, signal);
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof downloadVehicleDocument>>> = ({ signal }) => downloadVehicleDocument(id,docType,params, requestOptions, signal);
 
       
 
@@ -869,7 +876,8 @@ export type DownloadVehicleDocumentQueryError = UnauthorizedResponse | Forbidden
 
 export function useDownloadVehicleDocument<TData = Awaited<ReturnType<typeof downloadVehicleDocument>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
  id: string,
-    docType: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadVehicleDocument>>, TError, TData>> & Pick<
+    docType: string,
+    params: undefined |  DownloadVehicleDocumentParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadVehicleDocument>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof downloadVehicleDocument>>,
           TError,
@@ -880,7 +888,8 @@ export function useDownloadVehicleDocument<TData = Awaited<ReturnType<typeof dow
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useDownloadVehicleDocument<TData = Awaited<ReturnType<typeof downloadVehicleDocument>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
  id: string,
-    docType: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadVehicleDocument>>, TError, TData>> & Pick<
+    docType: string,
+    params?: DownloadVehicleDocumentParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadVehicleDocument>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof downloadVehicleDocument>>,
           TError,
@@ -891,7 +900,8 @@ export function useDownloadVehicleDocument<TData = Awaited<ReturnType<typeof dow
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useDownloadVehicleDocument<TData = Awaited<ReturnType<typeof downloadVehicleDocument>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
  id: string,
-    docType: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadVehicleDocument>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+    docType: string,
+    params?: DownloadVehicleDocumentParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadVehicleDocument>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
@@ -900,11 +910,12 @@ export function useDownloadVehicleDocument<TData = Awaited<ReturnType<typeof dow
 
 export function useDownloadVehicleDocument<TData = Awaited<ReturnType<typeof downloadVehicleDocument>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
  id: string,
-    docType: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadVehicleDocument>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+    docType: string,
+    params?: DownloadVehicleDocumentParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadVehicleDocument>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient 
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getDownloadVehicleDocumentQueryOptions(id,docType,options)
+  const queryOptions = getDownloadVehicleDocumentQueryOptions(id,docType,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -1028,7 +1039,7 @@ export const bulkUpdateOdometer = (
   
 
 
-export const getBulkUpdateOdometerMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse,
+export const getBulkUpdateOdometerMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bulkUpdateOdometer>>, TError,{data: BulkUpdateOdometerBody}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof bulkUpdateOdometer>>, TError,{data: BulkUpdateOdometerBody}, TContext> => {
 
@@ -1055,12 +1066,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type BulkUpdateOdometerMutationResult = NonNullable<Awaited<ReturnType<typeof bulkUpdateOdometer>>>
     export type BulkUpdateOdometerMutationBody = BulkUpdateOdometerBody
-    export type BulkUpdateOdometerMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse
+    export type BulkUpdateOdometerMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary POST /vehicles/odometer/bulk: per-item tx +
  */
-export const useBulkUpdateOdometer = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse,
+export const useBulkUpdateOdometer = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bulkUpdateOdometer>>, TError,{data: BulkUpdateOdometerBody}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof bulkUpdateOdometer>>,
@@ -1092,7 +1103,7 @@ export const updateMaintenanceConfig = (
   
 
 
-export const getUpdateMaintenanceConfigMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const getUpdateMaintenanceConfigMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMaintenanceConfig>>, TError,{id: string;data: UpdateMaintenanceConfigBody}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof updateMaintenanceConfig>>, TError,{id: string;data: UpdateMaintenanceConfigBody}, TContext> => {
 
@@ -1119,12 +1130,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type UpdateMaintenanceConfigMutationResult = NonNullable<Awaited<ReturnType<typeof updateMaintenanceConfig>>>
     export type UpdateMaintenanceConfigMutationBody = UpdateMaintenanceConfigBody
-    export type UpdateMaintenanceConfigMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+    export type UpdateMaintenanceConfigMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary PUT /vehicles/:id/maintenance-config:
  */
-export const useUpdateMaintenanceConfig = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const useUpdateMaintenanceConfig = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMaintenanceConfig>>, TError,{id: string;data: UpdateMaintenanceConfigBody}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateMaintenanceConfig>>,
@@ -1321,7 +1332,7 @@ export const updateOdometer = (
   
 
 
-export const getUpdateOdometerMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const getUpdateOdometerMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOdometer>>, TError,{id: string;data: UpdateOdometerBody}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof updateOdometer>>, TError,{id: string;data: UpdateOdometerBody}, TContext> => {
 
@@ -1348,12 +1359,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type UpdateOdometerMutationResult = NonNullable<Awaited<ReturnType<typeof updateOdometer>>>
     export type UpdateOdometerMutationBody = UpdateOdometerBody
-    export type UpdateOdometerMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+    export type UpdateOdometerMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary PUT /vehicles/:id/odometer (không cho giảm km).
  */
-export const useUpdateOdometer = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const useUpdateOdometer = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOdometer>>, TError,{id: string;data: UpdateOdometerBody}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateOdometer>>,
@@ -1486,7 +1497,7 @@ export const correctOdometer = (
   
 
 
-export const getCorrectOdometerMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const getCorrectOdometerMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof correctOdometer>>, TError,{id: string;data: CorrectOdometerBody}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof correctOdometer>>, TError,{id: string;data: CorrectOdometerBody}, TContext> => {
 
@@ -1513,12 +1524,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type CorrectOdometerMutationResult = NonNullable<Awaited<ReturnType<typeof correctOdometer>>>
     export type CorrectOdometerMutationBody = CorrectOdometerBody
-    export type CorrectOdometerMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+    export type CorrectOdometerMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary POST /vehicles/:id/odometer/correction (được
  */
-export const useCorrectOdometer = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const useCorrectOdometer = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof correctOdometer>>, TError,{id: string;data: CorrectOdometerBody}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof correctOdometer>>,

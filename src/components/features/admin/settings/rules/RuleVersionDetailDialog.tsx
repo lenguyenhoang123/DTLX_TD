@@ -106,16 +106,16 @@ export function RuleVersionDetailDialog({
         )}
         <div>
           <p className="mb-1 text-xs font-medium text-muted-foreground">
-            Payload quy tắc (đóng băng vào snapshot khi pin)
+            Nội dung quy tắc đã áp dụng
           </p>
           <pre className="max-h-72 overflow-auto rounded-md border bg-muted/40 p-3 font-mono text-xs">
             {payloadText(v)}
           </pre>
         </div>
         {draft && (
-          <p className="rounded-md bg-amber-50 p-2 text-xs text-amber-800">
+          <p className="rounded-md bg-warning-soft p-2 text-xs text-warning">
             Bản nháp chưa được hệ thống áp dụng — cần Xác minh. Khi xác minh,
-            BE re-check trùng phạm vi và khoá nội dung vĩnh viễn.
+            Hệ thống kiểm tra trùng phạm vi. Sau khi xác minh, nội dung được khóa chỉnh sửa.
           </p>
         )}
       </div>

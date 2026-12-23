@@ -53,7 +53,7 @@ export const EXTENDED_MODULES: Module[] = [
     title: 'Quản lý báo cáo 1',
     add: 'Lập báo cáo 1',
     description:
-      'Mục 9.2 – quản lý hồ sơ báo cáo đăng ký khóa đào tạo, danh sách học viên, kế hoạch đào tạo.',
+      'Quản lý hồ sơ báo cáo đăng ký khóa đào tạo, danh sách học viên, kế hoạch đào tạo.',
     labelKey: 'code',
     columns: ['code', 'course', 'date', 'status'],
     fields: [
@@ -70,7 +70,7 @@ export const EXTENDED_MODULES: Module[] = [
     title: 'Kỳ xét tốt nghiệp',
     add: 'Tạo kỳ xét tốt nghiệp',
     description:
-      'Mục 15.1 – lập kỳ xét theo hạng, thời gian; lấy học viên đủ tiến độ ở phân hệ kết quả.',
+      'Lập kỳ xét theo hạng, thời gian; lấy học viên đủ tiến độ ở phân hệ kết quả.',
     labelKey: 'name',
     columns: ['code', 'name', 'hang', 'date', 'date2', 'status'],
     fields: [
@@ -88,7 +88,7 @@ export const EXTENDED_MODULES: Module[] = [
     title: 'Kết quả tốt nghiệp',
     add: 'Thêm học viên đủ tiến độ',
     description:
-      'Mục 15.1 – ghi nhận lệ phí và kết quả lý thuyết, mô phỏng, sa hình, đường trường. Không tự suy ra kết quả chính thức.',
+      'Ghi nhận lệ phí và kết quả lý thuyết, mô phỏng, sa hình, đường trường. Không tự suy ra kết quả chính thức.',
     labelKey: 'student',
     columns: ['session', 'student', 'fee', 'theory', 'simulation', 'yard', 'road', 'status'],
     fields: [
@@ -106,7 +106,7 @@ export const EXTENDED_MODULES: Module[] = [
     title: 'Quản lý báo cáo 2',
     add: 'Lập báo cáo 2',
     description:
-      'Mục 15.2 – danh sách học viên đạt tốt nghiệp; kiểm tra định danh, sức khỏe và hồ sơ.',
+      'Danh sách học viên đạt tốt nghiệp; kiểm tra định danh, sức khỏe và hồ sơ.',
     labelKey: 'code',
     columns: ['batch', 'code', 'student', 'date', 'status'],
     fields: [
@@ -123,7 +123,7 @@ export const EXTENDED_MODULES: Module[] = [
     title: 'Chứng chỉ, thẻ học viên',
     add: 'Lập bản xem thử',
     description:
-      'Mục 15.3 – chứng chỉ, thẻ học viên đi đường trường, hồ sơ học. Số chứng chỉ chính thức và biểu mẫu in chờ BE.',
+      'Chứng chỉ, thẻ học viên đi đường trường và hồ sơ học.',
     labelKey: 'code',
     columns: ['student', 'kind', 'code', 'date', 'status'],
     fields: [
@@ -158,7 +158,7 @@ export const EXTENDED_MODULES: Module[] = [
     title: 'Phiếu nộp hồ sơ',
     add: 'Lập phiếu mẫu',
     description:
-      'Mục 11.4 – nhà đầu tư, khóa, học viên chưa có phiếu và khoản thu. Demo một học viên mỗi phiếu.',
+      'Lập phiếu thu theo nhà đầu tư, khóa học và học viên. Mỗi phiếu ghi cho một học viên.',
     labelKey: 'code',
     columns: ['code', 'investor', 'course', 'student', 'amount', 'date'],
     fields: [
@@ -176,7 +176,7 @@ export const EXTENDED_MODULES: Module[] = [
     title: 'Giáo án, tài liệu',
     add: 'Thêm tài liệu mẫu',
     description:
-      'Mục 18.1 – danh mục giáo án, giáo trình, mẫu biểu, văn bản. Demo lưu tên tệp, không tải tệp lên máy chủ.',
+      'Danh mục giáo án, giáo trình, mẫu biểu và văn bản.',
     labelKey: 'name',
     columns: ['name', 'kind', 'course', 'subject', 'fileName'],
     fields: [
@@ -197,7 +197,7 @@ export const EXTENDED_MODULES: Module[] = [
     title: 'Văn bản & giải đáp',
     add: 'Thêm mốc quy định',
     description:
-      'Mục 18.2 – ghi nhận văn bản, nguồn và mốc áp dụng. Không tự tạo thông tin pháp luật.',
+      'Ghi nhận văn bản, nguồn và thời điểm áp dụng.',
     labelKey: 'name',
     columns: ['name', 'date', 'source', 'status'],
     fields: [
@@ -212,7 +212,7 @@ export const EXTENDED_MODULES: Module[] = [
     key: 'evaluations',
     title: 'Đánh giá học viên',
     add: 'Thêm phiếu đánh giá',
-    description: 'Mục 18.3 – ghi nhận mức hài lòng để tính chất lượng đào tạo.',
+    description: 'Ghi nhận mức hài lòng để tính chất lượng đào tạo.',
     labelKey: 'student',
     columns: ['student', 'teacher', 'date', 'satisfied', 'note'],
     fields: [
@@ -228,7 +228,7 @@ export const EXTENDED_MODULES: Module[] = [
     title: 'Danh sách vi phạm',
     add: 'Thêm dòng đối chiếu mẫu',
     description:
-      'Mục 12.2 – đối chiếu học viên, ngày trả lại, việc cần xử lý. Nhập tệp C08 thật chờ định dạng.',
+      'Đối chiếu học viên, ngày hồ sơ bị trả lại và việc cần xử lý.',
     labelKey: 'student',
     columns: ['student', 'date', 'returned', 'note'],
     fields: [
@@ -242,7 +242,7 @@ export const EXTENDED_MODULES: Module[] = [
     key: 'yardBookings',
     title: 'Giờ tập sân sát hạch',
     add: 'Đăng ký giờ tập sân',
-    description: 'Mục 16.1 – ghi lịch tập sân theo giáo viên, học viên và kỳ sát hạch.',
+    description: 'Ghi lịch tập sân theo giáo viên, học viên và kỳ sát hạch.',
     labelKey: 'date',
     columns: ['exam', 'teacher', 'student', 'date', 'time', 'duration'],
     fields: [

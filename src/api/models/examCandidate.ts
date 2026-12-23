@@ -19,6 +19,8 @@ import type { ExamResultStatus } from './examResultStatus';
 import type { ExamCandidateRuleSnapshot } from './examCandidateRuleSnapshot';
 
 export interface ExamCandidate {
+  /** Số phiên bản của dòng (trigger audit tăng khi nội dung đổi). */
+  readonly version?: number;
   id?: string;
   session_id?: string;
   enrollment_id?: string;

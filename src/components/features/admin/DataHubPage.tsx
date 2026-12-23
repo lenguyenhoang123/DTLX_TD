@@ -99,12 +99,12 @@ export default function DataHubPage() {
           <h2 className="mb-3 font-semibold">Kết nối tự động (đang chờ nhà cung cấp)</h2>
           <div className="divide-y">
             {[
-              ['BA GPS (DAT)', 'Chờ trả lời về API'],
+              ['BA GPS (DAT)', 'Chờ xác nhận kết nối'],
               ['Phần mềm Cục Đường bộ', 'Nhập tệp'],
               ['Phần mềm của Sở', 'Nhập tệp Excel'],
               ['Cabin học lái', 'Chưa xác định'],
             ].map(([name, status]) => <div key={name} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
-              <span>{name}</span><StatusBadge label={status} tone={status === 'Chờ trả lời về API' ? 'warn' : 'muted'} />
+              <span>{name}</span><StatusBadge label={status} tone={status === 'Chờ xác nhận kết nối' ? 'warn' : 'muted'} />
             </div>)}
           </div>
         </article>

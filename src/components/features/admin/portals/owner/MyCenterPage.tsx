@@ -3,8 +3,8 @@ import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Tabs } from '@/components/ui/premium-controls';
-import { Field, Input, Select } from '@/components/shared/Field';
-import { FormDialog } from '@/components/shared/FormDialog';
+import { Field, Select } from '@/components/shared/Field';
+import { FinanceRejectionDialog } from '../../finance/FinanceRejectionDialog';
 import { EmptyState, Loading } from '@/components/shared/Feedback';
 import { getErrorMessage } from '@/utils/error';
 import { useAuthStore } from '@/stores/auth';
@@ -53,7 +53,6 @@ export function MyCenterPage() {
   const approve = useApproveInvoice();
   const reject = useRejectInvoice();
   const [rejecting, setRejecting] = useState<InvoiceView | null>(null);
-  const [reason, setReason] = useState('');
   const invalidateInvoices = () => {
     void queryClient.invalidateQueries({ queryKey: ['/api/v1/finance/invoices'] });
     void queryClient.invalidateQueries({ queryKey: ['/api/v1/finance/alerts'] });
@@ -254,7 +253,7 @@ export function MyCenterPage() {
                               Duyệt
                             </Button>
                             <Button variant="outline" size="sm" onClick={() => setRejecting(r)}>
-                              Từ chối
+                              Không duyệt
                             </Button>
                           </div>
                         ),
@@ -347,45 +346,20 @@ export function MyCenterPage() {
         </Section>
       )}
 
-      <FormDialog
-        open={!!rejecting}
-        onOpenChange={(o) => !o && setRejecting(null)}
-        title="Từ chối hóa đơn"
-        description={`Hóa đơn ${rejecting?.id?.slice(0, 8) ?? ''} — ${fmtMoney(rejecting?.amount)}`}
-      >
-        <Field label="Lý do từ chối" required>
-          <Input
-            value={reason}
-            maxLength={300}
-            onChange={(e) => setReason(e.target.value)}
-            placeholder="Lý do…"
-          />
-        </Field>
-        <div className="flex justify-end gap-2 pt-3">
-          <Button variant="outline" onClick={() => setRejecting(null)}>
-            Huỷ
-          </Button>
-          <Button
-            disabled={reject.isPending}
-            onClick={() =>
-              reject.mutate(
-                { id: rejecting!.id!, data: { reason: reason || undefined } },
-                {
-                  onSuccess: () => {
-                    toast.success('Đã từ chối hóa đơn');
-                    setRejecting(null);
-                    setReason('');
-                    invalidateInvoices();
-                  },
-                  onError: (e) => toast.error(getErrorMessage(e)),
-                },
-              )
-            }
-          >
-            Từ chối
-          </Button>
-        </div>
-      </FormDialog>
+      {rejecting?.id && (
+        <FinanceRejectionDialog
+          title="Không duyệt hóa đơn"
+          description={`Hóa đơn ${rejecting.id.slice(0, 8)} — ${fmtMoney(rejecting.amount)}`}
+          pending={reject.isPending}
+          onClose={() => setRejecting(null)}
+          onReject={async (reason) => {
+            await reject.mutateAsync({ id: rejecting.id!, data: { reason } });
+            toast.success('Đã ghi nhận không duyệt hóa đơn');
+            setRejecting(null);
+            invalidateInvoices();
+          }}
+        />
+      )}
     </div>
   );
 }

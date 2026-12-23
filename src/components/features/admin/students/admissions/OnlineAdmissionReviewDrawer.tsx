@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { StudentIdentityDetails } from '../StudentIdentityDetails';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -224,15 +225,15 @@ export function OnlineAdmissionReviewDrawer({
         <div
           className={`rounded-xl border p-3.5 text-sm ${
             elig.passed
-              ? 'border-emerald-200 bg-emerald-50/70 text-emerald-950'
-              : 'border-red-200 bg-red-50/80 text-red-950'
+              ? 'border-success/30 bg-success-soft/70 text-success'
+              : 'border-destructive/30 bg-destructive-soft/80 text-destructive'
           }`}
         >
           <div className="flex items-center gap-2 font-semibold">
             {elig.passed ? (
-              <CheckCircle2 size={17} className="text-emerald-700" />
+              <CheckCircle2 size={17} className="text-success" />
             ) : (
-              <AlertTriangle size={17} className="text-red-700" />
+              <AlertTriangle size={17} className="text-destructive" />
             )}
             <span>
               {elig.passed
@@ -263,14 +264,13 @@ export function OnlineAdmissionReviewDrawer({
         <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
           Thông tin người đăng ký
         </h4>
-        <DetailRow label="Số căn cước">{adm.cccd_number}</DetailRow>
+        <StudentIdentityDetails key={admissionId} studentId={admissionId} cccd_number={adm.cccd_number} phone={adm.phone} admission />
         <DetailRow label="Ngày sinh">
           {formatVnDate(adm.date_of_birth)} {adm.gender ? `(${adm.gender})` : ''}
         </DetailRow>
         {adm.cccd_issued_at && (
           <DetailRow label="Ngày cấp căn cước">{formatVnDate(adm.cccd_issued_at)}</DetailRow>
         )}
-        <DetailRow label="Điện thoại">{adm.phone}</DetailRow>
         {adm.email && <DetailRow label="Email">{adm.email}</DetailRow>}
         <DetailRow label="Nơi cư trú">{adm.address}</DetailRow>
         {adm.campus && (
@@ -311,7 +311,7 @@ export function OnlineAdmissionReviewDrawer({
         {adm.applicant_note && <DetailRow label="Ghi chú thí sinh">{adm.applicant_note}</DetailRow>}
         {adm.student_code && (
           <DetailRow label="Mã học viên đã cấp">
-            <span className="font-mono font-bold text-emerald-800">{adm.student_code}</span>
+            <span className="font-mono font-bold text-primary-dark">{adm.student_code}</span>
           </DetailRow>
         )}
       </div>
@@ -510,7 +510,7 @@ export function OnlineAdmissionReviewDrawer({
         </h4>
         <div className="space-y-2.5">
           {[...(adm.history ?? [])].reverse().map((item, idx) => (
-            <div key={`${item.at}-${idx}`} className="border-l-2 border-emerald-600/60 pl-3 text-xs">
+            <div key={`${item.at}-${idx}`} className="border-l-2 border-primary/60 pl-3 text-xs">
               <div className="flex flex-wrap items-center gap-2">
                 <strong className="text-foreground">{item.actor}</strong>
                 <span className="font-mono text-muted-foreground">

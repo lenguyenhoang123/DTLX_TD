@@ -1,3 +1,4 @@
+import { maskStudentIdentity } from '@/lib/mask-student-identity';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Download, Printer } from 'lucide-react';
@@ -81,7 +82,7 @@ export function CardPrintDialog({
                   <p className="font-medium">{r.view?.full_name}</p>
                   <p className="text-xs text-muted-foreground">{r.view?.student_code}</p>
                   <p className="text-xs">Hạng: {r.view?.license_class || '—'}</p>
-                  <p className="text-xs">CCCD: {r.view?.cccd_number || '—'}</p>
+                  <p className="text-xs">CCCD: {maskStudentIdentity(r.view?.cccd_number)}</p>
                   {r.view && (
                     <Button
                       variant="outline"

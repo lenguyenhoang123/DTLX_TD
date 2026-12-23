@@ -59,7 +59,7 @@ export function PayFeeDialog({
       <p className="mb-3 text-sm">
         Phải thu <b>{(candidate?.fee_amount ?? 0).toLocaleString('vi-VN')}đ</b> · đã thu{' '}
         <b>{(candidate?.fee_paid ?? 0).toLocaleString('vi-VN')}đ</b> · còn{' '}
-        <b className={debt > 0 ? 'text-destructive' : 'text-green-700'}>
+        <b className={debt > 0 ? 'text-destructive' : 'text-success'}>
           {debt.toLocaleString('vi-VN')}đ
         </b>
       </p>

@@ -1,3 +1,4 @@
+import { maskStudentIdentity } from '@/lib/mask-student-identity';
 import { StudentInlineDossierSection } from './StudentInlineDossierSection';
 import { useRef } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -10,6 +11,7 @@ import { applyServerValidation } from '@/lib/api-validation';
 import { toApiError } from '@/lib/api-error';
 import { getErrorMessage } from '@/utils/error';
 import { queryClient } from '@/lib/query-client';
+import { useIfMatchHeader } from '@/lib/if-match';
 import { useCreateStudent, useUpdateStudent } from '@/api/endpoints/students/students';
 import type { CreateStudentRequest, Student, UpdateStudentRequest } from '@/api/models';
 import { studentSchema, type StudentFormValues } from '@/components/features/admin/students/student.schema';
@@ -26,7 +28,8 @@ export function StudentFormDialog({
   const isNew = student === 'new';
   const editing = isNew ? null : student;
   const create = useCreateStudent();
-  const update = useUpdateStudent();
+  const ifMatch = useIfMatchHeader('students', editing?.id, editing?.version, onClose);
+  const update = useUpdateStudent({ request: { headers: ifMatch.header } });
   const pending = create.isPending || update.isPending;
   const {
     register,
@@ -39,17 +42,17 @@ export function StudentFormDialog({
     defaultValues: {
       code: editing?.code ?? preset?.code ?? '',
       full_name: editing?.full_name ?? preset?.full_name ?? '',
-      cccd_number: editing?.cccd_number ?? preset?.cccd_number ?? '',
+      cccd_number: isNew ? (preset?.cccd_number ?? '') : '',
       birth_year: editing?.birth_year
         ? String(editing.birth_year)
         : (preset?.birth_year ?? ''),
-      phone: editing?.phone ?? preset?.phone ?? '',
+      phone: isNew ? (preset?.phone ?? '') : '',
       address: editing?.address ?? preset?.address ?? '',
     },
   });
   // Prefill from QR once mounted
   const applied = useRef(false);
-  if (preset && !applied.current) {
+  if (isNew && preset && !applied.current) {
     applied.current = true;
     for (const k of Object.keys(preset) as Array<keyof StudentFormValues>) {
       const v = preset[k];
@@ -98,9 +101,9 @@ export function StudentFormDialog({
     } else if (editing?.id) {
       const data: UpdateStudentRequest = {
         full_name: values.full_name.trim(),
-        cccd_number: values.cccd_number.trim() || undefined,
+        ...(values.cccd_number.trim() ? { cccd_number: values.cccd_number.trim() } : {}),
         ...(values.birth_year ? { birth_year: Number(values.birth_year) } : {}),
-        phone: values.phone || null,
+        ...(values.phone.trim() ? { phone: values.phone.trim() } : {}),
         address: values.address || null,
       };
       update.mutate(
@@ -138,20 +141,20 @@ export function StudentFormDialog({
             error={errors.cccd_number?.message}
             hint="Số CCCD là duy nhất trên hệ thống — không cho phép tạo trùng."
           >
-            <Input {...register('cccd_number')} />
+            <Input type="password" inputMode="numeric" autoComplete="off" placeholder={editing?.cccd_number ? maskStudentIdentity(editing.cccd_number) : undefined} {...register('cccd_number')} />
           </Field>
           <Field label="Năm sinh" error={errors.birth_year?.message}>
             <Input type="number" min={1900} {...register('birth_year')} />
           </Field>
           <Field label="Điện thoại" error={errors.phone?.message}>
-            <Input {...register('phone')} />
+            <Input type="password" inputMode="tel" autoComplete="off" placeholder={editing?.phone ? maskStudentIdentity(editing.phone) : undefined} {...register('phone')} />
           </Field>
           <Field label="Địa chỉ" error={errors.address?.message}>
             <Input {...register('address')} />
           </Field>
         </div>
         {isNew && (
-          <p className="rounded-md border border-emerald-200 bg-emerald-50/50 p-2.5 text-xs text-muted-foreground">
+          <p className="rounded-md border border-primary/25 bg-primary/5 p-2.5 text-xs text-muted-foreground">
             Mẹo: Nút <b>Tạo hồ sơ riêng</b> chỉ lưu thông tin cá nhân cơ bản. Nếu muốn quét QR CCCD, chọn
             khóa học, gán giáo viên và đánh dấu giấy tờ ngay trong một bước, hãy dùng nút{' '}
             <b>Tiếp nhận &amp; ghi danh</b>. Sau khi ghi danh khóa học, bạn có thể tải lên Ảnh chân dung,
@@ -159,7 +162,7 @@ export function StudentFormDialog({
           </p>
         )}
         {errors.root?.message && (
-          <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-destructive">
+          <p role="alert" className="rounded-md bg-destructive-soft p-3 text-sm text-destructive">
             {errors.root.message}
           </p>
         )}

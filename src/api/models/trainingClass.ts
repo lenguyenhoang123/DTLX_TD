@@ -15,6 +15,8 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
  */
 
 export interface TrainingClass {
+  /** Số phiên bản của dòng (trigger audit tăng khi nội dung đổi). */
+  readonly version?: number;
   code: string;
   name: string;
   /** @nullable */

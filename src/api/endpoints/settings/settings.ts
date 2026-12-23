@@ -36,10 +36,20 @@ import type {
   AuditLogListResponse,
   BadRequestResponse,
   ConflictResponse,
+  ExportAuditLogsParams,
   ForbiddenResponse,
+  GetAuditLogFilters200,
   ListAuditLogsParams,
+  ListImportantAuditLogs200,
+  ListImportantAuditLogsParams,
+  ListRecordAuditLogsParams,
   ListRuleVersionsParams,
   NotFoundResponse,
+  PreconditionRequiredResponse,
+  RestoreRecordResponse,
+  RevealAuditLog200,
+  ReviewAuditLogs200,
+  ReviewAuditLogsBody,
   RuleResolveRequest,
   RuleStatusRequest,
   RuleVersionListResponse,
@@ -49,7 +59,8 @@ import type {
   SettingResponse,
   SettingUpsertRequest,
   UnauthorizedResponse,
-  ValidationErrorResponse
+  ValidationErrorResponse,
+  VersionConflictResponse
 } from '../../models';
 
 import { customInstance } from '../../mutator/custom-instance';
@@ -289,7 +300,7 @@ export const upsertSetting = (
   
 
 
-export const getUpsertSettingMutationOptions = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse,
+export const getUpsertSettingMutationOptions = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof upsertSetting>>, TError,{key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'instructor.code' | 'org.model' | 'legal.faq';data: SettingUpsertRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof upsertSetting>>, TError,{key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'instructor.code' | 'org.model' | 'legal.faq';data: SettingUpsertRequest}, TContext> => {
 
@@ -316,12 +327,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type UpsertSettingMutationResult = NonNullable<Awaited<ReturnType<typeof upsertSetting>>>
     export type UpsertSettingMutationBody = SettingUpsertRequest
-    export type UpsertSettingMutationError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse
+    export type UpsertSettingMutationError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Tạo/cập nhật cấu hình (có validation)
  */
-export const useUpsertSetting = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse,
+export const useUpsertSetting = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof upsertSetting>>, TError,{key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'instructor.code' | 'org.model' | 'legal.faq';data: SettingUpsertRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof upsertSetting>>,
@@ -335,12 +346,11 @@ export const useUpsertSetting = <TError = ValidationErrorResponse | Unauthorized
       return useMutation(mutationOptions, queryClient);
     }
     /**
- * Audit trail toàn hệ thống — bảng `audit_logs` append-only
-(trigger DB). Mặc định mới nhất trước (`order=desc` khi không
-truyền `order`). Lọc `entity_type`, `action` (ILIKE),
-`actor_id`, `from`, `to` (ngày); `search` quét
-action/entity_type/username. Quyền `audit:read`
-(SYSTEM_ADMIN). _Trạng thái: đã triển khai (BC-07 §3)._
+ * Nhật ký append-only (trigger DB), mới nhất trước. Mỗi dòng DATA
+ghi từng ô cũ → mới; sự kiện nghiệp vụ cùng giao dịch nằm trong
+`events`. `from`/`to` là trọn ngày theo giờ Việt Nam. `search`
+tìm theo người, bản ghi, lý do, thao tác. Máy chủ áp phạm vi theo
+vai trò trước khi phân trang và che số giấy tờ, điện thoại.
 
  * @summary Nhật ký audit (append-only, read-only)
  */
@@ -435,6 +445,588 @@ export function useListAuditLogs<TData = Awaited<ReturnType<typeof listAuditLogs
 
 
 /**
+ * @summary Lịch sử của một hồ sơ (ai mở được hồ sơ thì xem được)
+ */
+export const listRecordAuditLogs = (
+    entityType: 'students' | 'enrollments' | 'instructors' | 'vehicles' | 'courses' | 'investors' | 'exam_sessions' | 'financial_transactions',
+    entityId: string,
+    params?: ListRecordAuditLogsParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<AuditLogListResponse>(
+      {url: `/api/v1/audit-logs/records/${entityType}/${entityId}`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+  
+
+
+
+export const getListRecordAuditLogsQueryKey = (entityType?: 'students' | 'enrollments' | 'instructors' | 'vehicles' | 'courses' | 'investors' | 'exam_sessions' | 'financial_transactions',
+    entityId?: string,
+    params?: ListRecordAuditLogsParams,) => {
+    return [
+    `/api/v1/audit-logs/records/${entityType}/${entityId}`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getListRecordAuditLogsQueryOptions = <TData = Awaited<ReturnType<typeof listRecordAuditLogs>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(entityType: 'students' | 'enrollments' | 'instructors' | 'vehicles' | 'courses' | 'investors' | 'exam_sessions' | 'financial_transactions',
+    entityId: string,
+    params?: ListRecordAuditLogsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecordAuditLogs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListRecordAuditLogsQueryKey(entityType,entityId,params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listRecordAuditLogs>>> = ({ signal }) => listRecordAuditLogs(entityType,entityId,params, requestOptions, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(entityType && entityId), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listRecordAuditLogs>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListRecordAuditLogsQueryResult = NonNullable<Awaited<ReturnType<typeof listRecordAuditLogs>>>
+export type ListRecordAuditLogsQueryError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+
+
+export function useListRecordAuditLogs<TData = Awaited<ReturnType<typeof listRecordAuditLogs>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ entityType: 'students' | 'enrollments' | 'instructors' | 'vehicles' | 'courses' | 'investors' | 'exam_sessions' | 'financial_transactions',
+    entityId: string,
+    params: undefined |  ListRecordAuditLogsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecordAuditLogs>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listRecordAuditLogs>>,
+          TError,
+          Awaited<ReturnType<typeof listRecordAuditLogs>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListRecordAuditLogs<TData = Awaited<ReturnType<typeof listRecordAuditLogs>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ entityType: 'students' | 'enrollments' | 'instructors' | 'vehicles' | 'courses' | 'investors' | 'exam_sessions' | 'financial_transactions',
+    entityId: string,
+    params?: ListRecordAuditLogsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecordAuditLogs>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listRecordAuditLogs>>,
+          TError,
+          Awaited<ReturnType<typeof listRecordAuditLogs>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListRecordAuditLogs<TData = Awaited<ReturnType<typeof listRecordAuditLogs>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ entityType: 'students' | 'enrollments' | 'instructors' | 'vehicles' | 'courses' | 'investors' | 'exam_sessions' | 'financial_transactions',
+    entityId: string,
+    params?: ListRecordAuditLogsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecordAuditLogs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Lịch sử của một hồ sơ (ai mở được hồ sơ thì xem được)
+ */
+
+export function useListRecordAuditLogs<TData = Awaited<ReturnType<typeof listRecordAuditLogs>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ entityType: 'students' | 'enrollments' | 'instructors' | 'vehicles' | 'courses' | 'investors' | 'exam_sessions' | 'financial_transactions',
+    entityId: string,
+    params?: ListRecordAuditLogsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecordAuditLogs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListRecordAuditLogsQueryOptions(entityType,entityId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+/**
+ * Quyền giống hệt API xoá của loại đó (student:manage,
+enrollment:write, course:manage, instructor:manage, vehicle:manage,
+investor:manage, exam:manage) + cùng Data Scope và cơ sở. Chạy
+trong MỘT giao dịch, kiểm lại điều kiện như lúc tạo (trùng mã/
+CCCD/biển số, bản cha đã xoá, sĩ số/suất, khoá đã chốt). Không tự
+khôi phục bản con. Bản chưa xoá → 409. Không thấy/ngoài phạm vi → 404.
+
+ * @summary Khôi phục bản ghi đã xoá mềm
+ */
+export const restoreRecord = (
+    entityType: 'students' | 'enrollments' | 'courses' | 'instructors' | 'vehicles' | 'investors' | 'exam_sessions',
+    entityId: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<RestoreRecordResponse>(
+      {url: `/api/v1/records/${entityType}/${entityId}/restore`, method: 'POST', signal
+    },
+      options);
+    }
+  
+
+
+export const getRestoreRecordMutationOptions = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof restoreRecord>>, TError,{entityType: 'students' | 'enrollments' | 'courses' | 'instructors' | 'vehicles' | 'investors' | 'exam_sessions';entityId: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof restoreRecord>>, TError,{entityType: 'students' | 'enrollments' | 'courses' | 'instructors' | 'vehicles' | 'investors' | 'exam_sessions';entityId: string}, TContext> => {
+
+const mutationKey = ['restoreRecord'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof restoreRecord>>, {entityType: 'students' | 'enrollments' | 'courses' | 'instructors' | 'vehicles' | 'investors' | 'exam_sessions';entityId: string}> = (props) => {
+          const {entityType,entityId} = props ?? {};
+
+          return  restoreRecord(entityType,entityId,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RestoreRecordMutationResult = NonNullable<Awaited<ReturnType<typeof restoreRecord>>>
+    
+    export type RestoreRecordMutationError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse
+
+    /**
+ * @summary Khôi phục bản ghi đã xoá mềm
+ */
+export const useRestoreRecord = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof restoreRecord>>, TError,{entityType: 'students' | 'enrollments' | 'courses' | 'instructors' | 'vehicles' | 'investors' | 'exam_sessions';entityId: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof restoreRecord>>,
+        TError,
+        {entityType: 'students' | 'enrollments' | 'courses' | 'instructors' | 'vehicles' | 'investors' | 'exam_sessions';entityId: string},
+        TContext
+      > => {
+
+      const mutationOptions = getRestoreRecordMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * @summary Thay đổi quan trọng gần đây chưa xem
+ */
+export const listImportantAuditLogs = (
+    params?: ListImportantAuditLogsParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<ListImportantAuditLogs200>(
+      {url: `/api/v1/audit-logs/important`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+  
+
+
+
+export const getListImportantAuditLogsQueryKey = (params?: ListImportantAuditLogsParams,) => {
+    return [
+    `/api/v1/audit-logs/important`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getListImportantAuditLogsQueryOptions = <TData = Awaited<ReturnType<typeof listImportantAuditLogs>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse>(params?: ListImportantAuditLogsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listImportantAuditLogs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListImportantAuditLogsQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listImportantAuditLogs>>> = ({ signal }) => listImportantAuditLogs(params, requestOptions, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listImportantAuditLogs>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListImportantAuditLogsQueryResult = NonNullable<Awaited<ReturnType<typeof listImportantAuditLogs>>>
+export type ListImportantAuditLogsQueryError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse
+
+
+export function useListImportantAuditLogs<TData = Awaited<ReturnType<typeof listImportantAuditLogs>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse>(
+ params: undefined |  ListImportantAuditLogsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listImportantAuditLogs>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listImportantAuditLogs>>,
+          TError,
+          Awaited<ReturnType<typeof listImportantAuditLogs>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListImportantAuditLogs<TData = Awaited<ReturnType<typeof listImportantAuditLogs>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse>(
+ params?: ListImportantAuditLogsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listImportantAuditLogs>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listImportantAuditLogs>>,
+          TError,
+          Awaited<ReturnType<typeof listImportantAuditLogs>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListImportantAuditLogs<TData = Awaited<ReturnType<typeof listImportantAuditLogs>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse>(
+ params?: ListImportantAuditLogsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listImportantAuditLogs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Thay đổi quan trọng gần đây chưa xem
+ */
+
+export function useListImportantAuditLogs<TData = Awaited<ReturnType<typeof listImportantAuditLogs>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse>(
+ params?: ListImportantAuditLogsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listImportantAuditLogs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListImportantAuditLogsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+/**
+ * @summary Giá trị có thật trong phạm vi người xem, cho ô lọc
+ */
+export const getAuditLogFilters = (
+    
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<GetAuditLogFilters200>(
+      {url: `/api/v1/audit-logs/filters`, method: 'GET', signal
+    },
+      options);
+    }
+  
+
+
+
+export const getGetAuditLogFiltersQueryKey = () => {
+    return [
+    `/api/v1/audit-logs/filters`
+    ] as const;
+    }
+
+    
+export const getGetAuditLogFiltersQueryOptions = <TData = Awaited<ReturnType<typeof getAuditLogFilters>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAuditLogFilters>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAuditLogFiltersQueryKey();
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAuditLogFilters>>> = ({ signal }) => getAuditLogFilters(requestOptions, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAuditLogFilters>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAuditLogFiltersQueryResult = NonNullable<Awaited<ReturnType<typeof getAuditLogFilters>>>
+export type GetAuditLogFiltersQueryError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse
+
+
+export function useGetAuditLogFilters<TData = Awaited<ReturnType<typeof getAuditLogFilters>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAuditLogFilters>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAuditLogFilters>>,
+          TError,
+          Awaited<ReturnType<typeof getAuditLogFilters>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAuditLogFilters<TData = Awaited<ReturnType<typeof getAuditLogFilters>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAuditLogFilters>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAuditLogFilters>>,
+          TError,
+          Awaited<ReturnType<typeof getAuditLogFilters>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAuditLogFilters<TData = Awaited<ReturnType<typeof getAuditLogFilters>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAuditLogFilters>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Giá trị có thật trong phạm vi người xem, cho ô lọc
+ */
+
+export function useGetAuditLogFilters<TData = Awaited<ReturnType<typeof getAuditLogFilters>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAuditLogFilters>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAuditLogFiltersQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+/**
+ * @summary Xuất Excel theo bộ lọc (tối đa 10.000 dòng, có ghi vết)
+ */
+export const exportAuditLogs = (
+    params?: ExportAuditLogsParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<Blob>(
+      {url: `/api/v1/audit-logs/export`, method: 'GET',
+        params,
+        responseType: 'blob', signal
+    },
+      options);
+    }
+  
+
+
+
+export const getExportAuditLogsQueryKey = (params?: ExportAuditLogsParams,) => {
+    return [
+    `/api/v1/audit-logs/export`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getExportAuditLogsQueryOptions = <TData = Awaited<ReturnType<typeof exportAuditLogs>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse>(params?: ExportAuditLogsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportAuditLogs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getExportAuditLogsQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof exportAuditLogs>>> = ({ signal }) => exportAuditLogs(params, requestOptions, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exportAuditLogs>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ExportAuditLogsQueryResult = NonNullable<Awaited<ReturnType<typeof exportAuditLogs>>>
+export type ExportAuditLogsQueryError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse
+
+
+export function useExportAuditLogs<TData = Awaited<ReturnType<typeof exportAuditLogs>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse>(
+ params: undefined |  ExportAuditLogsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportAuditLogs>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof exportAuditLogs>>,
+          TError,
+          Awaited<ReturnType<typeof exportAuditLogs>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useExportAuditLogs<TData = Awaited<ReturnType<typeof exportAuditLogs>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse>(
+ params?: ExportAuditLogsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportAuditLogs>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof exportAuditLogs>>,
+          TError,
+          Awaited<ReturnType<typeof exportAuditLogs>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useExportAuditLogs<TData = Awaited<ReturnType<typeof exportAuditLogs>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse>(
+ params?: ExportAuditLogsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportAuditLogs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Xuất Excel theo bộ lọc (tối đa 10.000 dòng, có ghi vết)
+ */
+
+export function useExportAuditLogs<TData = Awaited<ReturnType<typeof exportAuditLogs>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse>(
+ params?: ExportAuditLogsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportAuditLogs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getExportAuditLogsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+/**
+ * @summary Đánh dấu Đã xem cho chính mình
+ */
+export const reviewAuditLogs = (
+    reviewAuditLogsBody: ReviewAuditLogsBody,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<ReviewAuditLogs200>(
+      {url: `/api/v1/audit-logs/review`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: reviewAuditLogsBody, signal
+    },
+      options);
+    }
+  
+
+
+export const getReviewAuditLogsMutationOptions = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | VersionConflictResponse | PreconditionRequiredResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewAuditLogs>>, TError,{data: ReviewAuditLogsBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof reviewAuditLogs>>, TError,{data: ReviewAuditLogsBody}, TContext> => {
+
+const mutationKey = ['reviewAuditLogs'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reviewAuditLogs>>, {data: ReviewAuditLogsBody}> = (props) => {
+          const {data} = props ?? {};
+
+          return  reviewAuditLogs(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReviewAuditLogsMutationResult = NonNullable<Awaited<ReturnType<typeof reviewAuditLogs>>>
+    export type ReviewAuditLogsMutationBody = ReviewAuditLogsBody
+    export type ReviewAuditLogsMutationError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | VersionConflictResponse | PreconditionRequiredResponse
+
+    /**
+ * @summary Đánh dấu Đã xem cho chính mình
+ */
+export const useReviewAuditLogs = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | VersionConflictResponse | PreconditionRequiredResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewAuditLogs>>, TError,{data: ReviewAuditLogsBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reviewAuditLogs>>,
+        TError,
+        {data: ReviewAuditLogsBody},
+        TContext
+      > => {
+
+      const mutationOptions = getReviewAuditLogsMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * @summary Xem đủ số giấy tờ, điện thoại của một dòng (có ghi vết)
+ */
+export const revealAuditLog = (
+    id: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<RevealAuditLog200>(
+      {url: `/api/v1/audit-logs/${id}/reveal`, method: 'POST', signal
+    },
+      options);
+    }
+  
+
+
+export const getRevealAuditLogMutationOptions = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revealAuditLog>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof revealAuditLog>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['revealAuditLog'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof revealAuditLog>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  revealAuditLog(id,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RevealAuditLogMutationResult = NonNullable<Awaited<ReturnType<typeof revealAuditLog>>>
+    
+    export type RevealAuditLogMutationError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+
+    /**
+ * @summary Xem đủ số giấy tờ, điện thoại của một dòng (có ghi vết)
+ */
+export const useRevealAuditLog = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revealAuditLog>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof revealAuditLog>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+
+      const mutationOptions = getRevealAuditLogMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
  * Trả {items, total} — không phân trang (bảng version nhỏ).
 Lọc theo rule_type / license_class / campus_code /
 session_type / status.
@@ -782,7 +1374,7 @@ export const updateRuleVersion = (
   
 
 
-export const getUpdateRuleVersionMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | ValidationErrorResponse,
+export const getUpdateRuleVersionMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | ValidationErrorResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateRuleVersion>>, TError,{id: string;data: RuleVersionRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof updateRuleVersion>>, TError,{id: string;data: RuleVersionRequest}, TContext> => {
 
@@ -809,12 +1401,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type UpdateRuleVersionMutationResult = NonNullable<Awaited<ReturnType<typeof updateRuleVersion>>>
     export type UpdateRuleVersionMutationBody = RuleVersionRequest
-    export type UpdateRuleVersionMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | ValidationErrorResponse
+    export type UpdateRuleVersionMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | ValidationErrorResponse | PreconditionRequiredResponse
 
     /**
  * @summary Sửa phiên bản quy tắc (chỉ DRAFT)
  */
-export const useUpdateRuleVersion = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | ValidationErrorResponse,
+export const useUpdateRuleVersion = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | ValidationErrorResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateRuleVersion>>, TError,{id: string;data: RuleVersionRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateRuleVersion>>,
@@ -846,7 +1438,7 @@ export const deleteRuleVersion = (
   
 
 
-export const getDeleteRuleVersionMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse,
+export const getDeleteRuleVersionMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteRuleVersion>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof deleteRuleVersion>>, TError,{id: string}, TContext> => {
 
@@ -873,12 +1465,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type DeleteRuleVersionMutationResult = NonNullable<Awaited<ReturnType<typeof deleteRuleVersion>>>
     
-    export type DeleteRuleVersionMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse
+    export type DeleteRuleVersionMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Xoá (soft-delete) phiên bản quy tắc
  */
-export const useDeleteRuleVersion = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse,
+export const useDeleteRuleVersion = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteRuleVersion>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof deleteRuleVersion>>,
@@ -914,7 +1506,7 @@ export const transitionRuleStatus = (
   
 
 
-export const getTransitionRuleStatusMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse,
+export const getTransitionRuleStatusMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof transitionRuleStatus>>, TError,{id: string;data: RuleStatusRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof transitionRuleStatus>>, TError,{id: string;data: RuleStatusRequest}, TContext> => {
 
@@ -941,12 +1533,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type TransitionRuleStatusMutationResult = NonNullable<Awaited<ReturnType<typeof transitionRuleStatus>>>
     export type TransitionRuleStatusMutationBody = RuleStatusRequest
-    export type TransitionRuleStatusMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse
+    export type TransitionRuleStatusMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Chuyển trạng thái version (một chiều)
  */
-export const useTransitionRuleStatus = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse,
+export const useTransitionRuleStatus = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof transitionRuleStatus>>, TError,{id: string;data: RuleStatusRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof transitionRuleStatus>>,

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/shared/Field';
@@ -7,9 +7,11 @@ import { Can } from '@/auth/PermissionGuard';
 import { useAuthStore } from '@/stores/auth';
 import { getErrorMessage } from '@/utils/error';
 import { queryClient } from '@/lib/query-client';
+import { useIfMatchHeader } from '@/lib/if-match';
 import { useSetExamResult } from '@/api/endpoints/examination/examination';
 import type { ExamCandidateView, ExamSession } from '@/api/models';
-import { RESULT_LABELS, PART_RESULT_LABELS, partLabel, parseParts, ruleSnapshotView } from '@/components/features/admin/examination/exam-meta';
+import { RESULT_LABELS, PART_RESULT_LABELS, partLabel, parseParts, orderParts, ruleSnapshotView, partLockReason } from '@/components/features/admin/examination/exam-meta';
+import type { PartOutcomeMap } from '@/components/features/admin/examination/exam-meta';
 
 export function ResultDialog({
   session,
@@ -20,8 +22,9 @@ export function ResultDialog({
   candidate: ExamCandidateView | null;
   onClose: () => void;
 }) {
-  const parts = parseParts(candidate?.exam_parts);
   const snap = ruleSnapshotView(candidate?.rule_snapshot ?? undefined);
+  // Thứ tự thi theo catalog của quy tắc đã pin, không theo chuỗi exam_parts.
+  const parts = orderParts(parseParts(candidate?.exam_parts), snap?.partOrder);
   const [overall, setOverall] = useState<string>(candidate?.result_status ?? 'PASS');
   const [reason, setReason] = useState('');
   const [rows, setRows] = useState<Record<string, { score: string; result: string }>>(() => {
@@ -30,18 +33,39 @@ export function ResultDialog({
       const existing = candidate?.scores?.[p];
       init[p] = {
         score: existing?.score != null ? String(existing.score) : '',
-        result: existing?.result ?? 'PASS',
+        // Chưa nhập = '' (không mặc định ĐẠT) — tránh ghi đè phần chưa thi.
+        result: existing?.result ?? '',
       };
     }
     return init;
   });
-  const setResult = useSetExamResult();
+  const ifMatch = useIfMatchHeader('exam_candidates', candidate?.id, candidate?.version, onClose);
+  const setResult = useSetExamResult({ request: { headers: ifMatch.header } });
   const pending = setResult.isPending;
   const canManage = useAuthStore((s) => s.permissions.has('exam:manage'));
   const editable = session.status === 'OPEN' && canManage;
+  const isOfficial = session.session_type === 'OFFICIAL_EXAM';
+  const retained = (candidate?.retained_results ?? {}) as PartOutcomeMap;
+
+  // Thi tuần tự: điểm đang sửa (dòng đã nhập) hợp với điểm đã ghi trên
+  // server; phần sau chỉ mở khi phần trước ĐẠT hoặc còn bảo lưu.
+  const merged = useMemo<PartOutcomeMap>(() => {
+    const m: PartOutcomeMap = { ...(candidate?.scores ?? {}) };
+    for (const [part, r] of Object.entries(rows)) {
+      if (r.result) m[part] = { ...(m[part] ?? {}), result: r.result };
+    }
+    return m;
+  }, [candidate?.scores, rows]);
+  const lockReason = (part: string) =>
+    isOfficial ? partLockReason(parts, merged, retained, part) : '';
 
   const submit = async () => {
     if (!candidate?.id || !session.id || !editable || pending) return;
+    const bad = parts.find((p) => lockReason(p) && rows[p]?.result);
+    if (bad) {
+      toast.error(lockReason(bad));
+      return;
+    }
     try {
       await setResult.mutateAsync({
         id: session.id,
@@ -50,13 +74,15 @@ export function ResultDialog({
           result_status: overall as 'PASS' | 'FAIL' | 'ABSENT',
           reason: overall === 'ABSENT' ? reason || undefined : undefined,
           scores: Object.fromEntries(
-            Object.entries(rows).map(([part, r]) => [
-              part,
-              {
-                score: r.score === '' ? undefined : Number(r.score),
-                result: r.result as 'PASS' | 'FAIL' | 'ABSENT' | 'NOT_TAKEN',
-              },
-            ]),
+            Object.entries(rows)
+              .filter(([, r]) => r.result !== '')
+              .map(([part, r]) => [
+                part,
+                {
+                  score: r.score === '' ? undefined : Number(r.score),
+                  result: r.result as 'PASS' | 'FAIL' | 'ABSENT' | 'NOT_TAKEN',
+                },
+              ]),
           ),
         },
       });
@@ -79,7 +105,7 @@ export function ResultDialog({
       className="max-w-2xl"
     >
       {!editable && (
-        <p className="mb-3 text-sm text-amber-700">
+        <p className="mb-3 text-sm text-warning">
           Chỉ xem kết quả: kỳ đã đóng hoặc tài khoản không có quyền ghi.
         </p>
       )}
@@ -101,47 +127,52 @@ export function ResultDialog({
             </tr>
           </thead>
           <tbody>
-            {parts.map((p) => (
-              <tr key={p} className="border-b last:border-none">
-                <td className="p-2 font-medium">
-                  {partLabel(p)} <span className="text-xs text-muted-foreground">({p})</span>
-                  {(snap?.maxScore[p] !== undefined || snap?.passScore[p] !== undefined) && (
-                    <span className="ml-1 block text-[11px] font-normal text-muted-foreground">
-                      {snap?.maxScore[p] !== undefined ? `tối đa ${snap.maxScore[p]}` : ''}
-                      {snap?.passScore[p] !== undefined ? ` · đạt ≥ ${snap.passScore[p]}` : ''}
-                    </span>
-                  )}
-                </td>
-                <td className="p-2">
-                  <Input
-                    type="number"
-                    className="w-24"
-                    disabled={!editable}
-                    min={0}
-                    {...(snap?.maxScore[p] !== undefined ? { max: snap.maxScore[p] } : {})}
-                    value={rows[p]?.score ?? ''}
-                    onChange={(e) =>
-                      setRows((r) => ({ ...r, [p]: { ...r[p], score: e.target.value } }))
-                    }
-                  />
-                </td>
-                <td className="p-2">
-                  <Select
-                    disabled={!editable}
-                    value={rows[p]?.result ?? 'PASS'}
-                    onChange={(e) =>
-                      setRows((r) => ({ ...r, [p]: { ...r[p], result: e.target.value } }))
-                    }
-                  >
-                    {Object.entries(PART_RESULT_LABELS).map(([k, v]) => (
-                      <option key={k} value={k}>
-                        {v}
-                      </option>
-                    ))}
-                  </Select>
-                </td>
-              </tr>
-            ))}
+            {parts.map((p) => {
+              const lock = lockReason(p);
+              return (
+                <tr key={p} className="border-b last:border-none">
+                  <td className="p-2 font-medium">
+                    {partLabel(p)} <span className="text-xs text-muted-foreground">({p})</span>
+                    {(snap?.maxScore[p] !== undefined || snap?.passScore[p] !== undefined) && (
+                      <span className="ml-1 block text-[11px] font-normal text-muted-foreground">
+                        {snap?.maxScore[p] !== undefined ? `tối đa ${snap.maxScore[p]}` : ''}
+                        {snap?.passScore[p] !== undefined ? ` · đạt ≥ ${snap.passScore[p]}` : ''}
+                      </span>
+                    )}
+                    {lock && <span className="mt-1 block text-[11px] font-normal text-warning">{lock}</span>}
+                  </td>
+                  <td className="p-2">
+                    <Input
+                      type="number"
+                      className="w-24"
+                      disabled={!editable || !!lock}
+                      min={0}
+                      {...(snap?.maxScore[p] !== undefined ? { max: snap.maxScore[p] } : {})}
+                      value={rows[p]?.score ?? ''}
+                      onChange={(e) =>
+                        setRows((r) => ({ ...r, [p]: { ...r[p], score: e.target.value } }))
+                      }
+                    />
+                  </td>
+                  <td className="p-2">
+                    <Select
+                      disabled={!editable || !!lock}
+                      value={rows[p]?.result ?? ''}
+                      onChange={(e) =>
+                        setRows((r) => ({ ...r, [p]: { ...r[p], result: e.target.value } }))
+                      }
+                    >
+                      <option value="">— Chưa nhập</option>
+                      {Object.entries(PART_RESULT_LABELS).map(([k, v]) => (
+                        <option key={k} value={k}>
+                          {v}
+                        </option>
+                      ))}
+                    </Select>
+                  </td>
+                </tr>
+              );
+            })}
             {snap?.notApplicable
               .filter((p) => !parts.includes(p))
               .map((p) => (

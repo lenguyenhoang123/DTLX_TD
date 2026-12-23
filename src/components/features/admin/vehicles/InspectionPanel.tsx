@@ -51,7 +51,7 @@ export function InspectionPanel({ vehicle }: { vehicle: Vehicle }) {
               className={cn(
                 'flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-sm font-semibold',
                 s.value < current
-                  ? 'border-emerald-500 bg-emerald-500 text-white'
+                  ? 'border-primary bg-primary text-white'
                   : s.value === current
                     ? 'border-primary bg-primary text-white'
                     : 'border-slate-300 bg-white text-slate-400',
@@ -63,7 +63,7 @@ export function InspectionPanel({ vehicle }: { vehicle: Vehicle }) {
               <div
                 className={cn(
                   'h-0.5 flex-1',
-                  s.value < current ? 'bg-emerald-500' : 'bg-slate-200',
+                  s.value < current ? 'bg-primary' : 'bg-slate-200',
                 )}
               />
             )}

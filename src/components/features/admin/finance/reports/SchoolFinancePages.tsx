@@ -37,7 +37,7 @@ export function SchoolFinanceOverviewPage() {
     ['Thu hộ đã thu',d?.pass_through_in,d?'Đã nộp lại '+fmtMoney(d.pass_through_out):''],
     ['Thu hộ đang giữ, phải nộp',d?.pass_through_held,''],
     ['Công nợ phải thu',d?.receivable_debt,'Tổng hợp; không hiển thị dữ liệu cá nhân'],
-    ['Khoản chi chờ duyệt',undefined,d?'Tổng tiền '+fmtMoney(d.pending_approval_sum)+'; API chưa trả số khoản':''],
+    ['Khoản chi chờ duyệt',undefined,d?'Tổng tiền '+fmtMoney(d.pending_approval_sum)+' · Số khoản: chưa có dữ liệu':''],
   ] as const;
   const periods=d?.periods??[];
   const max=Math.max(1,...periods.flatMap(p=>[p.revenue,p.expense]));
@@ -85,7 +85,7 @@ export function SchoolFinanceReportPage() {
     {!canRead?<p role="alert">Chưa được cấp quyền đọc báo cáo.</p>:q.isPending?<Loading/>:!totals?<p role="alert">{error||getErrorMessage(q.error)}</p>:<article className="school-fidelity-card school-finance-paper">
       <h2 className="text-center">BÁO CÁO THU CHI {label.toUpperCase()}</h2>
       {rows.map(([title,value])=><section key={title}><h3>{title}</h3><div className="school-fidelity-member"><span>Cộng</span><b>{value}</b></div></section>)}
-      <h3>VI. Công nợ phải thu từ nhà đầu tư</h3><p className="school-fidelity-muted">Chưa có tổng riêng công nợ nhà đầu tư trong hợp đồng API này.</p>
+      <h3>VI. Công nợ phải thu từ nhà đầu tư</h3><p className="school-fidelity-muted">Chưa có số liệu riêng về công nợ nhà đầu tư.</p>
       <p className="school-fidelity-muted">Bản tổng hợp, chưa có phân rã theo từng danh mục thu/chi như mẫu khách hàng.</p>
     </article>}
   </section>;

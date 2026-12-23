@@ -182,7 +182,7 @@ export function PayrollPage() {
         </div>
         <div className={panel}>
           <p className="text-xs text-muted-foreground">Tổng chi nhân sự / tháng</p>
-          <p className="mt-1 text-2xl font-semibold tabular-nums text-emerald-800">
+          <p className="mt-1 text-2xl font-semibold tabular-nums text-success">
             {fmtMoney((roster?.total_monthly_salary ?? 0) + (roster?.total_employer_insurance ?? 0))}
           </p>
         </div>

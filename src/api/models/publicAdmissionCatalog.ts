@@ -18,6 +18,7 @@ import type { AdmissionCampus } from './admissionCampus';
 import type { TrainingClass } from './trainingClass';
 import type { PublicCatalogCourse } from './publicCatalogCourse';
 import type { AdmissionDocSpec } from './admissionDocSpec';
+import type { PublicAdmissionCatalogTrainingPrograms } from './publicAdmissionCatalogTrainingPrograms';
 
 export interface PublicAdmissionCatalog {
   center: PublicAdmissionCatalogCenter;
@@ -26,4 +27,6 @@ export interface PublicAdmissionCatalog {
   courses: PublicCatalogCourse[];
   doc_slots: AdmissionDocSpec[];
   max_upload_mb: number;
+  /** Training programs by campus and license class. An empty campus key contains center-wide programs. */
+  training_programs?: PublicAdmissionCatalogTrainingPrograms;
 }

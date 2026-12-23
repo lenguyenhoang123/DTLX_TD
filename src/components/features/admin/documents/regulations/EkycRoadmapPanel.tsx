@@ -1,3 +1,4 @@
+import { maskStudentIdentity } from '@/lib/mask-student-identity';
 import { useState } from 'react';
 import { Download } from 'lucide-react';
 import { toast } from 'sonner';
@@ -55,7 +56,7 @@ export function EkycRoadmapPanel({
         s.id ?? '',
         s.code ?? '',
         `"${(s.full_name ?? '').replace(/"/g, '""')}"`,
-        s.cccd_number ?? '',
+        s.cccd_number ? maskStudentIdentity(s.cccd_number) : '',
         ((s.ekyc_info as Record<string, unknown> | undefined)?.status as string) ??
           'UNVERIFIED',
       ].join(','),
@@ -123,7 +124,7 @@ export function EkycRoadmapPanel({
             )}
           </>
         ) : (
-          <span className="rounded-md bg-amber-50 px-2 py-1 text-xs text-amber-800">
+          <span className="rounded-md bg-warning-soft px-2 py-1 text-xs text-warning">
             Chưa cấu hình mốc hạn định danh điện tử
           </span>
         )}
@@ -158,7 +159,7 @@ export function EkycRoadmapPanel({
                 return rows.map((s) => [
                   s.code ?? '',
                   s.full_name ?? '',
-                  s.cccd_number ?? '',
+                  s.cccd_number ? maskStudentIdentity(s.cccd_number) : '',
                   ((s.ekyc_info as Record<string, unknown> | undefined)?.status as string) ??
                     'UNVERIFIED',
                 ]);
@@ -182,7 +183,7 @@ export function EkycRoadmapPanel({
                       <tr key={s.id}>
                         <td className="font-medium whitespace-nowrap">{s.code}</td>
                         <td>{s.full_name}</td>
-                        <td className="whitespace-nowrap">{s.cccd_number ?? '—'}</td>
+                        <td className="whitespace-nowrap">{maskStudentIdentity(s.cccd_number)}</td>
                         {canManage && (
                           <td className="text-right">
                             <Button

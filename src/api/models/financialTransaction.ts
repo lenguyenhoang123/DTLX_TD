@@ -18,6 +18,8 @@ import type { FinancialTransactionDirection } from './financialTransactionDirect
 import type { FinancialTransactionDetails } from './financialTransactionDetails';
 
 export interface FinancialTransaction {
+  /** Số phiên bản của dòng (trigger audit tăng khi nội dung đổi). */
+  readonly version?: number;
   id?: string;
   /** GRADUATION_FEE = lệ phí xét tốt nghiệp (không dùng
 EXAM_FEE fallback); EXAM_FEE_REMIT/OUT = trung tâm nộp
@@ -31,6 +33,7 @@ vận hành, không phải doanh thu). */
   ref_type?: string;
   ref_id?: string;
   approval_status?: string;
+  rejected_by_name?: string;
   details?: FinancialTransactionDetails;
   created_at?: string;
 }

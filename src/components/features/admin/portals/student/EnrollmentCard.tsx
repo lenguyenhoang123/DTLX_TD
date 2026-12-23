@@ -110,7 +110,7 @@ export function EnrollmentCard({
       </header>
 
       {todos.length > 0 && (
-        <div className="rounded-md border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-950">
+        <div className="rounded-md border border-warning/30 bg-warning-soft/70 p-3 text-xs text-warning">
           <p className="mb-1 font-semibold">Việc cần làm của bạn:</p>
           <ul className="list-inside list-disc space-y-0.5">
             {todos.map((t, idx) => (
@@ -121,7 +121,7 @@ export function EnrollmentCard({
       )}
 
       {e.workflow_step === 9 && (
-        <div className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-950">
+        <div className="rounded-md border border-success/30 bg-success-soft p-3 text-sm text-success">
           <p className="font-semibold">
             Trạng thái cấp phát GPLX:{' '}
             {gplxInfo?.status === 'DELIVERED'
@@ -202,7 +202,7 @@ export function EnrollmentCard({
           })()}
 
           {missingDocs.length > 0 && (
-            <p role="alert" className="rounded-md bg-amber-50 p-2 text-sm text-amber-800">
+            <p role="alert" className="rounded-md bg-warning-soft p-2 text-sm text-warning">
               Giấy tờ còn thiếu: {missingDocs.join(', ')}
             </p>
           )}
@@ -259,7 +259,7 @@ export function EnrollmentCard({
                   </div>
                 )}
                 {!!progressView?.config_missing?.length && (
-                  <p className="text-sm text-amber-700">
+                  <p className="text-sm text-warning">
                     Chưa cấu hình định mức: {progressView.config_missing.map(domainLabel).join(', ')}.
                     Liên hệ trung tâm để kiểm tra.
                   </p>

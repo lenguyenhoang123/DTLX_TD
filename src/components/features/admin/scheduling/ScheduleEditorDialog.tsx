@@ -10,17 +10,19 @@ import { useCreateSchedule, useUpdateSchedule } from '@/api/endpoints/schedules/
 import { useListCourses } from '@/api/endpoints/courses/courses';
 import { useListInstructors } from '@/api/endpoints/instructors/instructors';
 import { useListVehicles } from '@/api/endpoints/vehicles/vehicles';
-import type { Schedule } from '@/api/models';
+import type { Schedule, ScheduleScheduleType } from '@/api/models';
 import { useScheduleManagement } from '@/components/features/admin/scheduling/useScheduleManagement';
-import { localDateTime } from '@/components/features/admin/scheduling/schedule-meta';
+import { localDateTime, SCHEDULE_TYPES, SCHEDULE_TYPE_LABELS } from '@/components/features/admin/scheduling/schedule-meta';
 
-export function ScheduleEditorDialog({ type, schedule, onClose }: {
-  type: 'CABIN' | 'DAT';
+export function ScheduleEditorDialog({ type, schedule, onClose, selectType = false }: {
+  type: ScheduleScheduleType;
   schedule: Schedule | 'new';
   onClose: () => void;
+  /** Cho chọn loại buổi khi tạo mới (thời khoá biểu chung). */
+  selectType?: boolean;
 }) {
   const editing = schedule === 'new' ? undefined : schedule;
-  const canManage = useScheduleManagement();
+  const canSave = useScheduleManagement(editing ? 'edit' : 'manage');
   const permissions = useAuthStore((s) => s.permissions);
   const canCourse = permissions.has('course:read');
   const canInstructor = permissions.has('instructor:read');
@@ -32,6 +34,7 @@ export function ScheduleEditorDialog({ type, schedule, onClose }: {
   const update = useUpdateSchedule();
   const lock = useRef(false);
   const pending = create.isPending || update.isPending;
+  const [scheduleType, setScheduleType] = useState<ScheduleScheduleType>(type);
   const [form, setForm] = useState({
     course_id: editing?.course_id ?? '',
     instructor_id: editing?.instructor_id ?? '',
@@ -43,7 +46,7 @@ export function ScheduleEditorDialog({ type, schedule, onClose }: {
   const invalid = !form.course_id || !form.start_at ||
     (form.end_at !== '' && new Date(form.end_at) <= new Date(form.start_at));
   async function submit() {
-    if (invalid || !canManage || pending || lock.current) return;
+    if (invalid || !canSave || pending || lock.current) return;
     lock.current = true;
     try {
       const start_at = new Date(form.start_at).toISOString();
@@ -56,7 +59,7 @@ export function ScheduleEditorDialog({ type, schedule, onClose }: {
           ...(canVehicle ? form.vehicle_id ? { vehicle_id: form.vehicle_id } : { clear_vehicle: true } : {}),
         } });
       } else {
-        await create.mutateAsync({ data: { schedule_type: type, course_id: form.course_id, start_at,
+        await create.mutateAsync({ data: { schedule_type: scheduleType, course_id: form.course_id, start_at,
           ...(end_at ? { end_at } : {}),
           ...(canInstructor && form.instructor_id ? { instructor_id: form.instructor_id } : {}),
           ...(canVehicle && form.vehicle_id ? { vehicle_id: form.vehicle_id } : {}),
@@ -76,8 +79,11 @@ export function ScheduleEditorDialog({ type, schedule, onClose }: {
     title={editing ? 'Chỉnh sửa ca học' : 'Tạo ca học thủ công'}
     description="Lịch chỉ là kế hoạch; không tự động ghi nhận giờ học hoặc kết quả chính thức."
     footer={<><Button variant="outline" onClick={onClose} disabled={pending}>Quay lại</Button>
-      <Button loading={pending} disabled={invalid || !canManage} onClick={() => void submit()}>Lưu ca học</Button></>}>
+      <Button loading={pending} disabled={invalid || !canSave} onClick={() => void submit()}>Lưu ca học</Button></>}>
     <fieldset disabled={pending} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      {!editing && selectType && <Field label="Loại buổi" required><Select value={scheduleType} onChange={(e) => setScheduleType(e.target.value as ScheduleScheduleType)}>
+        {SCHEDULE_TYPES.map((t) => <option key={t} value={t}>{SCHEDULE_TYPE_LABELS[t]}</option>)}
+      </Select></Field>}
       {!editing && <Field label="Khoá học" required><Select value={form.course_id} onChange={(e) => set('course_id', e.target.value)}>
         <option value="">— Chọn khoá —</option>
         {(courses.data?.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}

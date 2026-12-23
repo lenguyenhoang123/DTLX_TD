@@ -16,9 +16,11 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 import type { ResourceStats } from './resourceStats';
 import type { TrainingStats } from './trainingStats';
 import type { SchoolSupervision } from './schoolSupervision';
+import type { CenterFlow } from './centerFlow';
 
 export type DashboardOverviewResponseData = {
   resources?: ResourceStats;
   training?: TrainingStats;
   school_supervision?: SchoolSupervision;
+  flow?: CenterFlow;
 };

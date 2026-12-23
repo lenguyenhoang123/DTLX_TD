@@ -1,72 +1,163 @@
 # DTLX360 Frontend
 
-Frontend quản lý trung tâm đào tạo lái xe. React 18 + TypeScript + Vite, Tailwind CSS, React Router, TanStack Query/Table, Zustand, Axios, React Hook Form, Zod và các UI primitives theo convention shadcn/ui.
+Frontend for **DTLX360**, a management system for driving-training centres and schools (_hệ thống quản lý trung tâm đào tạo lái xe_). One SPA serves three audiences:
 
-## Local development
+- **Public site**: landing page, online admissions (`/tuyen-sinh`, `/tuyen-sinh/tra-cuu`) and a learner practice portal for the GPLX theory test.
+- **Role workspaces**: authenticated back-office screens for each staff role (director, accountant, document staff, technician, instructors, investors, school roles, and others).
+- **Previews**: data-free demo and role-preview routes used for design review and QA.
 
-Yêu cầu Node.js 20.19+ hoặc 22.12+ (khuyến nghị Node 22 LTS), npm.
+**Stack:** React 18, TypeScript, Vite 7, Tailwind CSS (shadcn/ui conventions, Radix), React Router 7, TanStack Query and Table, Zustand, Axios, React Hook Form with Zod, Orval (OpenAPI client generation), Vitest and Playwright.
+
+---
+
+## Quick start
+
+Requirements: **Node.js 20.19+ or 22.12+** (Node 22 LTS recommended) and **pnpm** (the repo uses `pnpm-lock.yaml`).
 
 ```bash
-npm install
-npm run dev
+pnpm install
+cp .env.example .env.local     # then edit values
+pnpm dev                       # http://localhost:5173
 ```
 
-Sao chép `.env.example` thành `.env.local` và cập nhật cấu hình. Dev server mặc định tại http://localhost:5173.
+For a working login you need the backend API running (the local default is `http://localhost:8080`). See the backend repository (`dtlx360-be`) for setup.
+
+## Environment variables
+
+All `VITE_*` variables are **public**: they are embedded into the bundle at build time. Never put secrets in them.
+
+| Variable                        | Required | Purpose                                                                                                              |
+| ------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------- |
+| `VITE_API_BASE_URL`             | yes      | Backend **origin** only, e.g. `http://localhost:8080`. Do **not** append `/api/v1`: generated endpoints include it.  |
+| `VITE_ADMIN_DEMO`               | no       | `true` / `1` / `yes` keeps the public, data-free demo workspace (`/demo`) enabled. Leave empty for real deployments. |
+| `VITE_SITE_URL`                 | prod     | Public HTTPS origin (no path). Enables canonical URLs, OG tags, `sitemap.xml` and indexing. See [SEO](#seo).         |
+| `VITE_GOOGLE_SITE_VERIFICATION` | no       | Google Search Console HTML-tag token.                                                                                |
+| `OPENAPI_SPEC`                  | codegen  | Path or URL of the backend OpenAPI document, used by `pnpm gen:api` and `pnpm check:api`.                            |
+
+Ask the backend team for shared DEV hosts. Don't commit them.
 
 ## Scripts
 
-| Command           | Purpose                                      |
-| ----------------- | -------------------------------------------- |
-| npm run dev       | Vite development server                      |
-| npm run build     | TypeScript check + production bundle         |
-| npm run preview   | Preview production bundle                    |
-| npm run typecheck | TypeScript validation                        |
-| npm run lint      | ESLint                                       |
-| npm run format    | Prettier                                     |
-| npm run test      | Vitest                                       |
-| npm run gen:api   | Generate React Query API client from OpenAPI |
+| Command              | Purpose                                                                    |
+| -------------------- | -------------------------------------------------------------------------- |
+| `pnpm dev`           | Vite dev server on port 5173                                               |
+| `pnpm build`         | Type-check (`tsc -b`) and production bundle into `dist/`                   |
+| `pnpm preview`       | Serve the production bundle locally                                        |
+| `pnpm typecheck`     | TypeScript only                                                            |
+| `pnpm lint`          | ESLint                                                                     |
+| `pnpm format`        | Prettier (write); `pnpm format:check` checks only                          |
+| `pnpm test`          | Vitest (unit tests in `src/**` and `tests/**`)                             |
+| `pnpm test:watch`    | Vitest in watch mode                                                       |
+| `pnpm test:coverage` | Vitest with V8 coverage (text and lcov in `coverage/`)                     |
+| `pnpm gen:api`       | Regenerate the React Query client from `OPENAPI_SPEC`                      |
+| `pnpm check:api`     | Regenerate into a temp dir and fail if `src/api` has drifted from the spec |
 
-## Architecture
+Before opening a merge request, run at least `pnpm typecheck && pnpm lint && pnpm test`.
 
-- `src/api/`: endpoints, models, Axios mutator and backend adapters.
-- `src/auth/`: authentication/guest route guards.
-- `src/components/`: layout, providers, shared UI, feature components.
-- `src/configs/`: public configuration and routes.
-- `src/hooks/`: reusable hooks.
-- `src/lib/`: Axios, QueryClient and UI utilities.
-- `src/pages/`: route-level components.
-- `src/routes/`: route definitions and lazy imports.
-- `src/stores/`: Zustand state.
-- `src/styles/`: global theme.
-- `src/types/` and `src/utils/`: shared types and utilities.
+## Project structure
 
-Import aliases: `@/`, `@api/`, `@components/`, `@hooks/`, `@lib/`, `@stores/`, `@configs/`, `@constants/`, `@utils/`.
+```
+src/
+  api/
+    endpoints/   Orval-generated React Query hooks, one folder per OpenAPI tag (generated, do not hand-edit)
+    models/      Orval-generated types (generated)
+    mutator/     customInstance: the Orval mutator every generated call goes through
+    *.ts         Hand-written adapters and extensions (admissions, auth, exports, ...)
+  auth/          Session storage, token refresh, guards, permission model, role workspaces
+  components/
+    features/    Feature modules: admin/, admissions/, practice/, role-preview/, training/
+    layout/      App shells
+    providers/   Query client, router and other providers
+    shared/, ui/ Reusable components and shadcn-style primitives
+  configs/       App config (base.ts), route table (app-routes.ts), HTML-fidelity menu model
+  hooks/         Shared hooks (auth, permissions, server-side lists, paged lookups)
+  lib/           Axios client, API errors and validation, SEO helpers, domain utilities
+  pages/         Route-level pages that don't belong to a feature (login, errors)
+  routes/        Route tree (index.tsx)
+  stores/        Zustand stores (auth)
+tests/unit/      Cross-cutting unit tests (role and menu contracts, hooks, components)
+qa/business/     Playwright business-QA harness (see below)
+scripts/         check-api.mjs, visual-qa.mjs
+docs/            Requirement matrices, fidelity audits, QA run reports, backend OpenAPI snapshot
+public/          Landing assets, practice question bank, OG image
+```
 
-## Backend integration status
+Import aliases: `@/`, `@api/`, `@components/`, `@hooks/`, `@lib/`, `@stores/`, `@configs/`, `@constants/`, `@utils/` (defined in `vite.config.ts` and `tsconfig.app.json`).
 
-The API contract is not yet confirmed. Set `VITE_API_BASE_URL` and `VITE_AUTH_LOGIN_PATH` after confirming the backend. The login adapter currently expects a provisional response shape `{ accessToken: string, user?: { id: string, name: string } }`; adjust it to the actual contract before integration. No demo credentials or fake authenticated session are provided. Login is disabled when the endpoint is not configured.
+## Routing
 
-The access token is held in memory only; reloading requires re-authentication until a real session/refresh mechanism is integrated. A 401 clears the local session and query cache. Logout is local only until a server logout endpoint is available. Backend authorization is mandatory for protected operations; CASL is intentionally not installed.
+Defined in [src/routes/index.tsx](src/routes/index.tsx), with slugs and paths in [src/configs/app-routes.ts](src/configs/app-routes.ts).
 
-Configure `OPENAPI_SPEC` with a local path or URL before running Orval. Generated files should be reviewed against the actual specification.
+| Path                                 | Access | Notes                                                                |
+| ------------------------------------ | ------ | -------------------------------------------------------------------- |
+| `/`                                  | public | Landing page and learner practice portal                             |
+| `/tuyen-sinh`, `/tuyen-sinh/tra-cuu` | public | Online admission form and status lookup                              |
+| `/login`                             | guest  | `GuestGuard` redirects signed-in users                               |
+| `/change-password`                   | auth   |                                                                      |
+| `/<page-slug>`                       | auth   | Role workspace pages, e.g. `/students`. Visibility is per permission |
+| `/demo/:page?`                       | public | Only when `VITE_ADMIN_DEMO` is on. No session, no API calls          |
+| `/role-preview/:role?/:page?`        | public | Static role previews for design and QA                               |
+| `/403`, `/500`, `*`                  | public | Error pages                                                          |
+
+Legacy `/admin/*` and `/preview/*` URLs redirect to the current routes.
+
+## Authentication and authorization
+
+- **Session**: the backend returns a bearer access token and refresh token in the response body. They are stored in `localStorage` (`dtlx360.auth`) so tabs share one session. Logout and login sync across tabs via the `storage` event ([src/auth/session.ts](src/auth/session.ts)).
+- **Refresh**: the backend rotates the refresh token on every call and revokes the whole session if a rotated token is reused. [src/auth/refresh.ts](src/auth/refresh.ts) therefore runs a single refresh at a time per tab and serialises refreshes across tabs with `navigator.locks`. Don't add other code paths that call `/auth/refresh`.
+- **Guards**: `AuthGuard`, `GuestGuard` and `PermissionGuard` in [src/auth/](src/auth/).
+- **Permissions (hybrid RBAC)**: [src/auth/permissions.ts](src/auth/permissions.ts) mirrors the backend's baseline role matrix. Per-user `extra_permissions` and role definitions loaded from the org/RBAC catalogue extend it, but never beyond known codes. These checks **only control menu and route visibility**. The backend enforces every permission. Keep the mirror in sync when backend permissions change.
+- **Roles**: 20 roles (`UserRole` in `src/api/models`), covering centre roles (`SYSTEM_ADMIN`, `OWNER`, `DIRECTOR`, `ACCOUNTANT`, `TEACHER`, `STUDENT`, ...) and school-attached roles (`PRINCIPAL`, `ADMISSIONS_STAFF`, `EXAM_STAFF`, ...). [src/auth/role-workspaces.ts](src/auth/role-workspaces.ts) describes each role's workflow. These descriptions are not grants.
+
+## Working with the API
+
+1. Point `OPENAPI_SPEC` at the backend spec (default: `../dtlx360-be/docs/openapi.yaml`).
+2. Run `pnpm gen:api`. This rewrites `src/api/endpoints/` and `src/api/models/`.
+3. Review the diff, then commit the generated files together with the code that uses them.
+
+`pnpm check:api` fails if the committed client differs from what the spec would generate. Run it after pulling backend changes. Put hand-written API logic in `src/api/*.ts` or feature modules, never in generated folders.
+
+All generated calls go through `customInstance` ([src/api/mutator/](src/api/mutator/)), which forwards to the shared `apiClient` ([src/lib/axios.ts](src/lib/axios.ts)). `apiClient` attaches the token and refreshes it on 401. `customInstance` turns every failure into an `ApiError` ([src/lib/api-error.ts](src/lib/api-error.ts)).
+
+## Testing
+
+- **Unit tests**: `pnpm test`. Files are `*.test.ts(x)` next to the source or under `tests/unit/`.
+- **Live API smoke test** (opt-in, runs against a real backend):
+  ```bash
+  E2E=1 E2E_USER=<user> E2E_PASS=<pass> pnpm vitest run src/auth/real-e2e.test.ts
+  ```
+- **Business QA (Playwright)**: `qa/business/` signs in as each school role and checks menus against the customer reference. It is read-only: it blocks non-GET business requests and any origin other than `localhost:5174` and `localhost:8082`. It refuses to start unless `DTLX_QA_SCRATCH_CONFIRMED=1`, which confirms that an **isolated scratch database with synthetic data** is running. Run `node qa/business/preflight.mjs` first to check ports and credentials (`DTLX_QA_PASSWORD_<ROLE>`). Results go in `docs/BUSINESS_QA_RUN_*.md`.
+- **Visual QA**: `node --experimental-strip-types scripts/visual-qa.mjs` takes screenshots of role-preview pages at several viewport widths against a local dev server.
 
 ## Deployment
 
-After generating and committing the npm lockfile:
+### Vercel
+
+`vercel.json` adds an SPA rewrite to `index.html`, the `/practice` → `/` redirect, and `X-Robots-Tag: noindex` on private routes. Set the `VITE_*` variables in the Vercel project settings. Changing them requires a rebuild.
+
+### Docker and Nginx
 
 ```bash
-docker build --build-arg VITE_API_BASE_URL=https://api.example.invalid --build-arg VITE_AUTH_LOGIN_PATH=/actual-login-path -t dtlx360-fe .
+docker build \
+  --build-arg VITE_API_BASE_URL=https://api.example.invalid \
+  --build-arg VITE_SITE_URL=https://www.example.invalid \
+  -t dtlx360-fe .
 docker run --rm -p 8080:80 dtlx360-fe
 ```
 
-Replace the sample URL and path with real configuration. Vite environment variables are public and embedded at build time. Never store secrets in them. For same-origin API requests, configure the upstream gateway to route /api to the backend; the provided Nginx serves only static SPA assets and returns 404 for API requests it receives.
+> **Note:** the current `Dockerfile` still copies `package-lock.json` and runs `npm ci`, but the project uses pnpm and has no npm lockfile. Update it to pnpm (for example with `corepack enable && pnpm install --frozen-lockfile`) before you rely on the image.
 
-No business modules, real API integration or CI/CD environment configuration are assumed in this scaffold.
+The bundled `nginx.conf` serves only static files: SPA fallback, cached `/assets/`, `robots.txt` and `sitemap.xml`. It returns **404 for `/api/`**. If you use a same-origin API, route `/api` to the backend at your gateway.
 
-## SEO production
+## SEO
 
-Set `VITE_SITE_URL` to the verified public HTTPS origin in the production build environment (not localhost, no subpath). Example: `VITE_SITE_URL=https://dtlx.example.com` is illustrative only. Optional `VITE_GOOGLE_SITE_VERIFICATION` accepts the verification token from the Search Console HTML tag. Docker accepts both as build arguments. Rebuild when these values change. Development and builds without a valid origin emit noindex and a restrictive robots.txt, and do not generate a sitemap.
+The site is indexable only for a production build with a valid `VITE_SITE_URL` (HTTPS, no localhost, no subpath). In that case the build adds canonical, Open Graph and Twitter tags and JSON-LD to the home page, and emits `robots.txt` and a `sitemap.xml` that lists only `/`. Every other build is `noindex` and gets a restrictive `robots.txt`.
 
-A configured production build emits absolute canonical, Open Graph and Twitter metadata, JSON-LD, robots.txt and sitemap.xml. The sitemap contains only `/`, because the existing learning sections use component state rather than independent URLs. Nginx sends X-Robots-Tag on all non-home page requests; React also updates metadata on navigation. Admin, login, preview and errors remain noindex; this does not replace authentication. The legacy /practice URL redirects to /.
+Admin, login, preview and error routes are always `noindex`. This does not replace authentication. After you deploy, check the home page HTML and headers, `robots.txt` and `sitemap.xml`, then submit the sitemap in Google Search Console.
 
-After deployment, verify the homepage HTML and HTTP headers, robots.txt, sitemap.xml, social preview and favicon, then verify the domain and submit sitemap.xml in Google Search Console. No claim of indexing or ranking is made until the production site is verified. Do not deploy an unconfigured build expecting public indexing.
+## Further reading
+
+- [docs/MASTER_REQUIREMENT_MATRIX_V2.md](docs/MASTER_REQUIREMENT_MATRIX_V2.md): requirement coverage
+- [docs/CUSTOMER_ROLE_MODEL_CONTRACT.md](docs/CUSTOMER_ROLE_MODEL_CONTRACT.md): role and menu contract with the customer
+- [docs/HTML_FIDELITY_ALIGNMENT.md](docs/HTML_FIDELITY_ALIGNMENT.md): alignment with the customer HTML prototype
+- [docs/legacy-migration.md](docs/legacy-migration.md): history of the migration from the customer prototypes

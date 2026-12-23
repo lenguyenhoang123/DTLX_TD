@@ -20,6 +20,8 @@ import type { OnlineAdmissionStatus } from './onlineAdmissionStatus';
 import type { EligibilityEvaluation } from './eligibilityEvaluation';
 
 export interface OnlineAdmission {
+  /** Số phiên bản của dòng (trigger audit tăng khi nội dung đổi). */
+  readonly version?: number;
   id: string;
   code: string;
   full_name: string;

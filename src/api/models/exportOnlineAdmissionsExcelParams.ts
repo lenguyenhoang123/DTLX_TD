@@ -30,4 +30,8 @@ course_id?: string;
  * Bí danh (alias) của `campus_code` — BE chấp nhận cả hai.
  */
 campus?: string;
+/**
+ * Chỉ hồ sơ tồn quá 3 ngày (PENDING/SUPPLEMENTED tạo trước hơn 3 ngày).
+ */
+overdue?: boolean;
 };

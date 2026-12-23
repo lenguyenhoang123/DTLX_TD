@@ -20,4 +20,6 @@ export interface QuotaRow {
   investor_id?: string;
   allocated_slots?: number;
   submitted_slots?: number;
+  /** Số hồ sơ phân biệt trong các phiếu nộp còn hiệu lực. */
+  filed_count?: number;
 }

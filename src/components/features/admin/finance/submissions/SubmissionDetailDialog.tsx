@@ -11,6 +11,7 @@ import { printPages } from '@/lib/print';
 import { submissionBadge, type SubmissionExt } from '@/components/features/admin/finance/submissions/submission-meta';
 import { detailsOf } from '@/components/features/admin/finance/billing-shared';
 import { submissionReceiptHtml } from '@/components/features/admin/finance/submissions/submission-print';
+import { HistoryDisclosure } from '@/components/features/admin/operations/audit/HistoryDisclosure';
 
 export function SubmissionDetailDialog({
   submission,
@@ -54,7 +55,7 @@ export function SubmissionDetailDialog({
             <DetailRow label="Tổng phải thu">{fmtMoney(view.amount)}</DetailRow>
             <DetailRow label="Đã thu ròng">{fmtMoney(view.paid_amount)}</DetailRow>
             <DetailRow label="Còn nợ">
-              <span className={outstanding > 0 ? 'font-semibold text-amber-700' : ''}>
+              <span className={outstanding > 0 ? 'font-semibold text-warning' : ''}>
                 {fmtMoney(outstanding)}
               </span>
             </DetailRow>
@@ -159,6 +160,10 @@ export function SubmissionDetailDialog({
               </div>
             </div>
           )}
+          <HistoryDisclosure
+            entityType="financial_transactions"
+            entityId={view.id}
+          />
           <div className="flex justify-end gap-2">
             {/* ORM-064 — in phiếu nộp (bản in nội bộ; phôi phiếu thu
                 chính thức chờ khách hàng cung cấp). */}

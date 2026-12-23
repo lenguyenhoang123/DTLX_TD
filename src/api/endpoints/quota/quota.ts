@@ -37,6 +37,7 @@ import type {
   ConflictResponse,
   ForbiddenResponse,
   NotFoundResponse,
+  PreconditionRequiredResponse,
   QuotaAllocationListResponse,
   QuotaPreviewResponse,
   UnauthorizedResponse,
@@ -146,13 +147,14 @@ export function useListQuotaAllocations<TData = Awaited<ReturnType<typeof listQu
 
 
 /**
- * Công thức Plan V2: `lưu lượng = (điểm NĐT × chỉ tiêu khóa /
-tổng điểm) + phần lẻ kỳ trước`. Điểm NĐT = số giáo viên ACTIVE
-gắn xe còn hạn GP tập lái của NĐT đó. Phần lẻ tính bằng số
-nguyên (cent), không float64. Không có NĐT đủ điều kiện →
-`400`. _Trạng thái: đã triển khai._
+ * Mỗi giáo viên thực hành đủ điều kiện trên xe còn hạn giấy phép
+đóng góp hệ số theo hạng giáo viên. Suất được nộp là phần nguyên
+của (số học viên khóa × điểm nhà đầu tư / tổng điểm) cộng phần lẻ
+kỳ trước. Phần lẻ còn lại lấy hai chữ số và chuyển sang khóa sau.
+Trả `400` khi thiếu nhà đầu tư đủ điều kiện hoặc thiếu hệ số cho
+hạng giáo viên. Lỗi thiếu hệ số nêu rõ hạng và số giáo viên.
 
- * @summary Preview phân bổ lưu lượng (không ghi DB)
+ * @summary Xem trước phân bổ lưu lượng
  */
 export const previewQuotaAllocation = (
     id: string,
@@ -223,7 +225,7 @@ export function usePreviewQuotaAllocation<TData = Awaited<ReturnType<typeof prev
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Preview phân bổ lưu lượng (không ghi DB)
+ * @summary Xem trước phân bổ lưu lượng
  */
 
 export function usePreviewQuotaAllocation<TData = Awaited<ReturnType<typeof previewQuotaAllocation>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
@@ -251,7 +253,8 @@ lại tại thời điểm chốt, ghi `quota_allocations` +
 `409 CONFLICT`. Nếu truyền `expected_total_points` hoặc
 `preview_hash` lệch với tính lại → `409` (dữ liệu đã trôi so
 với preview — preview_hash bắt được cả trường hợp điểm từng
-NĐT đổi nhưng tổng giữ nguyên).
+NĐT đổi nhưng tổng giữ nguyên). Hạng giáo viên thiếu hệ số trả
+`400` kèm hạng và số giáo viên.
 Perm: `quota:lock`. _Trạng thái: đã triển khai._
 
  * @summary Chốt phân bổ lưu lượng (1 transaction)
@@ -273,7 +276,7 @@ export const confirmQuotaAllocation = (
   
 
 
-export const getConfirmQuotaAllocationMutationOptions = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse,
+export const getConfirmQuotaAllocationMutationOptions = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmQuotaAllocation>>, TError,{id: string;data: ConfirmQuotaRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof confirmQuotaAllocation>>, TError,{id: string;data: ConfirmQuotaRequest}, TContext> => {
 
@@ -300,12 +303,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type ConfirmQuotaAllocationMutationResult = NonNullable<Awaited<ReturnType<typeof confirmQuotaAllocation>>>
     export type ConfirmQuotaAllocationMutationBody = ConfirmQuotaRequest
-    export type ConfirmQuotaAllocationMutationError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse
+    export type ConfirmQuotaAllocationMutationError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Chốt phân bổ lưu lượng (1 transaction)
  */
-export const useConfirmQuotaAllocation = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse,
+export const useConfirmQuotaAllocation = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmQuotaAllocation>>, TError,{id: string;data: ConfirmQuotaRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof confirmQuotaAllocation>>,

@@ -20,6 +20,10 @@ import type { SortParamParameter } from './sortParamParameter';
 import type { OrderParamParameter } from './orderParamParameter';
 
 export type ListVouchersParams = {
+/**
+ * Chỉ trả phiếu chi chờ duyệt mà người dùng hiện tại có quyền duyệt.
+ */
+approvable?: boolean;
 direction?: string;
 category?: string;
 status?: string;

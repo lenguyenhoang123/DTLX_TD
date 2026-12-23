@@ -19,7 +19,7 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 - center.info: {name*, address?, phone?, email?, license_no?, director_name?}
 - training.programs: {"<license_class>": {theory_hours, cabin_hours, dat_km, dat_night_hours, dat_auto_hours, passing_score}}
 - fees.schedule: {"<fee_code>": {name*, amount>=0}}
-- spending.limits: {"<ROLE_CODE>": max_amount>=0}
+- spending.limits: {"<ROLE_CODE>": max_amount>=0}. Cấp cao nhất của bản trường là Hiệu trưởng. Bỏ qua quy tắc cũ của Chủ tịch Hội đồng trường.
 - alerts.config: {vehicle_expiry_warn_days, cert_expiry_warn_days, health_check_months, cash_warn_amount, deferment_months, deferment_warn_days}
 - exam.config (BC-05.x — catalog phần thi + mapping phí):
   {passing_scores?: {"<part>": 0-100},

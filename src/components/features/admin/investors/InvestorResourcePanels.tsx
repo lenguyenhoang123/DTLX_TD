@@ -129,9 +129,9 @@ export function InvestorOverviewPanel({ investorId }: { investorId: string }) {
     [
       'Xe còn hạn / hết hạn GP',
       <span key="v">
-        <strong className="text-emerald-600">{o.vehicles_permit_valid ?? 0}</strong>
+        <strong className="text-success">{o.vehicles_permit_valid ?? 0}</strong>
         {' / '}
-        <strong className="text-red-600">{o.vehicles_permit_expired ?? 0}</strong>
+        <strong className="text-destructive">{o.vehicles_permit_expired ?? 0}</strong>
       </span>,
     ],
     ['Tổng giáo viên', o.instructors_total ?? 0],
@@ -142,7 +142,7 @@ export function InvestorOverviewPanel({ investorId }: { investorId: string }) {
         {o.practice_instructors_valid ?? 0}
       </span>,
     ],
-    ['Điểm lưu lượng (hiện hành)', o.quota_points ?? 0],
+    ['Điểm lưu lượng (hiện hành)', o.quota_points?.toLocaleString('vi-VN') ?? '—'],
     ['Phần lẻ chuyển khoá', o.carryover_quota ?? 0],
     [
       'Cảnh báo giấy tờ',

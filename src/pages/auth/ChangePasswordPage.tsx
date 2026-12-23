@@ -131,7 +131,7 @@ export default function ChangePasswordPage() {
         </div>
         <div className="ops-login-foot">
           <span className="inline-flex items-center gap-1.5">
-            <ShieldCheck size={14} className="text-[#c8f09c]" />
+            <ShieldCheck size={14} className="text-primary-soft" />
             MÃ HOÁ PHIÊN XÁC THỰC
           </span>
           <span>DTLX360 · SECURITY</span>
@@ -165,7 +165,7 @@ export default function ChangePasswordPage() {
             {mutation.isError && (
               <p
                 role="alert"
-                className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-medium text-destructive"
+                className="rounded-xl border border-destructive/30 bg-destructive-soft p-3 text-sm font-medium text-destructive"
               >
                 {errorMessage(mutation.error)}
               </p>

@@ -18,6 +18,8 @@ import {
 import { useOrgModel } from '@/auth/org-meta';
 import { resolveStudentWorkspaceTab, parseWorkflowFilter, type StudentWorkspaceTab } from '@/lib/business-workflow';
 import { useServerList } from '@/hooks/use-server-list';
+import { useDeepLinkParam } from '@/hooks/use-deep-link';
+import { EnrollmentRecordDrawer } from '@/components/features/admin/enrollments/EnrollmentRecordDrawer';
 import { getErrorMessage } from '@/utils/error';
 import { queryClient } from '@/lib/query-client';
 import { useAuthStore } from '@/stores/auth';
@@ -38,6 +40,14 @@ import { IntakeDialog } from '@/components/features/admin/students/intake/Intake
 import { StudentDetail } from '@/components/features/admin/students/StudentDetail';
 import { OnlineAdmissionsTab } from '@/components/features/admin/students/admissions/OnlineAdmissionsTab';
 import { EnrollmentsTab } from '@/components/features/admin/enrollments/EnrollmentsTab';
+import { maskStudentIdentity } from '@/lib/mask-student-identity';
+import { useStudentListDetails } from './use-student-list-details';
+
+const detailColumns = [
+  ['course', 'Khoá'], ['investor', 'NĐT'], ['step', 'Bước'],
+  ['theory', 'LT (giờ/yêu cầu)'], ['dat', 'DAT km'], ['graduation', 'Tốt nghiệp'],
+  ['remaining', 'Còn thi'], ['alerts', 'Cảnh báo'],
+] as const;
 
 export default function StudentsPage() {
   const list = useServerList<{ cccd_last4?: string; alert?: string }>({
@@ -58,6 +68,7 @@ export default function StudentsPage() {
   const canReadEnrollments = permissions.has('enrollment:read');
   const tab = resolveStudentWorkspaceTab(searchParams.get('tab') ?? (orgModel === 'SCHOOL_ATTACHED' && canReadEnrollments ? 'enrollments' : null), canReadEnrollments, canViewOnlineAdmissions);
   const query = useListStudents(list.params, {query:{enabled: tab === 'students' && permissions.has('student:read')}});
+  const details = useStudentListDetails(tab === 'students' ? (query.data?.data ?? []) : [], permissions);
   const setTab = (next: StudentWorkspaceTab) => {
     setSearchParams((prev) => {
       const params = new URLSearchParams(prev);
@@ -69,6 +80,9 @@ export default function StudentsPage() {
       return params;
     });
   };
+  // Nhật ký → Mở hồ sơ: mở thẳng hồ sơ ghi danh, không chỉ sang danh sách.
+  const [linkedEnrollmentId, setLinkedEnrollmentId] = useState<string | null>(null);
+  useDeepLinkParam('enrollment', setLinkedEnrollmentId);
   const [form, setForm] = useState<Student | 'new' | null>(null);
   const [intakeOpen, setIntakeOpen] = useState(false);
   const [enrolling, setEnrolling] = useState<Student | null>(null);
@@ -130,10 +144,15 @@ export default function StudentsPage() {
       {
         id: 'cccd',
         header: 'CCCD',
-        cell: (s) => (s.cccd_number ? `…${s.cccd_number.slice(-4)}` : '—'),
+        cell: (s) => maskStudentIdentity(s.cccd_number),
       },
       { id: 'birth', header: 'Năm sinh', cell: (s) => s.birth_year ?? '—' },
-      { id: 'phone', header: 'Điện thoại', cell: (s) => s.phone || '—' },
+      { id: 'phone', header: 'Điện thoại', cell: (s) => maskStudentIdentity(s.phone) },
+      ...detailColumns.map(([id, header]) => ({
+        id,
+        header,
+        cell: (s: Student) => <span className="break-words sm:whitespace-nowrap">{details.get(s.id ?? '')?.[id] ?? '—'}</span>,
+      })),
       {
         id: 'ekyc',
         header: 'Định danh',
@@ -203,11 +222,11 @@ export default function StudentsPage() {
         ),
       },
     ],
-    [canManage, canEnroll],
+    [canManage, canEnroll, details],
   );
 
   return (
-    <section>
+    <section className="min-w-0">
       <header className="ops-page-heading">
         <div>
           <h1 className="text-2xl font-semibold">Học viên</h1>
@@ -326,6 +345,13 @@ export default function StudentsPage() {
         <EnrollmentsTab key={(searchParams.get('course_id') ?? '') + ':' + (parseWorkflowFilter(searchParams.get('workflow_step')) ?? '')} />
       )}
 
+      {linkedEnrollmentId && canReadEnrollments && (
+        <EnrollmentRecordDrawer
+          key={linkedEnrollmentId}
+          enrollmentId={linkedEnrollmentId}
+          onClose={() => setLinkedEnrollmentId(null)}
+        />
+      )}
       {intakeOpen && <IntakeDialog onClose={() => setIntakeOpen(false)} />}
       {enrolling && <IntakeDialog existing={enrolling} onClose={() => setEnrolling(null)} />}
       {form !== null && <StudentFormDialog student={form} onClose={() => setForm(null)} />}

@@ -21,6 +21,8 @@ import type { HistoryEntry } from './historyEntry';
 import type { InstructorCompliance } from './instructorCompliance';
 
 export interface Instructor {
+  /** Số phiên bản của dòng (trigger audit tăng khi nội dung đổi). */
+  readonly version?: number;
   id?: string;
   /** Mã giáo viên do Sở cấp. */
   code?: string;

@@ -18,6 +18,8 @@ import type { PerPageParamParameter } from './perPageParamParameter';
 import type { SearchParamParameter } from './searchParamParameter';
 import type { SortParamParameter } from './sortParamParameter';
 import type { OrderParamParameter } from './orderParamParameter';
+import type { ListAuditLogsKind } from './listAuditLogsKind';
+import type { ListAuditLogsSource } from './listAuditLogsSource';
 
 export type ListAuditLogsParams = {
 /**
@@ -45,10 +47,23 @@ sort?: SortParamParameter;
 order?: OrderParamParameter;
 entity_type?: string;
 /**
- * Lọc theo action (ILIKE %v%).
+ * Một giá trị thì tìm chứa; nhiều giá trị cách nhau bằng dấu phẩy.
  */
 action?: string;
 actor_id?: string;
 from?: string;
 to?: string;
+entity_id?: string;
+/**
+ * Vai trò lúc thao tác.
+ */
+role?: string;
+kind?: ListAuditLogsKind;
+important?: boolean;
+source?: ListAuditLogsSource;
+batch_id?: string;
+/**
+ * Theo người đang xem.
+ */
+reviewed?: boolean;
 };

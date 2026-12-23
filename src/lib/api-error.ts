@@ -41,6 +41,7 @@ const STATUS_CODES: Record<number, string> = {
   403: 'FORBIDDEN',
   404: 'NOT_FOUND',
   409: 'CONFLICT',
+  428: 'REASON_REQUIRED',
   429: 'TOO_MANY_REQUESTS',
   500: 'INTERNAL_ERROR',
 };

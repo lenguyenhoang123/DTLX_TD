@@ -13,27 +13,28 @@ import { useListVehicles } from '@/api/endpoints/vehicles/vehicles';
 import type { Schedule } from '@/api/models';
 import { fetchAllFiltered } from '@/lib/fetch-all';
 import { getErrorMessage } from '@/utils/error';
-import { scheduleDateRange } from './schedule-meta';
+import { scheduleDateRange, scheduleTypeLabel } from './schedule-meta';
+import { ScheduleEditorDialog } from './ScheduleEditorDialog';
+import { useScheduleManagement } from './useScheduleManagement';
 import SchedulesPage from './SchedulesPage';
 import './timetable.css';
 
 const colors = {
   'Lý thuyết': '#2563eb',
-  'Thực hành sa hình': '#16a34a',
+  'Thực hành sa hình': 'var(--brand)',
   'Đường trường': '#d97706',
   'Mô tô trong hình': '#db2777',
   Cabin: '#7c3aed',
-  'Ôn tập': '#0d9488',
+  'Ôn tập': 'var(--brand-d)',
   'Kiểm tra tốt nghiệp': '#9333ea',
   Khác: '#64748b',
-  DAT: '#0891b2',
   'Giờ tập sân': '#ea580c',
   'Sát hạch': '#dc2626',
   'Khoá học': '#475569',
 } as const;
 type Kind = keyof typeof colors;
 type View = 'day' | 'week' | 'month';
-type Event = { id: string; day: string; kind: Kind; title: string; sub: string; start?: string; end?: string; instructor?: string; vehicle?: string; course?: string };
+type Event = { id: string; day: string; kind: Kind; title: string; sub: string; start?: string; end?: string; instructor?: string; vehicle?: string; course?: string; schedule?: Schedule };
 const weekdays = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 const dateKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const parseDate = (s: string) => new Date(s + 'T12:00:00');
@@ -42,7 +43,7 @@ const monday = (d: Date) => addDays(d, -((d.getDay() + 6) % 7));
 const format = (s: string) => parseDate(s).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
 const time = (s?: string) => s ? new Date(s).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '';
 const eventTime = (e: Event) => [time(e.start), time(e.end)].filter(Boolean).join('–') || 'Cả ngày';
-const scheduleKind = (s: Schedule): Kind => s.schedule_type === 'CABIN' ? 'Cabin' : s.schedule_type === 'DAT' ? 'DAT' : s.schedule_type === 'PRACTICE_YARD' ? 'Giờ tập sân' : 'Khác';
+const scheduleKind = (s: Schedule): Kind => { const label = scheduleTypeLabel(s); return label in colors ? label as Kind : 'Khác'; };
 
 export default function TimetablePage({ type }: { type: 'CABIN' | 'DAT' }) {
   const permissions = useAuthStore((s) => s.permissions);
@@ -53,6 +54,9 @@ export default function TimetablePage({ type }: { type: 'CABIN' | 'DAT' }) {
   const [kind, setKind] = useState('');
   const [selected, setSelected] = useState<Event | null>(null);
   const [management, setManagement] = useState(false);
+  const [editing, setEditing] = useState<Schedule | 'new' | null>(null);
+  const canManage = useScheduleManagement();
+  const canEdit = useScheduleManagement('edit');
   const date = parseDate(anchor);
   const first = view === 'month' ? monday(new Date(date.getFullYear(), date.getMonth(), 1, 12)) : view === 'week' ? monday(date) : date;
   const days = Array.from({ length: view === 'month' ? 42 : view === 'week' ? 7 : 1 }, (_, i) => dateKey(addDays(first, i)));
@@ -76,7 +80,7 @@ export default function TimetablePage({ type }: { type: 'CABIN' | 'DAT' }) {
     if (!s.id || !s.start_at) continue;
     const day = dateKey(new Date(s.start_at));
     const k = scheduleKind(s);
-    events.push({ id: s.id, day, kind: k, title: [k, courseName(s.course_id)].filter(Boolean).join(' · '), sub: [teacherName(s.instructor_id ?? undefined), vehicleName(s.vehicle_id ?? undefined)].filter(Boolean).join(' · '), start: s.start_at, end: s.end_at ?? undefined, instructor: s.instructor_id ?? undefined, vehicle: s.vehicle_id ?? undefined, course: s.course_id });
+    events.push({ id: s.id, day, kind: k, title: [k, courseName(s.course_id)].filter(Boolean).join(' · '), sub: [teacherName(s.instructor_id ?? undefined), vehicleName(s.vehicle_id ?? undefined)].filter(Boolean).join(' · '), start: s.start_at, end: s.end_at ?? undefined, instructor: s.instructor_id ?? undefined, vehicle: s.vehicle_id ?? undefined, course: s.course_id, schedule: s });
   }
   if (!teacher) for (const c of courses.data?.data ?? []) {
     if (course && c.id !== course) continue;
@@ -102,7 +106,8 @@ export default function TimetablePage({ type }: { type: 'CABIN' | 'DAT' }) {
   return (
     <section className="timetable space-y-4">
       <header className="timetable-heading">
-        <div><h1>Thời khoá biểu</h1><p>Lịch học lý thuyết, thực hành, phân công giáo viên và xe; kế hoạch khoá học, kỳ sát hạch, giờ tập sân và lịch DAT.</p></div>
+        <div><h1>Thời khoá biểu</h1><p>Lịch học lý thuyết, sa hình, đường trường, mô tô, cabin, ôn tập, kiểm tra tốt nghiệp; phân công giáo viên và xe; kế hoạch khoá học và giờ tập sân.</p></div>
+        {canManage && <Button onClick={() => setEditing('new')}>Thêm buổi học</Button>}
       </header>
       <div className="timetable-tools">
         <div className="timetable-nav">
@@ -136,7 +141,8 @@ export default function TimetablePage({ type }: { type: 'CABIN' | 'DAT' }) {
       <div className="timetable-legend">{Object.entries(colors).map(([name, color]) => <span key={name}><i style={{ backgroundColor: color }} />{name}</span>)}</div>
       <div><Button variant="outline" aria-expanded={management} onClick={() => setManagement(!management)}>{management ? 'Thu gọn quản lý lịch thực hành' : 'Quản lý lịch Cabin / DAT'}</Button></div>
       {management && <SchedulesPage type={type} />}
-      {selected && <FormDialog open onOpenChange={(open) => !open && setSelected(null)} title={selected.title} description={format(selected.day)}><div className="space-y-2 text-sm"><p><b>Loại:</b> {selected.kind}</p><p><b>Thời gian:</b> {eventTime(selected)}</p><p><b>Giáo viên:</b> {teacherName(selected.instructor) || '—'}</p><p><b>Xe:</b> {vehicleName(selected.vehicle) || '—'}</p>{selected.sub && <p>{selected.sub}</p>}</div></FormDialog>}
+      {selected && <FormDialog open onOpenChange={(open) => !open && setSelected(null)} title={selected.title} description={format(selected.day)}><div className="space-y-2 text-sm"><p><b>Loại:</b> {selected.kind}</p><p><b>Thời gian:</b> {eventTime(selected)}</p><p><b>Giáo viên:</b> {teacherName(selected.instructor) || '—'}</p><p><b>Xe:</b> {vehicleName(selected.vehicle) || '—'}</p>{selected.sub && <p>{selected.sub}</p>}{canEdit && selected.schedule && <Button variant="outline" onClick={() => { setEditing(selected.schedule!); setSelected(null); }}>Chỉnh sửa buổi học</Button>}</div></FormDialog>}
+      {editing && (editing === 'new' ? canManage : canEdit) && <ScheduleEditorDialog type={editing === 'new' ? 'THEORY' : editing.schedule_type ?? 'OTHER'} schedule={editing} selectType onClose={() => setEditing(null)} />}
     </section>
   );
 }

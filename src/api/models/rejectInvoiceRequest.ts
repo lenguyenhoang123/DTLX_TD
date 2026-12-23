@@ -15,6 +15,10 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
  */
 
 export interface RejectInvoiceRequest {
-  /** @maxLength 300 */
-  reason?: string;
+  /**
+   * Lý do bắt buộc, được bỏ khoảng trắng ở hai đầu trước khi kiểm tra độ dài.
+   * @minLength 1
+   * @maxLength 300
+   */
+  reason: string;
 }

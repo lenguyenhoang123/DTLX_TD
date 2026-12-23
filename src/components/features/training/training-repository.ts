@@ -10,8 +10,10 @@ export interface TrainingSnapshot {
   allocations: Record<string, AllocationLock>;
 }
 export type TrainingCommand =
-  | { type: 'save'; entity: EntityKey; row: RecordRow }
-  | { type: 'remove'; entity: EntityKey; id: string }
+  | { type: 'save'; entity: EntityKey; row: RecordRow; reason?: string }
+  | { type: 'remove'; entity: EntityKey; id: string; reason?: string }
+  | { type: 'restore'; auditId: string }
+  | { type: 'reviewAudit'; ids: string[] }
   | { type: 'settings'; value: Settings }
   | { type: 'saveBatch'; entity: EntityKey; rows: RecordRow[] }
   | { type: 'lockAllocation'; courseId: string }
@@ -41,7 +43,7 @@ export const demoTrainingRepository: TrainingRepository = {
     let error: string | null = null;
     switch (command.type) {
       case 'save':
-        error = store.save(command.entity, command.row);
+        error = store.save(command.entity, command.row, { reason: command.reason });
         break;
       case 'saveBatch': {
         const before = snapshot();
@@ -61,7 +63,13 @@ export const demoTrainingRepository: TrainingRepository = {
         error = store.lockAllocation(command.courseId);
         break;
       case 'remove':
-        error = store.remove(command.entity, command.id);
+        error = store.remove(command.entity, command.id, { reason: command.reason });
+        break;
+      case 'restore':
+        error = store.restoreAudit(command.auditId);
+        break;
+      case 'reviewAudit':
+        store.reviewAudit(command.ids);
         break;
       case 'settings':
         store.setSettings(command.value);

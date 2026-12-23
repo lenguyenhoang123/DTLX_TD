@@ -14,8 +14,36 @@ import {
   type AllocationLock,
 } from './domain';
 import { validateExtended } from './demo-rules';
-import { MODULES } from './modules';
-export type Audit = { id: string; time: string; action: string; module: string; record: string };
+import { MODULES, type Module } from './modules';
+
+/** Một ô thay đổi trong nhật ký xem thử, cùng cấu trúc nhật ký thật. */
+export type AuditChange = { field: string; label: string; old: string; new: string };
+export type AuditAction = 'CREATE' | 'UPDATE' | 'DELETE' | 'RESTORE' | 'LOCK_ALLOCATION' | 'SETTINGS';
+export type AuditSource = 'manual' | 'import' | 'api' | 'system';
+export type Audit = {
+  id: string;
+  /** Thời điểm ISO; giữ nguyên khi đổi vai trò. */
+  at: string;
+  action: AuditAction;
+  entity: EntityKey;
+  entityId: string;
+  entityLabel: string;
+  changes: AuditChange[];
+  reason?: string;
+  source?: AuditSource;
+  important?: boolean;
+  user?: string;
+  role?: string;
+  batchId?: string;
+  reviewedAt?: string | null;
+  canRestore?: boolean;
+  /** Bản ghi trước khi xoá — đủ để khôi phục trong bản xem thử. */
+  snapshot?: RecordRow;
+};
+/** Người được chọn cho các vai trò gắn đối tượng (NĐT / GV / học viên)
+ * trong bản xem thử — lưu sau khi vào vai trò để shell hiển thị đúng. */
+export type DemoPersonRole = 'INVESTOR' | 'TEACHER' | 'STUDENT';
+export type DemoPerson = { role: DemoPersonRole; id: string; name: string };
 export type Settings = {
   allowed: number;
   warningDays: number;
@@ -30,9 +58,13 @@ type State = {
   /** HDSD §2.2 — vai trò đã chọn trong bản xem thử (null = chưa chọn
    * → hiện màn chọn vai trò). Riêng với phiên đăng nhập thật. */
   demoRole: UserRole | null;
-  setDemoRole: (r: UserRole | null) => void;
-  save: (key: EntityKey, row: RecordRow) => string | null;
-  remove: (key: EntityKey, id: string) => string | null;
+  setDemoRole: (role: UserRole | null, person?: DemoPerson) => void;
+  /** Người được chọn khi vào vai trò Đối tác xe hợp đồng / Giáo viên / Học viên. */
+  demoPerson: DemoPerson | null;
+  save: (key: EntityKey, row: RecordRow, options?: { reason?: string }) => string | null;
+  remove: (key: EntityKey, id: string, options?: { reason?: string }) => string | null;
+  restoreAudit: (auditId: string) => string | null;
+  reviewAudit: (ids: string[]) => void;
   setSettings: (settings: Settings) => void;
   reset: () => void;
 };
@@ -41,15 +73,157 @@ export const initialSettings: Settings = {
   warningDays: 30,
   factors: { B: 5, 'B tự động': 5, C1: 5 },
 };
-function entry(action: string, key: string, id: string): Audit {
+
+const ROLE_NAMES: Record<string, string> = {
+  SYSTEM_ADMIN: 'Quản trị hệ thống',
+  OWNER: 'Chủ sở hữu trung tâm',
+  DIRECTOR: 'Giám đốc trung tâm',
+  TRAINING_DIRECTOR: 'Phó Giám đốc trung tâm',
+  DOCUMENT_STAFF: 'Bộ phận hồ sơ',
+  ACCOUNTANT: 'Phòng Kế hoạch – Tài chính',
+  TEACHER: 'Giáo viên',
+  STUDENT: 'Học viên',
+  INVESTOR: 'Đối tác xe hợp đồng',
+  PRINCIPAL: 'Hiệu trưởng',
+  VICE_PRINCIPAL: 'Phó Hiệu trưởng',
+  ACADEMIC_DEPARTMENT: 'Phòng Đào tạo',
+  INSPECTION_STAFF: 'Phòng Thanh tra',
+};
+
+/** Ô cần lý do khi sửa: định danh, họ tên, ngày, tiến độ, điểm, số tiền. */
+const REASON_FIELDS = new Set([
+  'identity',
+  'name',
+  'birth',
+  'healthDate',
+  'theory',
+  'cabin',
+  'km',
+  'night',
+  'auto',
+  'score',
+  'result',
+  'fee',
+  'amount',
+  'price',
+  'capacity',
+]);
+/** Ô được đánh dấu Quan trọng trong nhật ký xem thử. */
+const IMPORTANT_FIELDS = new Set([
+  'identity',
+  'name',
+  'birth',
+  'healthDate',
+  'fee',
+  'amount',
+  'price',
+  'capacity',
+  'status',
+  'score',
+  'result',
+]);
+
+function moduleOf(key: EntityKey): Module | undefined {
+  return MODULES.find((m) => m.key === key);
+}
+
+function recordName(key: EntityKey, row?: RecordRow): string {
+  if (!row) return '';
+  const module = moduleOf(key);
+  return row.values[module?.labelKey ?? 'name'] || row.values.code || row.values.plate || row.id;
+}
+
+function displayValue(records: Records, module: Module | undefined, field: string, value: string): string {
+  if (!value) return '—';
+  const spec = module?.fields.find((f) => f.key === field);
+  if (spec?.relation) {
+    const related = MODULES.find((m) => m.key === spec.relation);
+    const row = records[spec.relation].find((r) => r.id === value);
+    if (row) return row.values[related?.labelKey ?? 'name'] || value;
+  }
+  if (spec?.type === 'date') return value.split('-').reverse().join('/');
+  if (spec?.type === 'number') {
+    const number = Number(value);
+    if (Number.isFinite(number)) {
+      const isMoney = /fee|amount|price|carry/i.test(field);
+      return isMoney ? `${number.toLocaleString('vi-VN')} đ` : number.toLocaleString('vi-VN');
+    }
+  }
+  return value;
+}
+
+function diffRow(
+  records: Records,
+  module: Module | undefined,
+  before: RecordRow | undefined,
+  after: RecordRow,
+): AuditChange[] {
+  const keys = new Set([...Object.keys(before?.values ?? {}), ...Object.keys(after.values)]);
+  const changes: AuditChange[] = [];
+  for (const field of keys) {
+    const oldValue = before?.values[field] ?? '';
+    const newValue = after.values[field] ?? '';
+    if (oldValue === newValue) continue;
+    changes.push({
+      field,
+      label: module?.fields.find((f) => f.key === field)?.label ?? field,
+      old: displayValue(records, module, field, oldValue),
+      new: displayValue(records, module, field, newValue),
+    });
+  }
+  return changes;
+}
+
+export function reasonRequiredForChanges(changes: AuditChange[]): boolean {
+  return changes.some((change) => REASON_FIELDS.has(change.field));
+}
+
+function actor(): { user?: string; role?: string } {
+  const { demoRole, demoPerson } = usePreviewStore.getState();
   return {
-    id: crypto.randomUUID(),
-    time: new Date().toISOString(),
-    action,
-    module: key,
-    record: id,
+    user: demoPerson?.name ?? (demoRole ? ROLE_NAMES[demoRole] : 'Người dùng xem thử'),
+    role: demoRole ?? undefined,
   };
 }
+
+function makeAudit(input: Omit<Audit, 'id' | 'at'> & { id?: string; at?: string }): Audit {
+  return {
+    id: input.id ?? crypto.randomUUID(),
+    at: input.at ?? new Date().toISOString(),
+    action: input.action,
+    entity: input.entity,
+    entityId: input.entityId,
+    entityLabel: input.entityLabel,
+    changes: input.changes,
+    reason: input.reason,
+    source: input.source ?? 'manual',
+    important: input.important,
+    ...actor(),
+    batchId: input.batchId,
+    reviewedAt: input.reviewedAt ?? null,
+    canRestore: input.canRestore,
+    snapshot: input.snapshot,
+  };
+}
+
+/** Đọc cả dòng cũ đã lưu trong trình duyệt lẫn dòng mới. */
+export function normalizeAudit(raw: unknown): Audit | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const entry = raw as Record<string, unknown>;
+  if (typeof entry.at === 'string' && typeof entry.entity === 'string') return entry as unknown as Audit;
+  const legacyAction = entry.action === 'Xoá' ? 'DELETE' : entry.action === 'Thêm' ? 'CREATE' : 'UPDATE';
+  return {
+    id: String(entry.id ?? crypto.randomUUID()),
+    at: String(entry.time ?? new Date().toISOString()),
+    action: legacyAction as AuditAction,
+    entity: String(entry.module ?? '') as EntityKey,
+    entityId: String(entry.record ?? ''),
+    entityLabel: '',
+    changes: [],
+    source: 'manual',
+  };
+}
+
 // Isolated demo store — HDSD §2.2 "lưu dữ liệu trong trình duyệt":
 // persist localStorage dưới key RIÊNG (không dùng chung key với
 // auth, dữ liệu thật, /practice hay cấu hình nghiệp vụ). Bản xem
@@ -62,8 +236,10 @@ export const usePreviewStore = create<State>()(
   settings: initialSettings,
   allocations: {},
   demoRole: null,
-  setDemoRole: (demoRole) => set({ demoRole }),
-  save: (key, row) => {
+  setDemoRole: (demoRole, person) =>
+    set({ demoRole, demoPerson: person && person.role === demoRole ? person : null }),
+  demoPerson: null,
+  save: (key, row, options) => {
     const { records, settings, allocations } = get();
     const module = MODULES.find((m) => m.key === key);
     if (!module) return 'Không tìm thấy phân hệ.';
@@ -150,18 +326,34 @@ export const usePreviewStore = create<State>()(
     }
     const extendedError = validateExtended(records, key, { ...row, values }, localDate());
     if (extendedError) return extendedError;
+    const nextRow = { ...row, values };
+    const changes = diffRow(records, module, old, nextRow);
+    if (old && reasonRequiredForChanges(changes) && !options?.reason?.trim())
+      return 'Vui lòng nhập lý do thay đổi cho ô quan trọng.';
     set((s) => ({
       records: {
         ...s.records,
         [key]: old
-          ? s.records[key].map((r) => (r.id === row.id ? { ...row, values } : r))
-          : [...s.records[key], { ...row, values }],
+          ? s.records[key].map((r) => (r.id === row.id ? nextRow : r))
+          : [...s.records[key], nextRow],
       },
-      audit: [entry(old ? 'Cập nhật' : 'Thêm', key, row.id), ...s.audit],
+      audit: [
+        makeAudit({
+          action: old ? 'UPDATE' : 'CREATE',
+          entity: key,
+          entityId: row.id,
+          entityLabel: recordName(key, nextRow),
+          changes,
+          reason: options?.reason?.trim() || undefined,
+          important:
+            !old || changes.some((change) => IMPORTANT_FIELDS.has(change.field)),
+        }),
+        ...s.audit,
+      ],
     }));
     return null;
   },
-  remove: (key, id) => {
+  remove: (key, id, options) => {
     const { records, allocations } = get();
     if (
       (key === 'courses' && allocations[id]) ||
@@ -177,14 +369,83 @@ export const usePreviewStore = create<State>()(
       )
     )
       return 'Bản ghi đang được sử dụng ở phân hệ khác.';
+    if (!options?.reason?.trim()) return 'Vui lòng nhập lý do xoá bản ghi.';
+    const reason = options.reason.trim();
+    const row = records[key].find((r) => r.id === id);
+    const module = moduleOf(key);
     set((s) => ({
       records: { ...s.records, [key]: s.records[key].filter((r) => r.id !== id) },
-      audit: [entry('Xoá', key, id), ...s.audit],
+      audit: [
+        makeAudit({
+          action: 'DELETE',
+          entity: key,
+          entityId: id,
+          entityLabel: recordName(key, row),
+          changes: row
+            ? Object.entries(row.values).map(([field, value]) => ({
+                field,
+                label: module?.fields.find((f) => f.key === field)?.label ?? field,
+                old: displayValue(records, module, field, value),
+                new: '—',
+              }))
+            : [],
+          reason: reason,
+          important: true,
+          canRestore: true,
+          snapshot: row,
+        }),
+        ...s.audit,
+      ],
     }));
     return null;
   },
+  restoreAudit: (auditId) => {
+    const { audit, records } = get();
+    const target = audit.find((a) => a.id === auditId && a.action === 'DELETE' && a.snapshot);
+    if (!target?.snapshot) return 'Không tìm thấy bản ghi để khôi phục.';
+    if (records[target.entity].some((r) => r.id === target.entityId))
+      return 'Bản ghi đã tồn tại.';
+    set((s) => ({
+      records: {
+        ...s.records,
+        [target.entity]: [...s.records[target.entity], target.snapshot!],
+      },
+      audit: [
+        makeAudit({
+          action: 'RESTORE',
+          entity: target.entity,
+          entityId: target.entityId,
+          entityLabel: target.entityLabel,
+          changes: [],
+          reason: 'Khôi phục bản ghi đã xoá',
+          important: true,
+        }),
+        ...s.audit.map((a) => (a.id === auditId ? { ...a, canRestore: false } : a)),
+      ],
+    }));
+    return null;
+  },
+  reviewAudit: (ids) =>
+    set((s) => ({
+      audit: s.audit.map((a) =>
+        ids.includes(a.id) ? { ...a, reviewedAt: new Date().toISOString() } : a,
+      ),
+    })),
   setSettings: (settings) =>
-    set((s) => ({ settings, audit: [entry('Cập nhật', 'settings', 'settings'), ...s.audit] })),
+    set((s) => ({
+      settings,
+      audit: [
+        makeAudit({
+          action: 'SETTINGS',
+          entity: 'courses',
+          entityId: 'settings',
+          entityLabel: 'Cấu hình chương trình',
+          changes: [],
+          important: false,
+        }),
+        ...s.audit,
+      ],
+    })),
   lockAllocation: (courseId) => {
     const { records, settings, allocations } = get();
     if (allocations[courseId]) return 'Khoá đã chốt phân bổ.';
@@ -194,7 +455,7 @@ export const usePreviewStore = create<State>()(
     const capacity = Number(course.values.capacity);
     if (!Number.isInteger(capacity) || capacity <= 0 || capacity > settings.allowed)
       return 'Kiểm tra lưu lượng được phép và số học viên của khoá.';
-    if (!rows.some((r) => r.points > 0) || rows.reduce((sum, r) => sum + r.granted, 0) !== capacity)
+    if (!rows.some((r) => r.points > 0))
       return 'Chưa đủ cơ sở để chốt lưu lượng.';
     if (rows.some((r) => r.submitted > r.granted))
       return 'Có nhà đầu tư đã nộp vượt phân bổ; cần xử lý trước khi chốt.';
@@ -210,22 +471,51 @@ export const usePreviewStore = create<State>()(
           return r ? { ...i, values: { ...i.values, carry: String(r.nextCarry) } } : i;
         }),
       },
-      audit: [entry('Chốt phân bổ', 'allocation', courseId), ...s.audit],
+      audit: [
+        makeAudit({
+          action: 'LOCK_ALLOCATION',
+          entity: 'courses',
+          entityId: courseId,
+          entityLabel: recordName('courses', course),
+          changes: [],
+          reason: 'Chốt phân bổ lưu lượng',
+          important: true,
+        }),
+        ...s.audit,
+      ],
     }));
     return null;
   },
   reset: () =>
-    set({ records: EMPTY_RECORDS, audit: [], settings: initialSettings, allocations: {} }),
+    set({
+      records: EMPTY_RECORDS,
+      audit: [],
+      settings: initialSettings,
+      allocations: {},
+      demoPerson: null,
+    }),
     }),
     {
       name: 'dtlx360-demo-v1',
       storage: createJSONStorage(() => localStorage),
+      merge: (saved, current) => {
+        const stored = saved as Partial<State> | undefined;
+        return {
+          ...current,
+          ...stored,
+          records: { ...current.records, ...stored?.records },
+          audit: (stored?.audit ?? [])
+            .map((entry) => normalizeAudit(entry))
+            .filter((entry): entry is Audit => entry !== null),
+        };
+      },
       partialize: (s) => ({
         records: s.records,
         audit: s.audit,
         settings: s.settings,
         allocations: s.allocations,
         demoRole: s.demoRole,
+        demoPerson: s.demoPerson,
       }),
     },
   ),

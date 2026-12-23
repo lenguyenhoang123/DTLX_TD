@@ -38,7 +38,8 @@ export function EnrollmentExamHistory({
   if (!rows.length)
     return (
       <p className="p-2 text-sm text-muted-foreground">
-        Chưa có kỳ tốt nghiệp/sát hạch nào.
+        {kind === 'GRADUATION' ? 'Chưa có dữ liệu tốt nghiệp.' :
+          kind === 'OFFICIAL_EXAM' ? 'Chưa có dữ liệu sát hạch.' : 'Chưa có dữ liệu tốt nghiệp hoặc sát hạch.'}
       </p>
     );
   const grad = rows.filter((r) => r.session_type === 'GRADUATION');
@@ -79,7 +80,7 @@ export function EnrollmentExamHistory({
           </p>
         )}
         {remaining.length > 0 && (
-          <p className="mt-1 text-amber-700">
+          <p className="mt-1 text-warning">
             Phần còn phải thi: {remaining.join(', ')}
           </p>
         )}
@@ -103,7 +104,7 @@ export function EnrollmentExamHistory({
           {grad.length ? (
             grad.map(renderRow)
           ) : (
-            <p className="text-sm text-muted-foreground">Chưa có.</p>
+            <p className="text-sm text-muted-foreground">Chưa có dữ liệu tốt nghiệp.</p>
           )}
         </div>
       )}
@@ -113,14 +114,14 @@ export function EnrollmentExamHistory({
           {official.length ? (
             official.map(renderRow)
           ) : (
-            <p className="text-sm text-muted-foreground">Chưa có.</p>
+            <p className="text-sm text-muted-foreground">Chưa có dữ liệu sát hạch.</p>
           )}
           {official.length > 0 && (
             <p className="mt-1 text-sm">
               Tiền thi lại: phải nộp <b>{feeDue.toLocaleString('vi-VN')}đ</b> · đã nộp{' '}
               <b>{feePaid.toLocaleString('vi-VN')}đ</b>
               {feeDue > feePaid && (
-                <span className="text-amber-700">
+                <span className="text-warning">
                   {' '}
                   — còn thiếu {(feeDue - feePaid).toLocaleString('vi-VN')}đ
                 </span>

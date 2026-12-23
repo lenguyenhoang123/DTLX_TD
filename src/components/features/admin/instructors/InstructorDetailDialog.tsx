@@ -11,6 +11,7 @@ import { INSTRUCTOR_TYPE_LABELS, EMPLOYMENT_LABELS } from './instructor-meta';
 
 import { ChecklistTab, InstructorHistory, InstructorDocuments, InstructorPhoto } from './InstructorDetailPanels';
 import { instructorStatusBadge } from './instructor-status';
+import { RecordHistoryTab } from '@/components/features/admin/operations/audit/RecordHistoryTab';
 
 export function InstructorDetailDialog({
   instructorId,
@@ -19,7 +20,7 @@ export function InstructorDetailDialog({
   instructorId: string;
   onClose: () => void;
 }) {
-  const [tab, setTab] = useState<'info' | 'history' | 'documents' | 'checklist'>('info');
+  const [tab, setTab] = useState<'info' | 'history' | 'documents' | 'checklist' | 'audit'>('info');
   const detail = useGetInstructor(instructorId);
   const t = detail.data?.data;
   const tabs = [
@@ -27,6 +28,7 @@ export function InstructorDetailDialog({
     ['checklist', 'Checklist hồ sơ'],
     ['history', 'Lịch sử vào/ra'],
     ['documents', 'Hồ sơ'],
+    ['audit', 'Lịch sử thay đổi'],
   ] as const;
 
   return (
@@ -94,6 +96,9 @@ export function InstructorDetailDialog({
       {t && tab === 'history' && <InstructorHistory history={t.history} />}
       {t && tab === 'documents' && t.id && (
         <InstructorDocuments instructorId={t.id} documents={t.documents} />
+      )}
+      {tab === 'audit' && (
+        <RecordHistoryTab entityType="instructors" entityId={instructorId} />
       )}
     </FormDialog>
   );
