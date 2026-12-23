@@ -15,6 +15,10 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useActionProgress } from '@/lib/action-progress';
+import { usePublicAdmissionCatalog } from '@/api/admissions';
+import { CENTER_INFO } from '@/configs/center-info';
+import { appRoutes } from '@/configs/app-routes';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { organizeAdminNavigation, normalizeNavigationText } from './navigation-presentation';
 import './admin-shell.css';
@@ -37,6 +41,7 @@ type Props = {
   preserveMenuOrder?: boolean;
   identity?: { name: string; role: string };
   actions?: ReactNode;
+  signOut?: ReactNode;
   children: ReactNode;
 };
 
@@ -50,6 +55,7 @@ export function AdminShell({
   preserveMenuOrder = false,
   identity,
   actions,
+  signOut,
   children,
 }: Props) {
   const navigate = useNavigate();
@@ -68,6 +74,11 @@ export function AdminShell({
     }
   });
   const activeActions = useActionProgress();
+  const catalog = usePublicAdmissionCatalog(!preview);
+  const center = preview ? undefined : catalog.data?.data.center;
+  const centerName = typeof center?.center_name === 'string' && center.center_name || CENTER_INFO.ten;
+  const centerAddress = typeof center?.address === 'string' && center.address || CENTER_INFO.diachi;
+  const centerPhone = typeof center?.hotline_primary === 'string' && center.hotline_primary || CENTER_INFO.dt;
 
   useEffect(() => {
     try {
@@ -132,14 +143,6 @@ export function AdminShell({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [cmdOpen]);
 
-  const totalAlerts = useMemo(
-    () =>
-      organizedGroups
-        .flatMap((g) => g.items)
-        .reduce((acc, item) => acc + (item.count ?? 0), 0),
-    [organizedGroups],
-  );
-
   return (
     <div className={cn('ops-shell', collapsed && 'ops-shell-collapsed')}>
       <header className="ops-topbar">
@@ -166,7 +169,7 @@ export function AdminShell({
           </button>
           <Link to={home} className="ops-brand-link ops-header-brand" aria-label="DTLX360 - Tổng quan" onClick={() => setOpen(false)}>
             <span className="ops-brand-mark"><img src={import.meta.env.BASE_URL + 'landing/logo.jpg'} alt="" width={44} height={44} /></span>
-            <span><strong>DTLX 360</strong><small>Trung tâm Đào tạo và Sát hạch lái xe – Trường Cao đẳng Long An</small></span>
+            <span><strong>DTLX 360</strong><small>{centerName}</small></span>
           </Link>
           <nav aria-label="Đường dẫn" className="ops-breadcrumb">
             <span className="ops-breadcrumb-group">{group}</span>
@@ -189,13 +192,6 @@ export function AdminShell({
             </kbd>
           </button>
 
-          {!preview && totalAlerts > 0 && (
-            <span className="ops-alert-pill" title="Tổng cảnh báo cần lưu ý">
-              <i />
-              {totalAlerts} cảnh báo
-            </span>
-          )}
-
           {!preview && activeActions > 0 && (
             <span className="ui-action-progress" role="status">
               <span className="ui-action-spinner" />
@@ -206,11 +202,17 @@ export function AdminShell({
           {preview && (
             <span className="ops-preview-indicator">
               <Sparkles size={12} />
-              Sandbox
+              Bản xem thử
             </span>
           )}
           {!actions && identity && <span className="ops-user-chip" title={identity.name}>{identity.role}</span>}
           {actions}
+          {!preview && signOut && (
+            <Button asChild variant="outline">
+              <Link to={appRoutes.changePassword}>Đổi mật khẩu</Link>
+            </Button>
+          )}
+          {signOut}
         </div>
       </header>
       <aside id="ops-navigation" className={cn('ops-sidebar', open && 'ops-sidebar-open')}>
@@ -248,7 +250,7 @@ export function AdminShell({
         <div className="ops-nav-scroll">
           {visibleGroups.length > 0 ? (
             visibleGroups.map((g) => (
-              <nav key={g.title} aria-label={g.title} className="ops-nav-group">
+              <nav key={g.items[0]?.id ?? g.title} aria-label={g.title} className="ops-nav-group">
                 <p>{g.title}</p>
                 {g.items.map((item) => (
                   <NavLink
@@ -280,10 +282,12 @@ export function AdminShell({
             </span>
             <span>Cổng ôn luyện học viên</span>
           </Link>}
-          <div className="ops-side-caption">
-            <span className="ops-side-pulse" aria-hidden="true" />
-            <span>{preview ? 'Môi trường Sandbox giả lập' : 'Hệ thống điều hành trung tâm'}</span>
-          </div>
+          {!preview && (
+            <div className="ops-side-caption">
+              <span className="ops-side-pulse" aria-hidden="true" />
+              <span>Hệ thống điều hành trung tâm</span>
+            </div>
+          )}
         </div>
       </aside>
 
@@ -298,6 +302,15 @@ export function AdminShell({
 
       <div className="ops-workspace">
         <main className="ops-main">{children}</main>
+        <footer className="ops-footer">
+          <span>Thiết kế: <strong>Thầy Thành CN</strong> · <a href="tel:0916668839" className="text-white">0916.66.88.39</a></span>
+          <strong>{centerName}</strong>
+          <span>{centerAddress}</span>
+          <span>{centerPhone}</span>
+          <span>{preview
+            ? 'Bản chạy thử – dữ liệu minh hoạ đã ẩn danh, lưu trong trình duyệt này.'
+            : 'Dữ liệu lưu trên máy chủ của trung tâm.'}</span>
+        </footer>
       </div>
 
       {cmdOpen && (

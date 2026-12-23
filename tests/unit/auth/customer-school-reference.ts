@@ -1,4 +1,4 @@
-// Independent acceptance oracle: customer index.html effective NAV (lines 2322–2340, 2637–2639, 2851).
+// Independent acceptance oracle: customer index.html NAV plus gop-y-dieu-chinh.txt §4.
 // Account identifiers: DTLX360-DanhSachTaiKhoan.docx, section 3. No passwords.
 export const schoolRoles = [
   {
@@ -86,6 +86,7 @@ export const schoolRoles = [
       "lichhoc",
       "bcthisinh",
       "sathach",
+      "nhatky",
       "vanban"
     ],
     "priority": false

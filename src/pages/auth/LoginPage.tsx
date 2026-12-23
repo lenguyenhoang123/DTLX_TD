@@ -4,10 +4,11 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { cn } from '@/lib/utils';
 import { appConfig } from '@/configs/base';
+import { usePublicAdmissionCatalog, type ApiPublicAdmissionCatalog } from '@/api/admissions';
 import {
   LAC_GALLERY,
   LAC_INFO,
-  TRAINING_PROGRAMS,
+  publicTrainingCards,
 } from '@/configs/center-info';
 import { useLogin } from '@/hooks/use-auth';
 import { toApiError, validationDetails, normalizeFieldName } from '@/lib/api-error';
@@ -64,7 +65,7 @@ function WheelIcon() {
   return (
     <span
       aria-hidden
-      className="grid h-11 w-11 flex-none place-items-center rounded-xl bg-[#E8F1FC] text-[#1565C0]"
+      className="grid h-11 w-11 flex-none place-items-center rounded-xl bg-primary-soft text-primary"
     >
       <svg
         viewBox="0 0 24 24"
@@ -107,9 +108,9 @@ function LoginCardInner() {
     });
   });
 
-  const fieldCls = 'flex flex-col gap-1 text-[12.5px] text-[#5A6676]';
+  const fieldCls = 'flex flex-col gap-1 text-[12.5px] text-muted-foreground';
   const inputCls =
-    'w-full rounded-lg border border-[#C9D2DE] bg-white px-2.5 py-2 text-sm text-[#14202E] focus:border-[#1565C0] focus:outline-none focus:ring-2 focus:ring-[#1565C0]/25';
+    'w-full rounded-lg border border-border bg-white px-2.5 py-2 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25';
 
   return (
     <>
@@ -126,7 +127,7 @@ function LoginCardInner() {
             {...register('username')}
           />
           {errors.username && (
-            <span id="username-error" role="alert" className="text-[#A3271A]">
+            <span id="username-error" role="alert" className="text-destructive">
               {errors.username.message}
             </span>
           )}
@@ -143,7 +144,7 @@ function LoginCardInner() {
             {...register('password')}
           />
           {errors.password && (
-            <span id="password-error" role="alert" className="text-[#A3271A]">
+            <span id="password-error" role="alert" className="text-destructive">
               {errors.password.message}
             </span>
           )}
@@ -154,8 +155,8 @@ function LoginCardInner() {
             className={cn(
               'mt-2.5 rounded-[10px] p-2.5 text-[12.5px]',
               notice.tone === 'ok'
-                ? 'border border-[#BFE0C9] bg-[#E3F4E8] text-[#17703A]'
-                : 'border border-[#F1D3A6] bg-[#FFF2DF] text-[#8A4B08]',
+                ? 'border border-success/30 bg-success-soft text-success'
+                : 'border border-warning/30 bg-warning-soft text-warning',
             )}
           >
             {notice.text}
@@ -164,7 +165,7 @@ function LoginCardInner() {
         {login.isError && (
           <p
             role="alert"
-            className="mt-2.5 rounded-[10px] border border-[#EBC3BC] bg-[#FCE7E3] p-2.5 text-[12.5px] text-[#A3271A]"
+            className="mt-2.5 rounded-[10px] border border-destructive/30 bg-destructive-soft p-2.5 text-[12.5px] text-destructive"
           >
             {loginErrorMessage(login.error)}
           </p>
@@ -177,31 +178,37 @@ function LoginCardInner() {
           {login.isPending ? 'Đang xác thực...' : 'Đăng nhập'}
         </button>
       </form>
-      <p className="mt-3 text-[12.5px] text-[#5A6676]">
+      <p className="mt-3 text-[12.5px] text-muted-foreground">
         Tài khoản do quản trị hệ thống cấp. Quên mật khẩu: liên hệ quản trị để đặt lại.
       </p>
     </>
   );
 }
 
-function ProgramsSection() {
+function ProgramsSection({ catalog }: { catalog?: ApiPublicAdmissionCatalog }) {
   return (
     <>
       <h2 className="mb-3 mt-1.5 text-[19px] font-semibold">
         Chương trình đào tạo (TT 14/2025/TT-BXD, sửa bởi TT 17/2026/TT-BXD)
       </h2>
-      <div className="grid grid-cols-4 gap-3.5 max-[860px]:grid-cols-2">
-        {TRAINING_PROGRAMS.map((c) => (
-          <div className={cn(card, 'flex flex-col gap-1.5')} key={c.ten}>
+      <div className="grid grid-cols-5 gap-3.5 max-[860px]:grid-cols-2">
+        {publicTrainingCards(catalog?.training_programs).map((c) => (
+          <div className={cn(card, 'flex flex-col gap-1.5')} key={c.code}>
             <WheelIcon />
-            <b className="text-base">{`Hạng ${c.ten}`}</b>
-            <div className="text-[13px] text-[#5A6676]">
-              {c.thang} tháng · {c.tong} giờ
+            <b className="text-base">{c.name}</b>
+            <div className="text-[13px] text-muted-foreground">
+              {c.duration_months > 0 && `${c.duration_months} tháng · `}{c.total_hours} giờ
             </div>
             <div className="text-[12.5px]">
-              Lý thuyết {c.lt} giờ · thực hành {c.th} giờ ·{' '}
-              {c.kmKhoa.toLocaleString('vi-VN')} km
+              Lý thuyết {c.theory_hours} giờ · thực hành {c.practice_hours} giờ
+              {c.km && ` · ${c.km.toLocaleString('vi-VN')} km`}
             </div>
+            {c.campuses.map((p) => (
+              <div key={p.campus} className="border-t border-border pt-1.5 text-[12.5px]">
+                <b>{catalog?.campuses?.find(({ code }) => code === p.campus)?.short_name || p.campus}</b>
+                <div>{p.total_hours} giờ · lý thuyết {p.theory_hours} giờ · thực hành {p.practice_hours} giờ</div>
+              </div>
+            ))}
           </div>
         ))}
       </div>
@@ -220,7 +227,7 @@ function OrgSection() {
   const dGrid = (items: readonly string[], prefix = '') => (
     <div className="mt-1 grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-1.5 text-[12.5px]">
       {items.map((x) => (
-        <span key={x} className="text-[#5A6676]">
+        <span key={x} className="text-muted-foreground">
           {prefix}
           {x}
         </span>
@@ -232,12 +239,12 @@ function OrgSection() {
       <h2 className="mb-3 mt-6 text-[19px] font-semibold">
         Trung tâm đào tạo lái xe – Trường Cao đẳng Long An
       </h2>
-      <p className="-mt-1.5 mb-3 font-semibold italic text-[#0D47A1]">{LAC_INFO.slogan}</p>
+      <p className="-mt-1.5 mb-3 font-semibold italic text-primary-dark">{LAC_INFO.slogan}</p>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3">
         {LAC_GALLERY.map((g) => (
           <figure
             key={g.img}
-            className="m-0 overflow-hidden rounded-xl border border-[#DDE3EB] bg-white"
+            className="m-0 overflow-hidden rounded-xl border border-border bg-white"
           >
             <img
               src={import.meta.env.BASE_URL + 'landing/' + g.img + '.jpg'}
@@ -245,7 +252,7 @@ function OrgSection() {
               loading="lazy"
               className="block h-[170px] w-full object-cover"
             />
-            <figcaption className="px-2.5 py-2 text-[12.5px] text-[#5A6676]">
+            <figcaption className="px-2.5 py-2 text-[12.5px] text-muted-foreground">
               {g.caption}
             </figcaption>
           </figure>
@@ -254,7 +261,7 @@ function OrgSection() {
       <div className="mt-3.5 grid grid-cols-3 gap-3.5 max-[900px]:grid-cols-2">
         <div className={card}>
           <b>{LAC_INFO.ten}</b>
-          <div className="text-[12.5px] text-[#5A6676]">
+          <div className="text-[12.5px] text-muted-foreground">
             Cơ quan chủ quản: {LAC_INFO.chuquan}
           </div>
           <div className="mt-1.5 text-[13px]">
@@ -262,11 +269,11 @@ function OrgSection() {
             <br />
             ĐT {LAC_INFO.dt} · {LAC_INFO.email}
             <br />
-            <a href={LAC_INFO.web} target="_blank" rel="noopener" className="text-[#1565C0]">
+            <a href={LAC_INFO.web} target="_blank" rel="noopener" className="text-primary">
               lac.edu.vn
             </a>{' '}
             ·{' '}
-            <a href={LAC_INFO.fb} target="_blank" rel="noopener" className="text-[#1565C0]">
+            <a href={LAC_INFO.fb} target="_blank" rel="noopener" className="text-primary">
               Fanpage
             </a>
           </div>
@@ -289,7 +296,7 @@ function OrgSection() {
             <br />
             Phòng tuyển sinh: {LAC_INFO.tsDt} · 0393 121 280
           </div>
-          <div className="mt-1 text-[12.5px] text-[#5A6676]">
+          <div className="mt-1 text-[12.5px] text-muted-foreground">
             Hai điểm ghi danh: 740 Đỗ Trình Thoại (Phường Long An) và 277 QL1A (Bến Lức)
           </div>
           <div className="mt-1.5 text-[13px] font-semibold">Bộ phận (theo phần mềm)</div>
@@ -302,7 +309,7 @@ function OrgSection() {
         <div className={card}>
           <b>Cơ quan quản lý</b>
           {li(LAC_INFO.quanly)}
-          <p className="m-0 mt-1.5 text-xs text-[#5A6676]">
+          <p className="m-0 mt-1.5 text-xs text-muted-foreground">
             Địa chỉ theo đơn vị hành chính 2 cấp (từ 01/7/2025). Số máy bàn mã 0272 vẫn dùng
             song song với 0276 trong thời gian chuyển tiếp.
           </p>
@@ -312,15 +319,15 @@ function OrgSection() {
           {li(LAC_INFO.cancu)}
         </div>
       </div>
-      <div className={cn(card, 'mt-[22px] flex flex-wrap items-center gap-4 border-l-4 border-l-[#1565C0]')}>
+      <div className={cn(card, 'mt-[22px] flex flex-wrap items-center gap-4 border-l-4 border-l-primary')}>
         <span
           aria-hidden
-          className="grid h-11 w-11 flex-none place-items-center rounded-xl bg-[#E8F1FC] text-[#1565C0]"
+          className="grid h-11 w-11 flex-none place-items-center rounded-xl bg-primary-soft text-primary"
         >
           <Phone size={22} />
         </span>
         <div className="min-w-[220px] flex-1">
-          <div className="text-[12.5px] text-[#5A6676]">
+          <div className="text-[12.5px] text-muted-foreground">
             Đơn vị nhận thiết kế, triển khai và quản lý phần mềm
           </div>
           <div className="text-[17px] font-bold">Liên hệ Thầy Thành CN</div>
@@ -334,18 +341,22 @@ function OrgSection() {
 }
 
 export default function LoginPage() {
+  const catalogQuery = usePublicAdmissionCatalog();
+  const catalog = catalogQuery.data?.data;
   return (
-    <div className="min-h-screen bg-[#F3F6FA] font-sans text-[14px] leading-[1.45] text-[#14202E]">
+    <div className="min-h-screen bg-background font-sans text-[14px] leading-[1.45] text-foreground">
       <V10LacBanner
+        catalog={catalog}
+        catalogError={catalogQuery.isError}
         pos="center 55%"
         side={
-          <div className={cn(card, 'text-[#14202E]')}>
+          <div className={cn(card, 'text-foreground')}>
             <LoginCardInner />
           </div>
         }
       />
       <div className="mx-auto max-w-[1180px] px-5 pb-7">
-        <ProgramsSection />
+        <ProgramsSection catalog={catalog} />
         <OrgSection />
       </div>
       <V10Footer />

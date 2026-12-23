@@ -75,11 +75,13 @@ export function useOrgModel(enabled = true): OrgModel {
   return (useOrgMetaData(enabled)?.org_model as OrgModel | undefined) ?? 'INDEPENDENT';
 }
 
-/** Role gán được cho tài khoản mới — toàn bộ 20 roles.
- * Fallback: ALL_ROLES khi meta chưa tải. */
+const ROLES_WITHOUT_OWNER = ALL_ROLES.filter((role) => role !== UserRole.OWNER);
+
+/** Fallback chỉ hiện OWNER khi đã xác nhận mô hình độc lập. */
 export function useAssignableRoles(): readonly UserRole[] {
-  const roles = useOrgMetaData()?.assignable_roles;
-  return roles && roles.length > 0 ? roles : ALL_ROLES;
+  const meta = useOrgMetaData();
+  return meta?.assignable_roles ??
+    (meta?.org_model === 'INDEPENDENT' ? ALL_ROLES : ROLES_WITHOUT_OWNER);
 }
 
 /** Role active (dùng cho bộ lọc/labels) — toàn bộ registry. */

@@ -1,3 +1,4 @@
+import { useOrgHome } from './org-meta';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { Loading } from '@/components/shared/Feedback';
 import { useAuthStore } from '@/stores/auth';
@@ -12,12 +13,13 @@ export default function GuestGuard() {
   const permissions = useAuthStore((state) => state.permissions);
   const location = useLocation();
   const workspace = useVerifiedWorkspace();
+  const home = useOrgHome();
   if (status === 'initializing') return <Loading label="Đang khôi phục phiên..." />;
   if (status !== 'authenticated' || !user) return <Outlet />;
   if (user.must_change_pwd) return <Navigate to={appRoutes.changePassword} replace />;
   if (!workspace.model || !workspace.menuModel || !workspace.synced) return <WorkspaceMetadataStatus state={workspace} />;
 
-  const fallbackHome = '/' + resolveAdminHomePage(user, permissions, workspace.menuModel);
+  const fallbackHome = '/' + (home ?? resolveAdminHomePage(user, permissions, workspace.menuModel));
   const rawFrom = location.state?.from;
   if (typeof rawFrom === 'string') {
     const candidate = adminReturnPath(rawFrom);
