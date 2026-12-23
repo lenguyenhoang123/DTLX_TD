@@ -105,7 +105,7 @@ export default function OrgUnitsPage({ school = false }: { school?: boolean }) {
   const userOptions = useMemo(
     () =>
       (users.data?.data ?? [])
-        .map((u) => ({ id: u.id ?? '', label: `${u.full_name ?? u.username} — ${u.role ?? ''}` }))
+        .map((u) => ({ id: u.id ?? '', label: u.full_name ?? u.username ?? '' }))
         .filter((o) => o.id),
     [users.data],
   );
@@ -142,7 +142,7 @@ export default function OrgUnitsPage({ school = false }: { school?: boolean }) {
           <p className={school ? undefined : 'mt-1 text-sm text-muted-foreground'}>
             {school
               ? 'Trường Cao đẳng Long An – tập trung vào Trung tâm Đào tạo lái xe. Mỗi bộ phận có tài khoản và trang làm việc riêng trong phần mềm.'
-              : 'Sơ đồ đơn vị, nhân sự chủ chốt và ma trận RACI. Quan hệ cấp trên không tự tạo quyền truy cập.'}
+              : 'Sơ đồ đơn vị, nhân sự chủ chốt và phân công trách nhiệm.'}
           </p>
         </div>
         {school ? (
@@ -544,7 +544,7 @@ function UnitDrawer({
       open={!!unit}
       onOpenChange={(o) => !o && onClose()}
       title={unit?.name ?? ''}
-      description="Thông tin đơn vị, nhân sự phụ trách và phân công RACI."
+      description="Thông tin đơn vị, nhân sự phụ trách và phân công trách nhiệm."
     >
       {unit && (
         <div className="space-y-5">
@@ -606,7 +606,7 @@ function UnitDrawer({
 
           <div>
             <div className="mb-2 flex items-center justify-between">
-              <h3 className="font-semibold">Nhân sự & RACI</h3>
+              <h3 className="font-semibold">Nhân sự và phân công</h3>
               {canManagePersonnel && (
                 <Button size="sm" variant="outline" onClick={() => setMemberForm('new')}>
                   <UserPlus className="h-4 w-4" /> Thêm thành viên
@@ -632,7 +632,6 @@ function UnitDrawer({
                     <tr key={m.id} className="border-b last:border-0">
                       <td className="py-1.5 pr-2">
                         {m.user_name || m.user_id}
-                        <span className="ml-1 text-xs text-muted-foreground">{m.user_role}</span>
                       </td>
                       <td className="py-1.5 pr-2">{m.title || '—'}</td>
                       <td className="py-1.5 pr-2">
@@ -948,7 +947,7 @@ function MemberFormDialog({
       onOpenChange={(o) => !o && onClose()}
       pending={pending}
       title={isNew ? `Thêm thành viên — ${unit.name}` : 'Sửa thành viên'}
-      description="RACI mô tả trách nhiệm nghiệp vụ — không tự cấp quyền API. Mỗi đơn vị chỉ có 1 người Accountable."
+      description="Bảng phân công trách nhiệm không thay đổi quyền truy cập. Mỗi đơn vị có một người chịu trách nhiệm cuối cùng."
     >
       <div className="space-y-4">
         <Field label="Người dùng" required>

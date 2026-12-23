@@ -44,7 +44,7 @@ export default function GovernancePage() {
         <div>
           <h1 className="text-2xl font-semibold">Điều hành trung tâm</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Tổng quan quản trị: đơn vị, nghị quyết, công việc được giao và cảnh báo (CN-B01/B03/B04).
+            Tổng quan quản trị: đơn vị, nghị quyết, công việc được giao và cảnh báo.
           </p>
         </div>
       </header>
@@ -88,7 +88,7 @@ export default function GovernancePage() {
             <h2 className="flex min-w-0 items-center gap-2 font-semibold">
               <FileCheck className="h-4 w-4 shrink-0" /> <span className="truncate">Nghị quyết cần xử lý</span>
               {countOf(a?.counts, 'resolutions_overdue') > 0 && (
-                <span className="shrink-0 rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
+                <span className="shrink-0 rounded-full bg-destructive-soft px-2 py-0.5 text-xs font-medium text-destructive">
                   {countOf(a?.counts, 'resolutions_overdue')} quá hạn
                 </span>
               )}
@@ -129,7 +129,7 @@ export default function GovernancePage() {
             <h2 className="flex min-w-0 items-center gap-2 font-semibold">
               <ListChecks className="h-4 w-4 shrink-0" /> <span className="truncate">Công việc cần xử lý</span>
               {countOf(a?.counts, 'tasks_overdue') > 0 && (
-                <span className="shrink-0 rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
+                <span className="shrink-0 rounded-full bg-destructive-soft px-2 py-0.5 text-xs font-medium text-destructive">
                   {countOf(a?.counts, 'tasks_overdue')} quá hạn
                 </span>
               )}

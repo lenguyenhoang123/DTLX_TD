@@ -46,7 +46,7 @@ export function ResolutionRegister({ school = false, renderHeading }: { school?:
   const query = useListResolutions(list.params);
   const permissions = useAuthStore((s) => s.permissions);
   const units = useListOrgUnits({}, { query: { enabled: permissions.has('org:read') } });
-  const assignees = useListResolutionAssignees();
+  const assignees = useListResolutionAssignees({ query: { enabled: permissions.has('resolution:manage') } });
   const [form, setForm] = useState<Resolution | 'new' | null>(null);
   const [viewing, setViewing] = useState<Resolution | null>(null);
   const [resulting, setResulting] = useState<Resolution | null>(null);
@@ -55,7 +55,7 @@ export function ResolutionRegister({ school = false, renderHeading }: { school?:
   const userOptions = (assignees.data?.data ?? []).map((u) => ({
     id: u.id,
     label:
-      `${u.full_name} — ${u.role_label ?? u.role}` +
+      (u.role_label ? `${u.full_name} — ${u.role_label}` : u.full_name) +
       (u.org_unit_name ? ` (${u.org_unit_name})` : ''),
   }));
 
@@ -165,7 +165,7 @@ export function ResolutionRegister({ school = false, renderHeading }: { school?:
             <p className="mt-1 text-sm text-muted-foreground">
               {school
                 ? 'Quyết nghị chủ trương và giám sát. Số liệu tổng hợp, không có thông tin cá nhân học viên.'
-                : 'Nghị quyết của Hội đồng trường / Ban điều hành: ban hành, giao đơn vị thực hiện và theo dõi kết quả (CN-B04).'}
+                : 'Nghị quyết của Hội đồng trường / Ban điều hành: ban hành, giao đơn vị thực hiện và theo dõi kết quả.'}
             </p>
           </div>
           <Can permission="resolution:manage">
