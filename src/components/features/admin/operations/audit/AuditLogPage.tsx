@@ -37,7 +37,11 @@ import {
   changeSentence,
   entryActor,
   entryChanges,
+  entryRecord,
+  entrySource,
+  entryTarget,
   entryTime,
+  hasMaskedChange,
 } from '@/lib/audit-timeline';
 import {
   auditApiParams,
@@ -49,28 +53,33 @@ import { auditRecordPath, auditRecordTarget } from '@/lib/audit-record-link';
 
 type RestoreEntityType = Parameters<ReturnType<typeof useRestoreRecord>['mutateAsync']>[0]['entityType'];
 
-function shortId(value?: string | null): string {
-  return value ? `${value.slice(0, 8)}…` : '—';
-}
+const MAX_LINES = 3;
 
-function ChangeSummary({ entry }: { entry: AuditLogEntry }) {
-  const rows = entryChanges(entry);
-  const source = sourceLabel(entry.source);
+function ChangeSummary({ entry, full = false }: { entry: AuditLogEntry; full?: boolean }) {
+  // Xoá thì mọi ô đều về trống: chỉ cần nói là đã xoá, chi tiết nằm ở "Xem".
+  const hideRows = !full && (entry.action ?? '').toUpperCase() === 'DELETE';
+  const rows = hideRows ? [] : entryChanges(entry, full);
+  const shown = full ? rows : rows.slice(0, MAX_LINES);
+  const source = entrySource(entry);
   return (
-    <div className="max-w-md space-y-0.5 text-sm">
+    <div className="w-80 max-w-full space-y-0.5 text-sm">
       <div className="flex flex-wrap items-center gap-1.5">
+        <span className="font-medium">{actionLabel(entry.action)}</span>
         {entry.important && <StatusBadge label="Quan trọng" tone="warn" />}
         {source && <StatusBadge label={source} tone="muted" />}
       </div>
-      {rows.slice(0, 3).map((row, index) => (
-        <p key={index}>{changeSentence(row)}</p>
+      {shown.map((row, index) => (
+        <p key={index} className={full ? 'break-words' : 'line-clamp-2 break-words'}>
+          {changeSentence(row)}
+        </p>
       ))}
-      {rows.length > 3 && (
-        <p className="text-xs text-muted-foreground">… và {rows.length - 3} ô khác</p>
+      {rows.length > shown.length && (
+        <p className="text-xs text-muted-foreground">… và {rows.length - shown.length} ô khác</p>
       )}
-      {!rows.length && <p>{actionLabel(entry.action)}</p>}
       {entry.reason && (
-        <p className="text-xs text-muted-foreground">Lý do: {entry.reason}</p>
+        <p className="line-clamp-2 break-words text-xs text-muted-foreground">
+          Lý do: {entry.reason}
+        </p>
       )}
     </div>
   );
@@ -90,7 +99,7 @@ function EntryDetailDialog({
     <FormDialog
       open={!!entry}
       onOpenChange={(open) => !open && onClose()}
-      title={`${actionLabel(entry?.action)} · ${tableLabel(entry?.entity_type)}`}
+      title={`${actionLabel(entry?.action)} · ${entryTarget(entry).type}`}
       description="Chi tiết dòng nhật ký (chỉ đọc, không sửa/xoá được)."
     >
       <div className="space-y-1 text-sm">
@@ -100,11 +109,11 @@ function EntryDetailDialog({
           {entry?.role ? ` · ${roleLabel(entry.role)}` : ''}
         </DetailRow>
         <DetailRow label="Bản ghi">
-          {tableLabel(entry?.entity_type)}: {entry?.entity_label || shortId(entry?.entity_id)}
+          {entryRecord(entry)}
         </DetailRow>
-        <DetailRow label="Mã bản ghi">{entry?.entity_id ?? '—'}</DetailRow>
+        {entry?.entity_id && <DetailRow label="Mã bản ghi">{entry.entity_id}</DetailRow>}
         <DetailRow label="Hành động">{actionLabel(entry?.action)}</DetailRow>
-        <DetailRow label="Nguồn">{sourceLabel(entry?.source) || '—'}</DetailRow>
+        <DetailRow label="Nguồn">{entrySource(entry) || '—'}</DetailRow>
         <DetailRow label="Quan trọng">{entry?.important ? 'Có' : 'Không'}</DetailRow>
         <DetailRow label="Lý do">{entry?.reason || '—'}</DetailRow>
         <DetailRow label="Địa chỉ IP">{entry?.ip ?? entry?.ip_address ?? '—'}</DetailRow>
@@ -119,7 +128,9 @@ function EntryDetailDialog({
           </p>
           <ul className="space-y-1 text-sm">
             {changes.map((row, index) => (
-              <li key={index}>{changeSentence(row)}</li>
+              <li key={index} className="break-words">
+                {changeSentence(row)}
+              </li>
             ))}
           </ul>
         </div>
@@ -158,6 +169,13 @@ function EntryDetailDialog({
       </details>
     </FormDialog>
   );
+}
+
+/** Mã kèm nhãn, xếp theo nhãn tiếng Việt để dễ tìm trong ô lọc. */
+function byLabel(codes: string[] | undefined, label: (code: string) => string): [string, string][] {
+  return (codes ?? [])
+    .map((code): [string, string] => [code, label(code)])
+    .sort((a, b) => a[1].localeCompare(b[1], 'vi'));
 }
 
 function FilterSelect({
@@ -336,6 +354,7 @@ export function AuditLogPage() {
     () => [
       {
         id: 'select',
+        label: 'Chọn',
         header: (
           <input
             type="checkbox"
@@ -379,19 +398,30 @@ export function AuditLogPage() {
       {
         id: 'record',
         header: 'Bản ghi',
-        cell: (row) => (
-          <div>
-            <p className="text-sm">{tableLabel(row.entity_type)}</p>
-            <p className="max-w-40 truncate text-xs text-muted-foreground">
-              {row.entity_label || shortId(row.entity_id)}
-            </p>
-          </div>
-        ),
+        cell: (row) => {
+          const target = entryTarget(row);
+          return (
+            <div>
+              <p className="text-sm">{target.type}</p>
+              {target.name && (
+                <p
+                  className="max-w-40 truncate text-xs text-muted-foreground"
+                  title={target.name}
+                >
+                  {target.name}
+                </p>
+              )}
+            </div>
+          );
+        },
       },
       {
         id: 'changes',
         header: 'Đổi gì',
-        cell: (row) => <ChangeSummary entry={(row.id && revealed[row.id]) || row} />,
+        cell: (row) => {
+          const full = row.id ? revealed[row.id] : undefined;
+          return <ChangeSummary entry={full ?? row} full={!!full} />;
+        },
       },
       {
         id: 'reviewed',
@@ -422,7 +452,7 @@ export function AuditLogPage() {
                   <Link to={openPath}>Mở hồ sơ</Link>
                 </Button>
               )}
-              {canRead && row.id && (
+              {canRead && row.id && !revealed[row.id] && hasMaskedChange(row) && (
                 <Button variant="ghost" size="sm" onClick={() => void revealEntry(row)}>
                   <Eye size={14} /> Xem đủ
                 </Button>
@@ -531,9 +561,9 @@ export function AuditLogPage() {
               onChange={(value) => updateParam('entity_type', value)}
             >
               <option value="">Mọi loại dữ liệu</option>
-              {(data?.entity_types ?? []).map((type) => (
-                <option key={type} value={type}>
-                  {tableLabel(type)}
+              {byLabel(data?.entity_types, tableLabel).map(([code, label]) => (
+                <option key={code} value={code}>
+                  {label}
                 </option>
               ))}
             </FilterSelect>
@@ -543,9 +573,9 @@ export function AuditLogPage() {
               onChange={(value) => updateParam('action', value)}
             >
               <option value="">Mọi thao tác</option>
-              {(data?.actions ?? []).map((action) => (
-                <option key={action} value={action}>
-                  {actionLabel(action)}
+              {byLabel(data?.actions, actionLabel).map(([code, label]) => (
+                <option key={code} value={code}>
+                  {label}
                 </option>
               ))}
             </FilterSelect>
@@ -599,9 +629,7 @@ export function AuditLogPage() {
         open={!!restoreTarget}
         onOpenChange={(open) => !open && setRestoreTarget(null)}
         title="Khôi phục bản ghi"
-        description={`Khôi phục ${tableLabel(restoreTarget?.entity_type)} “${
-          restoreTarget?.entity_label || shortId(restoreTarget?.entity_id)
-        }”? Bản ghi sẽ hiện lại ở danh sách nghiệp vụ.`}
+        description={`Khôi phục “${entryRecord(restoreTarget)}”? Bản ghi sẽ hiện lại ở danh sách nghiệp vụ.`}
         confirmLabel="Khôi phục"
         tone="success"
         pending={restore.isPending}
