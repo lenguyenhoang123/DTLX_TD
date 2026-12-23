@@ -5,6 +5,7 @@ import { hasPermission } from '@/auth/permissions';
 import { useListStudentEnrollments } from '@/api/endpoints/students/students';
 import { useListCourses } from '@/api/endpoints/courses/courses';
 import { Loading } from '@/components/shared/Feedback';
+import { getErrorMessage } from '@/utils/error';
 import { Select } from '@/components/shared/Field';
 import { Button } from '@/components/ui/button';
 import { EnrollmentDocumentsPanel } from '../EnrollmentDocumentsPanel';
@@ -28,13 +29,14 @@ export function StudentInlineDossierSection({ studentId }: { studentId: string }
 
   if (!canReadEnrollments) return null;
   if (q.isPending) return <Loading label="Đang tải hồ sơ giấy tờ theo khóa học..." />;
+  if (q.isError) return <p role="alert" className="text-sm text-destructive">{getErrorMessage(q.error)}</p>;
   const rows = q.data?.data ?? [];
   if (!rows.length) {
     return (
       <div className="rounded-md border bg-muted/30 p-3 text-xs text-muted-foreground">
         <p className="font-semibold text-foreground">Ảnh chân dung, tệp CCCD &amp; giấy tờ đính kèm</p>
         <p className="mt-1">
-          Học viên này chưa được ghi danh vào khóa học nào. Hãy bấm menu <b>⋯ → Ghi danh vào khoá</b>{' '}
+          Chưa có dữ liệu giấy tờ theo khóa học. Hãy bấm menu <b>⋯ → Ghi danh vào khoá</b>{' '}
           trên dòng học viên để gắn khóa học, sau đó tải lên Ảnh chân dung, CCCD, Giấy khám sức khỏe và
           các biểu mẫu hồ sơ ngay tại đây.
         </p>
@@ -53,8 +55,8 @@ export function StudentInlineDossierSection({ studentId }: { studentId: string }
             Ảnh chân dung, CCCD &amp; giấy tờ hồ sơ
           </h3>
           {rows.length === 1 && (
-            <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800">
-              {courseName(active.course_id)}
+            <span className="rounded-full border border-success/30 bg-success-soft px-2.5 py-0.5 text-xs font-medium text-success">
+              {active.course_code ?? active.course_name ?? courseName(active.course_id)}
             </span>
           )}
         </div>
@@ -68,7 +70,7 @@ export function StudentInlineDossierSection({ studentId }: { studentId: string }
             >
               {rows.map((r) => (
                 <option key={r.id} value={r.id}>
-                  {courseName(r.course_id)}
+                  {r.course_code ?? r.course_name ?? courseName(r.course_id)}
                 </option>
               ))}
             </Select>

@@ -1,5 +1,9 @@
+import { maskStudentIdentity } from '@/lib/mask-student-identity';
 import { useMemo, useState } from 'react';
-import { Eye, SlidersHorizontal } from 'lucide-react';
+import { Eye, SlidersHorizontal, X } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { toast } from 'sonner';
+import { isAggregateOnlyRole } from '@/auth/permissions';
 import {
   useListAdmissionCampuses,
   useListOnlineAdmissions,
@@ -34,18 +38,44 @@ const STATUS_FILTER_CHOICES: ReadonlyArray<[string, string]> = [
   ['REJECTED', 'Từ chối'],
 ];
 
+/** URL ?overdue=1 (hoặc =true) → bật lọc "tồn quá 3 ngày". */
+export function overdueFilterFromSearch(raw: string | null): boolean | undefined {
+  return raw === '1' || raw === 'true' ? true : undefined;
+}
+
+/** Bỏ tham số overdue khỏi URL khi người dùng bấm "Bỏ lọc". */
+export function clearOverdueSearch(search: URLSearchParams): URLSearchParams {
+  const next = new URLSearchParams(search);
+  next.delete('overdue');
+  return next;
+}
+
 export function OnlineAdmissionsTab() {
+  const role = useAuthStore((s) => s.user?.role);
+  if (isAggregateOnlyRole(role)) return null;
+  return <OnlineAdmissionsList />;
+}
+
+function OnlineAdmissionsList() {
   const permissions = useAuthStore((s) => s.permissions);
   const school = useOrgModel() === 'SCHOOL_ATTACHED';
+  const [searchParams, setSearchParams] = useSearchParams();
   const canExport = permissions.has('data:export');
   const canReview = school ? permissions.has('admission:write') : permissions.has('student:manage');
   const canConfigureCatalog =
     permissions.has('setting:manage') || permissions.has('course:manage');
 
-  const list = useServerList<{ status?: string; campus_code?: string; training_class_code?: string }>({
+  const list = useServerList<{
+    status?: string;
+    campus_code?: string;
+    training_class_code?: string;
+    overdue?: boolean;
+  }>({
     perPage: 10,
     sort: 'created_at',
     order: 'desc',
+    // Deep-link ?overdue=1 (từ ô "Tồn quá 3 ngày") bật sẵn bộ lọc.
+    filters: { overdue: overdueFilterFromSearch(searchParams.get('overdue')) },
   });
 
   const query = useListOnlineAdmissions(list.params);
@@ -57,6 +87,11 @@ export function OnlineAdmissionsTab() {
 
   const summary = query.data?.data.summary;
   const campuses = campusesQuery.data?.data ?? [];
+
+  const clearOverdue = () => {
+    list.setFilter('overdue', undefined);
+    setSearchParams(clearOverdueSearch(searchParams), { replace: true });
+  };
 
   const columns: ServerColumn<ApiOnlineAdmission>[] = useMemo(
     () => [
@@ -74,10 +109,15 @@ export function OnlineAdmissionsTab() {
           <div>
             <PersonCell name={row.full_name} />
             <div className="mt-0.5 text-xs text-muted-foreground">
-              {row.phone} · CCCD …{row.cccd_number.slice(-4)}
+              CCCD {maskStudentIdentity(row.cccd_number)}
             </div>
           </div>
         ),
+      },
+      {
+        id: 'phone',
+        header: 'Điện thoại',
+        cell: (row) => maskStudentIdentity(row.phone) || '—',
       },
       {
         id: 'campus',
@@ -121,11 +161,21 @@ export function OnlineAdmissionsTab() {
       },
       {
         id: 'docs',
-        header: 'Giấy tờ',
+        header: 'Ảnh',
         cell: (row) => {
-          const count = Object.keys(row.documents ?? {}).length;
-          return <span className="text-xs font-medium">{count} mục tệp</span>;
+          const portrait = row.documents?.portrait;
+          const hasPhoto = !!(portrait?.file_key || portrait?.files?.length);
+          return hasPhoto ? (
+            <Button variant="ghost" size="sm" onClick={() => setReviewingId(row.id)}>Xem ảnh</Button>
+          ) : <StatusBadge label="Thiếu ảnh" tone="warn" />;
         },
+      },
+      {
+        id: 'transfer',
+        header: 'Phần mềm nghiệp vụ',
+        cell: (row) => row.status === 'ENROLLED' && row.enrollment_id
+          ? <StatusBadge label="Đã tạo ghi danh" tone="good" />
+          : <span className="text-muted-foreground">Chưa chuyển</span>,
       },
       {
         id: 'status',
@@ -138,7 +188,7 @@ export function OnlineAdmissionsTab() {
               tone={admissionStatusBadgeTone(row.status)}
             />
             {row.student_code && (
-              <div className="mt-0.5 font-mono text-[11px] font-semibold text-emerald-800">
+              <div className="mt-0.5 font-mono text-[11px] font-semibold text-primary">
                 {row.student_code}
               </div>
             )}
@@ -177,14 +227,7 @@ export function OnlineAdmissionsTab() {
   );
 
   const summaryChips: ReadonlyArray<{ key: string; label: string; count: number }> = summary
-    ? school ? [
-        { key: 'PENDING,SUPPLEMENTED', label: 'Chờ xử lý', count: summary.pending + summary.supplemented },
-        { key: 'REVIEWING', label: 'Đang xem xét', count: summary.reviewing },
-        { key: 'NEED_SUPPLEMENT', label: 'Chờ thí sinh bổ sung', count: summary.need_supplement },
-        { key: 'APPROVED', label: 'Đã duyệt', count: summary.approved },
-        { key: 'ENROLLED', label: 'Đã tiếp nhận', count: summary.enrolled },
-        { key: 'REJECTED', label: 'Từ chối', count: summary.rejected },
-      ] : [
+    ? [
         { key: '', label: 'Tất cả', count: summary.total },
         { key: 'PENDING', label: 'Mới nộp', count: summary.pending },
         { key: 'REVIEWING', label: 'Đang xem xét', count: summary.reviewing },
@@ -198,16 +241,44 @@ export function OnlineAdmissionsTab() {
 
   return (
     <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button asChild variant="outline"><a href="/tuyen-sinh#thong-bao-tuyen-sinh" target="_blank" rel="noreferrer">Thông báo tuyển sinh</a></Button>
+        <Button variant="outline" onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(new URL('/tuyen-sinh', window.location.origin).href);
+            toast.success('Đã sao chép đường dẫn nộp hồ sơ');
+          } catch {
+            toast.error('Không thể sao chép đường dẫn');
+          }
+        }}>Sao chép link</Button>
+        <Button asChild variant="outline"><a href="/tuyen-sinh" target="_blank" rel="noreferrer">Mở trang</a></Button>
+        {canExport && <StudentExportMenu onExport={(bundle) => downloadOnlineAdmissionsExcel({
+          search: list.searchInput.trim() || undefined,
+          status: list.filters.status,
+          campus_code: list.filters.campus_code,
+          training_class_code: list.filters.training_class_code,
+          overdue: list.filters.overdue,
+        }, bundle)} />}
+      </div>
+      {list.filters.overdue && (
+        <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/40 px-3 py-2 text-sm">
+          <span>Đang lọc: hồ sơ tồn quá 3 ngày</span>
+          <Button variant="ghost" size="sm" onClick={clearOverdue}>
+            <X size={14} /> Bỏ lọc
+          </Button>
+        </div>
+      )}
       {summaryChips.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2">
           {summaryChips.map((chip) => {
             const active = (list.filters.status ?? '') === chip.key;
             return (
               <button
                 key={chip.key || 'all'}
                 type="button"
+                aria-pressed={active}
                 onClick={() => list.setFilter('status', chip.key || undefined)}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition ${
+                className={`flex min-h-16 flex-col items-start justify-center gap-1 rounded-lg border px-3 py-2 text-sm font-semibold transition ${
                   active
                     ? 'border-primary bg-primary text-primary-foreground'
                     : 'border-border bg-card text-foreground hover:border-primary'
@@ -262,7 +333,7 @@ export function OnlineAdmissionsTab() {
                 label="Lọc trạng thái"
                 value={list.filters.status ?? ''}
                 onChange={(v) => list.setFilter('status', v || undefined)}
-                choices={(school ? [STATUS_FILTER_CHOICES[0], ['PENDING,SUPPLEMENTED', 'Chờ xử lý'] as const, ...STATUS_FILTER_CHOICES.slice(1)] : STATUS_FILTER_CHOICES).map(([value, label]) => ({ value, label }))}
+                choices={STATUS_FILTER_CHOICES.map(([value, label]) => ({ value, label }))}
               />
             </div>
             <div className="w-48 max-w-full">
@@ -284,19 +355,6 @@ export function OnlineAdmissionsTab() {
                 onChange={(v) => list.setFilter('training_class_code', v || undefined)}
                 choices={[{value:'',label:'Hạng: tất cả'},...(classes.data?.data??[]).map(c=>({value:c.code,label:c.short_label||c.name}))]} />
             </div>}
-            {canExport && <StudentExportMenu
-              onExport={async (bundle) => {
-                await downloadOnlineAdmissionsExcel(
-                  {
-                    search: list.searchInput.trim() || undefined,
-                    status: list.filters.status,
-                    campus_code: list.filters.campus_code,
-                    training_class_code: list.filters.training_class_code,
-                  },
-                  bundle,
-                );
-              }}
-            />}
             {canConfigureCatalog && (
               <Button variant="outline" onClick={() => setConfigOpen(true)}>
                 <SlidersHorizontal size={15} />

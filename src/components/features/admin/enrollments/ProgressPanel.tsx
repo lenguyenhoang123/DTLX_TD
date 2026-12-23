@@ -6,6 +6,7 @@ import { EmptyState, Loading } from '@/components/shared/Feedback';
 import { canEditManualTrainingProgress } from '@/lib/business-workflow';
 import { getErrorMessage } from '@/utils/error';
 import { queryClient } from '@/lib/query-client';
+import { useIfMatchHeader } from '@/lib/if-match';
 import { useAuthStore } from '@/stores/auth';
 import { useGetEnrollmentProgress, useUpdateEnrollmentProgress } from '@/api/endpoints/enrollments/enrollments';
 import type { ProgressDomain } from '@/api/models/progressDomain';
@@ -19,7 +20,8 @@ export function ProgressPanel({ enrollment }: { enrollment: Enrollment }) {
   const user = useAuthStore((s) => s.user);
   const permissions = useAuthStore((s) => s.permissions);
   const canWrite = canEditManualTrainingProgress(user, permissions);
-  const save = useUpdateEnrollmentProgress();
+  const ifMatch = useIfMatchHeader('enrollments', enrollment.id, enrollment.version);
+  const save = useUpdateEnrollmentProgress({ request: { headers: ifMatch } });
   const [manual, setManual] = useState<{
     theory?: string; cabin?: string; km?: string; night?: string; auto?: string;
   } | null>(null);
@@ -27,7 +29,7 @@ export function ProgressPanel({ enrollment }: { enrollment: Enrollment }) {
   if (q.isPending) return <Loading label="Đang tải tiến độ..." />;
   if (q.isError)
     return (
-      <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-destructive">
+      <p role="alert" className="rounded-md bg-destructive-soft p-3 text-sm text-destructive">
         {getErrorMessage(q.error)}
       </p>
     );

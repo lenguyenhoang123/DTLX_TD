@@ -1,16 +1,39 @@
 import { useState } from 'react';
-import { Loading } from '@/components/shared/Feedback';
+import { EmptyState, Loading } from '@/components/shared/Feedback';
+import { Select } from '@/components/shared/Field';
 import { getErrorMessage } from '@/utils/error';
-import { useGetStudent } from '@/api/endpoints/students/students';
-import { cn } from '@/lib/utils';
+import { useGetStudent, useListStudentEnrollments } from '@/api/endpoints/students/students';
+import { Tabs } from '@/components/ui/premium-controls';
 import { DetailRow, StatusBadge } from '@/components/features/admin/common';
 import { StudentAlertsCard } from '@/components/features/admin/students/StudentAlertsCard';
-import { EnrollmentRows } from '@/components/features/admin/enrollments/EnrollmentRows';
 import { EkycPanel } from '@/components/features/admin/students/EkycPanel';
+import { StudentInlineDossierSection } from './StudentInlineDossierSection';
+import { StudentIdentityDetails } from './StudentIdentityDetails';
+import { StudentPrintPanel } from './StudentPrintPanel';
+import { EnrollmentExamHistory } from '../enrollments/EnrollmentExamHistory';
+import { ProgressPanel } from '../enrollments/ProgressPanel';
+import { useAuthStore } from '@/stores/auth';
+
+const tabs = [
+  { value: 'info', label: 'Thông tin và cảnh báo' },
+  { value: 'docs', label: 'Giấy tờ, ảnh' },
+  { value: 'progress', label: 'Tiến độ' },
+  { value: 'graduation', label: 'Tốt nghiệp' },
+  { value: 'exam', label: 'Sát hạch' },
+  { value: 'print', label: 'In mẫu, thẻ học viên' },
+] as const;
 
 export function StudentDetail({ studentId }: { studentId: string }) {
   const q = useGetStudent(studentId);
-  const [tab, setTab] = useState<'info' | 'enrollments'>('info');
+  const [tab, setTab] = useState<(typeof tabs)[number]['value']>('info');
+  const [enrollmentId, setEnrollmentId] = useState('');
+  const perms = useAuthStore((state) => state.permissions);
+  const courseTab = tab !== 'info' && tab !== 'docs';
+  const canReadTab = perms.has('enrollment:read') &&
+    ((tab !== 'graduation' && tab !== 'exam') || perms.has('exam:read'));
+  const enrollments = useListStudentEnrollments(studentId, { per_page: 50 }, {
+    query: { enabled: courseTab && canReadTab },
+  });
   if (q.isPending) return <Loading label="Đang tải hồ sơ..." />;
   if (q.isError || !q.data?.data)
     return (
@@ -20,37 +43,17 @@ export function StudentDetail({ studentId }: { studentId: string }) {
     );
   const s = q.data.data;
   const ekyc = (s.ekyc_info ?? {}) as Record<string, unknown>;
+  const rows = enrollments.data?.data ?? [];
+  const enrollment = rows.find((row) => row.id === enrollmentId) ?? rows[0];
   return (
-    <div>
-      <div className="mb-4 flex gap-1 border-b">
-        {(
-          [
-            ['info', 'Thông tin'],
-            ['enrollments', 'Ghi danh & giấy tờ'],
-          ] as const
-        ).map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => setTab(key)}
-            className={cn(
-              'border-b-2 px-3 py-2 text-sm font-medium',
-              tab === key
-                ? 'border-primary text-primary'
-                : 'border-transparent text-muted-foreground hover:text-foreground',
-            )}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+    <div className="min-w-0 space-y-4">
+      <Tabs label="Hồ sơ học viên" items={tabs} value={tab} onChange={setTab} />
       {tab === 'info' && (
         <div>
           <DetailRow label="Mã học viên">{s.code}</DetailRow>
           <DetailRow label="Họ tên">{s.full_name}</DetailRow>
-          <DetailRow label="CCCD">{s.cccd_number ?? '—'}</DetailRow>
+          <StudentIdentityDetails key={studentId} studentId={studentId} cccd_number={s.cccd_number} phone={s.phone} />
           <DetailRow label="Năm sinh">{s.birth_year ?? '—'}</DetailRow>
-          <DetailRow label="Điện thoại">{s.phone ?? '—'}</DetailRow>
           <DetailRow label="Địa chỉ">{s.address ?? '—'}</DetailRow>
           <DetailRow label="Định danh điện tử">
             {Object.keys(ekyc).length ? (
@@ -59,7 +62,6 @@ export function StudentDetail({ studentId }: { studentId: string }) {
               <StatusBadge label="Chưa xác thực" tone="warn" />
             )}
           </DetailRow>
-          <EkycPanel studentId={studentId} ekyc={ekyc} />
           <DetailRow label="Vi phạm C08">
             {(s.violations ?? []).length ? `${s.violations!.length} bản ghi` : 'Không'}
           </DetailRow>
@@ -68,17 +70,32 @@ export function StudentDetail({ studentId }: { studentId: string }) {
           </DetailRow>
           {/* ORM-054 ([D] §11.3 thẻ Thông tin) — cảnh báo của riêng
               HV trong hồ sơ, cùng nguồn với trang Cảnh báo chung. */}
-          <StudentAlertsCard studentId={studentId} />
+          {perms.has('alert:read') && <StudentAlertsCard studentId={studentId} />}
         </div>
       )}
-      {tab === 'enrollments' && (
+      {tab === 'docs' && (
         <div className="space-y-3">
-          <EnrollmentRows studentId={studentId} />
-          <p className="text-xs text-muted-foreground">
-            Bấm <b>Ảnh &amp; giấy tờ</b> ngay trên dòng khóa học để tải lên hoặc xem Ảnh chân dung,
-            CCCD, Giấy khám sức khỏe và các biểu mẫu pháp lý.
-          </p>
+          {perms.has('enrollment:read') ? <StudentInlineDossierSection studentId={studentId} />
+            : <EmptyState title="Bạn chưa được cấp quyền xem giấy tờ theo khóa học" />}
+          <EkycPanel studentId={studentId} ekyc={ekyc} />
         </div>
+      )}
+      {courseTab && (
+        !canReadTab ? <EmptyState title="Bạn chưa được cấp quyền xem thông tin này" />
+          : enrollments.isPending ? <Loading label="Đang tải ghi danh..." />
+          : enrollments.isError ? <p role="alert">{getErrorMessage(enrollments.error)}</p>
+          : !enrollment?.id ? <EmptyState title="Chưa có dữ liệu ghi danh khóa học" />
+          : <div className="space-y-3">
+              {rows.length > 1 && (
+                <Select aria-label="Chọn khóa ghi danh" value={enrollment.id} onChange={(event) => setEnrollmentId(event.target.value)}>
+                  {rows.map((row) => <option key={row.id} value={row.id}>{row.course_code ?? row.course_name ?? 'Khóa học'}</option>)}
+                </Select>
+              )}
+              {tab === 'progress' && <ProgressPanel key={enrollment.id} enrollment={enrollment} />}
+              {tab === 'graduation' && <EnrollmentExamHistory key={enrollment.id} enrollmentId={enrollment.id} kind="GRADUATION" />}
+              {tab === 'exam' && <EnrollmentExamHistory key={enrollment.id} enrollmentId={enrollment.id} kind="OFFICIAL_EXAM" />}
+              {tab === 'print' && <StudentPrintPanel key={enrollment.id} student={s} enrollment={enrollment} />}
+            </div>
       )}
     </div>
   );

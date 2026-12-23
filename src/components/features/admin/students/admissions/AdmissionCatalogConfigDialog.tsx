@@ -492,7 +492,7 @@ export function AdmissionCatalogManager({
                       key={tc.code}
                       className={`flex cursor-pointer items-start gap-2 rounded-lg border p-2 text-xs transition ${
                         checked
-                          ? 'border-emerald-600 bg-emerald-50/70 text-emerald-950'
+                          ? 'border-primary bg-primary/10 text-foreground'
                           : 'border-border bg-card text-foreground'
                       }`}
                     >
@@ -591,7 +591,7 @@ export function AdmissionCatalogManager({
                               previewCodes.map((c) => (
                                 <span
                                   key={c}
-                                  className="rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-emerald-900"
+                                  className="rounded border border-primary/30 bg-primary/10 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-primary"
                                 >
                                   {c}
                                 </span>
@@ -651,7 +651,7 @@ export function AdmissionCatalogManager({
                                 type="button"
                                 variant="ghost"
                                 size="sm"
-                                className="text-destructive hover:bg-red-50 hover:text-destructive"
+                                className="text-destructive hover:bg-destructive-soft hover:text-destructive"
                                 title={`Xoá nơi ghi danh ${cp.code}`}
                                 onClick={() => setDeletingCampus(cp)}
                               >
@@ -860,8 +860,8 @@ export function AdmissionCatalogManager({
       ) : (
         <div className="space-y-3">
           {/* Campus Switcher Pills for Per-Campus Training Classes */}
-          <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/40 p-3">
-            <div className="mb-2 text-xs font-bold uppercase tracking-wider text-emerald-950">
+          <div className="rounded-xl border border-primary/25 bg-primary/5 p-3">
+            <div className="mb-2 text-xs font-bold uppercase tracking-wider text-primary">
               Chọn cơ sở ghi danh để bật / tắt hạng đào tạo tương ứng
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -875,8 +875,8 @@ export function AdmissionCatalogManager({
                     onClick={() => setSelectedCampusScope(cp.code)}
                     className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
                       active
-                        ? 'border-emerald-700 bg-emerald-700 text-white shadow-sm'
-                        : 'border-border bg-white text-foreground hover:border-emerald-600'
+                        ? 'border-primary bg-primary text-white shadow-sm'
+                        : 'border-border bg-white text-foreground hover:border-primary'
                     }`}
                   >
                     <span>
@@ -905,7 +905,7 @@ export function AdmissionCatalogManager({
               </button>
             </div>
             {activeCampusObj && (
-              <p className="mt-2 text-xs text-emerald-950">
+              <p className="mt-2 text-xs text-primary">
                 Đang cấu hình danh mục hạng mở tuyển sinh riêng cho:{' '}
                 <strong>{activeCampusObj.name}</strong> ({activeCampusObj.short_name}). Bấm vào cột{' '}
                 <strong>Mở tại {activeCampusObj.short_name}</strong> để bật hoặc ẩn từng hạng ở cơ
@@ -1020,7 +1020,7 @@ export function AdmissionCatalogManager({
                             {classCampuses.map((cc) => (
                               <span
                                 key={cc}
-                                className="rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-emerald-900"
+                                className="rounded border border-primary/30 bg-primary/10 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-primary"
                               >
                                 {cc}
                               </span>

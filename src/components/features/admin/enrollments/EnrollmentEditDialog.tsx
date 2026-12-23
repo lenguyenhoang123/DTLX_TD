@@ -6,6 +6,7 @@ import { FormDialog } from '@/components/shared/FormDialog';
 import { Loading } from '@/components/shared/Feedback';
 import { getErrorMessage } from '@/utils/error';
 import { queryClient } from '@/lib/query-client';
+import { useIfMatchHeader } from '@/lib/if-match';
 import { useAuthStore } from '@/stores/auth';
 import {
   isAggregateOnlyRole,
@@ -31,7 +32,8 @@ function EnrollmentEditForm({ enrollment, onClose }: { enrollment: Enrollment; o
     !isEntityScopedRole(role) && !isAggregateOnlyRole(role);
   const canInstructor = permissions.has('instructor:read');
   const instructors = useListInstructors({ per_page: 100 }, { query: { enabled: canInstructor } });
-  const update = useUpdateEnrollment();
+  const ifMatch = useIfMatchHeader('enrollments', enrollment.id, enrollment.version);
+  const update = useUpdateEnrollment({ request: { headers: ifMatch } });
   const lock = useRef(false);
   const [assigned, setAssigned] = useState(enrollment.instructor_id ?? '');
   const [contact, setContact] = useState(enrollment.contact_instructor_id ?? '');

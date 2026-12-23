@@ -1,3 +1,4 @@
+import { maskStudentIdentity } from '@/lib/mask-student-identity';
 import { useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Camera, QrCode } from 'lucide-react';
@@ -79,7 +80,7 @@ export function IntakeDialog({ onClose, existing }: { onClose: () => void; exist
       qr_data: '',
       code: existing?.code ?? '',
       full_name: existing?.full_name ?? '',
-      cccd_number: existing?.cccd_number ?? '',
+      cccd_number: '',
       birth_year: existing?.birth_year ? String(existing.birth_year) : '',
       phone: existing?.phone ?? '',
       address: existing?.address ?? '',
@@ -133,7 +134,7 @@ export function IntakeDialog({ onClose, existing }: { onClose: () => void; exist
       );
     } else if (d.cccd_exists) {
       setCccdWarning(
-        `CCCD ${d.cccd_number} đã có hồ sơ${d.existing_student_code ? ` (${d.existing_student_code})` : ' ngoài phạm vi của bạn'} — mở hồ sơ hiện có để ghi danh, không tạo trùng.`,
+        `CCCD ${maskStudentIdentity(d.cccd_number)} đã có hồ sơ${d.existing_student_code ? ` (${d.existing_student_code})` : ' ngoài phạm vi của bạn'} — mở hồ sơ hiện có để ghi danh, không tạo trùng.`,
       );
     }
     toast.success('Đã đọc QR — kiểm tra lại trước khi lưu (đọc QR ≠ xác thực định danh)');
@@ -340,7 +341,7 @@ export function IntakeDialog({ onClose, existing }: { onClose: () => void; exist
         {!savedId && (
           <div className="rounded-md border p-3">
             <Field
-              label="Payload QR CCCD"
+              label="Nội dung mã QR căn cước"
               hint="Dạng: cccd|cmnd_cũ|họ tên|ddMMyyyy|giới tính|địa chỉ|…"
             >
               <div className="flex flex-col gap-2 sm:flex-row">
@@ -379,7 +380,7 @@ export function IntakeDialog({ onClose, existing }: { onClose: () => void; exist
               bị này, ảnh không được lưu lại.
             </p>
             {cccdWarning && (
-              <p role="alert" className="mt-2 rounded-md bg-amber-50 p-2 text-sm text-amber-800">
+              <p role="alert" className="mt-2 rounded-md bg-warning-soft p-2 text-sm text-warning">
                 {cccdWarning}
               </p>
             )}
@@ -388,7 +389,7 @@ export function IntakeDialog({ onClose, existing }: { onClose: () => void; exist
         {savedId && (
           <p
             role="status"
-            className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800"
+            className="rounded-md border border-warning/30 bg-warning-soft p-3 text-sm text-warning"
           >
             Hồ sơ gốc đã có. Không tạo lại hoặc sửa hồ sơ tại bước này. {cccdWarning}
           </p>
@@ -407,13 +408,13 @@ export function IntakeDialog({ onClose, existing }: { onClose: () => void; exist
             <Input readOnly={!!savedId} {...register('full_name')} />
           </Field>
           <Field label="Số CCCD" error={errors.cccd_number?.message}>
-            <Input readOnly={!!savedId} {...register('cccd_number')} />
+            {savedId ? <span>{maskStudentIdentity(existing?.cccd_number ?? watch('cccd_number'))}</span> : <Input type="password" inputMode="numeric" autoComplete="off" {...register('cccd_number')} />}
           </Field>
           <Field label="Năm sinh" error={errors.birth_year?.message}>
             <Input type="number" min={1900} readOnly={!!savedId} {...register('birth_year')} />
           </Field>
           <Field label="Điện thoại" error={errors.phone?.message}>
-            <Input readOnly={!!savedId} {...register('phone')} />
+            {savedId ? <span>{maskStudentIdentity(existing?.phone ?? watch('phone'))}</span> : <Input type="password" inputMode="tel" autoComplete="off" {...register('phone')} />}
           </Field>
           <Field label="Địa chỉ" error={errors.address?.message} className="sm:col-span-3">
             <Input readOnly={!!savedId} {...register('address')} />
@@ -515,7 +516,7 @@ export function IntakeDialog({ onClose, existing }: { onClose: () => void; exist
         <fieldset
           disabled={pending}
           className={`space-y-3 rounded-md border p-3 ${
-            isUpgradeCourse ? 'border-amber-300 bg-amber-50/40' : ''
+            isUpgradeCourse ? 'border-warning/30 bg-warning-soft/40' : ''
           }`}
         >
           <legend className="px-1 text-xs font-medium text-muted-foreground">
@@ -599,7 +600,7 @@ export function IntakeDialog({ onClose, existing }: { onClose: () => void; exist
         </fieldset>
 
         {errors.root?.message && (
-          <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-destructive">
+          <p role="alert" className="rounded-md bg-destructive-soft p-3 text-sm text-destructive">
             {errors.root.message}
           </p>
         )}
