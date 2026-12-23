@@ -50,13 +50,15 @@ export function LegalTimelinePanel() {
                 />
               </div>
               <p className="mt-0.5 text-sm text-muted-foreground">
-                <button
-                  className="font-medium hover:underline"
-                  title="Tải văn bản"
-                  onClick={() => openDownload(it.document_id)}
-                >
-                  {it.document_title}
-                </button>
+                {it.has_file === false ? it.document_title : (
+                  <button
+                    className="font-medium hover:underline"
+                    title="Tải văn bản"
+                    onClick={() => openDownload(it.document_id)}
+                  >
+                    {it.document_title}
+                  </button>
+                )}
                 {it.doc_no ? ` — ${it.doc_no}` : ''}
                 {it.basis ? ` · căn cứ: ${it.basis}` : ''}
                 {it.owner ? ` · phụ trách: ${it.owner}` : ''}
