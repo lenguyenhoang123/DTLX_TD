@@ -18,6 +18,7 @@ import { MetricCard as StatCard } from '@/components/features/admin/MetricCard';
 import { fmtMoney } from '@/components/features/admin/format';
 import { downloadCsv } from '@/components/features/admin/download';
 import { panel } from '@/components/features/admin/finance/finance-panel';
+import { FinanceMonthlyChart, vnYear } from '@/components/features/admin/finance/overview/FinanceMonthlyChart';
 
 const EXPENSE_KINDS: Record<string, string> = {
   FUEL: 'Xăng dầu',
@@ -102,7 +103,10 @@ export function FinanceOverviewPage({ path }: { path: (p: string) => string }) {
   const setFilter = (k: string, v?: string) => setFilterState((f) => ({ ...f, [k]: v }));
   const perms = useAuthStore((s2) => s2.permissions);
   const canDash = hasPermission(perms, 'dashboard:read');
+  const [chartYear, setChartYear] = useState(vnYear);
   const query = useDashboardFinance(filter);
+  // Truy vấn riêng để đổi năm chỉ tải lại biểu đồ, không tải lại cả trang.
+  const chart = useDashboardFinance({ year: chartYear });
   const overview = useDashboardOverview(filter, { query: { enabled: canDash } });
   const training = useDashboardTraining(filter, { query: { enabled: canDash } });
   const exam = useDashboardExam(filter, { query: { enabled: canDash } });
@@ -161,6 +165,32 @@ export function FinanceOverviewPage({ path }: { path: (p: string) => string }) {
             hint="Khoản tiền đã thực chi"
           />
         </div>
+      </div>
+
+      <div className="ops-dashboard-section">
+        <h2>Doanh thu và chi phí theo tháng</h2>
+        <p className="mb-3 text-sm text-muted-foreground">
+          Chỉ tiền đã thu/đã chi thật, không gồm tiền thu hộ (lệ phí sát hạch, xét
+          tốt nghiệp, tập sân). Số tổng 12 tháng khớp báo cáo tài chính kỳ cùng
+          năm.
+        </p>
+        {chart.isPending ? (
+          <Loading />
+        ) : chart.isError ? (
+          <div role="alert" className="flex items-center gap-3 text-sm">
+            Không tải được số liệu theo tháng.
+            <Button variant="outline" onClick={() => void chart.refetch()}>
+              Thử lại
+            </Button>
+          </div>
+        ) : (
+          <FinanceMonthlyChart
+            months={chart.data?.data?.monthly}
+            year={chartYear}
+            years={Array.from({ length: 6 }, (_, i) => vnYear() - i)}
+            onYearChange={setChartYear}
+          />
+        )}
       </div>
 
       <Tabs
