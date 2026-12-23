@@ -86,4 +86,21 @@ describe('QuotaTab', () => {
     mock.user = { role: 'INVESTOR' };
     expect(render()).not.toContain('Số suất chưa chia');
   });
+
+  it('báo vượt, đã đủ và còn lại theo hiệu số đã nộp với được nộp', () => {
+    mock.permissions = new Set(['quota:lock']);
+    mock.user = { role: 'DIRECTOR' };
+    mock.locked = [
+      { id: 'a', investor_code: 'A', allocated_slots: 22, submitted_slots: 25 },
+      { id: 'b', investor_code: 'B', allocated_slots: 10, submitted_slots: 10 },
+      { id: 'c', investor_code: 'C', allocated_slots: 8, submitted_slots: 3 },
+    ];
+    const html = renderToStaticMarkup(
+      <QuotaTab course={{ id: 'course', quota_locked: true, target_students: 40 }} />,
+    );
+    expect(html).toContain('Vượt 3');
+    expect(html).toContain('Đã đủ');
+    expect(html).toContain('Còn 5');
+    expect(html).not.toContain('Còn nhận');
+  });
 });

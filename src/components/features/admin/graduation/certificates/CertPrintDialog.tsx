@@ -69,8 +69,8 @@ export function CertPrintDialog({ cert, onClose }: { cert: CertificateView | nul
             </DetailRow>
           </div>
           <p className="text-xs text-muted-foreground">
-            Số chứng chỉ cấp KHI IN lần đầu — in lại dùng lại số cũ, không sinh số mới. Biểu mẫu
-            pháp lý (phôi) chưa có — chỉ là dữ liệu preview/in nội bộ.
+            Số chứng chỉ cấp khi in lần đầu — in lại dùng lại số cũ, không sinh số mới. Biểu mẫu
+            pháp lý (phôi) chưa có — chỉ là dữ liệu xem trước/in nội bộ.
           </p>
           {d?.cert_no || d?.issued ? (
             <div className="flex gap-2">

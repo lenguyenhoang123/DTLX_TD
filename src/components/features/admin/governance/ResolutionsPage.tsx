@@ -513,7 +513,7 @@ function ResultDialog({
       onOpenChange={(o) => !o && onClose()}
       pending={record.isPending}
       title={`Ghi kết quả — ${resolution.number}`}
-      description="Kết quả là bất biến sau khi ghi — nghị quyết chuyển DONE/CANCELLED và đóng lại."
+      description="Kết quả không thể sửa sau khi ghi. Nghị quyết sẽ chuyển Hoàn thành hoặc Huỷ rồi đóng lại."
     >
       <div className="space-y-4">
         <Field label="Trạng thái kết thúc">

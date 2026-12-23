@@ -3,16 +3,15 @@ import { getErrorMessage } from '@/utils/error';
 import { useExamHistory, useListExamSessions } from '@/api/endpoints/examination/examination';
 import { StatusBadge } from '@/components/features/admin/common';
 import { fmtDate } from '@/components/features/admin/format';
-import { partLabel } from '@/components/features/admin/examination/exam-meta';
+import { partLabel, PART_RESULT_LABELS } from '@/components/features/admin/examination/exam-meta';
+import { statusLabel } from '@/lib/audit-labels';
 
 const examPartLabel = partLabel;
 
-const PART_RESULT_LABELS: Record<string, string> = {
-  PASS: 'Đạt',
-  FAIL: 'Trượt',
-  ABSENT: 'Vắng',
-  NOT_TAKEN: 'Chưa thi',
-};
+function examResultLabel(result?: string | null) {
+  if (!result) return '—';
+  return PART_RESULT_LABELS[result] ?? statusLabel(result) ?? 'Chưa xác định';
+}
 
 export function EnrollmentExamHistory({
   enrollmentId,
@@ -55,7 +54,7 @@ export function EnrollmentExamHistory({
       <div key={c.id} className="border-b py-2 text-sm last:border-none">
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge
-            label={c.result_status ?? '—'}
+            label={examResultLabel(c.result_status)}
             tone={
               c.result_status === 'PASS'
                 ? 'good'
@@ -74,7 +73,7 @@ export function EnrollmentExamHistory({
           <p className="mt-1 text-muted-foreground">
             {entries
               .map(([k, v]) =>
-                `${examPartLabel(k)}: ${v.score ?? '—'} (${PART_RESULT_LABELS[v.result ?? ''] ?? v.result ?? '—'})`,
+                `${examPartLabel(k)}: ${v.score ?? '—'} (${examResultLabel(v.result)})`,
               )
               .join(' · ')}
           </p>

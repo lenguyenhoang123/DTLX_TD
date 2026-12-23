@@ -25,6 +25,7 @@ import { useCoursePicker } from '@/components/features/admin/graduation/useCours
 import { CertPrintDialog } from '@/components/features/admin/graduation/certificates/CertPrintDialog';
 import { BatchCertDialog } from '@/components/features/admin/graduation/certificates/BatchCertDialog';
 import { CardPrintDialog } from '@/components/features/admin/graduation/certificates/CardPrintDialog';
+import { CardPreviewStrip } from '@/components/features/admin/graduation/certificates/CardPreviewStrip';
 import { DossierDialog } from '@/components/features/admin/graduation/certificates/DossierDialog';
 import { GplxIssuanceDialog } from './GplxIssuanceDialog';
 import { GPLX_STATUS_META } from './gplx-status';
@@ -175,6 +176,11 @@ export function CertificatesPage() {
           )}
         </div>
       </div>
+      {courseId && tab === 'cards' && !q.isPending && !q.isError && rows.length > 0 && (
+        <div className={`${panel} space-y-3`}>
+          <CardPreviewStrip certs={rows} course={courses.data?.data?.find((c) => c.id === courseId)} />
+        </div>
+      )}
       {courseId &&
         (q.isPending ? (
           <Loading label="Đang tải danh sách..." />
@@ -362,9 +368,12 @@ export function CertificatesPage() {
                           Hồ sơ
                         </Button>
                       ) : (
-                        <Button variant="outline" onClick={() => setViewing(c)}>
+                        <Button
+                          variant="outline"
+                          onClick={() => tab === 'cards' ? setCardBatch([c]) : setViewing(c)}
+                        >
                           <Eye size={14} />
-                          Xem / in
+                          {tab === 'cards' ? 'Xem trước / in thẻ' : 'Xem / in chứng chỉ'}
                         </Button>
                       )}
                     </td>

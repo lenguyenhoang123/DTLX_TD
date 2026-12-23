@@ -32,7 +32,7 @@ export const RESULT_TONE: Record<string, 'good' | 'bad' | 'warn' | 'muted'> = {
 
 export const PART_RESULT_LABELS: Record<string, string> = {
   PASS: 'Đạt',
-  FAIL: 'Trượt',
+  FAIL: 'Không đạt',
   ABSENT: 'Vắng',
   NOT_TAKEN: 'Chưa thi',
 };

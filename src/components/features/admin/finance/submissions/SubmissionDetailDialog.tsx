@@ -9,7 +9,8 @@ import type { SubmissionView } from '@/api/models';
 import { DetailRow } from '@/components/features/admin/common';
 import { fmtDate, fmtDateTime, fmtMoney, PAYMENT_METHODS } from '@/components/features/admin/format';
 import { printPages } from '@/lib/print';
-import { submissionBadge, type SubmissionExt } from '@/components/features/admin/finance/submissions/submission-meta';
+import { fieldLabel } from '@/lib/audit-labels';
+import { submissionApprovalBadge, type SubmissionExt } from '@/components/features/admin/finance/submissions/submission-meta';
 import { detailsOf } from '@/components/features/admin/finance/billing-shared';
 import { submissionReceiptHtml } from '@/components/features/admin/finance/submissions/submission-print';
 import { HistoryDisclosure } from '@/components/features/admin/operations/audit/HistoryDisclosure';
@@ -77,7 +78,7 @@ export function SubmissionDetailDialog({
         <div className="space-y-3 text-sm">
           <div className="grid grid-cols-2 gap-x-4">
             <DetailRow label="Ngày lập">{fmtDateTime(view.created_at)}</DetailRow>
-            <DetailRow label="Trạng thái">{submissionBadge(view.approval_status)}</DetailRow>
+            <DetailRow label="Trạng thái">{submissionApprovalBadge(view.approval_status)}</DetailRow>
             <DetailRow label="Khóa học">{String(d.course_code ?? '—')}</DetailRow>
             <DetailRow label="Số hồ sơ">{(d.enrollment_ids ?? []).length}</DetailRow>
             <DetailRow label="Tổng phải thu">{fmtMoney(view.amount)}</DetailRow>
@@ -106,8 +107,7 @@ export function SubmissionDetailDialog({
                 <table>
                 <thead>
                   <tr className="border-b text-left">
-                    <th className="p-1">Mã phí</th>
-                    <th className="p-1">Tên</th>
+                    <th className="p-1">Khoản thu</th>
                     <th className="p-1 text-right">Đơn giá</th>
                     <th className="p-1 text-right">SL</th>
                     <th className="p-1 text-right">Thành tiền</th>
@@ -116,8 +116,7 @@ export function SubmissionDetailDialog({
                 <tbody>
                   {(d.fee_items ?? []).map((f, i) => (
                     <tr key={i} className="border-b last:border-none">
-                      <td className="p-1">{f.fee_code}</td>
-                      <td className="p-1">{f.fee_name}</td>
+                      <td className="p-1">{f.fee_name || fieldLabel(f.fee_code) || '—'}</td>
                       <td className="p-1 text-right">{fmtMoney(f.unit_amount)}</td>
                       <td className="p-1 text-right">{f.quantity}</td>
                       <td className="p-1 text-right">{fmtMoney(f.total_amount)}</td>
