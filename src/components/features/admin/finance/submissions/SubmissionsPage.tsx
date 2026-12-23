@@ -11,7 +11,7 @@ import { useServerList } from '@/hooks/use-server-list';
 import { getErrorMessage } from '@/utils/error';
 import { queryClient } from '@/lib/query-client';
 import { useAuthStore } from '@/stores/auth';
-import { exportSubmissions, getListSubmissionsQueryKey, useCancelSubmission, usePaySubmission, useRefundSubmission, useListSubmissions } from '@/api/endpoints/finance/finance';
+import { exportSubmissions, getListSubmissionsQueryKey, uploadSubmissionProof, useCancelSubmission, usePaySubmission, useRefundSubmission, useListSubmissions } from '@/api/endpoints/finance/finance';
 import { useListInvestors } from '@/api/endpoints/investors/investors';
 import type { SubmissionView } from '@/api/models';
 import { fmtDateTime, fmtMoney } from '@/components/features/admin/format';
@@ -19,6 +19,7 @@ import { downloadCsv } from '@/components/features/admin/download';
 import { panel, detailsOf } from '@/components/features/admin/finance/billing-shared';
 import { SUBMISSION_STATUS, submissionBadge, type SubmissionExt } from '@/components/features/admin/finance/submissions/submission-meta';
 import { PaymentFormDialog } from '@/components/features/admin/finance/payments/PaymentFormDialog';
+import { recordWithProof } from '@/components/features/admin/finance/payments/payment-proof';
 import { SubmissionCreateDialog } from '@/components/features/admin/finance/submissions/SubmissionCreateDialog';
 import { SubmissionDetailDialog } from '@/components/features/admin/finance/submissions/SubmissionDetailDialog';
 
@@ -233,13 +234,20 @@ export function SubmissionsPage() {
           title={`Ghi nhận thanh toán — còn nợ ${fmtMoney(paying?.outstanding)}`}
           hint="Ghi nhiều lần tới hết số phải thu; tích chọn 'Cho phép thu vượt' nếu NĐT chuyển dư."
           showAllowOverpay
+          showProof
           defaultAmount={paying.outstanding && paying.outstanding > 0 ? paying.outstanding : undefined}
-          onSubmit={async (v) => {
+          onSubmit={async (v, proof) => {
             if (!paying?.id) return;
-            await pay.mutateAsync({
-              id: paying.id,
-              data: v,
-            });
+            const id = paying.id;
+            // Hai bước: tải chứng từ lấy file_key → đính vào entry.
+            // Tải lỗi thì ném ra, KHÔNG ghi nhận tiền.
+            await recordWithProof(
+              proof,
+              async (file) => (await uploadSubmissionProof(id, { file })).data?.file_key,
+              async (proofKey) => {
+                await pay.mutateAsync({ id, data: { ...v, proof_key: proofKey } });
+              },
+            );
             toast.success('Đã ghi nhận thanh toán');
             void queryClient.invalidateQueries({ queryKey: getListSubmissionsQueryKey() });
           }}
@@ -251,13 +259,19 @@ export function SubmissionsPage() {
           onClose={() => setRefunding(null)}
           title={`Hoàn tiền thu dư — tối đa ${fmtMoney(refunding.overpaid_amount)}`}
           hint="Ghi nhận phiếu chi hoàn lại khoản thu dư trên phiếu nộp hồ sơ."
+          showProof
           defaultAmount={refunding.overpaid_amount}
-          onSubmit={async (v) => {
+          onSubmit={async (v, proof) => {
             if (!refunding.id) return;
-            await refund.mutateAsync({
-              id: refunding.id,
-              data: v,
-            });
+            const id = refunding.id;
+            // Hoàn tiền cũng giữ ảnh chứng từ; upload lỗi thì không ghi.
+            await recordWithProof(
+              proof,
+              async (file) => (await uploadSubmissionProof(id, { file })).data?.file_key,
+              async (proofKey) => {
+                await refund.mutateAsync({ id, data: { ...v, proof_key: proofKey } });
+              },
+            );
             toast.success('Đã hoàn tiền thu dư');
             void queryClient.invalidateQueries({ queryKey: getListSubmissionsQueryKey() });
           }}

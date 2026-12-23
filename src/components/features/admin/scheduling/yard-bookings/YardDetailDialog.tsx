@@ -165,6 +165,9 @@ export function YardDetailDialog({ booking, onClose }: { booking: YardBookingVie
         </div>
       </div>
       <PaymentFormDialog
+        // Đổi học viên/chế độ là đổi phiếu: không giữ số tiền và ảnh
+        // của lần trước (dialog luôn được mount).
+        key={`${payingPart?.p.participant_id ?? 'none'}-${payingPart?.mode ?? ''}`}
         open={!!payingPart}
         onClose={() => setPayingPart(null)}
         title={
