@@ -126,28 +126,31 @@ export default function TasksPage({ schoolPath }: { schoolPath?: (page: string) 
               <Pencil className="h-4 w-4" />
             </Button>
           </Can>
-          <Can permission="task:update">
-            <Button
-              variant="ghost"
-              className="ops-row-action"
-              title="Cập nhật tiến độ"
-              aria-label="Cập nhật tiến độ"
-              disabled={!openState(t)}
-              onClick={() => setProgressing(t)}
-            >
-              <PlayCircle className="h-4 w-4" />
-            </Button>
-            <Button
-              variant="ghost"
-              className="ops-row-action"
-              title="Hoàn thành"
-              aria-label="Hoàn thành"
-              disabled={!openState(t)}
-              onClick={() => setCompleting(t)}
-            >
-              <CheckCircle2 className="h-4 w-4" />
-            </Button>
-          </Can>
+          {(permissions.has('task:manage') ||
+            (permissions.has('task:update') && t.assignee_user_id === me?.id)) && (
+            <>
+              <Button
+                variant="ghost"
+                className="ops-row-action"
+                title="Cập nhật tiến độ"
+                aria-label="Cập nhật tiến độ"
+                disabled={!openState(t)}
+                onClick={() => setProgressing(t)}
+              >
+                <PlayCircle className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                className="ops-row-action"
+                title="Hoàn thành"
+                aria-label="Hoàn thành"
+                disabled={!openState(t)}
+                onClick={() => setCompleting(t)}
+              >
+                <CheckCircle2 className="h-4 w-4" />
+              </Button>
+            </>
+          )}
         </div>
       ),
     },

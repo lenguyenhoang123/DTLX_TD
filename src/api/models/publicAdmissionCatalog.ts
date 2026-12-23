@@ -17,6 +17,7 @@ import type { PublicAdmissionCatalogCenter } from './publicAdmissionCatalogCente
 import type { AdmissionCampus } from './admissionCampus';
 import type { TrainingClass } from './trainingClass';
 import type { PublicCatalogCourse } from './publicCatalogCourse';
+import type { PublicCatalogProgram } from './publicCatalogProgram';
 import type { AdmissionDocSpec } from './admissionDocSpec';
 import type { PublicAdmissionCatalogTrainingPrograms } from './publicAdmissionCatalogTrainingPrograms';
 
@@ -25,6 +26,8 @@ export interface PublicAdmissionCatalog {
   campuses: AdmissionCampus[];
   classes: TrainingClass[];
   courses: PublicCatalogCourse[];
+  /** Định mức chương trình theo hạng (flat layer của training.programs) cho card đào tạo trên trang public. */
+  programs: PublicCatalogProgram[];
   doc_slots: AdmissionDocSpec[];
   max_upload_mb: number;
   /** Training programs by campus and license class. An empty campus key contains center-wide programs. */
