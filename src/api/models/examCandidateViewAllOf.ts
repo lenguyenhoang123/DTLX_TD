@@ -21,6 +21,12 @@ export type ExamCandidateViewAllOf = {
   full_name?: string;
   course_id?: string;
   course_code?: string;
+  /** Hạng đào tạo của khoá (hiển thị ở bảng thí sinh kỳ sát hạch). */
+  license_class?: string;
+  /** Giáo viên phụ trách của enrollment. */
+  instructor_name?: string;
+  /** Nhà đầu tư phụ trách của enrollment. */
+  investor_name?: string;
   session_type?: ExamSessionType;
   eligibility?: EligibilityResult;
 };

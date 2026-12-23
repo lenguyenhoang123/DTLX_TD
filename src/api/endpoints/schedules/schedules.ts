@@ -45,12 +45,14 @@ import type {
   ParticipantResponse,
   PlanDraftResponse,
   PlanParams,
+  PreconditionRequiredResponse,
   ScheduleListResponse,
   ScheduleResponse,
   UnauthorizedResponse,
   UpdateParticipantRequest,
   UpdateScheduleRequest,
-  ValidationErrorResponse
+  ValidationErrorResponse,
+  VersionConflictResponse
 } from '../../models';
 
 import { customInstance } from '../../mutator/custom-instance';
@@ -645,7 +647,7 @@ export const updateSchedule = (
   
 
 
-export const getUpdateScheduleMutationOptions = <TError = NotFoundResponse | ErrorResponse,
+export const getUpdateScheduleMutationOptions = <TError = NotFoundResponse | ErrorResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSchedule>>, TError,{id: string;data: UpdateScheduleRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof updateSchedule>>, TError,{id: string;data: UpdateScheduleRequest}, TContext> => {
 
@@ -672,12 +674,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type UpdateScheduleMutationResult = NonNullable<Awaited<ReturnType<typeof updateSchedule>>>
     export type UpdateScheduleMutationBody = UpdateScheduleRequest
-    export type UpdateScheduleMutationError = NotFoundResponse | ErrorResponse
+    export type UpdateScheduleMutationError = NotFoundResponse | ErrorResponse | PreconditionRequiredResponse
 
     /**
  * @summary Cập nhật lịch (re-check conflicts)
  */
-export const useUpdateSchedule = <TError = NotFoundResponse | ErrorResponse,
+export const useUpdateSchedule = <TError = NotFoundResponse | ErrorResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSchedule>>, TError,{id: string;data: UpdateScheduleRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateSchedule>>,
@@ -706,7 +708,7 @@ export const deleteSchedule = (
   
 
 
-export const getDeleteScheduleMutationOptions = <TError = NotFoundResponse,
+export const getDeleteScheduleMutationOptions = <TError = NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSchedule>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof deleteSchedule>>, TError,{id: string}, TContext> => {
 
@@ -733,12 +735,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type DeleteScheduleMutationResult = NonNullable<Awaited<ReturnType<typeof deleteSchedule>>>
     
-    export type DeleteScheduleMutationError = NotFoundResponse
+    export type DeleteScheduleMutationError = NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Xóa mềm lịch (cascade participants)
  */
-export const useDeleteSchedule = <TError = NotFoundResponse,
+export const useDeleteSchedule = <TError = NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSchedule>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof deleteSchedule>>,
@@ -772,7 +774,7 @@ export const addScheduleParticipant = (
   
 
 
-export const getAddScheduleParticipantMutationOptions = <TError = ValidationErrorResponse | ErrorResponse,
+export const getAddScheduleParticipantMutationOptions = <TError = ValidationErrorResponse | ErrorResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addScheduleParticipant>>, TError,{id: string;data: AddParticipantRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof addScheduleParticipant>>, TError,{id: string;data: AddParticipantRequest}, TContext> => {
 
@@ -799,12 +801,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type AddScheduleParticipantMutationResult = NonNullable<Awaited<ReturnType<typeof addScheduleParticipant>>>
     export type AddScheduleParticipantMutationBody = AddParticipantRequest
-    export type AddScheduleParticipantMutationError = ValidationErrorResponse | ErrorResponse
+    export type AddScheduleParticipantMutationError = ValidationErrorResponse | ErrorResponse | PreconditionRequiredResponse
 
     /**
  * @summary Thêm học viên vào lịch
  */
-export const useAddScheduleParticipant = <TError = ValidationErrorResponse | ErrorResponse,
+export const useAddScheduleParticipant = <TError = ValidationErrorResponse | ErrorResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addScheduleParticipant>>, TError,{id: string;data: AddParticipantRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof addScheduleParticipant>>,
@@ -837,7 +839,7 @@ export const updateScheduleParticipant = (
   
 
 
-export const getUpdateScheduleParticipantMutationOptions = <TError = NotFoundResponse,
+export const getUpdateScheduleParticipantMutationOptions = <TError = NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateScheduleParticipant>>, TError,{id: string;pid: string;data: UpdateParticipantRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof updateScheduleParticipant>>, TError,{id: string;pid: string;data: UpdateParticipantRequest}, TContext> => {
 
@@ -864,12 +866,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type UpdateScheduleParticipantMutationResult = NonNullable<Awaited<ReturnType<typeof updateScheduleParticipant>>>
     export type UpdateScheduleParticipantMutationBody = UpdateParticipantRequest
-    export type UpdateScheduleParticipantMutationError = NotFoundResponse
+    export type UpdateScheduleParticipantMutationError = NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Ghi nhận trạng thái tham gia + kết quả học
  */
-export const useUpdateScheduleParticipant = <TError = NotFoundResponse,
+export const useUpdateScheduleParticipant = <TError = NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateScheduleParticipant>>, TError,{id: string;pid: string;data: UpdateParticipantRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateScheduleParticipant>>,
@@ -899,7 +901,7 @@ export const removeScheduleParticipant = (
   
 
 
-export const getRemoveScheduleParticipantMutationOptions = <TError = NotFoundResponse,
+export const getRemoveScheduleParticipantMutationOptions = <TError = NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeScheduleParticipant>>, TError,{id: string;pid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof removeScheduleParticipant>>, TError,{id: string;pid: string}, TContext> => {
 
@@ -926,12 +928,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type RemoveScheduleParticipantMutationResult = NonNullable<Awaited<ReturnType<typeof removeScheduleParticipant>>>
     
-    export type RemoveScheduleParticipantMutationError = NotFoundResponse
+    export type RemoveScheduleParticipantMutationError = NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Xóa học viên khỏi lịch
  */
-export const useRemoveScheduleParticipant = <TError = NotFoundResponse,
+export const useRemoveScheduleParticipant = <TError = NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeScheduleParticipant>>, TError,{id: string;pid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof removeScheduleParticipant>>,

@@ -44,6 +44,8 @@ import type {
   ParseQRRequest,
   ParseQRResponse,
   ParseStudentQRImageBody,
+  PreconditionRequiredResponse,
+  StudentIdentityResponse,
   StudentListResponse,
   StudentResponse,
   UnauthorizedResponse,
@@ -442,7 +444,7 @@ export const updateStudent = (
   
 
 
-export const getUpdateStudentMutationOptions = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse,
+export const getUpdateStudentMutationOptions = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateStudent>>, TError,{id: string;data: UpdateStudentRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof updateStudent>>, TError,{id: string;data: UpdateStudentRequest}, TContext> => {
 
@@ -469,12 +471,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type UpdateStudentMutationResult = NonNullable<Awaited<ReturnType<typeof updateStudent>>>
     export type UpdateStudentMutationBody = UpdateStudentRequest
-    export type UpdateStudentMutationError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse
+    export type UpdateStudentMutationError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Cập nhật hồ sơ học viên
  */
-export const useUpdateStudent = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse,
+export const useUpdateStudent = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateStudent>>, TError,{id: string;data: UpdateStudentRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateStudent>>,
@@ -506,7 +508,7 @@ export const deleteStudent = (
   
 
 
-export const getDeleteStudentMutationOptions = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse,
+export const getDeleteStudentMutationOptions = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteStudent>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof deleteStudent>>, TError,{id: string}, TContext> => {
 
@@ -533,12 +535,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type DeleteStudentMutationResult = NonNullable<Awaited<ReturnType<typeof deleteStudent>>>
     
-    export type DeleteStudentMutationError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse
+    export type DeleteStudentMutationError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Xóa mềm học viên
  */
-export const useDeleteStudent = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse,
+export const useDeleteStudent = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteStudent>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof deleteStudent>>,
@@ -548,6 +550,69 @@ export const useDeleteStudent = <TError = UnauthorizedResponse | ForbiddenRespon
       > => {
 
       const mutationOptions = getDeleteStudentMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * Yêu cầu thêm quyền `student:read` và phạm vi hồ sơ phù hợp. Máy chủ ghi nhật ký trước khi trả số đầy đủ.
+ * @summary Xem đầy đủ số căn cước và số điện thoại
+ */
+export const revealStudentIdentity = (
+    id: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<StudentIdentityResponse>(
+      {url: `/api/v1/students/${id}/identity-view`, method: 'POST', signal
+    },
+      options);
+    }
+  
+
+
+export const getRevealStudentIdentityMutationOptions = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revealStudentIdentity>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof revealStudentIdentity>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['revealStudentIdentity'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof revealStudentIdentity>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  revealStudentIdentity(id,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RevealStudentIdentityMutationResult = NonNullable<Awaited<ReturnType<typeof revealStudentIdentity>>>
+    
+    export type RevealStudentIdentityMutationError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+
+    /**
+ * @summary Xem đầy đủ số căn cước và số điện thoại
+ */
+export const useRevealStudentIdentity = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revealStudentIdentity>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof revealStudentIdentity>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+
+      const mutationOptions = getRevealStudentIdentityMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }

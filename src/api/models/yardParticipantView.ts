@@ -20,6 +20,8 @@ collected là tiền GV giữ (chưa phải thực thu); chỉ remitted
 (PRACTICE_FEE tx) mới là thực thu của trung tâm.
  */
 export interface YardParticipantView {
+  /** Số phiên bản của dòng (trigger audit tăng khi nội dung đổi). */
+  readonly version?: number;
   participant_id?: string;
   enrollment_id?: string;
   student_code?: string;

@@ -14,13 +14,14 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
  * OpenAPI spec version: 1.0.0
  */
 import type { StudentAlertsSummary } from './studentAlertsSummary';
+import type { StudentAlertsStudentCounts } from './studentAlertsStudentCounts';
 import type { StudentAlertsGroups } from './studentAlertsGroups';
 
 export interface StudentAlerts {
   /** group_key → số lượng cảnh báo. */
   summary?: StudentAlertsSummary;
   /** Số cảnh báo theo từng học viên trong phạm vi được xem. */
-  student_counts?: Record<string, number>;
+  student_counts?: StudentAlertsStudentCounts;
   groups?: StudentAlertsGroups;
   generated_at?: string;
 }

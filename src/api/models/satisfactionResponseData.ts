@@ -16,6 +16,7 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 
 export type SatisfactionResponseData = {
   enrollment_id?: string;
+  readonly version?: number;
   score?: number;
   /** true = ghi đè điểm đã có trước đó */
   updated?: boolean;

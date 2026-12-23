@@ -42,8 +42,10 @@ import type {
   ForbiddenResponse,
   ListDocumentsParams,
   NotFoundResponse,
+  PreconditionRequiredResponse,
   UnauthorizedResponse,
-  ValidationErrorResponse
+  ValidationErrorResponse,
+  VersionConflictResponse
 } from '../../models';
 
 import { customInstance } from '../../mutator/custom-instance';
@@ -177,7 +179,7 @@ if(documentUploadRequest.meta !== undefined) {
   
 
 
-export const getUploadDocumentMutationOptions = <TError = ValidationErrorResponse | ForbiddenResponse,
+export const getUploadDocumentMutationOptions = <TError = ValidationErrorResponse | ForbiddenResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadDocument>>, TError,{data: DocumentUploadRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof uploadDocument>>, TError,{data: DocumentUploadRequest}, TContext> => {
 
@@ -204,12 +206,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type UploadDocumentMutationResult = NonNullable<Awaited<ReturnType<typeof uploadDocument>>>
     export type UploadDocumentMutationBody = DocumentUploadRequest
-    export type UploadDocumentMutationError = ValidationErrorResponse | ForbiddenResponse
+    export type UploadDocumentMutationError = ValidationErrorResponse | ForbiddenResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Upload tài liệu vào private bucket
  */
-export const useUploadDocument = <TError = ValidationErrorResponse | ForbiddenResponse,
+export const useUploadDocument = <TError = ValidationErrorResponse | ForbiddenResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadDocument>>, TError,{data: DocumentUploadRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof uploadDocument>>,
@@ -335,7 +337,7 @@ export const updateDocument = (
   
 
 
-export const getUpdateDocumentMutationOptions = <TError = ValidationErrorResponse | ForbiddenResponse | NotFoundResponse,
+export const getUpdateDocumentMutationOptions = <TError = ValidationErrorResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateDocument>>, TError,{id: string;data: DocumentUpdateRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof updateDocument>>, TError,{id: string;data: DocumentUpdateRequest}, TContext> => {
 
@@ -362,12 +364,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type UpdateDocumentMutationResult = NonNullable<Awaited<ReturnType<typeof updateDocument>>>
     export type UpdateDocumentMutationBody = DocumentUpdateRequest
-    export type UpdateDocumentMutationError = ValidationErrorResponse | ForbiddenResponse | NotFoundResponse
+    export type UpdateDocumentMutationError = ValidationErrorResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Cập nhật metadata tài liệu (không đổi file)
  */
-export const useUpdateDocument = <TError = ValidationErrorResponse | ForbiddenResponse | NotFoundResponse,
+export const useUpdateDocument = <TError = ValidationErrorResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateDocument>>, TError,{id: string;data: DocumentUpdateRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateDocument>>,
@@ -397,7 +399,7 @@ export const deleteDocument = (
   
 
 
-export const getDeleteDocumentMutationOptions = <TError = ForbiddenResponse | NotFoundResponse,
+export const getDeleteDocumentMutationOptions = <TError = ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteDocument>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof deleteDocument>>, TError,{id: string}, TContext> => {
 
@@ -424,12 +426,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type DeleteDocumentMutationResult = NonNullable<Awaited<ReturnType<typeof deleteDocument>>>
     
-    export type DeleteDocumentMutationError = ForbiddenResponse | NotFoundResponse
+    export type DeleteDocumentMutationError = ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Xóa mềm tài liệu (audit DOCUMENT_DELETE)
  */
-export const useDeleteDocument = <TError = ForbiddenResponse | NotFoundResponse,
+export const useDeleteDocument = <TError = ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteDocument>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof deleteDocument>>,

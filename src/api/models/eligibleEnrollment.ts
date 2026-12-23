@@ -16,6 +16,7 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 
 export interface EligibleEnrollment {
   enrollment_id?: string;
+  readonly version?: number;
   student_code?: string;
   full_name?: string;
   workflow_step?: number;

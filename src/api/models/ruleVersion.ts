@@ -19,6 +19,8 @@ import type { RuleVersionPayload } from './ruleVersionPayload';
 import type { RuleStatus } from './ruleStatus';
 
 export interface RuleVersion {
+  /** Số phiên bản của dòng (trigger audit tăng khi nội dung đổi). */
+  readonly version?: number;
   id: string;
   rule_type: RuleType;
   /** Mã version duy nhất trong cùng rule_type. */

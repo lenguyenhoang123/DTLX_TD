@@ -18,6 +18,8 @@ import type { ExamSessionStatus } from './examSessionStatus';
 import type { ExamSessionMeta } from './examSessionMeta';
 
 export interface ExamSession {
+  /** Số phiên bản của dòng (trigger audit tăng khi nội dung đổi). */
+  readonly version?: number;
   id?: string;
   session_type?: ExamSessionType;
   code?: string;
@@ -39,6 +41,4 @@ theo hướng dẫn — KHÔNG phải deadline chặn đăng ký).
   meta?: ExamSessionMeta;
   created_at?: string;
   updated_at?: string;
-  /** Phiên bản bản ghi cho If-Match khi sửa (YC-22). */
-  version?: number;
 }

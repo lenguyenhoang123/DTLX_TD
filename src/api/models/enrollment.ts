@@ -17,6 +17,8 @@ import type { EnrollmentDocuments } from './enrollmentDocuments';
 import type { EnrollmentProgress } from './enrollmentProgress';
 
 export interface Enrollment {
+  /** Số phiên bản của dòng (trigger audit tăng khi nội dung đổi). */
+  readonly version?: number;
   id?: string;
   student_id?: string;
   course_id?: string;
@@ -68,6 +70,4 @@ export interface Enrollment {
   satisfaction_score?: number | null;
   created_at?: string;
   updated_at?: string;
-  /** Phiên bản bản ghi cho If-Match khi sửa (YC-22). */
-  version?: number;
 }

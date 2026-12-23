@@ -17,6 +17,8 @@ import type { ParticipantStatus } from './participantStatus';
 import type { ParticipantResultMeta } from './participantResultMeta';
 
 export interface Participant {
+  /** Số phiên bản của dòng (trigger audit tăng khi nội dung đổi). */
+  readonly version?: number;
   id?: string;
   schedule_id?: string;
   enrollment_id?: string;

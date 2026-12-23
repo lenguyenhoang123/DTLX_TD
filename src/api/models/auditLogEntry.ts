@@ -14,6 +14,8 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
  * OpenAPI spec version: 1.0.0
  */
 import type { AuditLogEntryPayload } from './auditLogEntryPayload';
+import type { AuditLogEntryKind } from './auditLogEntryKind';
+import type { AuditLogChange } from './auditLogChange';
 
 /**
  * Một dòng audit_logs (append-only). `payload` là JSONB
@@ -37,4 +39,31 @@ export interface AuditLogEntry {
   ip_address?: string | null;
   user_agent?: string;
   created_at?: string;
+  at?: string;
+  /** @nullable */
+  user_id?: string | null;
+  /** @nullable */
+  user_name?: string | null;
+  /** @nullable */
+  role?: string | null;
+  kind?: AuditLogEntryKind;
+  /** @nullable */
+  entity_label?: string | null;
+  changes?: AuditLogChange[];
+  /** @nullable */
+  reason?: string | null;
+  /** @nullable */
+  source?: string | null;
+  /** @nullable */
+  batch_id?: string | null;
+  important?: boolean;
+  /** @nullable */
+  ip?: string | null;
+  /** @nullable */
+  reviewed_at?: string | null;
+  /** Chỉ với dòng DATA action DELETE: bản ghi hiện vẫn đang bị xoá,
+loại có hỗ trợ khôi phục và người xem có quyền xoá loại đó.
+ */
+  can_restore?: boolean;
+  events?: AuditLogEntry[];
 }

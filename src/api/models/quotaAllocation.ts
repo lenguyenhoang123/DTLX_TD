@@ -13,10 +13,11 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 
  * OpenAPI spec version: 1.0.0
  */
-
 import type { QuotaClassPoints } from './quotaClassPoints';
 
 export interface QuotaAllocation {
+  /** Số phiên bản của dòng (trigger audit tăng khi nội dung đổi). */
+  readonly version?: number;
   id?: string;
   course_id?: string;
   investor_id?: string;

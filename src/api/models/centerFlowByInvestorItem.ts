@@ -13,6 +13,7 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 
  * OpenAPI spec version: 1.0.0
  */
+
 export type CenterFlowByInvestorItem = {
   investor_id?: string;
   code?: string;

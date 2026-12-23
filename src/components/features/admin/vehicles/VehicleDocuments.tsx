@@ -30,9 +30,7 @@ export function VehiclePhoto({
       canUpload={canUpload}
       uploading={upload.isPending}
       resolveViewUrl={async () => {
-        const res = await downloadVehicleDocument(vehicleId, 'photo', {
-          params: { view: 'inline' },
-        });
+        const res = await downloadVehicleDocument(vehicleId, 'photo', { view: 'inline' });
         return res.data?.url;
       }}
       onUpload={(file) => {

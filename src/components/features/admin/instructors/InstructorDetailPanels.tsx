@@ -31,9 +31,7 @@ export function InstructorPhoto({
       canUpload={canUpload}
       uploading={upload.isPending}
       resolveViewUrl={async () => {
-        const res = await downloadInstructorDocument(instructorId, 'photo', {
-          params: { view: 'inline' },
-        });
+        const res = await downloadInstructorDocument(instructorId, 'photo', { view: 'inline' });
         return res.data?.url;
       }}
       onUpload={(file) => {

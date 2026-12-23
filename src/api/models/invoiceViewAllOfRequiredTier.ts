@@ -15,8 +15,8 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
  */
 
 /**
- * tầng duyệt cần thiết theo spending.limits (A03 §8,
-SCHOOL_ATTACHED: DIRECTOR/PRINCIPAL; INDEPENDENT: DIRECTOR/OWNER).
+ * tầng duyệt cần thiết theo spending.limits
+(SCHOOL_ATTACHED: DIRECTOR/PRINCIPAL; INDEPENDENT: DIRECTOR/OWNER).
 BLOCKED = reserved — không còn trả sau A04 §3 (ngưỡng
 CSH không phải trần chi tối đa; quy tắc khoản vượt
 trần OWNER giữ PENDING).

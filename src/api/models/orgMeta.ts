@@ -24,9 +24,9 @@ import type { OrgRouteDef } from './orgRouteDef';
 export interface OrgMeta {
   org_model?: OrgMetaOrgModel;
   org_models?: OrgMetaOrgModelsItem[];
-  /** Toàn bộ role active — 20 roles ở mọi org model. */
+  /** 20 role hệ thống và các role tùy chỉnh đang hoạt động. */
   active_roles?: UserRole[];
-  /** Role gán được cho user mới — toàn bộ registry (20). */
+  /** Role được phép gán khi tạo tài khoản hoặc đổi vai trò. INDEPENDENT có 20 role hệ thống, SCHOOL_ATTACHED có 19 role hệ thống (loại OWNER). Cả hai danh sách có thêm các role tùy chỉnh đang hoạt động. */
   assignable_roles?: UserRole[];
   current_user?: OrgMetaCurrentUser;
   /** Catalog đầy đủ (code+label+perms baseline) — chỉ trả

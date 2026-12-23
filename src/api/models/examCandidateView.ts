@@ -16,12 +16,4 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 import type { ExamCandidate } from './examCandidate';
 import type { ExamCandidateViewAllOf } from './examCandidateViewAllOf';
 
-export type ExamCandidateView = ExamCandidate &
-  ExamCandidateViewAllOf & {
-    /** Hạng đào tạo của khoá (hiển thị ở bảng thí sinh kỳ sát hạch). */
-    license_class?: string;
-    /** Giáo viên phụ trách của enrollment. */
-    instructor_name?: string;
-    /** Nhà đầu tư phụ trách của enrollment. */
-    investor_name?: string;
-  };
+export type ExamCandidateView = ExamCandidate & ExamCandidateViewAllOf;

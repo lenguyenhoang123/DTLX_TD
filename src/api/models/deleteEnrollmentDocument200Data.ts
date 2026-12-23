@@ -20,6 +20,7 @@ import type { DeleteEnrollmentDocument200DataProgress } from './deleteEnrollment
  * @nullable
  */
 export type DeleteEnrollmentDocument200Data = {
+  readonly version?: number;
   student_id: string;
   course_id: string;
   /** @nullable */

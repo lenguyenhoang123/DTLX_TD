@@ -15,6 +15,8 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
  */
 
 export interface Investor {
+  /** Số phiên bản của dòng (trigger audit tăng khi nội dung đổi). */
+  readonly version?: number;
   id?: string;
   code?: string;
   full_name?: string;
@@ -35,8 +37,6 @@ export interface Investor {
   note?: string | null;
   created_at?: string;
   updated_at?: string;
-  /** Phiên bản bản ghi cho If-Match khi sửa (YC-22). */
-  version?: number;
   /** Tổng xe của NĐT (list-only). */
   vehicles_total?: number;
   /** Xe còn hạn giấy phép (list-only). */
