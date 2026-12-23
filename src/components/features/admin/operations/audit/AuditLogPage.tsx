@@ -14,9 +14,9 @@ import { canAccessUserPage } from '@/auth/permissions';
 import { queryClient } from '@/lib/query-client';
 import { getErrorMessage } from '@/utils/error';
 import { saveBlob } from '@/lib/download';
-import { maskStudentIdentity } from '@/lib/mask-student-identity';
 import { rememberRevealed } from '@/lib/audit-reveal';
 import { performRestore } from '@/lib/audit-restore';
+import { auditDisplayText, auditPayloadRows, visibleChanges } from '@/lib/audit-payload';
 import {
   useGetAuditLogFilters,
   useListAuditLogs,
@@ -36,7 +36,6 @@ import {
 import {
   changeSentence,
   entryActor,
-  entryChanges,
   entryRecord,
   entrySource,
   entryTarget,
@@ -58,7 +57,7 @@ const MAX_LINES = 3;
 function ChangeSummary({ entry, full = false }: { entry: AuditLogEntry; full?: boolean }) {
   // Xoá thì mọi ô đều về trống: chỉ cần nói là đã xoá, chi tiết nằm ở "Xem".
   const hideRows = !full && (entry.action ?? '').toUpperCase() === 'DELETE';
-  const rows = hideRows ? [] : entryChanges(entry, full);
+  const rows = hideRows ? [] : visibleChanges(entry, full);
   const shown = full ? rows : rows.slice(0, MAX_LINES);
   const source = entrySource(entry);
   return (
@@ -78,7 +77,7 @@ function ChangeSummary({ entry, full = false }: { entry: AuditLogEntry; full?: b
       )}
       {entry.reason && (
         <p className="line-clamp-2 break-words text-xs text-muted-foreground">
-          Lý do: {entry.reason}
+          Lý do: {auditDisplayText(entry.reason)}
         </p>
       )}
     </div>
@@ -92,9 +91,8 @@ function EntryDetailDialog({
   entry: AuditLogEntry | null;
   onClose: () => void;
 }) {
-  const changes = entryChanges(entry);
-  const identityLog =
-    entry?.entity_type === 'students' || entry?.entity_type === 'online_admissions';
+  const changes = visibleChanges(entry);
+  const payload = auditPayloadRows(entry?.payload);
   return (
     <FormDialog
       open={!!entry}
@@ -109,13 +107,13 @@ function EntryDetailDialog({
           {entry?.role ? ` · ${roleLabel(entry.role)}` : ''}
         </DetailRow>
         <DetailRow label="Bản ghi">
-          {entryRecord(entry)}
+          {auditDisplayText(entryRecord(entry))}
         </DetailRow>
         {entry?.entity_id && <DetailRow label="Mã bản ghi">{entry.entity_id}</DetailRow>}
         <DetailRow label="Hành động">{actionLabel(entry?.action)}</DetailRow>
         <DetailRow label="Nguồn">{entrySource(entry) || '—'}</DetailRow>
         <DetailRow label="Quan trọng">{entry?.important ? 'Có' : 'Không'}</DetailRow>
-        <DetailRow label="Lý do">{entry?.reason || '—'}</DetailRow>
+        <DetailRow label="Lý do">{auditDisplayText(entry?.reason) || '—'}</DetailRow>
         <DetailRow label="Địa chỉ IP">{entry?.ip ?? entry?.ip_address ?? '—'}</DetailRow>
         <DetailRow label="Thiết bị">
           <span className="break-all text-xs">{entry?.user_agent || '—'}</span>
@@ -150,23 +148,21 @@ function EntryDetailDialog({
           </ul>
         </div>
       )}
-      <details className="mt-3">
-        <summary className="cursor-pointer text-xs text-muted-foreground">Dữ liệu gốc</summary>
-        <pre className="mt-1 max-h-72 overflow-auto rounded-md border bg-muted/40 p-3 text-xs">
-          {entry?.payload
-            ? JSON.stringify(
-                entry.payload,
-                (key, value: unknown) =>
-                  identityLog &&
-                  typeof value === 'string' &&
-                  ['cccd_number', 'phone', 'student_phone'].includes(key)
-                    ? maskStudentIdentity(value)
-                    : value,
-                2,
-              )
-            : '—'}
-        </pre>
-      </details>
+      {payload.length > 0 && (
+        <div className="mt-3 rounded-md border p-3">
+          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            Thông tin kèm theo
+          </p>
+          <dl className="space-y-1 text-sm">
+            {payload.map((row, index) => (
+              <div key={`${row.label}-${index}`} className="grid grid-cols-[minmax(9rem,auto)_1fr] gap-x-3">
+                <dt className="text-muted-foreground">{row.label}</dt>
+                <dd className="break-words">{row.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      )}
     </FormDialog>
   );
 }
@@ -406,9 +402,9 @@ export function AuditLogPage() {
               {target.name && (
                 <p
                   className="max-w-40 truncate text-xs text-muted-foreground"
-                  title={target.name}
+                  title={auditDisplayText(target.name)}
                 >
-                  {target.name}
+                  {auditDisplayText(target.name)}
                 </p>
               )}
             </div>
