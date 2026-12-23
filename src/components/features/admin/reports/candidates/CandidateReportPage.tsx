@@ -36,6 +36,7 @@ import type {
   ProgressParams,
 } from '@/api/models';
 import { CandidateCardEmpty, CandidateCardView } from './CandidateCard';
+import { PassRateByCourse } from './PassRateByCourse';
 import {
   CANDIDATE_SOURCES,
   RESULT_STATUS,
@@ -557,6 +558,7 @@ function SummaryTab() {
           Số liệu tổng hợp theo điều kiện đã chọn.
         </p>
       </div>
+      <PassRateByCourse rows={d.pass_by_course} total={d.pass_total} />
       <div className="grid gap-4 lg:grid-cols-2">
         <BreakdownTable title="Theo khoá học" rows={d.by_course ?? []} />
         <BreakdownTable title="Theo hạng đào tạo" rows={d.by_class ?? []} />
