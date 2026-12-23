@@ -5,23 +5,37 @@
 @layer base {
   :root {
     --font-sans: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
-    --font-display: 'Plus Jakarta Sans', 'Be Vietnam Pro', system-ui, sans-serif;
-    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-    --background: 150 16% 96%;
-    --foreground: 164 36% 10%;
-    --card: 0 0% 100%;
-    --card-foreground: 164 36% 10%;
-    --primary: 163 66% 23%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 152 18% 93%;
-    --secondary-foreground: 164 36% 12%;
-    --muted: 150 16% 94%;
-    --muted-foreground: 162 12% 38%;
-    --destructive: 2 72% 45%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 155 16% 87%;
-    --input: 155 16% 81%;
-    --ring: 163 62% 34%;
+    --brand: #1565C0;
+    --brand-d: #0D47A1;
+    --brand-l: #E8F1FC;
+    --ink: #14202E;
+    --muted: #5A6676;
+    --line: #DDE3EB;
+    --bg: #F3F6FA;
+    --card: #fff;
+    --ok: #17703A;
+    --ok-l: #E3F4E8;
+    --warn: #8A4B08;
+    --warn-l: #FFF2DF;
+    --bad: #A3271A;
+    --bad-l: #FCE7E3;
+
+    --background: var(--bg);
+    --foreground: var(--ink);
+    --card-foreground: var(--ink);
+    --primary: var(--brand);
+    --primary-foreground: var(--card);
+    --secondary: var(--brand-l);
+    --secondary-foreground: var(--brand-d);
+    --muted-surface: var(--bg);
+    --muted-foreground: var(--muted);
+    --accent: var(--brand-l);
+    --accent-foreground: var(--brand-d);
+    --destructive: var(--bad);
+    --destructive-foreground: var(--card);
+    --border: var(--line);
+    --input: var(--line);
+    --ring: var(--brand);
     --radius: 0.5rem;
   }
 
@@ -31,17 +45,13 @@
 
   body {
     @apply bg-background text-foreground antialiased;
-    font-family:
-      'Be Vietnam Pro',
-      system-ui,
-      -apple-system,
-      sans-serif;
+    font-family: var(--font-sans);
     text-rendering: optimizeLegibility;
   }
 
   ::selection {
-    background: rgba(20, 99, 77, 0.16);
-    color: #09241c;
+    background: var(--brand-l);
+    color: var(--brand-d);
   }
 
   :focus-visible {

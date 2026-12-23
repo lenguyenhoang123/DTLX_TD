@@ -15,10 +15,10 @@
 @keyframes ops-pulse {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.55);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 55%, transparent);
   }
   60% {
-    box-shadow: 0 0 0 6px rgba(74, 222, 128, 0);
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--ok) 0%, transparent);
   }
 }
 
@@ -35,56 +35,44 @@
 
 /* ---------- Core Shell Tokens & Grid ---------- */
 .ops-shell {
-  --primary: 163 66% 23%;
-  --primary-foreground: 0 0% 100%;
-  --ring: 162 64% 34%;
-  --background: 150 18% 96%;
-  --border: 155 16% 87%;
-  --input: 155 16% 81%;
-  --muted: 150 18% 94%;
-  --muted-foreground: 160 12% 38%;
-  --foreground: 164 36% 12%;
-  --card-foreground: 164 36% 12%;
-  --radius: 0.5rem;
+  --ops-obsidian: #080f18;
+  --ops-obsidian-mid: #0d1824;
+  --ops-obsidian-soft: #132233;
+  --ops-forest: var(--brand-d);
+  --ops-accent: var(--brand);
+  --ops-accent-bright: var(--brand);
+  --ops-lime: var(--brand-l);
+  --ops-lime-soft: var(--brand-l);
+  --ops-gold: var(--brand-l);
+  --ops-paper: var(--bg);
+  --ops-surface: var(--card);
+  --ops-surface-subtle: var(--bg);
+  --ops-ink: var(--ink);
+  --ops-ink-secondary: #2c3642;
+  --ops-muted: var(--muted);
+  --ops-line: var(--line);
+  --ops-line-strong: #aeb6bf;
 
-  --ops-obsidian: #081814;
-  --ops-obsidian-mid: #0d241e;
-  --ops-obsidian-soft: #13332a;
-  --ops-forest: #12382e;
-  --ops-accent: #14634d;
-  --ops-accent-bright: #1f8a6c;
-  --ops-lime: #c8f09c;
-  --ops-lime-soft: #dff7c4;
-  --ops-gold: #e6b86a;
-  --ops-paper: #f2f5f3;
-  --ops-surface: #ffffff;
-  --ops-surface-subtle: #f7faf8;
-  --ops-ink: #0f241d;
-  --ops-ink-secondary: #2c423a;
-  --ops-muted: #586e65;
-  --ops-line: #c7d5ce;
-  --ops-line-strong: #aebfbe;
-
-  --ops-shadow-sm: 0 1px 2px rgba(10, 31, 24, 0.04), 0 2px 6px rgba(10, 31, 24, 0.03);
+  --ops-shadow-sm: 0 1px 2px rgba(10, 20, 31, 0.04), 0 2px 6px rgba(10, 20, 31, 0.03);
   --ops-shadow:
-    0 1px 2px rgba(10, 31, 24, 0.05),
-    0 8px 24px -6px rgba(10, 31, 24, 0.07);
+    0 1px 2px rgba(10, 20, 31, 0.05),
+    0 8px 24px -6px rgba(10, 20, 31, 0.07);
   --ops-shadow-lg:
-    0 4px 10px rgba(10, 31, 24, 0.06),
-    0 20px 44px -10px rgba(10, 31, 24, 0.14);
+    0 4px 10px rgba(10, 20, 31, 0.06),
+    0 20px 44px -10px rgba(10, 20, 31, 0.14);
 
   display: grid;
   grid-template-columns: 264px minmax(0, 1fr);
   min-height: 100dvh;
   background-color: var(--ops-paper);
   background-image:
-    radial-gradient(ellipse 85% 360px at 50% 0%, rgba(20, 99, 77, 0.075), transparent 72%),
-    radial-gradient(rgba(15, 42, 33, 0.055) 1px, transparent 1px);
+    radial-gradient(ellipse 85% 360px at 50% 0%, rgba(20, 57, 99, 0.075), transparent 72%),
+    radial-gradient(rgba(15, 28, 42, 0.055) 1px, transparent 1px);
   background-size:
     100% 100%,
     24px 24px;
   color: var(--ops-ink);
-  font-family: var(--font-sans, 'Be Vietnam Pro', system-ui, sans-serif);
+  font-family: var(--font-sans);
   font-size: 14px;
   transition: grid-template-columns 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }

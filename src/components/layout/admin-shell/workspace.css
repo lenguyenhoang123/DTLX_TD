@@ -19,7 +19,7 @@
 }
 
 .ops-main h1 {
-  font-family: var(--font-display, 'Plus Jakarta Sans', sans-serif);
+  font-family: var(--font-sans);
   font-size: clamp(24px, 2.15vw, 33px);
   font-weight: 800;
   line-height: 1.18;
@@ -30,7 +30,7 @@
 
 .ops-main h2,
 .ops-main h3 {
-  font-family: var(--font-display, 'Plus Jakarta Sans', sans-serif);
+  font-family: var(--font-sans);
   letter-spacing: -0.02em;
 }
 
@@ -52,13 +52,13 @@
   border-left: 4px solid var(--ops-lime);
   padding: clamp(20px, 2.4vw, 28px) clamp(20px, 2.6vw, 32px);
   background:
-    radial-gradient(ellipse 65% 110% at 92% 10%, rgba(200, 240, 156, 0.2), transparent 62%),
-    radial-gradient(ellipse 50% 90% at 12% 100%, rgba(31, 168, 128, 0.24), transparent 65%),
-    linear-gradient(135deg, #081915 0%, #0f2c24 55%, #13392e 100%);
+    radial-gradient(ellipse 65% 110% at 92% 10%, rgba(156, 195, 240, 0.2), transparent 62%),
+    radial-gradient(ellipse 50% 90% at 12% 100%, rgba(31, 95, 168, 0.24), transparent 65%),
+    linear-gradient(135deg, #081019 0%, #0f1d2c 55%, #132539 100%);
   color: #ffffff;
-  border: 1px solid rgba(200, 240, 156, 0.18);
+  border: 1px solid rgba(156, 195, 240, 0.18);
   box-shadow:
-    0 18px 42px -14px rgba(8, 25, 21, 0.38),
+    0 18px 42px -14px rgba(8, 16, 25, 0.38),
     inset 0 1px 0 rgba(255, 255, 255, 0.12);
   display: flex;
   align-items: flex-end;
@@ -72,8 +72,8 @@
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgba(200, 240, 156, 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(200, 240, 156, 0.045) 1px, transparent 1px);
+    linear-gradient(rgba(156, 195, 240, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(156, 195, 240, 0.045) 1px, transparent 1px);
   background-size: 32px 32px;
   mask-image: linear-gradient(90deg, transparent, rgba(0, 0, 0, 0.85) 35%, rgba(0, 0, 0, 0.4));
   pointer-events: none;
@@ -90,10 +90,10 @@
   gap: 8px;
   padding: 3.5px 10px;
   border-radius: 6px;
-  background: rgba(200, 240, 156, 0.12);
-  border: 1px solid rgba(200, 240, 156, 0.28);
+  background: rgba(156, 195, 240, 0.12);
+  border: 1px solid rgba(156, 195, 240, 0.28);
   color: var(--ops-lime);
-  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-family: var(--font-sans);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -117,7 +117,7 @@
 
 .ops-command-hero p {
   margin-top: 8px;
-  color: #bfd6cc;
+  color: #bfcad6;
   font-size: 14px;
   line-height: 1.6;
   max-width: 580px;
@@ -133,16 +133,16 @@
 .ops-command-hero .ops-date {
   background: rgba(255, 255, 255, 0.08);
   border-color: rgba(255, 255, 255, 0.16);
-  color: #e3f0ea;
+  color: #e3e9f0;
   backdrop-filter: blur(8px);
 }
 
 .ops-hero-cta {
-  background: linear-gradient(135deg, #d5f7ad 0%, #9ee39b 100%) !important;
-  color: #072018 !important;
+  background: linear-gradient(135deg, #add0f7 0%, #9bbde3 100%) !important;
+  color: #071320 !important;
   border: 1px solid rgba(255, 255, 255, 0.4) !important;
   font-weight: 700 !important;
-  box-shadow: 0 6px 20px rgba(158, 227, 155, 0.28) !important;
+  box-shadow: 0 6px 20px rgba(155, 189, 227, 0.28) !important;
 }
 
 .ops-hero-cta:hover {
@@ -163,9 +163,9 @@
   gap: 8px;
   padding: 9px 15px;
   border-radius: 9px;
-  background: linear-gradient(180deg, #ffffff, #f6faf8);
+  background: linear-gradient(180deg, #ffffff, var(--bg));
   border: 1px solid var(--ops-line);
-  border-bottom-color: #b1c4bb;
+  border-bottom-color: #b1bac4;
   color: var(--ops-ink);
   font-size: 13px;
   font-weight: 600;
@@ -179,8 +179,8 @@
 }
 
 .ops-quick-pill:hover {
-  border-color: #8ab8a6;
-  background: #f4faf6;
+  border-color: #8a9fb8;
+  background: #f4f7fa;
   color: var(--ops-accent);
   transform: translateY(-1px);
   box-shadow: var(--ops-shadow);
@@ -234,7 +234,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-family: var(--font-sans);
   font-size: 11px;
   color: var(--ops-accent);
   font-weight: 700;
@@ -256,9 +256,9 @@
   width: 42px;
   height: 42px;
   flex: none;
-  background: linear-gradient(135deg, #e7f4ed, #d5ebe0);
+  background: linear-gradient(135deg, #e7edf4, #d5dfeb);
   color: var(--ops-accent);
-  border: 1px solid #b8d5c7;
+  border: 1px solid #b8c6d5;
   border-radius: 9px;
   box-shadow: inset 0 1px 0 #ffffff;
 }
@@ -271,7 +271,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-family: var(--font-sans);
   font-size: 12px;
   font-weight: 600;
   color: var(--ops-ink-secondary);
@@ -288,27 +288,27 @@
   display: flex;
   gap: 11px;
   align-items: flex-start;
-  border: 1px solid #e4ca90;
-  border-left: 3.5px solid #c98212;
-  background: linear-gradient(135deg, #fffcf3 0%, #fff7e2 100%);
-  color: #6e4e19;
+  border: 1px solid color-mix(in srgb, var(--warn) 30%, transparent);
+  border-left: 3.5px solid var(--warn-l);
+  background: linear-gradient(135deg, var(--warn-l) 0%, var(--warn-l) 100%);
+  color: var(--warn);
   border-radius: 10px;
   padding: 12px 15px;
   margin-bottom: 20px;
   font-size: 12.5px;
   line-height: 1.55;
-  box-shadow: 0 2px 8px rgba(180, 128, 34, 0.06);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--warn) 6%, transparent);
 }
 
 .ops-demo-note svg {
   flex: none;
   margin-top: 2px;
-  color: #c27c15;
+  color: var(--warn);
 }
 
 .ops-demo-note strong {
   font-weight: 700;
-  color: #52380c;
+  color: var(--warn);
 }
 
 .ops-mobile-close,

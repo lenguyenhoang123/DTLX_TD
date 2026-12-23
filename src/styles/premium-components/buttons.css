@@ -18,34 +18,34 @@
 }
 
 .ui-button:where([data-ui-button='default']) {
-  border: 1px solid #0c4635;
-  background-color: #14684f;
-  background-image: linear-gradient(180deg, #1f8a6a 0%, #14694f 54%, #0f533e 100%);
+  border: 1px solid var(--brand-d);
+  background-color: var(--brand-d);
+  background-image: linear-gradient(180deg, var(--brand) 0%, var(--brand-d) 54%, var(--brand-d) 100%);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.34),
     inset 0 0 0 1px rgba(255, 255, 255, 0.07),
-    0 1px 2px rgba(8, 28, 22, 0.22),
-    0 5px 14px -3px rgba(20, 105, 79, 0.38);
+    0 1px 2px color-mix(in srgb, var(--ink) 22%, transparent),
+    0 5px 14px -3px color-mix(in srgb, var(--ink) 38%, transparent);
 }
 
 .ui-button:where([data-ui-button='default']):not(:disabled):hover {
   transform: translateY(-1px);
-  background-image: linear-gradient(180deg, #239875 0%, #177559 54%, #105c45 100%);
+  background-image: linear-gradient(180deg, var(--brand-d) 0%, var(--brand-d) 54%, var(--brand-d) 100%);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.4),
     inset 0 0 0 1px rgba(255, 255, 255, 0.1),
-    0 3px 6px rgba(8, 28, 22, 0.2),
-    0 8px 20px -4px rgba(20, 105, 79, 0.5);
+    0 3px 6px color-mix(in srgb, var(--ink) 20%, transparent),
+    0 8px 20px -4px color-mix(in srgb, var(--ink) 50%, transparent);
 }
 
 .ui-button:where([data-ui-button='destructive']) {
-  border: 1px solid #8f201b;
-  background-color: #c43029;
-  background-image: linear-gradient(180deg, #e0463e 0%, #c43029 55%, #a7231d 100%);
+  border: 1px solid var(--bad-l);
+  background-color: var(--bad);
+  background-image: linear-gradient(180deg, var(--bad) 0%, var(--bad) 55%, var(--bad) 100%);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.3),
-    0 1px 2px rgba(75, 14, 11, 0.22),
-    0 5px 14px -3px rgba(196, 48, 41, 0.36);
+    0 1px 2px color-mix(in srgb, var(--bad) 22%, transparent),
+    0 5px 14px -3px color-mix(in srgb, var(--bad) 36%, transparent);
 }
 
 .ui-button:where([data-ui-button='destructive']):not(:disabled):hover {
@@ -53,81 +53,81 @@
   filter: brightness(1.05);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.36),
-    0 8px 20px -4px rgba(196, 48, 41, 0.48);
+    0 8px 20px -4px color-mix(in srgb, var(--bad) 48%, transparent);
 }
 
 .ui-button:where([data-ui-button='outline']) {
-  border: 1px solid #c7d7d0;
-  border-bottom-color: #b1c5bc;
+  border: 1px solid var(--line);
+  border-bottom-color: var(--brand);
   background-color: #ffffff;
-  background-image: linear-gradient(180deg, #ffffff 0%, #f6faf8 100%);
-  color: #132a22;
+  background-image: linear-gradient(180deg, #ffffff 0%, var(--bg) 100%);
+  color: var(--ink);
   box-shadow:
     inset 0 1px 0 #ffffff,
-    0 1px 2px rgba(10, 31, 24, 0.06),
-    0 3px 7px -2px rgba(10, 31, 24, 0.04);
+    0 1px 2px color-mix(in srgb, var(--ink) 6%, transparent),
+    0 3px 7px -2px color-mix(in srgb, var(--ink) 4%, transparent);
 }
 
 .ui-button:where([data-ui-button='outline']):not(:disabled):hover {
   transform: translateY(-1px);
-  border-color: #1b8062;
-  background-image: linear-gradient(180deg, #ffffff 0%, #ebf7f1 100%);
-  color: #0d503c;
+  border-color: var(--brand-d);
+  background-image: linear-gradient(180deg, #ffffff 0%, var(--brand-l) 100%);
+  color: var(--ink);
   box-shadow:
     inset 0 1px 0 #ffffff,
-    0 4px 12px -2px rgba(20, 104, 79, 0.15);
+    0 4px 12px -2px color-mix(in srgb, var(--ink) 15%, transparent);
 }
 
 .ui-button:where([data-ui-button='soft']) {
-  border: 1px solid #a5d3be;
-  background-color: #e8f6ef;
-  background-image: linear-gradient(180deg, #f0faf5 0%, #dcf1e6 100%);
-  color: #0d543e;
+  border: 1px solid var(--brand);
+  background-color: var(--brand-l);
+  background-image: linear-gradient(180deg, var(--bg) 0%, var(--brand-l) 100%);
+  color: var(--ink);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.85),
-    0 2px 6px -2px rgba(20, 104, 79, 0.14);
+    0 2px 6px -2px color-mix(in srgb, var(--ink) 14%, transparent);
 }
 
 .ui-button:where([data-ui-button='soft']):not(:disabled):hover {
   transform: translateY(-1px);
-  border-color: #197c5f;
-  background-image: linear-gradient(180deg, #e7f6ee 0%, #cde9db 100%);
+  border-color: var(--brand-d);
+  background-image: linear-gradient(180deg, var(--brand-l) 0%, var(--brand-l) 100%);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    0 4px 12px -2px rgba(20, 104, 79, 0.2);
+    0 4px 12px -2px color-mix(in srgb, var(--ink) 20%, transparent);
 }
 
 .ui-button:where([data-ui-button='ghost']):not(:disabled):hover {
-  background-color: #e8f2ed;
-  color: #0d4534;
+  background-color: var(--brand-l);
+  color: var(--ink);
 }
 
 .ui-button[data-ui-button='success'] {
-  border-color: #8cc9ab;
-  background-image: linear-gradient(180deg, #f1fbf5 0%, #dcf2e6 100%);
+  border-color: color-mix(in srgb, var(--ok) 30%, transparent);
+  background-image: linear-gradient(180deg, var(--ok-l) 0%, var(--ok-l) 100%);
   box-shadow:
     inset 0 1px 0 #ffffff,
-    0 2px 6px -2px rgba(16, 110, 75, 0.14);
+    0 2px 6px -2px color-mix(in srgb, var(--ok) 14%, transparent);
 }
 
 .ui-button[data-ui-button='success']:not(:disabled):hover {
   transform: translateY(-1px);
-  background-image: linear-gradient(180deg, #e6f7ed 0%, #cbead9 100%);
-  border-color: #187d56;
+  background-image: linear-gradient(180deg, var(--ok-l) 0%, var(--ok-l) 100%);
+  border-color: var(--ok-l);
 }
 
 .ui-button[data-ui-button='warning'] {
-  border-color: #e4bf78;
-  background-image: linear-gradient(180deg, #fffcf2 0%, #fdefd1 100%);
+  border-color: color-mix(in srgb, var(--warn) 30%, transparent);
+  background-image: linear-gradient(180deg, var(--warn-l) 0%, var(--warn-l) 100%);
   box-shadow:
     inset 0 1px 0 #ffffff,
-    0 2px 6px -2px rgba(180, 118, 20, 0.14);
+    0 2px 6px -2px color-mix(in srgb, var(--warn) 14%, transparent);
 }
 
 .ui-button[data-ui-button='warning']:not(:disabled):hover {
   transform: translateY(-1px);
-  background-image: linear-gradient(180deg, #fef6e0 0%, #fae3b5 100%);
-  border-color: #bd7a16;
+  background-image: linear-gradient(180deg, var(--warn-l) 0%, var(--warn-l) 100%);
+  border-color: var(--warn-l);
 }
 
 .ui-button:not(:disabled):active {
