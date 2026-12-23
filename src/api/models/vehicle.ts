@@ -14,6 +14,7 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
  * OpenAPI spec version: 1.0.0
  */
 import type { OwnershipType } from './ownershipType';
+import type { VehicleInstructor } from './vehicleInstructor';
 import type { DatStatus } from './datStatus';
 import type { VehicleStatus } from './vehicleStatus';
 import type { VehicleDocuments } from './vehicleDocuments';
@@ -32,6 +33,19 @@ export interface Vehicle {
   investor_code?: string;
   /** Tên NĐT sở hữu xe (join — read-only). */
   investor_name?: string;
+  /** Giáo viên chưa xoá đang được gắn với xe (vehicle_id) —
+chỉ có trên LIST và DETAIL.
+ */
+  readonly instructors?: readonly VehicleInstructor[];
+  /**
+   * Điểm lưu lượng của xe: tổng hệ số theo hạng của các giáo
+viên thực hành hợp lệ đang gắn, cùng quy tắc chia lưu
+lượng cho nhà đầu tư. Xe hết hạn hoặc không có giấy phép
+= 0; null khi có giáo viên mà hạng không có hệ số.
+
+   * @nullable
+   */
+  readonly quota_points?: number | null;
   /** @nullable */
   permit_no?: string | null;
   /** @nullable */

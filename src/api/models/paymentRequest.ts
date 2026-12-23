@@ -34,8 +34,9 @@ export interface PaymentRequest {
   /** @maxLength 300 */
   note?: string;
   /**
-   * File minh chứng đã tải qua POST participants/{id}/proof —
-đính kèm vào entry thanh toán (tập sân).
+   * File minh chứng đã tải qua POST .../{id}/proof của chính
+phiên/phiếu đó (tập sân, phiếu nộp, phiếu thu chi) — đính
+kèm vào entry thanh toán; key của phiếu khác bị 400.
    * @maxLength 300
    */
   proof_key?: string;

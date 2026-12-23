@@ -41,6 +41,11 @@ export interface Instructor {
   investor_name?: string;
   /** Biển số xe được phân công (join — read-only). */
   vehicle_plate?: string;
+  /** Số học viên đang phụ trách: đếm DISTINCT student_id của
+enrollment chưa xoá đang học (workflow_step 3..8) theo
+instructor_id.
+ */
+  readonly student_count?: number;
   /** @nullable */
   cert_expires_at?: string | null;
   /** @nullable */

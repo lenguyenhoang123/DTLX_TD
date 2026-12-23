@@ -5902,6 +5902,76 @@ paths:
         '409':
           $ref: '#/components/responses/Conflict'
 
+  /api/v1/finance/submissions/{id}/proof:
+    post:
+      tags: [finance]
+      operationId: uploadSubmissionProof
+      x-permissions: [finance:write]
+      x-permission-mode: any
+      x-scope: linked-entity
+      summary: |-
+        Tải ảnh chứng từ chuyển khoản của phiếu nộp hồ sơ lên MinIO
+        (tối đa 10 MB, kiểm nội dung tệp thật) — trả file_key để đính
+        vào PaymentRequest.proof_key khi ghi thu/hoàn tiền. Upload
+        trước, đính kèm sau (orphan nếu huỷ).
+      parameters:
+        - $ref: '#/components/parameters/IdParam'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary}
+      responses:
+        '200':
+          description: file_key để đưa vào proof_key khi ghi thu/hoàn tiền.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      file_key: {type: string}
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/finance/submissions/{id}/proof/download:
+    get:
+      tags: [finance]
+      operationId: submissionProofUrl
+      x-permissions: [finance:read, submission:read]
+      x-permission-mode: any
+      x-scope: linked-entity
+      summary: |-
+        Presigned inline-view URL cho ảnh chứng từ của phiếu nộp
+        (?key=...) — key phải thuộc chính phiếu đó.
+      parameters:
+        - $ref: '#/components/parameters/IdParam'
+        - name: key
+          in: query
+          required: true
+          schema: {type: string}
+      responses:
+        '200':
+          description: URL xem ngắn hạn (mặc định 900s).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DownloadUrlResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /api/v1/finance/submissions/{id}/cancel:
     post:
       tags: [finance]
@@ -7044,6 +7114,11 @@ paths:
         - name: investor_id
           in: query
           schema: {type: string, format: uuid}
+        - name: year
+          in: query
+          schema: {type: integer}
+          description: Năm của monthly[12]; bỏ trống = năm hiện tại giờ
+            Việt Nam.
       responses:
         '200':
           description: FinanceSummary.
@@ -10020,6 +10095,10 @@ paths:
                   type: string
                   nullable: true
                   maxLength: 300
+                proof_key:
+                  type: string
+                  nullable: true
+                  maxLength: 300
       responses:
         '409':
           $ref: '#/components/responses/VersionConflict'
@@ -10110,6 +10189,122 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/v1/finance/vouchers/{id}/proof:
+    post:
+      tags: [finance]
+      operationId: uploadVoucherProof
+      x-permissions: [finance:write]
+      x-permission-mode: any
+      x-scope: linked-entity
+      summary: |-
+        Tải ảnh chứng từ (hoá đơn / biên nhận) của phiếu thu chi lên
+        MinIO (tối đa 10 MB, kiểm nội dung tệp thật) — trả file_key để
+        đính vào proof_key khi ghi thực chi.
+      parameters:
+        - $ref: '#/components/parameters/IdParam'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary}
+      responses:
+        '200':
+          description: file_key để đưa vào proof_key khi ghi thực chi.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      file_key: {type: string}
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/finance/vouchers/{id}/proof/download:
+    get:
+      tags: [finance]
+      operationId: voucherProofUrl
+      x-permissions: [finance:read]
+      x-permission-mode: any
+      x-scope: linked-entity
+      summary: |-
+        Presigned inline-view URL cho ảnh chứng từ của phiếu thu chi
+        (?key=...) — key phải thuộc chính phiếu đó.
+      parameters:
+        - $ref: '#/components/parameters/IdParam'
+        - name: key
+          in: query
+          required: true
+          schema: {type: string}
+      responses:
+        '200':
+          description: URL xem ngắn hạn (mặc định 900s).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DownloadUrlResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/finance/vouchers/{id}/payments/{index}/proof:
+    put:
+      tags: [finance]
+      operationId: attachVoucherPaymentProof
+      x-permissions: [finance:write]
+      x-permission-mode: any
+      x-scope: linked-entity
+      summary: |-
+        Đính ảnh chứng từ vào một dòng thanh toán ĐÃ GHI của phiếu thu
+        chi (kể cả dòng tạo ngay khi lập phiếu). Không ghi đè ảnh đã
+        có, không đổi số tiền/trạng thái; phiếu đã huỷ/từ chối → 409.
+      parameters:
+        - $ref: '#/components/parameters/IdParam'
+        - name: index
+          in: path
+          required: true
+          description: Vị trí dòng trong details.payments[].
+          schema: {type: integer, minimum: 0}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [proof_key]
+              properties:
+                proof_key: {type: string, maxLength: 300}
+      responses:
+        '200':
+          description: Phiếu sau khi đính (details.payments[index].proof_key).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
 
   /api/v1/finance/vouchers/{id}/reject:
     post:
@@ -10426,6 +10621,91 @@ paths:
                             type: integer
                       org_unit_count:
                         type: integer
+                        nullable: true
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/v1/governance/work-summary:
+    get:
+      x-genswagger: auto
+      tags: [governance]
+      operationId: workSummary
+      summary: 'GET /governance/work-summary (C7).'
+      x-permissions: [dashboard:read, resolution:read, task:read, task:update, org:read]
+      x-permission-mode: any
+      x-scope: linked-entity
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    nullable: true
+                    required: [spending_pending, report1_to_sign, report1_due_soon, upcoming_exam, upcoming_exam_unpaid, courses_open, slots_remaining, vehicles_permit_expired, dat_attention, urgent_alerts]
+                    properties:
+                      spending_pending:
+                        type: object
+                        nullable: true
+                        required: [count, amount]
+                        properties:
+                          count:
+                            type: integer
+                            format: int64
+                          amount:
+                            type: integer
+                            format: int64
+                      report1_to_sign:
+                        type: integer
+                        format: int64
+                        nullable: true
+                      report1_due_soon:
+                        type: integer
+                        format: int64
+                        nullable: true
+                      upcoming_exam:
+                        type: object
+                        nullable: true
+                        required: [session_id, code, date, candidates]
+                        properties:
+                          session_id:
+                            type: string
+                            format: uuid
+                          code:
+                            type: string
+                          date:
+                            type: string
+                            format: date
+                          candidates:
+                            type: integer
+                            format: int64
+                      upcoming_exam_unpaid:
+                        type: integer
+                        format: int64
+                        nullable: true
+                      courses_open:
+                        type: integer
+                        format: int64
+                        nullable: true
+                      slots_remaining:
+                        type: integer
+                        format: int64
+                        nullable: true
+                      vehicles_permit_expired:
+                        type: integer
+                        format: int64
+                        nullable: true
+                      dat_attention:
+                        type: integer
+                        format: int64
+                        nullable: true
+                      urgent_alerts:
+                        type: integer
+                        format: int64
                         nullable: true
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -13693,7 +13973,7 @@ paths:
                   data:
                     type: object
                     nullable: true
-                    required: [total_students, total_enrollments, graduated_count, exam_registered, exam_sat, exam_absent, exam_pass, exam_fail, by_course, by_class, by_step, by_source]
+                    required: [total_students, total_enrollments, graduated_count, exam_registered, exam_sat, exam_absent, exam_pass, exam_fail, by_course, by_class, by_step, by_source, pass_by_course, pass_total]
                     properties:
                       total_students:
                         type: integer
@@ -13771,6 +14051,115 @@ paths:
                             count:
                               type: integer
                               format: int64
+                      pass_by_course:
+                        type: array
+                        items:
+                          type: object
+                          required: [course_id, code, name, license_class, students, graduated, sat, passed, first_try_passed, theory, yard, road]
+                          properties:
+                            course_id:
+                              type: string
+                              format: uuid
+                            code:
+                              type: string
+                            name:
+                              type: string
+                            license_class:
+                              type: string
+                            students:
+                              type: integer
+                              format: int64
+                            graduated:
+                              type: integer
+                              format: int64
+                            sat:
+                              type: integer
+                              format: int64
+                            passed:
+                              type: integer
+                              format: int64
+                            first_try_passed:
+                              type: integer
+                              format: int64
+                            theory:
+                              type: object
+                              required: [passed, total]
+                              properties:
+                                passed:
+                                  type: integer
+                                  format: int64
+                                total:
+                                  type: integer
+                                  format: int64
+                            yard:
+                              type: object
+                              required: [passed, total]
+                              properties:
+                                passed:
+                                  type: integer
+                                  format: int64
+                                total:
+                                  type: integer
+                                  format: int64
+                            road:
+                              type: object
+                              required: [passed, total]
+                              properties:
+                                passed:
+                                  type: integer
+                                  format: int64
+                                total:
+                                  type: integer
+                                  format: int64
+                      pass_total:
+                        type: object
+                        required: [students, graduated, sat, passed, first_try_passed, theory, yard, road]
+                        properties:
+                          students:
+                            type: integer
+                            format: int64
+                          graduated:
+                            type: integer
+                            format: int64
+                          sat:
+                            type: integer
+                            format: int64
+                          passed:
+                            type: integer
+                            format: int64
+                          first_try_passed:
+                            type: integer
+                            format: int64
+                          theory:
+                            type: object
+                            required: [passed, total]
+                            properties:
+                              passed:
+                                type: integer
+                                format: int64
+                              total:
+                                type: integer
+                                format: int64
+                          yard:
+                            type: object
+                            required: [passed, total]
+                            properties:
+                              passed:
+                                type: integer
+                                format: int64
+                              total:
+                                type: integer
+                                format: int64
+                          road:
+                            type: object
+                            required: [passed, total]
+                            properties:
+                              passed:
+                                type: integer
+                                format: int64
+                              total:
+                                type: integer
+                                format: int64
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -16871,7 +17260,7 @@ components:
             - center.info: {name*, address?, phone?, email?, license_no?, director_name?}
             - training.programs: {"<license_class>": {theory_hours, cabin_hours, dat_km, dat_night_hours, dat_auto_hours, passing_score}}
             - fees.schedule: {"<fee_code>": {name*, amount>=0}}
-            - spending.limits: {"<ROLE_CODE>": max_amount>=0}. Cấp cao nhất của bản trường là Hiệu trưởng. Bỏ qua quy tắc cũ của Chủ tịch Hội đồng trường.
+            - spending.limits: {"<ROLE_CODE>": max_amount>=0}. Cấp cao nhất của bản trường là Hiệu trưởng. Bỏ qua quy tắc của Chủ tịch Hội đồng trường và Phó Hiệu trưởng (không duyệt chi).
             - alerts.config: {vehicle_expiry_warn_days, cert_expiry_warn_days, health_check_months, cash_warn_amount, deferment_months, deferment_warn_days}
             - exam.config (BC-05.x — catalog phần thi + mapping phí):
               {passing_scores?: {"<part>": 0-100},
@@ -17301,6 +17690,24 @@ components:
         investor_name:
           type: string
           description: Tên NĐT sở hữu xe (join — read-only).
+        instructors:
+          type: array
+          readOnly: true
+          description: |
+            Giáo viên chưa xoá đang được gắn với xe (vehicle_id) —
+            chỉ có trên LIST và DETAIL.
+          items:
+            $ref: '#/components/schemas/VehicleInstructor'
+        quota_points:
+          type: number
+          format: double
+          nullable: true
+          readOnly: true
+          description: |
+            Điểm lưu lượng của xe: tổng hệ số theo hạng của các giáo
+            viên thực hành hợp lệ đang gắn, cùng quy tắc chia lưu
+            lượng cho nhà đầu tư. Xe hết hạn hoặc không có giấy phép
+            = 0; null khi có giáo viên mà hạng không có hệ số.
         permit_no:
           type: string
           nullable: true
@@ -17357,6 +17764,19 @@ components:
         updated_at:
           type: string
           format: date-time
+
+    VehicleInstructor:
+      type: object
+      readOnly: true
+      description: Giáo viên chưa xoá đang gắn với xe (read-only).
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        full_name:
+          type: string
 
     VehicleCreateRequest:
       type: object
@@ -17586,6 +18006,14 @@ components:
         vehicle_plate:
           type: string
           description: Biển số xe được phân công (join — read-only).
+        student_count:
+          type: integer
+          format: int64
+          readOnly: true
+          description: |
+            Số học viên đang phụ trách: đếm DISTINCT student_id của
+            enrollment chưa xoá đang học (workflow_step 3..8) theo
+            instructor_id.
         cert_expires_at:
           type: string
           format: date
@@ -20223,8 +20651,9 @@ components:
           type: string
           maxLength: 300
           description: |-
-            File minh chứng đã tải qua POST participants/{id}/proof —
-            đính kèm vào entry thanh toán (tập sân).
+            File minh chứng đã tải qua POST .../{id}/proof của chính
+            phiên/phiếu đó (tập sân, phiếu nộp, phiếu thu chi) — đính
+            kèm vào entry thanh toán; key của phiếu khác bị 400.
         allow_overpay:
           type: boolean
           description: 'V4 IV.3 — cho phép ghi nhận thu dư khi NĐT chuyển thừa.'
@@ -20520,6 +20949,20 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ExpenseRow'
+        monthly:
+          type: array
+          description: |-
+            12 tháng của năm đang chọn (query year, mặc định năm hiện
+            tại giờ Việt Nam). Chỉ thực thu/thực chi, KHÔNG gồm tiền
+            thu hộ; cùng định nghĩa với báo cáo tài chính kỳ nên tổng
+            12 tháng khớp doanh thu/chi phí hoạt động cùng năm.
+          items:
+            type: object
+            required: [month, income, expense]
+            properties:
+              month: {type: integer, minimum: 1, maximum: 12}
+              income: {type: integer, format: int64}
+              expense: {type: integer, format: int64}
 
     ReconcileLeg:
       type: object
