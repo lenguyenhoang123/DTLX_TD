@@ -1,3 +1,8 @@
+import { Link } from 'react-router-dom';
+import { useOrgAccessibleRoutes, useOrgModel } from '@/auth/org-meta';
+import { canAccessUserPage } from '@/auth/permissions';
+import { adminPagePath } from '@/configs/app-routes';
+import { loadExamEvents, showExamEvents } from './timetable-exams';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
@@ -7,9 +12,9 @@ import { CopyTableButton } from '@/components/shared/CopyTableButton';
 import { FormDialog } from '@/components/shared/FormDialog';
 import { useAuthStore } from '@/stores/auth';
 import { listSchedules } from '@/api/endpoints/schedules/schedules';
-import { useListCourses } from '@/api/endpoints/courses/courses';
-import { useListInstructors } from '@/api/endpoints/instructors/instructors';
-import { useListVehicles } from '@/api/endpoints/vehicles/vehicles';
+import { listCourses } from '@/api/endpoints/courses/courses';
+import { listInstructors } from '@/api/endpoints/instructors/instructors';
+import { listVehicles } from '@/api/endpoints/vehicles/vehicles';
 import type { Schedule } from '@/api/models';
 import { fetchAllFiltered } from '@/lib/fetch-all';
 import { getErrorMessage } from '@/utils/error';
@@ -64,25 +69,47 @@ export default function TimetablePage({ type }: { type: 'CABIN' | 'DAT' }) {
   const to = days[days.length - 1]!;
   const today = dateKey(new Date());
   const label = view === 'month' ? `Tháng ${date.getMonth() + 1}/${date.getFullYear()}` : view === 'week' ? `Tuần ${format(from)} – ${format(to)}` : format(from);
-  const courses = useListCourses({ per_page: 100 }, { query: { enabled: permissions.has('course:read') } });
-  const teachers = useListInstructors({ per_page: 100 }, { query: { enabled: permissions.has('instructor:read') } });
-  const vehicles = useListVehicles({ per_page: 100 }, { query: { enabled: permissions.has('vehicle:read') } });
-  const courseName = (id?: string) => courses.data?.data?.find((c) => c.id === id)?.name ?? courses.data?.data?.find((c) => c.id === id)?.code ?? '';
-  const teacherName = (id?: string) => teachers.data?.data?.find((t) => t.id === id)?.full_name ?? '';
-  const vehicleName = (id?: string) => vehicles.data?.data?.find((v) => v.id === id)?.plate_number ?? '';
+  const courses = useQuery({
+    queryKey: ['/api/v1/courses', 'timetable'],
+    queryFn: ({ signal }) => fetchAllFiltered((page) => listCourses(page, undefined, signal), Infinity),
+    enabled: permissions.has('course:read'),
+  });
+  const teachers = useQuery({
+    queryKey: ['/api/v1/instructors', 'timetable'],
+    queryFn: ({ signal }) => fetchAllFiltered((page) => listInstructors(page, undefined, signal), Infinity),
+    enabled: permissions.has('instructor:read'),
+  });
+  const vehicles = useQuery({
+    queryKey: ['/api/v1/vehicles', 'timetable'],
+    queryFn: ({ signal }) => fetchAllFiltered((page) => listVehicles(page, undefined, signal), Infinity),
+    enabled: permissions.has('vehicle:read'),
+  });
+  const courseName = (id?: string) => courses.data?.rows?.find((c) => c.id === id)?.name ?? courses.data?.rows?.find((c) => c.id === id)?.code ?? '';
+  const teacherName = (id?: string) => teachers.data?.rows?.find((t) => t.id === id)?.full_name ?? '';
+  const vehicleName = (id?: string) => vehicles.data?.rows?.find((v) => v.id === id)?.plate_number ?? '';
   const query = useQuery({
     queryKey: ['/api/v1/schedules', 'timetable', from, to, course, teacher],
-    queryFn: () => fetchAllFiltered((p) => listSchedules({ ...p, ...scheduleDateRange(from, to), course_id: course || undefined, instructor_id: teacher || undefined, sort: 'start_at' })),
+    queryFn: () => fetchAllFiltered((p) => listSchedules({ ...p, ...scheduleDateRange(from, to), course_id: course || undefined, instructor_id: teacher || undefined, sort: 'start_at' }), Infinity),
     enabled: permissions.has('schedule:read'),
   });
-  const events: Event[] = [];
+  const user = useAuthStore((s) => s.user);
+  const routes = useOrgAccessibleRoutes();
+  const model = useOrgModel();
+  const showExams = showExamEvents(permissions, teacher, kind);
+  const exams = useQuery({
+    queryKey: ['/api/v1/exam-sessions', 'timetable', user?.id, from, to, course],
+    queryFn: ({ signal }) => loadExamEvents(from, to, course, signal),
+    enabled: showExams,
+  });
+  const canOpenExams = showExams && (routes?.has('exams') ?? canAccessUserPage(user, 'exams', permissions, model));
+  const events: Event[] = showExams ? [...(exams.data?.rows ?? [])] : [];
   for (const s of query.data?.rows ?? []) {
     if (!s.id || !s.start_at) continue;
     const day = dateKey(new Date(s.start_at));
     const k = scheduleKind(s);
     events.push({ id: s.id, day, kind: k, title: [k, courseName(s.course_id)].filter(Boolean).join(' · '), sub: [teacherName(s.instructor_id ?? undefined), vehicleName(s.vehicle_id ?? undefined)].filter(Boolean).join(' · '), start: s.start_at, end: s.end_at ?? undefined, instructor: s.instructor_id ?? undefined, vehicle: s.vehicle_id ?? undefined, course: s.course_id, schedule: s });
   }
-  if (!teacher) for (const c of courses.data?.data ?? []) {
+  if (!teacher) for (const c of courses.data?.rows ?? []) {
     if (course && c.id !== course) continue;
     for (const [value, title] of [[c.start_date, 'Khai giảng'], [c.end_date, 'Bế giảng']] as const) {
       if (!value) continue;
@@ -106,7 +133,7 @@ export default function TimetablePage({ type }: { type: 'CABIN' | 'DAT' }) {
   return (
     <section className="timetable space-y-4">
       <header className="timetable-heading">
-        <div><h1>Thời khoá biểu</h1><p>Lịch học lý thuyết, sa hình, đường trường, mô tô, cabin, ôn tập, kiểm tra tốt nghiệp; phân công giáo viên và xe; kế hoạch khoá học và giờ tập sân.</p></div>
+        <div><h1>Thời khoá biểu</h1><p>Lịch học lý thuyết, sa hình, đường trường, mô tô, cabin, ôn tập, kiểm tra tốt nghiệp; phân công giáo viên và xe; kế hoạch khoá học, kỳ sát hạch và giờ tập sân.</p></div>
         {canManage && <Button onClick={() => setEditing('new')}>Thêm buổi học</Button>}
       </header>
       <div className="timetable-tools">
@@ -119,14 +146,15 @@ export default function TimetablePage({ type }: { type: 'CABIN' | 'DAT' }) {
         <div className="timetable-views" aria-label="Chế độ xem">
           {([['day', 'Ngày'], ['week', 'Tuần'], ['month', 'Tháng']] as const).map(([v, name]) => <Button key={v} variant={view === v ? 'default' : 'outline'} aria-pressed={view === v} onClick={() => setView(v)}>{name}</Button>)}
         </div>
-        <Field label="Khoá"><Select value={course} onChange={(e) => setCourse(e.target.value)}><option value="">Tất cả</option>{(courses.data?.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.name ?? c.code}</option>)}</Select></Field>
-        <Field label="Giáo viên"><Select value={teacher} onChange={(e) => setTeacher(e.target.value)}><option value="">Tất cả</option>{(teachers.data?.data ?? []).map((t) => <option key={t.id} value={t.id}>{t.full_name}</option>)}</Select></Field>
+        <Field label="Khoá"><Select value={course} onChange={(e) => setCourse(e.target.value)}><option value="">Tất cả</option>{(courses.data?.rows ?? []).map((c) => <option key={c.id} value={c.id}>{c.name ?? c.code}</option>)}</Select></Field>
+        <Field label="Giáo viên"><Select value={teacher} onChange={(e) => setTeacher(e.target.value)}><option value="">Tất cả</option>{(teachers.data?.rows ?? []).map((t) => <option key={t.id} value={t.id}>{t.full_name}</option>)}</Select></Field>
         <Field label="Loại"><Select value={kind} onChange={(e) => setKind(e.target.value)}><option value="">Tất cả</option>{Object.keys(colors).map((k) => <option key={k}>{k}</option>)}</Select></Field>
-        <CopyTableButton disabled={query.isFetching || query.isError} headers={['Ngày', 'Giờ', 'Loại', 'Nội dung', 'Giáo viên', 'Xe']} rows={() => visible.map((e) => [format(e.day), eventTime(e), e.kind, e.title, teacherName(e.instructor), vehicleName(e.vehicle)])} />
+        <CopyTableButton disabled={query.isFetching || query.isError || (showExams && (exams.isFetching || exams.isError))} headers={['Ngày', 'Giờ', 'Loại', 'Nội dung', 'Giáo viên', 'Xe']} rows={() => visible.map((e) => [format(e.day), eventTime(e), e.kind, e.title, teacherName(e.instructor), vehicleName(e.vehicle)])} />
       </div>
-      {query.isFetching && <p className="text-sm text-muted-foreground" role="status">Đang tải lịch…</p>}
+      {(query.isFetching || exams.isFetching) && <p className="text-sm text-muted-foreground" role="status">Đang tải lịch…</p>}
       {(query.isError || courses.isError || teachers.isError || vehicles.isError) && <p role="alert" className="text-sm text-destructive">{getErrorMessage(query.error ?? courses.error ?? teachers.error ?? vehicles.error)}</p>}
-      {query.data?.truncated && <p role="alert" className="text-sm text-muted-foreground">Lịch vượt giới hạn tải. Vui lòng thu hẹp khoảng thời gian.</p>}
+      {showExams && exams.isError && <p role="alert">{getErrorMessage(exams.error)}</p>}
+      {(query.data?.truncated || (showExams && exams.data?.truncated)) && <p role="alert" className="text-sm text-muted-foreground">Lịch vượt giới hạn tải. Vui lòng thu hẹp khoảng thời gian.</p>}
       {view === 'day' ? <div className="timetable-table"><table><thead><tr>{['Giờ', 'Loại', 'Nội dung', 'Giáo viên', 'Xe', 'Địa điểm / Ghi chú'].map((h) => <th key={h}>{h}</th>)}</tr></thead><tbody>{visible.map((e) => <tr key={e.id}><td>{eventTime(e)}</td><td>{e.kind}</td><td><button type="button" className="timetable-text-button" onClick={() => setSelected(e)}>{e.title}</button></td><td>{teacherName(e.instructor) || '—'}</td><td>{vehicleName(e.vehicle) || '—'}</td><td>{e.sub || '—'}</td></tr>)}{!visible.length && <tr><td colSpan={6}>Không có lịch trong ngày này.</td></tr>}</tbody></table></div> :
       <div className="timetable-scroll"><div className={`timetable-grid timetable-${view}`}>
         {view === 'month' && weekdays.map((w) => <div key={w} className="timetable-weekday">{w}</div>)}
@@ -141,7 +169,7 @@ export default function TimetablePage({ type }: { type: 'CABIN' | 'DAT' }) {
       <div className="timetable-legend">{Object.entries(colors).map(([name, color]) => <span key={name}><i style={{ backgroundColor: color }} />{name}</span>)}</div>
       <div><Button variant="outline" aria-expanded={management} onClick={() => setManagement(!management)}>{management ? 'Thu gọn quản lý lịch thực hành' : 'Quản lý lịch Cabin / DAT'}</Button></div>
       {management && <SchedulesPage type={type} />}
-      {selected && <FormDialog open onOpenChange={(open) => !open && setSelected(null)} title={selected.title} description={format(selected.day)}><div className="space-y-2 text-sm"><p><b>Loại:</b> {selected.kind}</p><p><b>Thời gian:</b> {eventTime(selected)}</p><p><b>Giáo viên:</b> {teacherName(selected.instructor) || '—'}</p><p><b>Xe:</b> {vehicleName(selected.vehicle) || '—'}</p>{selected.sub && <p>{selected.sub}</p>}{canEdit && selected.schedule && <Button variant="outline" onClick={() => { setEditing(selected.schedule!); setSelected(null); }}>Chỉnh sửa buổi học</Button>}</div></FormDialog>}
+      {selected && <FormDialog open onOpenChange={(open) => !open && setSelected(null)} title={selected.title} description={format(selected.day)}><div className="space-y-2 text-sm"><p><b>Loại:</b> {selected.kind}</p><p><b>Thời gian:</b> {eventTime(selected)}</p><p><b>Giáo viên:</b> {teacherName(selected.instructor) || '—'}</p><p><b>Xe:</b> {vehicleName(selected.vehicle) || '—'}</p>{selected.sub && <p>{selected.sub}</p>}{canOpenExams && selected.kind === 'Sát hạch' && <Button asChild><Link to={adminPagePath('exams')}>Kỳ sát hạch</Link></Button>}{canEdit && selected.schedule && <Button variant="outline" onClick={() => { setEditing(selected.schedule!); setSelected(null); }}>Chỉnh sửa buổi học</Button>}</div></FormDialog>}
       {editing && (editing === 'new' ? canManage : canEdit) && <ScheduleEditorDialog type={editing === 'new' ? 'THEORY' : editing.schedule_type ?? 'OTHER'} schedule={editing} selectType onClose={() => setEditing(null)} />}
     </section>
   );
