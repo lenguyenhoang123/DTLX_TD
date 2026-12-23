@@ -1,0 +1,156 @@
+.role-picker {
+  min-height: 100dvh;
+  padding: 12px clamp(12px, 3vw, 36px) 24px;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.role-picker-inner {
+  max-width: 1440px;
+  margin-inline: auto;
+}
+
+.role-picker-header,
+.role-picker-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.role-picker-header {
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+}
+
+.role-picker-header strong {
+  flex: 1;
+  min-width: min(120px, 100%);
+}
+
+.role-picker-heading {
+  margin-block: 16px;
+}
+
+.role-picker-heading h1 {
+  font-size: 1.25rem;
+  font-weight: 750;
+}
+
+.role-picker-heading p {
+  flex: 1;
+  color: var(--muted-foreground);
+}
+
+.role-picker-groups,
+.role-picker-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.role-picker-groups section {
+  --group-color: var(--brand);
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-width: 0;
+}
+
+.role-picker-groups [data-group='council'] { --group-color: #6854a2; }
+.role-picker-groups [data-group='leadership'] { --group-color: #126884; }
+.role-picker-groups [data-group='departments'] { --group-color: #8c5317; }
+.role-picker-groups [data-group='people'] { --group-color: #a03966; }
+.role-picker-groups [data-group='system'] { --group-color: #465b71; }
+
+.role-picker-groups h2 {
+  margin: 4px 0 6px;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.role-picker-card {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+}
+
+.role-picker-enter {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px;
+  text-align: start;
+  border-radius: 8px;
+}
+
+.role-picker-enter:enabled:hover {
+  background: var(--brand-l);
+}
+
+.role-picker-enter:disabled {
+  cursor: default;
+}
+
+.role-picker-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  color: var(--group-color);
+  background: color-mix(in srgb, var(--group-color) 12%, var(--card));
+}
+
+.role-picker-enter small,
+.role-picker-person small {
+  display: block;
+  color: var(--muted-foreground);
+}
+
+.role-picker-person {
+  padding: 0 10px 10px;
+}
+
+.role-picker-person select {
+  width: 100%;
+  min-width: 0;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--card);
+  color: var(--ink);
+}
+
+@media (min-width: 768px) {
+  .role-picker-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1200px) {
+  .role-picker-groups,
+  .role-picker-cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .role-picker-groups section { grid-column: span 4; }
+
+  .role-picker-groups :is([data-group='council'], [data-group='leadership']) { grid-column: span 2; }
+
+  .role-picker-groups :is([data-group='council'], [data-group='leadership']) .role-picker-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .role-picker-groups [data-group='people'] { grid-column: span 3; }
+  .role-picker-groups [data-group='people'] .role-picker-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .role-picker-groups [data-group='system'] { grid-column: span 1; }
+  .role-picker-groups [data-group='system'] .role-picker-cards { grid-template-columns: minmax(0, 1fr); }
+}

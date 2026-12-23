@@ -1,5 +1,5 @@
 import type { UserRole } from '@/api/models';
-import { canAccessUserPage, ROLE_LABELS } from '@/auth/permissions';
+import { canAccessUserPage, resolvePermissions, ROLE_LABELS, routeAccessibleForRole } from '@/auth/permissions';
 import { ROLE_WORKSPACES, type WorkflowLink } from '@/auth/role-workspaces';
 import {
   HTML_ROLE_ORDER,
@@ -65,7 +65,7 @@ const payroll: WorkflowLink = {
 const approval = (title: string): WorkflowLink => ({
   page: 'approvals',
   title,
-  handoff: 'Kết quả duyệt chuyển kế toán thực chi; hạn mức phải được BE kiểm soát.',
+  handoff: 'Phiếu đã duyệt được chuyển cho kế toán thực chi theo hạn mức.',
   write: ['finance:approve'],
 });
 const governance: Record<GovernanceRole, RoleDefinition> = {
@@ -151,6 +151,10 @@ export function rolePreviewPath(role?: PreviewRole, page?: string): string {
 }
 export function isCurrentPreviewPage(role: PreviewRole, page: string, model: OrgModelKind = 'INDEPENDENT'): boolean {
   const current = roleDefinition(role).currentRole;
+  if (model === 'SCHOOL_ATTACHED') {
+    return !!current && !!htmlPageForRoute(role, page, model) &&
+      routeAccessibleForRole(current, resolvePermissions(current, []), page);
+  }
   // Pure menu-policy evaluation only: this descriptor is never put in the
   // auth store, localStorage, a JWT, headers or an API request.
   return (
@@ -188,6 +192,12 @@ export function previewGroups(role: PreviewRole, model: OrgModelKind = 'INDEPEND
   ];
 }
 export function previewHome(role: PreviewRole, model: OrgModelKind = 'INDEPENDENT'): HtmlPage {
+  if (model === 'SCHOOL_ATTACHED') {
+    const page = htmlMenuForRole(role, model)?.find((id) =>
+      HTML_PAGES[id].routes.some((route) => isCurrentPreviewPage(role, route, model)),
+    );
+    if (page) return page;
+  }
   return htmlMenuForRole(role, model)![0];
 }
 export function findPreviewPage(role: PreviewRole, page: string, model: OrgModelKind = 'INDEPENDENT'): PreviewPage | undefined {

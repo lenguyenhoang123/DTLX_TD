@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { RoleChip } from '@/components/layout/RoleChip';
 import {
   ArrowRight,
   Eye,
@@ -106,7 +107,7 @@ export default function RolePreviewCenter() {
   const groups: { title: string; items: AdminNavItem[] }[] = selected
     ? previewGroups(selected, model).map((group) => ({
         title: group.title,
-        items: group.pages.map((item) => ({
+        items: group.pages.filter((item) => model !== 'SCHOOL_ATTACHED' || item.current).map((item) => ({
           id: item.id,
           label: item.label,
           to: rolePreviewPath(selected, item.id),
@@ -115,7 +116,7 @@ export default function RolePreviewCenter() {
       }))
     : [];
   groups.unshift({
-    title: 'Role Preview Center',
+    title: 'Xem theo vai trò',
     items: [
       {
         id: 'role-preview',
@@ -130,11 +131,10 @@ export default function RolePreviewCenter() {
       home={rolePreviewPath()}
       groups={groups}
       title={active?.label ?? 'Chọn vai trò'}
-      group="DEV · Role Preview"
+      group="Bản xem thử"
       preview
       preserveMenuOrder
       showPublicLink={false}
-      identity={{ name: 'Người xem thử', role: definition?.label ?? 'Không đăng nhập' }}
       actions={
         <div className="ops-preview-actions">
           {selected && (
@@ -145,12 +145,13 @@ export default function RolePreviewCenter() {
                   <span>Đổi vai trò</span>
                 </Link>
               </Button>
+              <RoleChip role={selected} label={definition?.label ?? 'Người xem thử'} />
             </>
           )}
           <Button asChild variant="outline">
-            <Link to={appRoutes.login} aria-label="Đăng nhập thật" title="Đăng nhập thật">
+            <Link to={appRoutes.login} aria-label="Đăng nhập" title="Đăng nhập">
               <LogIn size={17} />
-              <span>Đăng nhập thật</span>
+              <span>Đăng nhập</span>
             </Link>
           </Button>
         </div>
@@ -159,9 +160,8 @@ export default function RolePreviewCenter() {
       <div className="ops-preview-note ops-preview-disclaimer">
         <LockKeyhole size={16} aria-hidden="true" />
         <p>
-          <strong>DEV Preview</strong>
-          <span aria-hidden="true"> · </span>Dữ liệu mẫu (mock) · Không đăng nhập, không lưu và
-          không gọi API nghiệp vụ.
+          <strong>Bản xem thử</strong>
+          <span aria-hidden="true"> · </span>Dữ liệu minh họa. Thao tác xem thử không lưu vào hồ sơ nghiệp vụ.
         </p>
       </div>
       {role && (!selected || !active) ? (
@@ -178,7 +178,7 @@ export default function RolePreviewCenter() {
             purpose={definition.purpose}
             steps={definition.steps}
             notice={
-              definition.scope + '. Các liên kết bên dưới chỉ mở màn hình tham chiếu trong Preview.'
+              definition.scope + '. Các liên kết bên dưới mở nội dung xem thử.'
             }
             renderAction={(item) => {
               const destination = findPreviewPage(selected, item.page, model);
@@ -191,7 +191,7 @@ export default function RolePreviewCenter() {
                 </Link>
               ) : (
                 <span className="text-xs text-muted-foreground">
-                  Nghiệp vụ FE hiện hành ngoài menu HTML
+                  Nghiệp vụ bổ sung
                 </span>
               );
             }}
@@ -203,7 +203,7 @@ export default function RolePreviewCenter() {
         <section className="space-y-6">
           <header className="ops-page-heading ops-directory-heading">
             <div>
-              <p className="ops-eyebrow">DTLX360 / WORKSPACE</p>
+              <p className="ops-eyebrow">DTLX360</p>
               <h1>Không gian làm việc theo vai trò</h1>
               <p>Khám phá chức năng, quy trình và phạm vi nghiệp vụ của từng bộ phận.</p>
             </div>
@@ -212,7 +212,7 @@ export default function RolePreviewCenter() {
               <span>
                 vai trò
                 <br />
-                {activeCount} active · {pendingCount} chờ BE
+                {activeCount} vai trò khả dụng · {pendingCount} vai trò chưa khả dụng
               </span>
             </div>
           </header>
@@ -248,7 +248,7 @@ export default function RolePreviewCenter() {
                 [
                   { id: 'all', label: 'Tất cả' },
                   { id: 'available', label: 'Hiện có' },
-                  { id: 'pending', label: 'Chờ BE' },
+                  { id: 'pending', label: 'Chưa khả dụng' },
                 ] as const
               ).map((item) => (
                 <button
@@ -297,7 +297,7 @@ export default function RolePreviewCenter() {
                             {available
                               ? pageCount + ' phân hệ'
                               : !item.currentRole
-                                ? 'Chờ BE bổ sung'
+                                ? 'Chưa khả dụng'
                                 : 'Chỉ ' +
                                   ORG_MODEL_LABELS[
                                     model === 'INDEPENDENT' ? 'SCHOOL_ATTACHED' : 'INDEPENDENT'
@@ -314,8 +314,7 @@ export default function RolePreviewCenter() {
           </div>
           {!matching.length && <p className="ops-empty-state">Không tìm thấy vai trò phù hợp.</p>}
           <p className="text-xs text-muted-foreground">
-            COMPANY_DIRECTOR là vai trò đề xuất chờ BE; OWNER chỉ active trong mô hình Trung tâm
-            độc lập và không nằm trong Preview. Vai trò mờ = không active trong mô hình đã chọn.
+            Các vai trò hiển thị mờ chưa khả dụng trong mô hình đã chọn.
           </p>
         </section>
       )}

@@ -23,14 +23,21 @@ function labelFor(records: Records, field: Field, value: string) {
   if (field.type === 'date' && value) return value.split('-').reverse().join('/');
   return value || '—';
 }
-export default function RecordPage({ module }: { module: Module }) {
+export default function RecordPage({
+  module, readOnly = false, canCreate = !readOnly, canEdit = !readOnly,
+}: {
+  module: Module;
+  readOnly?: boolean;
+  canCreate?: boolean;
+  canEdit?: boolean;
+}) {
   const { records } = useTrainingSnapshot();
   const mutation = useTrainingActions();
   const [editing, setEditing] = useState<RecordRow | null>(null);
   const [deleting, setDeleting] = useState<RecordRow | null>(null);
   const [error, setError] = useState('');
-  const columns = useMemo<ColumnDef<RecordRow>[]>(
-    () => [
+  const columns = useMemo<ColumnDef<RecordRow>[]>(() => {
+    const fields: ColumnDef<RecordRow>[] = [
       ...module.columns.map((key) => {
         const f = module.fields.find((x) => x.key === key)!;
         return {
@@ -93,13 +100,17 @@ export default function RecordPage({ module }: { module: Module }) {
           },
         };
       }),
+    ];
+    if (readOnly && !canEdit) return fields;
+    return [
+      ...fields,
       {
         id: 'actions',
         header: 'Thao tác',
         enableSorting: false,
         cell: ({ row }) => (
           <div className="flex gap-1">
-            <Button
+            {canEdit && <Button
               variant="ghost"
               className="ops-row-action"
               title="Chỉnh sửa"
@@ -110,8 +121,8 @@ export default function RecordPage({ module }: { module: Module }) {
               }}
             >
               <Pencil className="h-4 w-4" />
-            </Button>
-            <Button
+            </Button>}
+            {!readOnly && <Button
               variant="ghost"
               className="ops-row-action"
               title="Xoá"
@@ -119,13 +130,12 @@ export default function RecordPage({ module }: { module: Module }) {
               onClick={() => setDeleting(row.original)}
             >
               <Trash2 className="h-4 w-4 text-destructive" />
-            </Button>
+            </Button>}
           </div>
         ),
       },
-    ],
-    [module, records],
-  );
+    ];
+  }, [canEdit, module, readOnly, records]);
   function openNew() {
     setError('');
     setEditing({
@@ -152,10 +162,10 @@ export default function RecordPage({ module }: { module: Module }) {
           <h1 className="text-2xl font-semibold">{module.title}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{module.description}</p>
         </div>
-        <Button onClick={openNew}>
+        {canCreate && <Button onClick={openNew}>
           <Plus className="h-4 w-4" />
           {module.add}
-        </Button>
+        </Button>}
       </header>
       <DataTable
         data={records[module.key]}
@@ -241,7 +251,7 @@ export default function RecordPage({ module }: { module: Module }) {
                   })}
                 </div>
                 {error && (
-                  <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-destructive">
+                  <p role="alert" className="rounded-md bg-destructive-soft p-3 text-sm text-destructive">
                     {error}
                   </p>
                 )}

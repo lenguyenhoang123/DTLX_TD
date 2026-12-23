@@ -16,6 +16,10 @@ import {
 import { validateExtended } from './demo-rules';
 import { MODULES } from './modules';
 export type Audit = { id: string; time: string; action: string; module: string; record: string };
+/** Người được chọn cho các vai trò gắn đối tượng (NĐT / GV / học viên)
+ * trong bản xem thử — lưu sau khi vào vai trò để shell hiển thị đúng. */
+export type DemoPersonRole = 'INVESTOR' | 'TEACHER' | 'STUDENT';
+export type DemoPerson = { role: DemoPersonRole; id: string; name: string };
 export type Settings = {
   allowed: number;
   warningDays: number;
@@ -30,7 +34,9 @@ type State = {
   /** HDSD §2.2 — vai trò đã chọn trong bản xem thử (null = chưa chọn
    * → hiện màn chọn vai trò). Riêng với phiên đăng nhập thật. */
   demoRole: UserRole | null;
-  setDemoRole: (r: UserRole | null) => void;
+  setDemoRole: (role: UserRole | null, person?: DemoPerson) => void;
+  /** Người được chọn khi vào vai trò Đối tác xe hợp đồng / Giáo viên / Học viên. */
+  demoPerson: DemoPerson | null;
   save: (key: EntityKey, row: RecordRow) => string | null;
   remove: (key: EntityKey, id: string) => string | null;
   setSettings: (settings: Settings) => void;
@@ -62,7 +68,9 @@ export const usePreviewStore = create<State>()(
   settings: initialSettings,
   allocations: {},
   demoRole: null,
-  setDemoRole: (demoRole) => set({ demoRole }),
+  setDemoRole: (demoRole, person) =>
+    set({ demoRole, demoPerson: person && person.role === demoRole ? person : null }),
+  demoPerson: null,
   save: (key, row) => {
     const { records, settings, allocations } = get();
     const module = MODULES.find((m) => m.key === key);
@@ -194,7 +202,7 @@ export const usePreviewStore = create<State>()(
     const capacity = Number(course.values.capacity);
     if (!Number.isInteger(capacity) || capacity <= 0 || capacity > settings.allowed)
       return 'Kiểm tra lưu lượng được phép và số học viên của khoá.';
-    if (!rows.some((r) => r.points > 0) || rows.reduce((sum, r) => sum + r.granted, 0) !== capacity)
+    if (!rows.some((r) => r.points > 0))
       return 'Chưa đủ cơ sở để chốt lưu lượng.';
     if (rows.some((r) => r.submitted > r.granted))
       return 'Có nhà đầu tư đã nộp vượt phân bổ; cần xử lý trước khi chốt.';
@@ -215,17 +223,28 @@ export const usePreviewStore = create<State>()(
     return null;
   },
   reset: () =>
-    set({ records: EMPTY_RECORDS, audit: [], settings: initialSettings, allocations: {} }),
+    set({
+      records: EMPTY_RECORDS,
+      audit: [],
+      settings: initialSettings,
+      allocations: {},
+      demoPerson: null,
+    }),
     }),
     {
       name: 'dtlx360-demo-v1',
       storage: createJSONStorage(() => localStorage),
+      merge: (saved, current) => {
+        const stored = saved as Partial<State> | undefined;
+        return { ...current, ...stored, records: { ...current.records, ...stored?.records } };
+      },
       partialize: (s) => ({
         records: s.records,
         audit: s.audit,
         settings: s.settings,
         allocations: s.allocations,
         demoRole: s.demoRole,
+        demoPerson: s.demoPerson,
       }),
     },
   ),

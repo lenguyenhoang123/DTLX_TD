@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { Eye, LockKeyhole, Plus, Info, ChevronDown, LayoutGrid, ArrowUpRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { hasPermission, isReadOnlyRole, resolvePermissions } from '@/auth/permissions';
 import { primaryPreviewForm } from './preview-action-policy';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/shared/Field';
@@ -49,6 +50,7 @@ import {
 } from './role-preview-model';
 import {
   HTML_SCREEN_SCHEMA,
+  recordResolutionForm,
   submissionForm,
   type PreviewForm,
   type PreviewSection,
@@ -79,6 +81,7 @@ function filterIndex(section: PreviewSection, label: string): number {
 function PreviewTable({
   section,
   role,
+  model,
   search = '',
   filters = {},
   externalSearch,
@@ -96,11 +99,12 @@ function PreviewTable({
   onResetFilters?: () => void;
   section: PreviewSection;
   role?: PreviewRole;
+  model?: OrgModelKind;
   search?: string;
   filters?: Record<string, string>;
 }) {
   const [detail, setDetail] = useState<Record<string, string> | null>(null);
-  const rows = fixtureRows(section, role)
+  const rows = fixtureRows(section, role, model)
     .map<Record<string, string>>((row, index) => ({ ...row, __previewId: String(index) }))
     .filter((row) => {
       if (
@@ -245,8 +249,8 @@ function PreviewFormDialog({
         if (!open) onClose();
       }}
       title={value?.title ?? 'Biểu mẫu'}
-      description="Dữ liệu minh họa · chỉ xem và thử nhập; không lưu dữ liệu, không gọi API."
-      validationSummary="Biểu mẫu tham chiếu: chức năng ghi dữ liệu chỉ hoạt động trên FE thật khi đủ quyền và API."
+      description="Dữ liệu minh họa. Bạn có thể thử nhập vào biểu mẫu."
+      validationSummary="Thông tin nhập trong bản xem thử không được lưu vào hồ sơ nghiệp vụ."
       footer={
         <>
           <Button variant="outline" onClick={onClose}>
@@ -606,7 +610,7 @@ function ImportPreview() {
       </PortalCard>
       <PortalCard title="Sao lưu dữ liệu">
         <p className="text-sm text-muted-foreground">
-          Chỉ có trong prototype HTML, không sao lưu hoặc khôi phục database thật.
+          Bản xem thử không sao lưu hoặc khôi phục dữ liệu nghiệp vụ.
         </p>
         <div className="flex gap-2">
           <Button disabled variant="outline">
@@ -636,14 +640,13 @@ export default function RolePreviewScreen({
   const id: HtmlPage = page.id;
   const definition = roleDefinition(role);
   const schema = HTML_SCREEN_SCHEMA[id];
-  const board = role === 'BOARD_CHAIRMAN' || role === 'BOARD_MEMBER' || role === 'COMPANY_DIRECTOR';
-  const canShowForms =
-    !(
-      board &&
-      (id === 'transactions' || id === 'budgets' || id === 'payroll' || id === 'allocation')
-    ) && !(role === 'TEACHER' && id === 'documents');
+  const board = isReadOnlyRole(role);
+  const councilPage = id === 'resolutions' || id === 'school-council';
+  const canRecordResolution = page.current && councilPage
+    && hasPermission(resolvePermissions(definition.currentRole ?? undefined, []), 'resolution:manage');
+  const canShowForms = !board && !(role === 'TEACHER' && id === 'documents');
   const forms = canShowForms ? (schema?.forms ?? []) : [];
-  const primary = primaryPreviewForm(role, id, forms, page.current);
+  const primary = board && canRecordResolution ? recordResolutionForm : primaryPreviewForm(role, id, forms, page.current);
   const secondaryForms = forms.filter((form) => form !== primary);
   const actions = (schema?.actions ?? []).filter(
     (action) => !board || action.startsWith('Sao chép') || action === 'In báo cáo',
@@ -658,7 +661,7 @@ export default function RolePreviewScreen({
           const index = filterIndex(section, label);
           return index < 0
             ? []
-            : fixtureRows(section, role).map((row) =>
+            : fixtureRows(section, role, model).map((row) =>
                 label === 'Năm'
                   ? (row[String(index)].match(/20\d{2}/)?.[0] ?? '')
                   : label === 'Tháng'
@@ -678,7 +681,7 @@ export default function RolePreviewScreen({
             <span className="ops-title-icon">
               <Icon size={23} strokeWidth={1.75} />
             </span>
-            <h1>{page.label}</h1>
+            <h1>{page.label || HTML_PAGES[id].label}</h1>
           </div>
           <p>{definition.scope}</p>
         </div>
@@ -703,15 +706,22 @@ export default function RolePreviewScreen({
             {!page.current
               ? 'Chưa có phân hệ hoặc quyền tương ứng'
               : gap
-                ? 'Có phân hệ FE · Còn thiếu API hoặc dữ liệu'
-                : 'Có phân hệ FE theo quyền hiện hành'}
+                ? 'Chưa có đủ dữ liệu'
+                : 'Có thể xem theo quyền được cấp'}
           </strong>
           <span className="ops-preview-detail-label">Chi tiết</span>
           <ChevronDown className="ops-preview-chevron" size={16} aria-hidden="true" />
         </summary>
         <div className="ops-preview-status-body">
-          {gap && <p>{gap}</p>}
-          <p className="text-xs">Tham chiếu HTML · dòng {HTML_PAGES[id].source}.</p>
+          {gap && (
+            <p>
+              {id === 'my-group'
+                ? 'Cảnh báo, lịch sát hạch, số báo danh và lệ phí hiển thị theo nhóm phụ trách.'
+                : id === 'my-teaching'
+                  ? 'Thông tin xe, giấy phép tập lái và lịch sát hạch hiển thị theo phân công.'
+                  : gap}
+            </p>
+          )}
         </div>
       </details>
       {id === 'hdqt' || id === 'finance' || id === 'school-board-finance' || id === 'school-finance-overview' ? (
@@ -806,6 +816,7 @@ export default function RolePreviewScreen({
               key={section.title}
               section={section}
               role={role}
+              model={model}
               search={search}
               filters={filters}
               hideSearch={index > 0}
