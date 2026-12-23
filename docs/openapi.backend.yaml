@@ -4633,6 +4633,10 @@ paths:
         `course_id`, `from`/`to` (YYYY-MM-DD trên exam_date), phân
         trang + sort. Perm: `exam:read`. _Đã triển khai._
       parameters:
+        - name: include_second_date
+          in: query
+          description: Khi có cả from và to, tính cả kỳ có ngày thi thứ hai trong khoảng.
+          schema: { type: boolean, default: false }
         - $ref: '#/components/parameters/PageParam'
         - $ref: '#/components/parameters/PerPageParam'
         - $ref: '#/components/parameters/SearchParam'
@@ -8581,6 +8585,8 @@ paths:
                               format: uuid
                             document_title:
                               type: string
+                            has_file:
+                              type: boolean
                             doc_no:
                               type: string
                             date:
@@ -21624,6 +21630,7 @@ components:
         course_id:   { type: string, format: uuid, nullable: true }
         course_code: { type: string }
         title:       { type: string }
+        has_file:    { type: boolean }
         file_size:   { type: integer, format: int64, nullable: true }
         meta:
           $ref: '#/components/schemas/DocMeta'

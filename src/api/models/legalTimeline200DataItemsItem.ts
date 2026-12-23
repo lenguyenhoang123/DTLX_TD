@@ -17,6 +17,7 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 export type LegalTimeline200DataItemsItem = {
   document_id: string;
   document_title: string;
+  has_file?: boolean;
   doc_no?: string;
   date: string;
   label: string;
