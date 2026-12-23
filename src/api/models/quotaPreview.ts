@@ -24,26 +24,21 @@ export interface QuotaPreview {
   computed_at?: string;
   /** sha256 canonical của toàn bộ input phân bổ — gửi lại khi confirm. */
   preview_hash?: string;
-  /** `total_points × hệ số hạng` — 0 khi chưa cấu hình hệ số.
- */
+  /** Cùng giá trị với total_points. */
   total_points_value?: number;
   /**
-   * Lưu lượng tối đa Sở cấp (`quota.config.department_max`);
+   * Lưu lượng tối đa Sở cấp (`quota.config.dept_max_quota`);
 null khi chưa cấu hình.
 
    * @nullable
    */
   dept_max_quota?: number | null;
-  /** true khi `target_students` của khóa vượt
-`total_points_value` — chỉ tiêu vượt lưu lượng đủ điều
-kiện (cảnh báo, không chặn).
- */
+  /** True khi tổng điểm lưu lượng vượt trần Sở cấp. */
   exceeds_dept_quota?: boolean;
-  /** true khi `quota.config` đã có hệ số cho hạng của khóa.
-false → `total_points_value`=0, `dept_max_quota`=null,
-các dòng `coefficient`=null. Không giả lập hệ số 1.
- */
+  /** True khi mọi hạng giáo viên đủ điều kiện đều có hệ số cấu hình. */
   coefficients_configured?: boolean;
+  /** True khi có ít nhất một hạng giáo viên dùng hệ số mặc định. */
+  uses_default_coefficients?: boolean;
   allocations?: AllocationLine[];
   facility?: FacilityComparison;
 }

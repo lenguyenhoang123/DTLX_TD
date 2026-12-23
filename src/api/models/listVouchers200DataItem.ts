@@ -41,6 +41,7 @@ export type ListVouchers200DataItem = {
   ref_id?: string | null;
   /** @nullable */
   approval_status?: string | null;
+  rejected_by_name?: string;
   details: ListVouchers200DataItemDetails;
   created_at: string;
   /** @nullable */

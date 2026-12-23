@@ -66,4 +66,6 @@ map[hạng mục]bool · `dossier_complete` cờ suy ra
   note?: string | null;
   created_at?: string;
   updated_at?: string;
+  /** Phiên bản bản ghi cho If-Match khi sửa (YC-22). */
+  version?: number;
 }

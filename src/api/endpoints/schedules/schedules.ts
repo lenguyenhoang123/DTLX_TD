@@ -61,7 +61,7 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
 /**
- * @summary Danh sách lịch đào tạo (CABIN/DAT/PRACTICE_YARD)
+ * @summary Danh sách lịch đào tạo (thời khoá biểu, 8 loại buổi)
  */
 export const listSchedules = (
     params?: ListSchedulesParams,
@@ -133,7 +133,7 @@ export function useListSchedules<TData = Awaited<ReturnType<typeof listSchedules
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Danh sách lịch đào tạo (CABIN/DAT/PRACTICE_YARD)
+ * @summary Danh sách lịch đào tạo (thời khoá biểu, 8 loại buổi)
  */
 
 export function useListSchedules<TData = Awaited<ReturnType<typeof listSchedules>>, TError = UnauthorizedResponse | ForbiddenResponse>(

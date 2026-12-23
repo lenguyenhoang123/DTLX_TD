@@ -19,6 +19,8 @@ import type { StudentAlertsGroups } from './studentAlertsGroups';
 export interface StudentAlerts {
   /** group_key → số lượng cảnh báo. */
   summary?: StudentAlertsSummary;
+  /** Số cảnh báo theo từng học viên trong phạm vi được xem. */
+  student_counts?: Record<string, number>;
   groups?: StudentAlertsGroups;
   generated_at?: string;
 }

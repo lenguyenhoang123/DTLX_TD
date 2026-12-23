@@ -979,8 +979,8 @@ export function useDownloadEnrollmentDossier<TData = Awaited<ReturnType<typeof d
 
 
 /**
- * _Trạng thái: đã triển khai (Sprint 3)._ FE KHÔNG ghi workflow_step trực tiếp — mọi chuyển bước qua endpoint này. Edges được đăng ký (giai đoạn đào tạo): 2→3 (báo cáo 1 → LT trực tuyến), 3→4 (LT → Cabin&DAT). Bước 1→2 do Report 1 submit điều khiển; các bước 5–9 (XTN/sát hạch) chưa mở — Sprint 4. Không cho lùi/bỏ qua bước → 409. Concurrent-safe (FOR UPDATE). Audit old/new.
- * @summary Chuyển bước quy trình học viên
+ * Bước học viên được tính tự động từ dữ liệu. Yêu cầu hợp lệ về quyền và ghi danh nhận phản hồi 409.
+ * @summary Kiểm tra yêu cầu chuyển bước học viên
  */
 export const transitionEnrollment = (
     id: string,
@@ -1029,7 +1029,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type TransitionEnrollmentMutationError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ErrorResponse
 
     /**
- * @summary Chuyển bước quy trình học viên
+ * @summary Kiểm tra yêu cầu chuyển bước học viên
  */
 export const useTransitionEnrollment = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ErrorResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof transitionEnrollment>>, TError,{id: string;data: TransitionRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
@@ -1439,4 +1439,3 @@ export const useUpdateEnrollmentGplx = <TError = BadRequestResponse | Unauthoriz
 
       return useMutation(mutationOptions, queryClient);
     }
-    

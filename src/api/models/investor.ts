@@ -35,6 +35,8 @@ export interface Investor {
   note?: string | null;
   created_at?: string;
   updated_at?: string;
+  /** Phiên bản bản ghi cho If-Match khi sửa (YC-22). */
+  version?: number;
   /** Tổng xe của NĐT (list-only). */
   vehicles_total?: number;
   /** Xe còn hạn giấy phép (list-only). */
@@ -43,6 +45,9 @@ export interface Investor {
   vehicles_permit_expired?: number;
   /** Số giáo viên đang dạy (list-only). */
   instructors_active?: number;
-  /** Điểm lưu lượng theo công thức hiện hành (list-only). */
-  quota_points?: number;
+  /**
+   * Điểm lưu lượng theo hạng giáo viên. Null khi có hạng thiếu hệ số.
+   * @nullable
+   */
+  quota_points?: number | null;
 }

@@ -1272,7 +1272,7 @@ export const rejectInvoice = (
   
 
 
-export const getRejectInvoiceMutationOptions = <TError = ForbiddenResponse | ConflictResponse,
+export const getRejectInvoiceMutationOptions = <TError = BadRequestResponse | ForbiddenResponse | ConflictResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rejectInvoice>>, TError,{id: string;data: RejectInvoiceRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof rejectInvoice>>, TError,{id: string;data: RejectInvoiceRequest}, TContext> => {
 
@@ -1299,12 +1299,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type RejectInvoiceMutationResult = NonNullable<Awaited<ReturnType<typeof rejectInvoice>>>
     export type RejectInvoiceMutationBody = RejectInvoiceRequest
-    export type RejectInvoiceMutationError = ForbiddenResponse | ConflictResponse
+    export type RejectInvoiceMutationError = BadRequestResponse | ForbiddenResponse | ConflictResponse
 
     /**
  * @summary Từ chối hóa đơn chờ duyệt (finance:approve) — PENDING → REJECTED
  */
-export const useRejectInvoice = <TError = ForbiddenResponse | ConflictResponse,
+export const useRejectInvoice = <TError = BadRequestResponse | ForbiddenResponse | ConflictResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rejectInvoice>>, TError,{id: string;data: RejectInvoiceRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof rejectInvoice>>,
@@ -2368,7 +2368,7 @@ GV phải khai báo lại). Idempotent: đã REJECTED → 200.
  */
 export const rejectYardRemittance = (
     id: string,
-    rejectInvoiceRequest?: RejectInvoiceRequest,
+    rejectInvoiceRequest: RejectInvoiceRequest,
  options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
 ) => {
       
@@ -2383,7 +2383,7 @@ export const rejectYardRemittance = (
   
 
 
-export const getRejectYardRemittanceMutationOptions = <TError = ForbiddenResponse | NotFoundResponse | ConflictResponse,
+export const getRejectYardRemittanceMutationOptions = <TError = BadRequestResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rejectYardRemittance>>, TError,{id: string;data: RejectInvoiceRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof rejectYardRemittance>>, TError,{id: string;data: RejectInvoiceRequest}, TContext> => {
 
@@ -2410,13 +2410,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type RejectYardRemittanceMutationResult = NonNullable<Awaited<ReturnType<typeof rejectYardRemittance>>>
     export type RejectYardRemittanceMutationBody = RejectInvoiceRequest
-    export type RejectYardRemittanceMutationError = ForbiddenResponse | NotFoundResponse | ConflictResponse
+    export type RejectYardRemittanceMutationError = BadRequestResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse
 
     /**
  * @summary Kế toán từ chối khoản GV khai báo nộp (PENDING → REJECTED;
 GV phải khai báo lại). Idempotent: đã REJECTED → 200.
  */
-export const useRejectYardRemittance = <TError = ForbiddenResponse | NotFoundResponse | ConflictResponse,
+export const useRejectYardRemittance = <TError = BadRequestResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rejectYardRemittance>>, TError,{id: string;data: RejectInvoiceRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof rejectYardRemittance>>,

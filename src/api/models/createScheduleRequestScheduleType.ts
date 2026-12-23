@@ -19,7 +19,12 @@ export type CreateScheduleRequestScheduleType = typeof CreateScheduleRequestSche
 
 // eslint-disable-next-line @typescript-eslint/no-redeclare
 export const CreateScheduleRequestScheduleType = {
-  CABIN: 'CABIN',
-  DAT: 'DAT',
+  THEORY: 'THEORY',
   PRACTICE_YARD: 'PRACTICE_YARD',
+  DAT: 'DAT',
+  MOTORBIKE_YARD: 'MOTORBIKE_YARD',
+  CABIN: 'CABIN',
+  REVIEW: 'REVIEW',
+  GRADUATION_TEST: 'GRADUATION_TEST',
+  OTHER: 'OTHER',
 } as const;

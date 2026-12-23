@@ -929,12 +929,8 @@ paths:
       x-scope: linked-entity
       summary: Tổng hợp nguồn lực của một nhà đầu tư
       description: |
-        Đội xe (tổng/còn hạn/hết hạn GP), đội ngũ GV (tổng/ACTIVE/
-        thực hành hợp lệ theo [D]), điểm lưu lượng theo công thức
-        phân bổ hiện hành, phần lẻ chuyển khóa và số cảnh báo giấy
-        tờ. `practice_instructors_valid` là metric mới (GV THỰC
-        HÀNH hợp lệ) chuẩn bị cho BC-02 — công thức phân bổ chính
-        thức KHÔNG đổi trước Gate G1. Yêu cầu `investor:read`;
+        Tổng hợp đội xe, giáo viên, điểm lưu lượng theo hạng giáo viên,
+        phần lẻ chuyển khóa và cảnh báo giấy tờ. Yêu cầu `investor:read`;
         scoped INVESTOR chỉ xem nhóm của mình; OWNER xem được (toàn
         số liệu tổng hợp, không PII).
         _Trạng thái: đã triển khai (BC-01)._
@@ -1920,13 +1916,14 @@ paths:
       x-permissions: [quota:read]
       x-permission-mode: any
       x-scope: linked-entity
-      summary: Preview phân bổ lưu lượng (không ghi DB)
+      summary: Xem trước phân bổ lưu lượng
       description: |
-        Công thức Plan V2: `lưu lượng = (điểm NĐT × chỉ tiêu khóa /
-        tổng điểm) + phần lẻ kỳ trước`. Điểm NĐT = số giáo viên ACTIVE
-        gắn xe còn hạn GP tập lái của NĐT đó. Phần lẻ tính bằng số
-        nguyên (cent), không float64. Không có NĐT đủ điều kiện →
-        `400`. _Trạng thái: đã triển khai._
+        Mỗi giáo viên thực hành đủ điều kiện trên xe còn hạn giấy phép
+        đóng góp hệ số theo hạng giáo viên. Suất được nộp là phần nguyên
+        của (số học viên khóa × điểm nhà đầu tư / tổng điểm) cộng phần lẻ
+        kỳ trước. Phần lẻ còn lại lấy hai chữ số và chuyển sang khóa sau.
+        Trả `400` khi thiếu nhà đầu tư đủ điều kiện hoặc thiếu hệ số cho
+        hạng giáo viên. Lỗi thiếu hệ số nêu rõ hạng và số giáo viên.
       parameters:
         - $ref: '#/components/parameters/IdParam'
       responses:
@@ -1960,7 +1957,8 @@ paths:
         `409 CONFLICT`. Nếu truyền `expected_total_points` hoặc
         `preview_hash` lệch với tính lại → `409` (dữ liệu đã trôi so
         với preview — preview_hash bắt được cả trường hợp điểm từng
-        NĐT đổi nhưng tổng giữ nguyên).
+        NĐT đổi nhưng tổng giữ nguyên). Hạng giáo viên thiếu hệ số trả
+        `400` kèm hạng và số giáo viên.
         Perm: `quota:lock`. _Trạng thái: đã triển khai._
       parameters:
         - $ref: '#/components/parameters/IdParam'
@@ -3049,14 +3047,10 @@ paths:
       x-permissions: [enrollment:write]
       x-permission-mode: any
       x-scope: linked-entity
-      summary: Chuyển bước quy trình học viên
+      summary: Kiểm tra yêu cầu chuyển bước học viên
       description: >-
-        _Trạng thái: đã triển khai (Sprint 3)._ FE KHÔNG ghi workflow_step
-        trực tiếp — mọi chuyển bước qua endpoint này. Edges được đăng ký
-        (giai đoạn đào tạo): 2→3 (báo cáo 1 → LT trực tuyến), 3→4 (LT →
-        Cabin&DAT). Bước 1→2 do Report 1 submit điều khiển; các bước 5–9
-        (XTN/sát hạch) chưa mở — Sprint 4. Không cho lùi/bỏ qua bước → 409.
-        Concurrent-safe (FOR UPDATE). Audit old/new.
+        Bước học viên được tính tự động từ dữ liệu. Yêu cầu hợp lệ về
+        quyền và ghi danh nhận phản hồi 409.
       parameters:
         - $ref: '#/components/parameters/IdParam'
       requestBody:
@@ -3066,12 +3060,6 @@ paths:
             schema:
               $ref: '#/components/schemas/TransitionRequest'
       responses:
-        '200':
-          description: Enrollment sau chuyển bước.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/EnrollmentResponse'
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -3081,7 +3069,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          description: Transition không hợp lệ (lùi/bỏ qua/chưa mở).
+          description: Bước học viên được tính tự động từ dữ liệu.
           content:
             application/json:
               schema:
@@ -4989,6 +4977,8 @@ paths:
         fee_per_student (fees.schedule.SUBMISSION_FEE) × số hồ sơ.
         Mọi enrollment phải thuộc đúng NĐT+khóa và chưa nằm trong
         phiếu khác còn hiệu lực.
+        Khi khóa đã chốt phân bổ, trả 409 nếu số hồ sơ vượt số còn
+        được nộp của nhà đầu tư hoặc nhà đầu tư chưa được phân bổ.
       requestBody:
         required: true
         content:
@@ -7036,6 +7026,12 @@ paths:
           description: Bí danh (alias) của `campus_code` — BE chấp nhận cả hai.
           schema:
             type: string
+        - name: overdue
+          in: query
+          required: false
+          description: Chỉ hồ sơ tồn quá 3 ngày (PENDING/SUPPLEMENTED tạo trước hơn 3 ngày).
+          schema:
+            type: boolean
       responses:
         '200':
           description: Danh sách phân trang kèm bộ đếm summary theo 7 trạng thái.
@@ -7088,6 +7084,11 @@ paths:
           description: Bí danh (alias) của `campus_code` — BE chấp nhận cả hai.
           schema:
             type: string
+        - name: overdue
+          in: query
+          description: Chỉ hồ sơ tồn quá 3 ngày (PENDING/SUPPLEMENTED tạo trước hơn 3 ngày).
+          schema:
+            type: boolean
       responses:
         '200':
           description: Tệp Excel (.xlsx) hoặc gói (.zip) danh sách hồ sơ tuyển sinh kèm ảnh.
@@ -8645,6 +8646,12 @@ paths:
       x-permission-mode: any
       x-scope: linked-entity
       parameters:
+        - name: approvable
+          in: query
+          required: false
+          description: Chỉ trả phiếu chi chờ duyệt mà người dùng hiện tại có quyền duyệt.
+          schema:
+            type: boolean
         - name: direction
           in: query
           required: false
@@ -15845,9 +15852,9 @@ components:
           format: int64
           description: Số giáo viên đang dạy (list-only).
         quota_points:
-          type: integer
-          format: int64
-          description: Điểm lưu lượng theo công thức hiện hành (list-only).
+          type: number
+          nullable: true
+          description: Điểm lưu lượng theo hạng giáo viên. Null khi có hạng thiếu hệ số.
 
     InvestorCreateRequest:
       type: object
@@ -15928,10 +15935,8 @@ components:
     InvestorOverview:
       type: object
       description: |
-        Tổng hợp nguồn lực một NĐT (BC-01 §5). `quota_points` theo
-        công thức phân bổ hiện hành; `practice_instructors_valid`
-        là metric mới theo [D] (GV thực hành hợp lệ) chuẩn bị cho
-        BC-02 — không thay công thức chính thức.
+        Nguồn lực nhà đầu tư. Điểm lưu lượng dùng hệ số theo hạng giáo viên
+        thực hành đủ điều kiện trên xe có giấy phép còn hạn.
       properties:
         investor_id: {type: string, format: uuid}
         code: {type: string}
@@ -15946,7 +15951,7 @@ components:
         instructors_total: {type: integer, format: int64}
         instructors_active: {type: integer, format: int64}
         practice_instructors_valid: {type: integer, format: int64}
-        quota_points: {type: integer, format: int64}
+        quota_points: {type: number, nullable: true}
         alerts_expiring_vehicles: {type: integer, format: int64}
         alerts_expiring_certs: {type: integer, format: int64}
 
@@ -16818,6 +16823,16 @@ components:
           $ref: '#/components/schemas/CourseStats'
 
     # --------------- Quota Allocation (Sprint 2) ---------------
+    QuotaClassPoints:
+      type: object
+      required: [license_class, instructors, coefficient, points, uses_default_coefficient]
+      properties:
+        license_class: {type: string}
+        instructors: {type: integer, format: int64}
+        coefficient: {type: number}
+        points: {type: number}
+        uses_default_coefficient: {type: boolean}
+
     AllocationLine:
       type: object
       properties:
@@ -16829,16 +16844,16 @@ components:
         full_name:
           type: string
         points:
-          type: integer
-          description: |
-            Số GV ACTIVE, loại PRACTICE/BOTH, chứng chỉ còn hạn, gắn
-            xe còn hạn GP tập lái của NĐT đó, hạng xe phù hợp khóa.
+          type: number
+          description: Tổng hệ số theo hạng của giáo viên thực hành đủ điều kiện.
         coefficient:
           type: number
           nullable: true
-          description: |
-            Hệ số lưu lượng theo hạng từ `quota.config`; null khi
-            chưa cấu hình — KHÔNG hiển thị giả lập hệ số 1.
+          description: Hệ số của dòng khi tất cả giáo viên cùng một hạng.
+        points_by_class:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuotaClassPoints'
         valid_instructors:
           type: integer
         prev_remainder:
@@ -16857,7 +16872,7 @@ components:
           description: Chỉ có trong kết quả đã chốt.
         points_value:
           type: number
-          description: Giá trị điểm quy đổi = points × coefficient (G1 pending).
+          description: Cùng giá trị với points.
 
     QuotaPreview:
       type: object
@@ -16868,7 +16883,7 @@ components:
         target_students:
           type: integer
         total_points:
-          type: integer
+          type: number
         quota_locked:
           type: boolean
         computed_at:
@@ -16879,26 +16894,22 @@ components:
           description: 'sha256 canonical của toàn bộ input phân bổ — gửi lại khi confirm.'
         total_points_value:
           type: number
-          description: |
-            `total_points × hệ số hạng` — 0 khi chưa cấu hình hệ số.
+          description: Cùng giá trị với total_points.
         dept_max_quota:
           type: number
           nullable: true
           description: |
-            Lưu lượng tối đa Sở cấp (`quota.config.department_max`);
+            Lưu lượng tối đa Sở cấp (`quota.config.dept_max_quota`);
             null khi chưa cấu hình.
         exceeds_dept_quota:
           type: boolean
-          description: |
-            true khi `target_students` của khóa vượt
-            `total_points_value` — chỉ tiêu vượt lưu lượng đủ điều
-            kiện (cảnh báo, không chặn).
+          description: True khi tổng điểm lưu lượng vượt trần Sở cấp.
         coefficients_configured:
           type: boolean
-          description: |
-            true khi `quota.config` đã có hệ số cho hạng của khóa.
-            false → `total_points_value`=0, `dept_max_quota`=null,
-            các dòng `coefficient`=null. Không giả lập hệ số 1.
+          description: True khi mọi hạng giáo viên đủ điều kiện đều có hệ số cấu hình.
+        uses_default_coefficients:
+          type: boolean
+          description: True khi có ít nhất một hạng giáo viên dùng hệ số mặc định.
         allocations:
           type: array
           items:
@@ -16949,7 +16960,7 @@ components:
       type: object
       properties:
         expected_total_points:
-          type: integer
+          type: number
           description: |
             Tùy chọn — total_points từ preview; lệch khi chốt →
             409 CONFLICT (dữ liệu đã thay đổi).
@@ -16958,8 +16969,7 @@ components:
           description: |
             Tùy chọn — preview_hash từ response preview (sha256 của
             toàn bộ input phân bổ). Lệch khi chốt → 409 CONFLICT.
-            Mạnh hơn expected_total_points: bắt được trường hợp điểm
-            từng NĐT đổi nhưng tổng giữ nguyên.
+            Thay đổi khi hạng giáo viên hoặc cấu hình hệ số đổi, kể cả khi tổng điểm giữ nguyên.
 
     QuotaAllocation:
       type: object
@@ -16977,6 +16987,11 @@ components:
           type: string
         points:
           type: number
+        points_by_class:
+          type: array
+          description: Chi tiết lưu tại thời điểm chốt. Có từ phiên bản chấm điểm theo hạng giáo viên.
+          items:
+            $ref: '#/components/schemas/QuotaClassPoints'
         prev_remainder:
           type: number
         allocated_slots:
@@ -16987,7 +17002,7 @@ components:
           type: number
         points_value:
           type: number
-          description: Giá trị điểm quy đổi theo hệ số quota.config (G1 pending).
+          description: Điểm lưu lượng tại thời điểm chốt.
         created_at:
           type: string
           format: date-time
@@ -18303,6 +18318,15 @@ components:
             full_name: { type: string }
             course_id: { type: string, format: uuid }
             course_code: { type: string }
+            license_class:
+              type: string
+              description: Hạng đào tạo của khoá (hiển thị ở bảng thí sinh kỳ sát hạch).
+            instructor_name:
+              type: string
+              description: Giáo viên phụ trách của enrollment.
+            investor_name:
+              type: string
+              description: Nhà đầu tư phụ trách của enrollment.
             session_type:
               $ref: '#/components/schemas/ExamSessionType'
             eligibility:
@@ -19466,6 +19490,9 @@ components:
         investor_id: {type: string, format: uuid}
         allocated_slots: {type: integer}
         submitted_slots: {type: integer}
+        filed_count:
+          type: integer
+          description: Số hồ sơ phân biệt trong các phiếu nộp còn hiệu lực.
 
     InvestorDashboard:
       type: object
@@ -19639,6 +19666,58 @@ components:
               $ref: '#/components/schemas/TrainingStats'
             school_supervision:
               $ref: '#/components/schemas/SchoolSupervision'
+            flow:
+              $ref: '#/components/schemas/CenterFlow'
+
+    CenterFlow:
+      type: object
+      description: >-
+        Tổng quan trung tâm (CN-B03) — cơ cấu xe/GV và lưu lượng theo
+        tiêu chí phân bổ hiện hành. Chỉ trả cho phạm vi nội bộ toàn trung tâm.
+      properties:
+        vehicles_owned: { type: integer, format: int64 }
+        vehicles_rented: { type: integer, format: int64 }
+        vehicles_permit_expired: { type: integer, format: int64 }
+        vehicles_permit_expiring: { type: integer, format: int64 }
+        expiry_warn_days: { type: integer }
+        instructors_official: { type: integer, format: int64 }
+        instructors_contract:
+          type: integer
+          format: int64
+          description: Giáo viên đang dạy có loại hợp đồng CONTRACT.
+        instructors_part_time: { type: integer, format: int64 }
+        flow_total: { type: integer, format: int64 }
+        flow_value:
+          type: number
+          description: Tổng lưu lượng theo hệ số từng hạng. Bỏ qua khi thiếu hệ số.
+        uses_default_coefficients: {type: boolean}
+        in_training: { type: integer, format: int64 }
+        allowed:
+          type: number
+          nullable: true
+          description: quota.config.dept_max_quota — null khi chưa cấu hình.
+        by_class:
+          type: array
+          items:
+            type: object
+            properties:
+              license_class: { type: string }
+              instructors: { type: integer, format: int64 }
+              coefficient: { type: number, nullable: true }
+              flow_value: { type: number, nullable: true }
+              uses_default_coefficient: { type: boolean }
+        by_investor:
+          type: array
+          items:
+            type: object
+            properties:
+              investor_id: { type: string, format: uuid }
+              code: { type: string }
+              full_name: { type: string }
+              points: { type: number, nullable: true }
+              points_value:
+                type: number
+                description: Điểm của nhà đầu tư theo hệ số từng hạng. Bỏ qua khi thiếu hệ số.
 
     DashboardTrainingResponse:
       type: object
@@ -20392,7 +20471,7 @@ components:
     AdmissionSummaryCounts:
       type: object
       required: [total, pending, reviewing, need_supplement,
-                 supplemented, approved, enrolled, rejected]
+                 supplemented, approved, enrolled, rejected, overdue]
       properties:
         total: { type: integer, format: int64 }
         pending: { type: integer, format: int64 }
@@ -20402,6 +20481,7 @@ components:
         approved: { type: integer, format: int64 }
         enrolled: { type: integer, format: int64 }
         rejected: { type: integer, format: int64 }
+        overdue: { type: integer, format: int64 }
 
     AdmissionListPayload:
       type: object

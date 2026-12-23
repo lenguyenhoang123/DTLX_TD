@@ -335,12 +335,13 @@ export const useUpsertSetting = <TError = ValidationErrorResponse | Unauthorized
       return useMutation(mutationOptions, queryClient);
     }
     /**
- * Audit trail toàn hệ thống — bảng `audit_logs` append-only
+ * Nhật ký trên bảng `audit_logs` append-only
 (trigger DB). Mặc định mới nhất trước (`order=desc` khi không
 truyền `order`). Lọc `entity_type`, `action` (ILIKE),
 `actor_id`, `from`, `to` (ngày); `search` quét
-action/entity_type/username. Quyền `audit:read`
-(SYSTEM_ADMIN). _Trạng thái: đã triển khai (BC-07 §3)._
+action/entity_type/username. Quyền `audit:read`.
+Phòng Đào tạo chỉ nhận thông tin sự kiện nghiệp vụ đào tạo
+trong phạm vi được cấp. Máy chủ áp dụng phạm vi trước phân trang.
 
  * @summary Nhật ký audit (append-only, read-only)
  */

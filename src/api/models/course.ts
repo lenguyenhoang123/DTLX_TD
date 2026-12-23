@@ -62,4 +62,6 @@ không có rule áp dụng.
   status?: CourseStatus;
   created_at?: string;
   updated_at?: string;
+  /** Phiên bản bản ghi cho If-Match khi sửa (YC-22). */
+  version?: number;
 }

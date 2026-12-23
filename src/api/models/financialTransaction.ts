@@ -31,6 +31,7 @@ vận hành, không phải doanh thu). */
   ref_type?: string;
   ref_id?: string;
   approval_status?: string;
+  rejected_by_name?: string;
   details?: FinancialTransactionDetails;
   created_at?: string;
 }

@@ -16,8 +16,9 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 
 export type RejectVoucherBody = {
   /**
+   * Lý do bắt buộc, được bỏ khoảng trắng ở hai đầu trước khi kiểm tra độ dài.
+   * @minLength 1
    * @maxLength 300
-   * @nullable
    */
-  reason?: string | null;
+  reason: string;
 };
