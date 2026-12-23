@@ -32,8 +32,8 @@ function EnrollmentEditForm({ enrollment, onClose }: { enrollment: Enrollment; o
     !isEntityScopedRole(role) && !isAggregateOnlyRole(role);
   const canInstructor = permissions.has('instructor:read');
   const instructors = useListInstructors({ per_page: 100 }, { query: { enabled: canInstructor } });
-  const ifMatch = useIfMatchHeader('enrollments', enrollment.id, enrollment.version);
-  const update = useUpdateEnrollment({ request: { headers: ifMatch } });
+  const ifMatch = useIfMatchHeader('enrollments', enrollment.id, enrollment.version, onClose);
+  const update = useUpdateEnrollment({ request: { headers: ifMatch.header } });
   const lock = useRef(false);
   const [assigned, setAssigned] = useState(enrollment.instructor_id ?? '');
   const [contact, setContact] = useState(enrollment.contact_instructor_id ?? '');

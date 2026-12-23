@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/shared/Field';
@@ -7,8 +7,9 @@ import { canEditManualTrainingProgress } from '@/lib/business-workflow';
 import { getErrorMessage } from '@/utils/error';
 import { queryClient } from '@/lib/query-client';
 import { useIfMatchHeader } from '@/lib/if-match';
+import { useVersionConflictReloadEpoch } from '@/lib/version-conflict';
 import { useAuthStore } from '@/stores/auth';
-import { useGetEnrollmentProgress, useUpdateEnrollmentProgress } from '@/api/endpoints/enrollments/enrollments';
+import { useGetEnrollmentProgress, useUpdateEnrollmentProgress, useGetEnrollment } from '@/api/endpoints/enrollments/enrollments';
 import type { ProgressDomain } from '@/api/models/progressDomain';
 import type { Enrollment } from '@/api/models';
 import { StatusBadge } from '@/components/features/admin/common';
@@ -20,12 +21,47 @@ export function ProgressPanel({ enrollment }: { enrollment: Enrollment }) {
   const user = useAuthStore((s) => s.user);
   const permissions = useAuthStore((s) => s.permissions);
   const canWrite = canEditManualTrainingProgress(user, permissions);
-  const ifMatch = useIfMatchHeader('enrollments', enrollment.id, enrollment.version);
-  const save = useUpdateEnrollmentProgress({ request: { headers: ifMatch } });
+  // Version tươi của ghi danh: sau khi lưu/xung đột, hook chờ version mới
+  // từ đây thay vì giữ mãi version lúc mở màn.
+  const detail = useGetEnrollment(enrollment.id ?? '', {
+    query: { enabled: !!enrollment.id },
+  });
+  const currentVersion = detail.data?.data?.version ?? enrollment.version;
+  const ifMatch = useIfMatchHeader('enrollments', enrollment.id, currentVersion);
+  const save = useUpdateEnrollmentProgress({ request: { headers: ifMatch.header } });
+  const reloadEpoch = useVersionConflictReloadEpoch();
+  const seenReloadEpoch = useRef(reloadEpoch);
+  const [pendingReload, setPendingReload] = useState(false);
   const [manual, setManual] = useState<{
     theory?: string; cabin?: string; km?: string; night?: string; auto?: string;
   } | null>(null);
   const enrollmentId = enrollment.id ?? '';
+  // Sau VERSION_CONFLICT → Tải lại: nạp lại tiến độ và version mới, giữ
+  // biểu mẫu đang mở thay vì bắt người dùng tải lại cả trang.
+  useEffect(() => {
+    if (reloadEpoch === seenReloadEpoch.current) return;
+    seenReloadEpoch.current = reloadEpoch;
+    setPendingReload(true);
+    void q.refetch();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reloadEpoch]);
+  useEffect(() => {
+    if (!pendingReload || !q.data) return;
+    setPendingReload(false);
+    const fresh = q.data.data;
+    const rec = (d?: ProgressDomain) => d?.records?.find((r) => r.key === 'manual');
+    setManual((current) =>
+      current === null
+        ? null
+        : {
+            theory: String(rec(fresh?.progress?.theory)?.hours ?? ''),
+            cabin: String(rec(fresh?.progress?.cabin)?.hours ?? ''),
+            km: String(rec(fresh?.progress?.dat)?.km ?? ''),
+            night: String(rec(fresh?.progress?.dat)?.night_hours ?? ''),
+            auto: String(rec(fresh?.progress?.dat)?.auto_hours ?? ''),
+          },
+    );
+  }, [q.data, pendingReload]);
   if (q.isPending) return <Loading label="Đang tải tiến độ..." />;
   if (q.isError)
     return (
@@ -65,12 +101,23 @@ export function ProgressPanel({ enrollment }: { enrollment: Enrollment }) {
       }
     }
     try {
-      await save.mutateAsync({ id: enrollmentId, data: body });
+      const result = await save.mutateAsync({ id: enrollmentId, data: body });
+      // Dùng version mới từ phản hồi; không có thì chờ dữ liệu ghi danh
+      // đã làm mới để lần lưu sau không báo trùng oan.
+      const nextVersion = (result as { data?: { version?: number } } | undefined)?.data?.version;
+      if (nextVersion !== undefined) ifMatch.adopt(nextVersion);
+      else ifMatch.reload();
       toast.success('Đã lưu tiến độ nhập tay');
       setManual(null);
       void queryClient.invalidateQueries({
         queryKey: [`/api/v1/enrollments/${enrollmentId}/progress`],
       });
+      void queryClient.invalidateQueries({ queryKey: ['/api/v1/enrollments'] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/v1/enrollments/${enrollmentId}`] });
+      if (enrollment.student_id)
+        void queryClient.invalidateQueries({
+          queryKey: [`/api/v1/students/${enrollment.student_id}/enrollments`],
+        });
     } catch (err) {
       toast.error(getErrorMessage(err));
     }

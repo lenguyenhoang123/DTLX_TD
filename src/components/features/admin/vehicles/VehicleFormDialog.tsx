@@ -79,8 +79,8 @@ export function VehicleFormDialog({
   const isNew = vehicle === 'new';
   const editing = isNew ? null : vehicle;
   const create = useCreateVehicle();
-  const ifMatch = useIfMatchHeader('vehicles', editing?.id, editing?.version);
-  const update = useUpdateVehicle({ request: { headers: ifMatch } });
+  const ifMatch = useIfMatchHeader('vehicles', editing?.id, editing?.version, onClose);
+  const update = useUpdateVehicle({ request: { headers: ifMatch.header } });
   const pending = create.isPending || update.isPending;
   const {
     register,

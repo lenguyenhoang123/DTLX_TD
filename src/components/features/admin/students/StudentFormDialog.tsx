@@ -28,8 +28,8 @@ export function StudentFormDialog({
   const isNew = student === 'new';
   const editing = isNew ? null : student;
   const create = useCreateStudent();
-  const ifMatch = useIfMatchHeader('students', editing?.id, editing?.version);
-  const update = useUpdateStudent({ request: { headers: ifMatch } });
+  const ifMatch = useIfMatchHeader('students', editing?.id, editing?.version, onClose);
+  const update = useUpdateStudent({ request: { headers: ifMatch.header } });
   const pending = create.isPending || update.isPending;
   const {
     register,

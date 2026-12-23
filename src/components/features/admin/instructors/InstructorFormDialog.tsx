@@ -75,8 +75,8 @@ export function InstructorFormDialog({
   const isNew = instructor === 'new';
   const editing = isNew ? null : instructor;
   const create = useCreateInstructor();
-  const ifMatch = useIfMatchHeader('instructors', editing?.id, editing?.version);
-  const update = useUpdateInstructor({ request: { headers: ifMatch } });
+  const ifMatch = useIfMatchHeader('instructors', editing?.id, editing?.version, onClose);
+  const update = useUpdateInstructor({ request: { headers: ifMatch.header } });
   const pending = create.isPending || update.isPending;
   const {
     register,

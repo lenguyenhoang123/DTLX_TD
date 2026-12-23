@@ -47,8 +47,8 @@ export function CourseFormDialog({
   const isNew = course === 'new';
   const editing = isNew ? null : course;
   const create = useCreateCourse();
-  const ifMatch = useIfMatchHeader('courses', editing?.id, editing?.version);
-  const update = useUpdateCourse({ request: { headers: ifMatch } });
+  const ifMatch = useIfMatchHeader('courses', editing?.id, editing?.version, onClose);
+  const update = useUpdateCourse({ request: { headers: ifMatch.header } });
   const existingCoursesQuery = useListCourses(
     { per_page: 100, sort: 'created_at', order: 'desc' },
     { query: { enabled: isNew } },

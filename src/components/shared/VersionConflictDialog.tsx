@@ -1,9 +1,12 @@
+import { useState } from 'react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { FormDialog } from '@/components/shared/FormDialog';
 import { queryClient } from '@/lib/query-client';
 import {
   VERSION_CONFLICT_MESSAGE,
   dismissVersionConflict,
+  notifyVersionConflictReload,
   useVersionConflict,
 } from '@/lib/version-conflict';
 
@@ -14,9 +17,20 @@ import {
  */
 export function VersionConflictDialog() {
   const conflict = useVersionConflict();
-  const reload = () => {
-    void queryClient.invalidateQueries();
-    dismissVersionConflict();
+  const [pending, setPending] = useState(false);
+  const reload = async () => {
+    setPending(true);
+    try {
+      await queryClient.invalidateQueries();
+      // React Query báo dữ liệu mới cho màn hình ở nhịp kế tiếp; chờ nhịp đó để
+      // biểu mẫu nhận đúng version vừa tải.
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      notifyVersionConflictReload();
+      dismissVersionConflict();
+      toast.info('Đã tải dữ liệu mới. Kiểm tra lại rồi sửa tiếp.');
+    } finally {
+      setPending(false);
+    }
   };
   return (
     <FormDialog
@@ -32,7 +46,9 @@ export function VersionConflictDialog() {
           <Button variant="outline" onClick={() => dismissVersionConflict()}>
             Đóng
           </Button>
-          <Button onClick={reload}>Tải lại</Button>
+          <Button loading={pending} onClick={() => void reload()}>
+            Tải lại
+          </Button>
         </>
       }
     >

@@ -67,8 +67,8 @@ export function SessionFormDialog({
     { query: { enabled: hasPermission(perms, 'course:read') } },
   );
   const create = useCreateExamSession();
-  const ifMatch = useIfMatchHeader('exam_sessions', editing?.id, editing?.version);
-  const update = useUpdateExamSession({ request: { headers: ifMatch } });
+  const ifMatch = useIfMatchHeader('exam_sessions', editing?.id, editing?.version, onClose);
+  const update = useUpdateExamSession({ request: { headers: ifMatch.header } });
   const pending = create.isPending || update.isPending;
   const set = <K extends keyof SessionForm>(k: K, v: SessionForm[K]) =>
     setForm((f) => ({ ...f, [k]: v }));

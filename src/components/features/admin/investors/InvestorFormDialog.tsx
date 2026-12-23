@@ -24,8 +24,8 @@ export function InvestorFormDialog({
   const isNew = investor === 'new';
   const editing = isNew ? null : investor;
   const create = useCreateInvestor();
-  const ifMatch = useIfMatchHeader('investors', editing?.id, editing?.version);
-  const update = useUpdateInvestor({ request: { headers: ifMatch } });
+  const ifMatch = useIfMatchHeader('investors', editing?.id, editing?.version, onClose);
+  const update = useUpdateInvestor({ request: { headers: ifMatch.header } });
   const pending = create.isPending || update.isPending;
   const {
     register,

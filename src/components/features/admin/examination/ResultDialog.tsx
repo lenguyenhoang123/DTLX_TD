@@ -39,8 +39,8 @@ export function ResultDialog({
     }
     return init;
   });
-  const ifMatch = useIfMatchHeader('exam_candidates', candidate?.id, candidate?.version);
-  const setResult = useSetExamResult({ request: { headers: ifMatch } });
+  const ifMatch = useIfMatchHeader('exam_candidates', candidate?.id, candidate?.version, onClose);
+  const setResult = useSetExamResult({ request: { headers: ifMatch.header } });
   const pending = setResult.isPending;
   const canManage = useAuthStore((s) => s.permissions.has('exam:manage'));
   const editable = session.status === 'OPEN' && canManage;

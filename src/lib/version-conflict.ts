@@ -69,3 +69,34 @@ export function getVersionConflict(): VersionConflictInfo | null {
 export function useVersionConflict(): VersionConflictInfo | null {
   return useSyncExternalStore(subscribeVersionConflict, getVersionConflict, () => null);
 }
+
+let reloadEpoch = 0;
+const reloadListeners = new Set<() => void>();
+
+/**
+ * Báo cho các biểu mẫu đang mở rằng người dùng đã bấm Tải lại ở hộp xung
+ * đột: dữ liệu sẽ được tải lại, biểu mẫu chờ version mới thay vì giữ bản cũ.
+ */
+export function notifyVersionConflictReload(): void {
+  reloadEpoch += 1;
+  reloadListeners.forEach((listener) => listener());
+}
+
+export function subscribeVersionConflictReload(listener: () => void): () => void {
+  reloadListeners.add(listener);
+  return () => {
+    reloadListeners.delete(listener);
+  };
+}
+
+export function versionConflictReloadEpoch(): number {
+  return reloadEpoch;
+}
+
+export function useVersionConflictReloadEpoch(): number {
+  return useSyncExternalStore(
+    subscribeVersionConflictReload,
+    versionConflictReloadEpoch,
+    () => 0,
+  );
+}
