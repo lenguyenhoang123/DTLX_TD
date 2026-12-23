@@ -157,9 +157,7 @@ export function RuleVersionsPanel() {
         <div>
           <h2 className="text-lg font-semibold">Phiên bản quy tắc nghiệp vụ</h2>
           <p className="mt-0.5 text-sm text-muted-foreground">
-            Quy tắc được version hoá (V5.2): chương trình đào tạo &amp; cấu hình
-            sát hạch. Khoá học/thí sinh pin snapshot tại thời điểm tạo —
-            version mới không quay đầu ảnh hưởng dữ liệu đã pin.
+            Mỗi khoá học và hồ sơ thí sinh giữ nguyên quy tắc đã áp dụng khi tạo.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -190,7 +188,7 @@ export function RuleVersionsPanel() {
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Tìm mã version / căn cứ pháp lý..."
+            placeholder="Tìm theo mã phiên bản hoặc căn cứ pháp lý"
             className="w-64 rounded-md border bg-background py-1.5 pl-8 pr-2 text-sm focus:border-primary focus:outline-none"
           />
         </div>
@@ -309,7 +307,7 @@ export function RuleVersionsPanel() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b text-left text-xs text-muted-foreground">
-                <th className="py-2 pr-3 font-medium">Mã version</th>
+                <th className="py-2 pr-3 font-medium">Mã phiên bản</th>
                 <th className="py-2 pr-3 font-medium">Loại</th>
                 <th className="py-2 pr-3 font-medium">Phạm vi</th>
                 <th className="py-2 pr-3 font-medium">Hiệu lực</th>
@@ -425,10 +423,10 @@ export function RuleVersionsPanel() {
         }
         description={
           confirm?.kind === 'verify'
-            ? 'Sau xác minh, version được hệ thống áp dụng cho ngữ cảnh phù hợp và KHOÁ nội dung vĩnh viễn — không thể sửa hay quay lại bản nháp.'
+            ? 'Sau khi xác minh, phiên bản sẽ được áp dụng đúng phạm vi và khóa chỉnh sửa.'
             : confirm?.kind === 'retire'
-              ? 'Version sẽ ngừng được resolve. Snapshot đã pin trước đó vẫn giữ nguyên (freeze).'
-              : 'Xoá mềm phiên bản. Nếu version đang được snapshot tham chiếu, BE sẽ từ chối (409).'
+              ? 'Phiên bản sẽ ngừng áp dụng cho hồ sơ mới. Hồ sơ đã áp dụng phiên bản này giữ nguyên.'
+              : 'Chỉ có thể xoá phiên bản khi chưa có hồ sơ nào áp dụng.'
         }
         confirmLabel={
           confirm?.kind === 'verify'

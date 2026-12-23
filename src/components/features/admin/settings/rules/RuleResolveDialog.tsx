@@ -27,8 +27,8 @@ interface Props {
   onClose: () => void;
 }
 
-/** Dry-run resolver — trả version sẽ áp dụng cho context nhập vào.
- * 404 = không version nào khớp; 409 = ambiguous (kèm candidates). */
+/** Xem trước quy tắc áp dụng — trả version sẽ áp dụng cho context nhập vào.
+ * 404 = không version nào khớp; 409 = nhiều phương án cùng khớp (kèm candidates). */
 export function RuleResolveDialog({ open, onClose }: Props) {
   const resolve = useResolveRulePreview();
   const [form, setForm] = useState({
@@ -66,7 +66,7 @@ export function RuleResolveDialog({ open, onClose }: Props) {
           const det = apiErr.details;
           if (det && typeof det === 'object' && 'candidates' in det) {
             const c = (det as { candidates?: string[] }).candidates;
-            if (c?.length) extra = ` — candidates: ${c.join(', ')}`;
+            if (c?.length) extra = ` — phương án phù hợp: ${c.join(', ')}`;
           }
           setErrMsg(`${getErrorMessage(err)}${extra}`);
         },
@@ -79,7 +79,7 @@ export function RuleResolveDialog({ open, onClose }: Props) {
       open={open}
       onOpenChange={(o) => !o && onClose()}
       title="Kiểm tra áp dụng quy tắc"
-      description="Dry-run resolver: cho biết version nào sẽ được áp dụng cho một ngữ cảnh (hạng, cơ sở, loại kỳ, ngày). Không thay đổi dữ liệu."
+      description="Xem trước quy tắc áp dụng theo hạng, cơ sở, loại kỳ và ngày. Thao tác này không lưu thay đổi."
       pending={resolve.isPending}
       footer={
         <>
@@ -87,7 +87,7 @@ export function RuleResolveDialog({ open, onClose }: Props) {
             Đóng
           </Button>
           <Button onClick={run} loading={resolve.isPending}>
-            <Search className="mr-1.5 h-4 w-4" /> Chạy resolve
+            <Search className="mr-1.5 h-4 w-4" /> Chạy kiểm tra
           </Button>
         </>
       }
@@ -111,7 +111,7 @@ export function RuleResolveDialog({ open, onClose }: Props) {
           <Field
             label="Ngày áp dụng"
             required
-            hint="Resolver bắt buộc trục ngày — không dùng hôm nay làm mặc định"
+            hint="Người xử lý cần chọn ngày áp dụng."
           >
             <Input
               type="date"
@@ -179,12 +179,12 @@ export function RuleResolveDialog({ open, onClose }: Props) {
         </div>
 
         {errMsg && (
-          <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-destructive">
+          <p role="alert" className="rounded-md bg-destructive-soft p-3 text-sm text-destructive">
             {errMsg}
           </p>
         )}
         {result && (
-          <div className="rounded-md border border-green-200 bg-green-50 p-3">
+          <div className="rounded-md border border-primary/25 bg-primary/5 p-3">
             <div className="mb-2 flex items-center gap-2">
               <StatusBadge
                 label={RULE_STATUS_LABELS[result.status]}

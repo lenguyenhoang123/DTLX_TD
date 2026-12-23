@@ -76,7 +76,7 @@ export function SettingCard({ settingKey, configured }: { settingKey: SettingKey
       {
         onSuccess: () => {
           void queryClient.invalidateQueries({ queryKey: ['/api/v1/settings'] });
-          if (settingKey === 'center.info') {
+          if (settingKey === 'center.info' || settingKey === 'training.programs') {
             void queryClient.invalidateQueries({ queryKey: PUBLIC_ADMISSION_CATALOG_KEY });
           }
           if (settingKey === 'org.model') {

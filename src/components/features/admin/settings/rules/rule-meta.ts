@@ -50,7 +50,7 @@ export function payloadText(v: RuleVersion): string {
   try {
     return JSON.stringify(v.payload ?? {}, null, 2);
   } catch {
-    return '(payload không đọc được)';
+    return '(Dữ liệu không đọc được)';
   }
 }
 

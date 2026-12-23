@@ -1,3 +1,4 @@
+import { maskStudentIdentity } from '@/lib/mask-student-identity';
 import { useState } from 'react';
 import { FileDown, Printer } from 'lucide-react';
 import { toast } from 'sonner';
@@ -5,13 +6,14 @@ import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { CopyTableButton } from '@/components/shared/CopyTableButton';
 import { EmptyState, Loading } from '@/components/shared/Feedback';
-import { hasAnyPermission, hasPermission } from '@/auth/permissions';
+import { hasAnyPermission, hasPermission, isAggregateOnlyRole, isEntityScopedRole } from '@/auth/permissions';
 import { getErrorMessage } from '@/utils/error';
 import { printPages, printTableHtml } from '@/lib/print';
 import { queryClient } from '@/lib/query-client';
 import { useAuthStore } from '@/stores/auth';
+import { customInstance } from '@/api/mutator/custom-instance';
 import { exportReport1, useApproveReport1, useFileReport1, usePreviewReport1, useSubmitReport1 } from '@/api/endpoints/report1/report1';
-import type { Course } from '@/api/models';
+import type { Course, Report1PreviewResponse } from '@/api/models';
 import { cn } from '@/lib/utils';
 import { StatusBadge } from '@/components/features/admin/common';
 import { fmtDate } from '@/components/features/admin/format';
@@ -21,8 +23,12 @@ import { StageTable } from '@/components/features/admin/courses/plan/PlanTab';
 export function Report1Tab({ course }: { course: Course }) {
   const courseId = course.id ?? '';
   const permissions = useAuthStore((s) => s.permissions);
+  const role = useAuthStore((s) => s.user?.role);
   const canSubmit = hasAnyPermission(permissions, ['enrollment:write', 'report:approve']);
   const canApprove = hasPermission(permissions, 'report:approve');
+  const canExport = permissions.has('report:read') && permissions.has('course:read') &&
+    (canSubmit || permissions.has('data:export')) &&
+    !isAggregateOnlyRole(role) && !isEntityScopedRole(role);
   const q = usePreviewReport1(courseId);
   const submit = useSubmitReport1();
   const approve = useApproveReport1();
@@ -52,7 +58,7 @@ export function Report1Tab({ course }: { course: Course }) {
   };
 
   const onExport = async () => {
-    if (exporting) return;
+    if (!canExport || exporting) return;
     setExporting(true);
     try {
       const csv = await exportReport1(courseId);
@@ -63,7 +69,7 @@ export function Report1Tab({ course }: { course: Course }) {
       a.download = `bao-cao-1-${course.code ?? courseId}.csv`;
       a.click();
       URL.revokeObjectURL(url);
-      toast.success('Đã xuất dữ liệu báo cáo (nội bộ)');
+      toast.success('Đã xuất danh sách Báo cáo 1');
     } catch (err) {
       toast.error(getErrorMessage(err));
     } finally {
@@ -71,10 +77,27 @@ export function Report1Tab({ course }: { course: Course }) {
     }
   };
 
+  const reportHeaders = ['Mã HV', 'Họ tên', 'CCCD', 'Năm sinh', 'Nhà đầu tư', 'Giáo viên', 'Xe', 'Khám SK', 'Hồ sơ'];
+  const loadExportRows = async (format: 'clipboard' | 'print') => {
+    const response = await customInstance<Report1PreviewResponse>({
+      method: 'POST',
+      url: `/api/v1/courses/${courseId}/report1/export-data`,
+      data: { format },
+    });
+    return (response.data?.students ?? []).map((s) => [
+      s.student_code ?? '', s.full_name ?? '',
+      format === 'clipboard' && s.cccd_number?.startsWith('0') ? "'" + s.cccd_number : (s.cccd_number ?? ''),
+      s.birth_year ?? '',
+      s.investor_code ?? s.investor_name ?? '', s.instructor_name ?? '',
+      s.vehicle_plate ?? '', fmtDate(s.health_check_date),
+      s.complete ? 'Đủ' : `Thiếu ${(s.missing ?? []).join('; ')}`,
+    ]);
+  };
+
   if (q.isPending) return <Loading label="Đang tải báo cáo..." />;
   if (q.isError)
     return (
-      <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-destructive">
+      <p role="alert" className="rounded-md bg-destructive-soft p-3 text-sm text-destructive">
         {getErrorMessage(q.error)}
       </p>
     );
@@ -104,72 +127,36 @@ export function Report1Tab({ course }: { course: Course }) {
           )}
         </div>
         <div className="flex flex-wrap gap-2">
-          {/* HDSD §9.2: "Kiểm tra, bấm In hoặc Sao chép sang Excel." */}
-          <CopyTableButton
-            label="Sao chép sang Excel"
-            scope="filtered"
-            headers={[
-              'Mã HV',
-              'Họ tên',
-              'CCCD',
-              'Năm sinh',
-              'Nhà đầu tư',
-              'Giáo viên',
-              'Xe',
-              'Khám SK',
-              'Hồ sơ',
-            ]}
-            rows={() =>
-              (d.students ?? []).map((s) => [
-                s.student_code ?? '',
-                s.full_name ?? '',
-                s.cccd_number ?? '',
-                s.birth_year ?? '',
-                s.investor_code ?? s.investor_name ?? '',
-                s.instructor_name ?? '',
-                s.vehicle_plate ?? '',
-                fmtDate(s.health_check_date),
-                s.complete ? 'Đủ' : `Thiếu ${(s.missing ?? []).join('; ')}`,
-              ])
-            }
-          />
-          <Button
-            variant="outline"
-            onClick={() =>
-              void printPages(
-                printTableHtml({
-                  title: `Danh sách học viên — ${d.course?.name ?? course.code ?? ''}`,
-                  subtitle: `Báo cáo 1 · ${d.total_students ?? 0} hồ sơ · In lúc ${new Date().toLocaleString('vi-VN')}`,
-                  headers: [
-                    'Mã HV',
-                    'Họ tên',
-                    'CCCD',
-                    'Năm sinh',
-                    'Nhà đầu tư',
-                    'Giáo viên',
-                    'Xe',
-                    'Khám SK',
-                    'Hồ sơ',
-                  ],
-                  rows: (d.students ?? []).map((s) => [
-                    s.student_code ?? '',
-                    s.full_name ?? '',
-                    s.cccd_number ?? '',
-                    s.birth_year ?? '',
-                    s.investor_code ?? s.investor_name ?? '',
-                    s.instructor_name ?? '',
-                    s.vehicle_plate ?? '',
-                    fmtDate(s.health_check_date),
-                    s.complete ? 'Đủ' : `Thiếu ${(s.missing ?? []).join('; ')}`,
-                  ]),
-                  draftNote: 'Bản in nội bộ — dữ liệu chuẩn bị cho mẫu 02, không phải phôi của Sở.',
-                }),
-              )
-            }
-          >
-            <Printer className="h-4 w-4" />
-            In danh sách HV
-          </Button>
+          {canExport && (
+            <>
+              <CopyTableButton
+                label="Sao chép sang Excel"
+                scope="filtered"
+                headers={reportHeaders}
+                rows={() => loadExportRows('clipboard')}
+              />
+              <Button variant="outline" disabled={exporting} onClick={async () => {
+                setExporting(true);
+                try {
+                  const rows = await loadExportRows('print');
+                  await printPages(printTableHtml({
+                    title: `Danh sách học viên — ${d.course?.name ?? course.code ?? ''}`,
+                    subtitle: `Báo cáo 1 · ${rows.length} hồ sơ`,
+                    headers: reportHeaders,
+                    rows,
+                    draftNote: 'Dữ liệu chuẩn bị cho mẫu 02. Sử dụng phôi theo yêu cầu của Sở.',
+                  }));
+                } catch (err) {
+                  toast.error(getErrorMessage(err));
+                } finally {
+                  setExporting(false);
+                }
+              }}>
+                <Printer className="h-4 w-4" />
+                In danh sách HV
+              </Button>
+            </>
+          )}
           {/* HDSD §9.2: "Bấm Sổ phân công GV, xe để in sổ phân công giáo viên, xe của khoá." */}
           <Button
             variant="outline"
@@ -196,10 +183,10 @@ export function Report1Tab({ course }: { course: Course }) {
             <Printer className="h-4 w-4" />
             In sổ phân công GV, xe
           </Button>
-          <Button variant="outline" onClick={onExport} disabled={exporting}>
+          {canExport && <Button variant="outline" onClick={onExport} disabled={exporting}>
             <FileDown className="h-4 w-4" />
-            {exporting ? 'Đang xuất...' : 'Xuất CSV (nội bộ)'}
-          </Button>
+            {exporting ? 'Đang xuất...' : 'Xuất CSV Báo cáo 1'}
+          </Button>}
           {canSubmit && !status && (
             <Button onClick={() => setAction('submit')} disabled={pending}>
               Nộp báo cáo 1
@@ -227,8 +214,8 @@ export function Report1Tab({ course }: { course: Course }) {
           <h3 className="mb-2 font-semibold">Khoá học</h3>
           <p>
             {d.course?.name} — hạng {d.course?.license_class} · {d.total_students} hồ sơ (
-            <span className="text-emerald-700">{d.complete_count} đủ</span> ·{' '}
-            <span className="text-amber-700">{d.incomplete_count} thiếu</span>) / chỉ tiêu{' '}
+            <span className="text-success">{d.complete_count} đủ</span> ·{' '}
+            <span className="text-warning">{d.incomplete_count} thiếu</span>) / chỉ tiêu{' '}
             {d.course?.target_students ?? '—'}
           </p>
           <p className="text-muted-foreground">
@@ -275,7 +262,7 @@ export function Report1Tab({ course }: { course: Course }) {
                     <td>{r.submitted_slots}</td>
                     <td
                       className={cn(
-                        (r.enrolled ?? 0) > (r.allocated_slots ?? 0) && 'font-semibold text-red-600',
+                        (r.enrolled ?? 0) > (r.allocated_slots ?? 0) && 'font-semibold text-destructive',
                       )}
                     >
                       {r.enrolled}
@@ -370,7 +357,7 @@ export function Report1Tab({ course }: { course: Course }) {
                 <tr key={s.enrollment_id}>
                   <td className="font-medium">{s.student_code}</td>
                   <td>{s.full_name}</td>
-                  <td>{s.cccd_number ?? '—'}</td>
+                  <td>{maskStudentIdentity(s.cccd_number)}</td>
                   <td>{s.birth_year ?? '—'}</td>
                   <td>{s.investor_code ?? s.investor_name ?? '—'}</td>
                   <td>{s.instructor_name ?? '—'}</td>

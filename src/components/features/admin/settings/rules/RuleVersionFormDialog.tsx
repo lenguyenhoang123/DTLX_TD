@@ -41,7 +41,7 @@ const schema = z
     campus_code: z.string().nullable().optional(),
     session_type: z.nativeEnum(ExamSessionType).nullable().optional(),
     legal_ref: z.string().max(300).nullable().optional(),
-    payload_text: z.string().min(2, 'Payload JSON bắt buộc'),
+    payload_text: z.string().min(2, 'Vui lòng nhập nội dung quy tắc'),
   })
   .superRefine((v, ctx) => {
     try {
@@ -50,7 +50,7 @@ const schema = z
         ctx.addIssue({
           code: 'custom',
           path: ['payload_text'],
-          message: 'Payload phải là một object JSON',
+          message: 'Nội dung quy tắc phải có dạng đối tượng JSON',
         });
       }
     } catch {
@@ -202,8 +202,8 @@ export function RuleVersionFormDialog({ open, onClose, editing }: Props) {
       title={isNew ? 'Tạo phiên bản quy tắc' : `Sửa ${editing?.version_code}`}
       description={
         isNew
-          ? 'Version mới luôn ở trạng thái Bản nháp — phải Xác minh trước khi hệ thống áp dụng.'
-          : 'Chỉ phiên bản Bản nháp được sửa. Nếu version đã được snapshot tham chiếu, BE từ chối (409) — tạo version mới thay thế.'
+          ? 'Phiên bản mới được lưu dưới dạng bản nháp và chỉ áp dụng sau khi xác minh.'
+          : 'Chỉ sửa được bản nháp chưa áp dụng. Nếu đã áp dụng, hãy tạo phiên bản mới.'
       }
       pending={pending}
       validationSummary={submitErr || undefined}
@@ -290,7 +290,7 @@ export function RuleVersionFormDialog({ open, onClose, editing }: Props) {
           >
             <Input {...register('campus_code')} placeholder="vd TA, BL" />
           </Field>
-          <Field label="Loại kỳ" hint="Chỉ áp dụng cho EXAM_CONFIG">
+          <Field label="Loại kỳ" hint="Chỉ áp dụng cho cấu hình kỳ sát hạch">
             <Select
               value={watch('session_type') ?? ''}
               onChange={(e) =>
@@ -312,15 +312,15 @@ export function RuleVersionFormDialog({ open, onClose, editing }: Props) {
         <Field
           label="Căn cứ pháp lý"
           error={errors.legal_ref?.message}
-          hint="vd Thông tư 38/2019/TT-BGTVT — hiển thị trên snapshot"
+          hint="Ví dụ Thông tư 38/2019/TT-BGTVT"
         >
           <Input {...register('legal_ref')} />
         </Field>
         <Field
-          label="Payload quy tắc (JSON)"
+          label="Nội dung quy tắc (định dạng JSON)"
           required
           error={errors.payload_text?.message}
-          hint="Nội dung quy tắc đóng băng vào snapshot khi được pin."
+          hint="Hồ sơ giữ nguyên nội dung quy tắc tại thời điểm áp dụng."
         >
           <div className="space-y-2">
             <textarea

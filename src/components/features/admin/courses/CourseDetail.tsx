@@ -154,7 +154,7 @@ export function CourseDetail({ courseId }: { courseId: string }) {
             )}
           </DetailRow>
           <h3 className="mb-2 mt-4 text-sm font-semibold">
-            Định mức snapshot (read-only — đóng băng lúc tạo)
+            Định mức tại thời điểm tạo khoá
           </h3>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {SNAPSHOT_FIELDS.map(([key, label]) => (
@@ -165,8 +165,7 @@ export function CourseDetail({ courseId }: { courseId: string }) {
             ))}
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
-            Giá trị 0 ≠ không áp dụng; “Chưa cấu hình” = trường không có trong snapshot — thiếu
-            định mức không đồng nghĩa đã đạt yêu cầu.
+            Giá trị 0 là định mức đã khai báo. Mục “Chưa cấu hình” chưa có định mức để đối chiếu.
           </p>
         </div>
       )}
