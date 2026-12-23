@@ -5,6 +5,7 @@ import { useListOnlineAdmissions } from '@/api/admissions';
 import { useAuthStore } from '@/stores/auth';
 import { canAccessUserPage } from '@/auth/permissions';
 import { SchoolMembers } from './SchoolCouncilSummary';
+import { ImportantChangesCard } from '@/components/features/admin/operations/audit/ImportantChangesCard';
 import { fmtDate } from '../format';
 import { readSchoolSupervision, latestResultSession } from '@/lib/school-supervision';
 import './school-governance.css';
@@ -48,6 +49,7 @@ export function SchoolManagementSummary({path}:{path:(page:string)=>string}) {
       ['Chi chờ duyệt',undefined,'Chưa có dữ liệu'],
       ['Cảnh báo gấp',undefined,'Chưa có dữ liệu'],
     ]}/>
+    <ImportantChangesCard path={path} />
     <div className="school-fidelity-pair">
       <section className="school-fidelity-card"><h2>Việc chờ Ban Giám hiệu</h2>
         {f.alertsError?<p className="school-fidelity-muted">Chưa tải được cảnh báo quản trị.</p>:null}

@@ -6,6 +6,7 @@ import { Loading } from '@/components/shared/Feedback';
 import { getErrorMessage } from '@/utils/error';
 import { WORKFLOW_STEP_LABELS } from '@/lib/workflow-steps';
 import { workflowOverview, WORKFLOW_RESPONSIBILITIES } from '@/lib/customer-workflow-overview';
+import { ImportantChangesCard } from '@/components/features/admin/operations/audit/ImportantChangesCard';
 import './customer-workflow.css';
 
 const formatDate = (value?: string | null) => {
@@ -47,13 +48,16 @@ export function CustomerWorkflowPage({ path, canOpenStudents }: {
     if (courseId) params.set('course_id', courseId);
     return path('students') + '?' + params.toString();
   };
-  return <CourseWorkflowView
-    overview={overview.data}
-    loading={overview.isPending}
-    error={overview.isError ? getErrorMessage(overview.error) : undefined}
-    onRetry={() => void overview.refetch()}
-    studentPath={canOpenStudents ? openStudents : undefined}
-  />;
+  return <div className="space-y-4">
+    <ImportantChangesCard path={path} />
+    <CourseWorkflowView
+      overview={overview.data}
+      loading={overview.isPending}
+      error={overview.isError ? getErrorMessage(overview.error) : undefined}
+      onRetry={() => void overview.refetch()}
+      studentPath={canOpenStudents ? openStudents : undefined}
+    />
+  </div>;
 }
 
 export function CourseWorkflowView({

@@ -9,6 +9,7 @@ import { FinanceRejectionDialog } from '../FinanceRejectionDialog';
 import { FinanceRejectionDetails } from '../FinanceRejectionDetails';
 import { Loading } from '@/components/shared/Feedback';
 import { useServerList } from '@/hooks/use-server-list';
+import { useDeepLinkParam } from '@/hooks/use-deep-link';
 import {
   hasPermission,
   isAggregateOnlyRole,
@@ -23,6 +24,7 @@ import { DetailRow, StatusBadge } from '@/components/features/admin/common';
 import { fmtDateTime, fmtMoney, PAYMENT_METHODS } from '@/components/features/admin/format';
 import { downloadCsv } from '@/components/features/admin/download';
 import { panel } from '@/components/features/admin/finance/finance-panel';
+import { HistoryDisclosure } from '@/components/features/admin/operations/audit/HistoryDisclosure';
 
 const TX_APPROVAL_STATUS: Record<string, { label: string; tone: 'good' | 'warn' | 'bad' | 'muted' }> = {
   APPROVED: { label: 'Đã duyệt', tone: 'good' },
@@ -75,6 +77,7 @@ export function TransactionsPage() {
   const rejectRemit = useRejectYardRemittance();
   const [rejecting, setRejecting] = useState<FinancialTransaction | null>(null);
   const [viewingId, setViewingId] = useState('');
+  useDeepLinkParam('transaction', setViewingId);
   const txDetail = useGetTransaction(viewingId, { query: { enabled: !!viewingId } });
   const tx = txDetail.data?.data;
   const invalidate = () => {
@@ -302,6 +305,9 @@ export function TransactionsPage() {
           {tx.approval_status === 'REJECTED' && (
             <div className="sm:col-span-2"><FinanceRejectionDetails transaction={tx} /></div>
           )}
+          <div className="sm:col-span-2">
+            <HistoryDisclosure entityType="financial_transactions" entityId={tx.id} />
+          </div>
         </div>}
       </FormDialog>
       {rejecting?.id && (

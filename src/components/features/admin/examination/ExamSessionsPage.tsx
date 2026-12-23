@@ -1,11 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pencil, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { EmptyState, Loading } from '@/components/shared/Feedback';
 import { Can } from '@/auth/PermissionGuard';
 import { StatusBadge } from '@/components/features/admin/common';
 import { fmtDate } from '@/components/features/admin/format';
-import { useListExamSessions } from '@/api/endpoints/examination/examination';
+import { useListExamSessions, useGetExamSession } from '@/api/endpoints/examination/examination';
+import { useDeepLinkParam } from '@/hooks/use-deep-link';
 import type { ExamSession } from '@/api/models';
 import { panel, type SessionType, SESSION_STATUS, SESSION_TONE } from '@/components/features/admin/examination/exam-meta';
 import { SessionFormDialog } from '@/components/features/admin/examination/SessionFormDialog';
@@ -27,6 +28,15 @@ export function ExamSessionsPage({
   const list = useListExamSessions({ session_type: type, per_page: 100 });
   const [editing, setEditing] = useState<ExamSession | null | 'new'>(null);
   const [detail, setDetail] = useState<ExamSession | null>(null);
+  const [deepId, setDeepId] = useState('');
+  useDeepLinkParam('session', setDeepId);
+  const deepSession = useGetExamSession(deepId, { query: { enabled: !!deepId } });
+  useEffect(() => {
+    const found = deepSession.data?.data;
+    if (!found) return;
+    setDetail(found);
+    setDeepId('');
+  }, [deepSession.data]);
   const title = titleOverride ?? (type === 'GRADUATION' ? 'Kỳ xét tốt nghiệp' : 'Kỳ sát hạch');
   const subtitle =
     subtitleOverride ??

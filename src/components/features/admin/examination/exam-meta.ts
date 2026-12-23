@@ -90,7 +90,7 @@ export interface RuleSnapshotView {
 
 // ---------------- GD-13 / YC-38: Kỳ sát hạch ----------------
 
-export type SessionTabKey = 'list' | 'fees' | 'results' | 'retakes' | 'imports';
+export type SessionTabKey = 'list' | 'fees' | 'results' | 'retakes' | 'imports' | 'history';
 
 export interface SessionTab {
   key: SessionTabKey;
@@ -108,6 +108,7 @@ export function sessionTabs(isGrad: boolean, canImport = true): SessionTab[] {
       { key: 'list', label: 'Học viên' },
       { key: 'fees', label: 'Lệ phí' },
       ...(canImport ? [{ key: 'imports' as const, label: 'Import' }] : []),
+      { key: 'history', label: 'Lịch sử' },
     ];
   }
   return [
@@ -115,6 +116,7 @@ export function sessionTabs(isGrad: boolean, canImport = true): SessionTab[] {
     { key: 'fees', label: 'Công nợ' },
     { key: 'results', label: 'Kết quả' },
     { key: 'retakes', label: 'Danh sách thi lại' },
+    { key: 'history', label: 'Lịch sử' },
   ];
 }
 

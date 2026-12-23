@@ -8,6 +8,7 @@ import { ServerTable, type ServerColumn } from '@/components/shared/ServerTable'
 import { Can } from '@/auth/PermissionGuard';
 import { hasPermission } from '@/auth/permissions';
 import { useServerList } from '@/hooks/use-server-list';
+import { useDeepLinkParam } from '@/hooks/use-deep-link';
 import { getErrorMessage } from '@/utils/error';
 import { queryClient } from '@/lib/query-client';
 import { useAuthStore } from '@/stores/auth';
@@ -46,9 +47,7 @@ export function VehiclePhotos({
       const { data: url, isPending } = useQuery({
     queryKey: ['vehicle-photo-url', vehicleId, photo?.file_key],
     queryFn: async () => {
-      const res = await downloadVehicleDocument(vehicleId, 'photo', {
-        params: { view: 'inline' },
-      });
+      const res = await downloadVehicleDocument(vehicleId, 'photo', { view: 'inline' });
       return res.data?.url ?? null;
     },
     enabled: !!photo,
@@ -106,6 +105,7 @@ export default function VehiclesPage() {
   const query = useListVehicles(list.params);
   const [form, setForm] = useState<Vehicle | 'new' | null>(null);
   const [viewingId, setViewingId] = useState<string | null>(null);
+  useDeepLinkParam('vehicle', setViewingId);
   const [deleting, setDeleting] = useState<Vehicle | null>(null);
   const del = useDeleteVehicle();
   const permissions = useAuthStore((s) => s.permissions);

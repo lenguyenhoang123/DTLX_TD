@@ -15,6 +15,7 @@ import { getErrorMessage } from '@/utils/error';
 import { StatusBadge } from '@/components/features/admin/common';
 import { fmtDateTime, fmtMoney, PAYMENT_METHODS } from '@/components/features/admin/format';
 import { PaymentFormDialog } from '@/components/features/admin/finance/payments/PaymentFormDialog';
+import { RecordHistoryTab } from '@/components/features/admin/operations/audit/RecordHistoryTab';
 import { useApprovalPreview, useApproveVoucher, useCreateVoucher, useListVouchers, usePayVoucher, useRejectVoucher } from '@/api/endpoints/finance/finance';
 import type { ListVouchers200DataItem as VoucherView, ListVouchersParams } from '@/api/models';
 type ListVouchersDirection = NonNullable<ListVouchersParams['direction']>;
@@ -49,6 +50,7 @@ export function VouchersPage({approvalOnly = false}: {approvalOnly?: boolean}) {
   const [openNew, setOpenNew] = useState(false);
   const [paying, setPaying] = useState<VoucherView | null>(null);
   const [rejecting, setRejecting] = useState<VoucherView | null>(null);
+  const [historyFor, setHistoryFor] = useState<VoucherView | null>(null);
 
   const [dir, setDir] = useState<'OUT' | 'IN'>('OUT');
   const [cat, setCat] = useState('UTILITIES');
@@ -193,6 +195,9 @@ export function VouchersPage({approvalOnly = false}: {approvalOnly?: boolean}) {
               Thực chi
             </Button>
           )}
+          <Button variant="ghost" size="sm" onClick={() => setHistoryFor(r)}>
+            Lịch sử
+          </Button>
         </div>
       ),
     },
@@ -435,6 +440,18 @@ export function VouchersPage({approvalOnly = false}: {approvalOnly?: boolean}) {
           }}
         />
       )}
+
+      <FormDialog
+        open={!!historyFor}
+        onOpenChange={(o) => !o && setHistoryFor(null)}
+        title={`Lịch sử thay đổi — ${historyFor?.voucher_no || historyFor?.description || ''}`}
+      >
+        <RecordHistoryTab
+          entityType="financial_transactions"
+          entityId={historyFor?.id}
+          enabled={!!historyFor}
+        />
+      </FormDialog>
     </section>
   );
 }

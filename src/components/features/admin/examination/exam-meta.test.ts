@@ -66,12 +66,13 @@ describe('exam-meta — 5-part graduation rule', () => {
 
 // GD-13 / YC-38 — Kỳ sát hạch theo mẫu vSathach.
 describe('GD-13 / YC-38 — kỳ sát hạch', () => {
-  it('đúng 4 tab: Thí sinh · Công nợ · Kết quả · Danh sách thi lại', () => {
+  it('đúng 5 tab: Thí sinh · Công nợ · Kết quả · Danh sách thi lại · Lịch sử', () => {
     expect(sessionTabs(false).map((t) => t.label)).toEqual([
       'Thí sinh',
       'Công nợ',
       'Kết quả',
       'Danh sách thi lại',
+      'Lịch sử',
     ]);
   });
 

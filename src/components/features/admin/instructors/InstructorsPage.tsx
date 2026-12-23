@@ -9,6 +9,7 @@ import { ServerTable, type ServerColumn } from '@/components/shared/ServerTable'
 import { Can } from '@/auth/PermissionGuard';
 import { hasPermission } from '@/auth/permissions';
 import { useServerList } from '@/hooks/use-server-list';
+import { useDeepLinkParam } from '@/hooks/use-deep-link';
 import { getErrorMessage } from '@/utils/error';
 import { queryClient } from '@/lib/query-client';
 import { useAuthStore } from '@/stores/auth';
@@ -43,9 +44,7 @@ export function InstructorAvatar({
   const { data: url, isPending } = useQuery({
     queryKey: ['instructor-photo-url', instructorId, photo?.file_key],
     queryFn: async () => {
-      const res = await downloadInstructorDocument(instructorId, 'photo', {
-        params: { view: 'inline' },
-      });
+      const res = await downloadInstructorDocument(instructorId, 'photo', { view: 'inline' });
       return res.data?.url ?? null;
     },
     enabled: !!photo,
@@ -98,6 +97,7 @@ export default function InstructorsPage() {
   const query = useListInstructors(list.params);
   const [form, setForm] = useState<Instructor | 'new' | null>(null);
   const [viewingId, setViewingId] = useState<string | null>(null);
+  useDeepLinkParam('instructor', setViewingId);
   const [historyFor, setHistoryFor] = useState<Instructor | null>(null);
   const [deleting, setDeleting] = useState<Instructor | null>(null);
   const del = useDeleteInstructor();

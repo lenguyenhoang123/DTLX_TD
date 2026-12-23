@@ -24,6 +24,7 @@ import { SessionImportCard } from '@/components/features/admin/examination/Sessi
 import { AddCandidateDialog } from '@/components/features/admin/examination/AddCandidateDialog';
 import { PayFeeDialog } from '@/components/features/admin/examination/PayFeeDialog';
 import { RemitExamFeeDialog } from '@/components/features/admin/examination/RemitExamFeeDialog';
+import { RecordHistoryTab } from '@/components/features/admin/operations/audit/RecordHistoryTab';
 
 const filingHeaders = ['SBD', 'Họ và tên', 'Số CCCD', 'Năm sinh', 'Hạng', 'Nội dung'];
 type FilingCandidate = {
@@ -597,6 +598,9 @@ export function SessionDetail({ session: sourceSession }: { session: ExamSession
         </div>
       )}
 
+      {tab === 'history' && session.id && (
+        <RecordHistoryTab entityType="exam_sessions" entityId={session.id} />
+      )}
       {tab === 'fees' && (
         <div className="space-y-4">
           <div className={panel}>

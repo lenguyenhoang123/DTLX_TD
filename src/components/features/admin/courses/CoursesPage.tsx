@@ -8,6 +8,7 @@ import { FormDialog } from '@/components/shared/FormDialog';
 import { ServerTable, type ServerColumn } from '@/components/shared/ServerTable';
 import { Can } from '@/auth/PermissionGuard';
 import { useServerList } from '@/hooks/use-server-list';
+import { useDeepLinkParam } from '@/hooks/use-deep-link';
 import { getErrorMessage } from '@/utils/error';
 import { queryClient } from '@/lib/query-client';
 import { useDeleteCourse, useListCourses } from '@/api/endpoints/courses/courses';
@@ -49,6 +50,7 @@ export default function CoursesPage({ mode = 'courses' }: { mode?: 'courses' | '
   }, [classOptions]);
   const [form, setForm] = useState<Course | 'new' | null>(null);
   const [viewingId, setViewingId] = useState<string | null>(null);
+  useDeepLinkParam('course', setViewingId);
   const [deleting, setDeleting] = useState<Course | null>(null);
   const del = useDeleteCourse();
 

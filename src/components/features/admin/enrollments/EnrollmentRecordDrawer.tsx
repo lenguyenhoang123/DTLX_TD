@@ -22,6 +22,7 @@ import { EnrollmentExamHistory } from '@/components/features/admin/enrollments/E
 import { ProgressPanel } from '@/components/features/admin/enrollments/ProgressPanel';
 import { StudentAlertsCard } from '@/components/features/admin/students/StudentAlertsCard';
 import { StudentIdentityDetails } from '@/components/features/admin/students/StudentIdentityDetails';
+import { RecordHistoryTab } from '@/components/features/admin/operations/audit/RecordHistoryTab';
 
 /**
  * CN-C04→C12 — Hồ sơ học viên theo nhóm nội dung (drawer rộng,
@@ -29,7 +30,7 @@ import { StudentIdentityDetails } from '@/components/features/admin/students/Stu
  * giấy tờ/ảnh, tiến độ động theo rule (NOT_APPLICABLE vs
  * INCOMPLETE do BE trả), lịch sử tốt nghiệp/sát hạch, in hồ sơ.
  */
-type Group = 'info' | 'docs' | 'progress' | 'grad' | 'exam' | 'print';
+type Group = 'info' | 'docs' | 'progress' | 'grad' | 'exam' | 'print' | 'history';
 
 const GROUPS: Array<[Group, string]> = [
   ['info', 'Thông tin và cảnh báo'],
@@ -38,6 +39,7 @@ const GROUPS: Array<[Group, string]> = [
   ['grad', 'Tốt nghiệp'],
   ['exam', 'Sát hạch'],
   ['print', 'In mẫu, thẻ học viên'],
+  ['history', 'Lịch sử'],
 ];
 
 export function EnrollmentRecordDrawer({
@@ -179,6 +181,10 @@ export function EnrollmentRecordDrawer({
 
           {group === 'exam' && e.id && (
             <EnrollmentExamHistory enrollmentId={e.id} kind="OFFICIAL_EXAM" />
+          )}
+
+          {group === 'history' && e.id && (
+            <RecordHistoryTab entityType="enrollments" entityId={e.id} />
           )}
 
           {group === 'print' && e.id && (

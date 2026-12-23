@@ -340,3 +340,88 @@ export function flattenAuditChanges(changes?: AuditChange[] | null): AuditChange
 export function auditChangeLine(row: AuditChangeRow): string {
   return `${row.label}: ${row.old} → ${row.new}`;
 }
+
+const ROLE_NAMES: Record<string, string> = {
+  SYSTEM_ADMIN: 'Quản trị hệ thống',
+  OWNER: 'Chủ sở hữu trung tâm',
+  DIRECTOR: 'Giám đốc trung tâm',
+  TRAINING_DIRECTOR: 'Phó Giám đốc trung tâm',
+  DOCUMENT_STAFF: 'Bộ phận hồ sơ',
+  ACCOUNTANT: 'Phòng Kế hoạch – Tài chính',
+  ADMIN_STAFF: 'Hành chính – CSKH',
+  TECHNICIAN: 'Quản lý xe tập lái',
+  TEACHER_LEADER: 'Bộ phận giáo viên',
+  INVESTOR: 'Đối tác xe hợp đồng',
+  TEACHER: 'Giáo viên',
+  STUDENT: 'Học viên',
+  BOARD_CHAIRMAN: 'Chủ tịch Hội đồng trường',
+  BOARD_MEMBER: 'Thành viên Hội đồng trường',
+  PRINCIPAL: 'Hiệu trưởng',
+  VICE_PRINCIPAL: 'Phó Hiệu trưởng',
+  ACADEMIC_DEPARTMENT: 'Phòng Đào tạo',
+  INSPECTION_STAFF: 'Phòng Thanh tra',
+  ADMISSIONS_STAFF: 'Bộ phận tuyển sinh',
+  EXAM_STAFF: 'Bộ phận thi và sát hạch',
+};
+
+/** Tên vai trò tiếng Việt; mã lạ hiện đúng mã. */
+export function roleLabel(role?: string | null): string {
+  const key = (role ?? '').trim().toUpperCase();
+  if (!key) return '';
+  return ROLE_NAMES[key] ?? key;
+}
+
+const SOURCE_LABELS: Record<string, string> = {
+  manual: 'Nhập tay',
+  import: 'Tệp',
+  api: 'Tự động',
+  public: 'Công khai',
+  system: 'Hệ thống',
+};
+
+/** Nguồn thay đổi: nhập tay / tệp / tự động…; không rõ thì bỏ trống. */
+export function sourceLabel(source?: string | null): string {
+  const key = (source ?? '').trim().toLowerCase();
+  return key ? (SOURCE_LABELS[key] ?? key) : '';
+}
+
+/** Loại dòng nhật ký dữ liệu / sự kiện. */
+export function kindLabel(kind?: string | null): string {
+  return kind === 'EVENT' ? 'Sự kiện' : kind === 'DATA' ? 'Thay đổi dữ liệu' : '';
+}
+
+function vnParts(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  const parts = new Intl.DateTimeFormat('vi-VN', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).formatToParts(date);
+  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? '';
+  return {
+    day: get('day'),
+    month: get('month'),
+    year: get('year'),
+    hour: get('hour'),
+    minute: get('minute'),
+  };
+}
+
+/** Giờ Việt Nam "14:20 22/12/2026"; giá trị hỏng giữ nguyên chữ gốc. */
+export function formatVietnamDateTime(value?: string | null): string {
+  if (!value) return '—';
+  const p = vnParts(value);
+  return p ? `${p.hour}:${p.minute} ${p.day}/${p.month}/${p.year}` : value;
+}
+
+/** Ngày Việt Nam "22/12/2026". */
+export function formatVietnamDate(value?: string | null): string {
+  if (!value) return '—';
+  const p = vnParts(value);
+  return p ? `${p.day}/${p.month}/${p.year}` : value;
+}

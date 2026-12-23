@@ -18,6 +18,8 @@ import {
 import { useOrgModel } from '@/auth/org-meta';
 import { resolveStudentWorkspaceTab, parseWorkflowFilter, type StudentWorkspaceTab } from '@/lib/business-workflow';
 import { useServerList } from '@/hooks/use-server-list';
+import { useDeepLinkParam } from '@/hooks/use-deep-link';
+import { EnrollmentRecordDrawer } from '@/components/features/admin/enrollments/EnrollmentRecordDrawer';
 import { getErrorMessage } from '@/utils/error';
 import { queryClient } from '@/lib/query-client';
 import { useAuthStore } from '@/stores/auth';
@@ -78,6 +80,9 @@ export default function StudentsPage() {
       return params;
     });
   };
+  // Nhật ký → Mở hồ sơ: mở thẳng hồ sơ ghi danh, không chỉ sang danh sách.
+  const [linkedEnrollmentId, setLinkedEnrollmentId] = useState<string | null>(null);
+  useDeepLinkParam('enrollment', setLinkedEnrollmentId);
   const [form, setForm] = useState<Student | 'new' | null>(null);
   const [intakeOpen, setIntakeOpen] = useState(false);
   const [enrolling, setEnrolling] = useState<Student | null>(null);
@@ -340,6 +345,13 @@ export default function StudentsPage() {
         <EnrollmentsTab key={(searchParams.get('course_id') ?? '') + ':' + (parseWorkflowFilter(searchParams.get('workflow_step')) ?? '')} />
       )}
 
+      {linkedEnrollmentId && canReadEnrollments && (
+        <EnrollmentRecordDrawer
+          key={linkedEnrollmentId}
+          enrollmentId={linkedEnrollmentId}
+          onClose={() => setLinkedEnrollmentId(null)}
+        />
+      )}
       {intakeOpen && <IntakeDialog onClose={() => setIntakeOpen(false)} />}
       {enrolling && <IntakeDialog existing={enrolling} onClose={() => setEnrolling(null)} />}
       {form !== null && <StudentFormDialog student={form} onClose={() => setForm(null)} />}

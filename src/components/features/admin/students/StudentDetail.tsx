@@ -12,6 +12,7 @@ import { StudentIdentityDetails } from './StudentIdentityDetails';
 import { StudentPrintPanel } from './StudentPrintPanel';
 import { EnrollmentExamHistory } from '../enrollments/EnrollmentExamHistory';
 import { ProgressPanel } from '../enrollments/ProgressPanel';
+import { RecordHistoryTab } from '@/components/features/admin/operations/audit/RecordHistoryTab';
 import { useAuthStore } from '@/stores/auth';
 
 const tabs = [
@@ -21,6 +22,7 @@ const tabs = [
   { value: 'graduation', label: 'Tốt nghiệp' },
   { value: 'exam', label: 'Sát hạch' },
   { value: 'print', label: 'In mẫu, thẻ học viên' },
+  { value: 'history', label: 'Lịch sử' },
 ] as const;
 
 export function StudentDetail({ studentId }: { studentId: string }) {
@@ -28,7 +30,7 @@ export function StudentDetail({ studentId }: { studentId: string }) {
   const [tab, setTab] = useState<(typeof tabs)[number]['value']>('info');
   const [enrollmentId, setEnrollmentId] = useState('');
   const perms = useAuthStore((state) => state.permissions);
-  const courseTab = tab !== 'info' && tab !== 'docs';
+  const courseTab = tab !== 'info' && tab !== 'docs' && tab !== 'history';
   const canReadTab = perms.has('enrollment:read') &&
     ((tab !== 'graduation' && tab !== 'exam') || perms.has('exam:read'));
   const enrollments = useListStudentEnrollments(studentId, { per_page: 50 }, {
@@ -79,6 +81,9 @@ export function StudentDetail({ studentId }: { studentId: string }) {
             : <EmptyState title="Bạn chưa được cấp quyền xem giấy tờ theo khóa học" />}
           <EkycPanel studentId={studentId} ekyc={ekyc} />
         </div>
+      )}
+      {tab === 'history' && (
+        <RecordHistoryTab entityType="students" entityId={studentId} />
       )}
       {courseTab && (
         !canReadTab ? <EmptyState title="Bạn chưa được cấp quyền xem thông tin này" />

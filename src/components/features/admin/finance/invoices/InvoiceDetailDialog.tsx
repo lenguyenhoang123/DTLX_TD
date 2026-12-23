@@ -15,6 +15,7 @@ import { fmtDate, fmtMoney, PAYMENT_METHODS } from '@/components/features/admin/
 import { MAX_DOC_SIZE, prepareDocumentFile, validateUploadFile } from '@/components/features/admin/upload';
 import { INVOICE_KINDS, PAYERS, approvalBadge, tierBadge } from '@/components/features/admin/finance/invoices/invoice-meta';
 import { detailsOf } from '@/components/features/admin/finance/billing-shared';
+import { HistoryDisclosure } from '@/components/features/admin/operations/audit/HistoryDisclosure';
 
 const APPROVAL_ROLE_LABELS: Readonly<Record<string, string>> = {
   OWNER: 'Chủ sở hữu',
@@ -202,6 +203,7 @@ export function InvoiceDetailDialog({
               </p>
             )}
           </div>
+          <HistoryDisclosure entityType="financial_transactions" entityId={invoice.id} />
         </div>
       )}
     </FormDialog>
