@@ -13,7 +13,6 @@ import {
   FileText,
   Loader2,
   QrCode,
-  RefreshCw,
   Trash2,
   Upload,
   X,
@@ -32,6 +31,7 @@ import { appRoutes } from '@/configs/app-routes';
 import { copyTextToClipboard } from '@/lib/clipboard';
 import { cn } from '@/lib/utils';
 import { getErrorMessage } from '@/utils/error';
+import { MAX_DOC_SIZE_MB, prepareDocumentFile } from '@/components/features/admin/upload';
 import {
   V10LacBanner,
   V10Footer,
@@ -194,7 +194,8 @@ function DocumentUploadSlot({
   onClear: (slot: DocSlot) => void;
   onPreview: (title: string, url: string, isPdf: boolean) => void;
 }) {
-  const inputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
 
   const effectiveUrl = localFile?.previewUrl || serverPreviewUrl;
@@ -280,11 +281,24 @@ function DocumentUploadSlot({
       </div>
 
       <input
-        ref={inputRef}
+        ref={fileInputRef}
         type="file"
         accept="image/jpeg,image/png,image/webp,application/pdf,.pdf"
         className="sr-only"
-        aria-label={label}
+        aria-label={`Tải ảnh/tệp ${label}`}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) onSelectFile(slot, file);
+          e.target.value = '';
+        }}
+      />
+      <input
+        ref={cameraInputRef}
+        type="file"
+        accept="image/*"
+        capture={slot === 'anh' ? 'user' : 'environment'}
+        className="sr-only"
+        aria-label={`Chụp trực tiếp ${label}`}
         onChange={(e) => {
           const file = e.target.files?.[0];
           if (file) onSelectFile(slot, file);
@@ -292,15 +306,24 @@ function DocumentUploadSlot({
         }}
       />
 
-      <div className="flex items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5">
         <button
           type="button"
           className={cn(v10Btn, 'flex flex-1 items-center justify-center gap-1.5 px-2 py-1.5 text-xs')}
           disabled={busy}
-          onClick={() => inputRef.current?.click()}
+          onClick={() => fileInputRef.current?.click()}
         >
-          {ready ? <RefreshCw size={13} /> : <Camera size={13} />}
-          {ready ? 'Chụp lại' : 'Chụp / chọn ảnh'}
+          <Upload size={13} />
+          Tải ảnh/tệp
+        </button>
+        <button
+          type="button"
+          className={cn(v10Btn, 'flex flex-1 items-center justify-center gap-1.5 px-2 py-1.5 text-xs')}
+          disabled={busy}
+          onClick={() => cameraInputRef.current?.click()}
+        >
+          <Camera size={13} />
+          Chụp trực tiếp
         </button>
         {effectiveUrl && (
           <button
@@ -369,7 +392,7 @@ export default function AdmissionsPage({
   const supplementMutation = useSupplementOnlineAdmission();
 
   const catalog = catalogQuery.data?.data;
-  const maxUploadMB = catalog?.max_upload_mb ?? 100;
+  const maxUploadMB = Math.min(catalog?.max_upload_mb ?? MAX_DOC_SIZE_MB, MAX_DOC_SIZE_MB);
 
   const campuses = useMemo(() => mapApiCampuses(catalog?.campuses), [catalog?.campuses]);
   const programs = useMemo(() => mapApiPrograms(catalog?.classes), [catalog?.classes]);
@@ -588,7 +611,7 @@ export default function AdmissionsPage({
     return true;
   };
 
-  const buildSelectedDocFile = (file: File): SelectedDocFile | null => {
+  const buildSelectedDocFile = async (file: File): Promise<SelectedDocFile | null> => {
     const maxBytes = maxUploadMB * 1024 * 1024;
     if (file.size > maxBytes) {
       toast.error(`Tệp "${file.name}" vượt quá giới hạn ${maxUploadMB} MB.`);
@@ -600,12 +623,22 @@ export default function AdmissionsPage({
       toast.error('Chỉ hỗ trợ tệp hình ảnh (JPG, PNG, WEBP) hoặc PDF.');
       return null;
     }
-    const previewUrl = URL.createObjectURL(file);
+    // Ảnh được thu nhỏ trước khi gửi; PDF và tệp khác giữ nguyên.
+    const prepared = await prepareDocumentFile(file);
+    if (!prepared) {
+      toast.error('Không đọc được tệp — vui lòng chọn lại.');
+      return null;
+    }
+    if (prepared.size > maxBytes) {
+      toast.error(`Tệp "${file.name}" vượt quá giới hạn ${maxUploadMB} MB sau khi nén.`);
+      return null;
+    }
+    const previewUrl = URL.createObjectURL(prepared);
     return {
-      file,
+      file: prepared,
       previewUrl,
       isPdf,
-      sizeLabel: formatFileSizeShort(file.size),
+      sizeLabel: formatFileSizeShort(prepared.size),
     };
   };
 
@@ -622,11 +655,12 @@ export default function AdmissionsPage({
 
   const handleQrImagePick = async (file: File | undefined) => {
     if (!file) return;
-    const wrapped = buildSelectedDocFile(file);
-    if (!wrapped) return;
+    // Khoá nút ngay khi bắt đầu nén để không gửi hồ sơ lúc ảnh chưa sẵn sàng.
     setBusySlot('qr');
     setQrNotice(null);
     try {
+      const wrapped = await buildSelectedDocFile(file);
+      if (!wrapped) return;
       setDocFiles((prev) => {
         if (prev.cccdT?.previewUrl.startsWith('blob:'))
           URL.revokeObjectURL(prev.cccdT.previewUrl);
@@ -657,10 +691,10 @@ export default function AdmissionsPage({
     file: File,
     target: 'apply' | 'supplement' = 'apply',
   ) => {
-    const wrapped = buildSelectedDocFile(file);
-    if (!wrapped) return;
     setBusySlot(slot);
     try {
+      const wrapped = await buildSelectedDocFile(file);
+      if (!wrapped) return;
       if (target === 'apply') {
         setDocFiles((prev) => {
           if (prev[slot]?.previewUrl.startsWith('blob:')) {
@@ -1481,7 +1515,7 @@ export default function AdmissionsPage({
                           hint={doc.hint}
                           localFile={docFiles[doc.slot]}
                           maxUploadMB={maxUploadMB}
-                          busy={busySlot === doc.slot || submitMutation.isPending}
+                          busy={busySlot !== null || submitMutation.isPending}
                           onSelectFile={(slot, file) => void handlePickDocFile(slot, file)}
                           onClear={(slot) => clearSlotFile(slot, 'apply')}
                           onPreview={handlePreviewFile}
@@ -1524,7 +1558,7 @@ export default function AdmissionsPage({
                     <button
                       type="submit"
                       className={cn(v10BtnPri, 'mt-3.5 w-full p-3 text-[15px] font-bold')}
-                      disabled={submitMutation.isPending}
+                      disabled={busySlot !== null || submitMutation.isPending}
                     >
                       {submitText}
                     </button>
@@ -1935,7 +1969,7 @@ export default function AdmissionsPage({
                             serverFileName={serverDoc.file_name}
                             alreadyOnServer={serverDoc.uploaded}
                             maxUploadMB={maxUploadMB}
-                            busy={busySlot === slot || supplementMutation.isPending}
+                            busy={busySlot !== null || supplementMutation.isPending}
                             onSelectFile={(s, file) =>
                               void handlePickDocFile(s, file, 'supplement')
                             }
@@ -1967,7 +2001,7 @@ export default function AdmissionsPage({
                         <button
                           type="submit"
                           className={v10BtnPri}
-                          disabled={supplementMutation.isPending}
+                          disabled={busySlot !== null || supplementMutation.isPending}
                         >
                           {supplementMutation.isPending ? (
                             <>

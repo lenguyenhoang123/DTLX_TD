@@ -6,7 +6,7 @@ import { queryClient } from '@/lib/query-client';
 import { useAuthStore } from '@/stores/auth';
 import { downloadVehicleDocument, getGetVehicleQueryKey, useUploadVehicleDocument } from '@/api/endpoints/vehicles/vehicles';
 import type { DocEntry, Vehicle } from '@/api/models';
-import { DocumentsPanel } from '@/components/features/admin/DocumentsPanel';
+import { DocumentsPanel, VEHICLE_DOC_SLOTS } from '@/components/features/admin/DocumentsPanel';
 import { EntityPhoto } from '@/components/features/admin/EntityPhoto';
 
 // ---------- Photo (documents["photo"]) ----------
@@ -72,7 +72,7 @@ export function VehicleDocuments({
       {
         onSuccess: () => {
           void queryClient.invalidateQueries({ queryKey: getGetVehicleQueryKey(vehicleId) });
-          toast.success(`Đã tải lên giấy tờ "${docType}"`);
+          toast.success(`Đã tải lên giấy tờ "${VEHICLE_DOC_SLOTS.find((s) => s.type === docType)?.label ?? docType}"`);
         },
         onError: (err) => toast.error(getErrorMessage(err)),
       },
@@ -97,6 +97,7 @@ export function VehicleDocuments({
   return (
     <DocumentsPanel
       documents={documents}
+      slots={VEHICLE_DOC_SLOTS}
       canUpload={canUpload}
       canDownload
       uploading={upload.isPending}

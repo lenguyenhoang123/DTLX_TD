@@ -9,7 +9,7 @@ import { useAuthStore } from '@/stores/auth';
 import { downloadInstructorDocument, getGetInstructorQueryKey, useUpdateInstructor, useUploadInstructorDocument } from '@/api/endpoints/instructors/instructors';
 import type { DocEntry, Instructor } from '@/api/models';
 import { fmtDateTime } from '@/components/features/admin/format';
-import { DocumentsPanel } from '@/components/features/admin/DocumentsPanel';
+import { DocumentsPanel, INSTRUCTOR_DOC_SLOTS } from '@/components/features/admin/DocumentsPanel';
 import { EntityPhoto } from '@/components/features/admin/EntityPhoto';
 
 export function InstructorPhoto({
@@ -69,6 +69,7 @@ export function InstructorDocuments({
   return (
     <DocumentsPanel
       documents={documents}
+      slots={INSTRUCTOR_DOC_SLOTS}
       canUpload={canUpload}
       canDownload
       uploading={upload.isPending}
@@ -82,7 +83,7 @@ export function InstructorDocuments({
               void queryClient.invalidateQueries({
                 queryKey: getGetInstructorQueryKey(instructorId),
               });
-              toast.success(`Đã tải lên giấy tờ "${docType}"`);
+              toast.success(`Đã tải lên giấy tờ "${INSTRUCTOR_DOC_SLOTS.find((s) => s.type === docType)?.label ?? docType}"`);
             },
             onError: (err) => toast.error(getErrorMessage(err)),
           },

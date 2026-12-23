@@ -10,7 +10,12 @@ import { useUploadDocument } from '@/api/endpoints/documents/documents';
 import type { DocumentUploadRequestCategory } from '@/api/models';
 import { DocumentUploadRequestCategory as UploadCat } from '@/api/models';
 import { CATEGORY_LABELS } from '@/components/features/admin/format';
-import { ALLOWED_DOC_EXT, MAX_DOC_SIZE, prepareDocumentFile, validateUploadFile } from '@/components/features/admin/upload';
+import {
+  ALLOWED_DOC_EXT,
+  MAX_LIBRARY_SIZE,
+  MAX_LIBRARY_SIZE_MB,
+  validateAndPrepareDocumentFile,
+} from '@/components/features/admin/upload';
 import { UPLOAD_CATEGORIES } from '@/components/features/admin/documents/document-helpers';
 import { type MetaFields, EMPTY_META, metaPatch } from '@/components/features/admin/documents/document-metadata';
 import { MetaFieldset } from '@/components/features/admin/documents/MetaFieldset';
@@ -37,17 +42,13 @@ export function UploadDialog({
       toast.error('Chọn file và nhập tên tài liệu');
       return;
     }
-    const fileErr = validateUploadFile(file.name, file.size);
-    if (fileErr) {
-      toast.error(fileErr);
+    // Kho Giáo án – tài liệu giữ giới hạn 100 MB; ảnh vẫn được thu nhỏ trước khi lưu.
+    const result = await validateAndPrepareDocumentFile(file, MAX_LIBRARY_SIZE);
+    if (!result.ok) {
+      toast.error(result.error);
       return;
     }
-    // Kiểm tra và chuẩn bị tệp trước khi lưu (tối đa 100 MB).
-    const prepared = await prepareDocumentFile(file);
-    if (!prepared || prepared.size > MAX_DOC_SIZE) {
-      toast.error('Không đọc được tệp hoặc dung lượng vượt quá 100 MB.');
-      return;
-    }
+    const prepared = result.file;
     try {
       const m = metaPatch(meta);
       await upload.mutateAsync({
@@ -75,7 +76,7 @@ export function UploadDialog({
       onOpenChange={onOpenChange}
       pending={upload.isPending}
       title="Tải lên tài liệu"
-      description="Tệp được lưu trữ bảo mật và kiểm tra định dạng phía máy chủ (tối đa 100 MB)."
+      description={`Tệp được lưu trữ bảo mật và kiểm tra định dạng phía máy chủ (tối đa ${MAX_LIBRARY_SIZE_MB} MB).`}
     >
       <div className="space-y-3 p-1">
         <div className="grid gap-3.5 sm:grid-cols-2">
@@ -97,7 +98,7 @@ export function UploadDialog({
               title="Kéo thả tài liệu vào đây"
               hint="hoặc nhấp để chọn từ máy tính · tự động tối ưu dung lượng ảnh"
               formats={['PDF', 'JPG/PNG', 'DOCX', 'XLSX', 'CSV']}
-              maxSizeLabel="Tối đa 100 MB"
+              maxSizeLabel={`Tối đa ${MAX_LIBRARY_SIZE_MB} MB`}
             />
           </div>
           <Field label="Tên tài liệu" required>
