@@ -37,7 +37,7 @@ type Content = {
 };
 const root = import.meta.env.BASE_URL + 'practice/v16j/';
 const box = 'rounded-xl border border-slate-200 bg-white p-4 sm:p-6';
-const note = 'rounded-lg bg-amber-50 p-3 text-sm text-amber-900';
+const note = 'rounded-lg bg-warning-soft p-3 text-sm text-warning';
 function List({ items }: { items: string[] }) {
   return (
     <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-slate-700">
@@ -89,7 +89,7 @@ function PenaltyTable({ rows }: { rows: [string, string][] }) {
       {rows.map(([label, point], i) => (
         <div key={i} className="flex justify-between gap-4 py-3">
           <dt>{label}</dt>
-          <dd className="shrink-0 font-semibold text-red-700">
+          <dd className="shrink-0 font-semibold text-destructive">
             {point === 'TQ' ? 'Truất quyền' : point}
           </dd>
         </div>
@@ -192,7 +192,7 @@ function PracticalPage({
             <h2 className="font-semibold">Bảng tự chấm điểm</h2>
             <div className="my-4 flex items-center gap-4">
               <strong className="text-5xl tabular-nums">{score}</strong>
-              <span className={stopped || score < 80 ? 'text-red-700' : 'text-emerald-700'}>
+              <span className={stopped || score < 80 ? 'text-destructive' : 'text-success'}>
                 {stopped ? 'Đình chỉ' : score >= 80 ? 'Đang đạt' : 'Chưa đạt'} · đạt từ 80/100
               </span>
             </div>
@@ -288,7 +288,7 @@ function PracticalPage({
                     key={i}
                     className={
                       'w-full rounded-lg border p-3 text-left text-sm ' +
-                      (i === road ? 'border-teal-600 bg-teal-50' : 'bg-white')
+                      (i === road ? 'border-primary bg-primary-soft' : 'bg-white')
                     }
                     onClick={() => setRoad(i)}
                   >
@@ -366,9 +366,9 @@ function PracticalPage({
                   className={
                     'block w-full rounded-lg border p-3 text-left text-sm ' +
                     (selected[pos] !== undefined && i === quiz[pos][3]
-                      ? 'border-green-500 bg-green-50'
+                      ? 'border-success bg-success-soft'
                       : selected[pos] === i
-                        ? 'border-red-400 bg-red-50'
+                        ? 'border-destructive bg-destructive-soft'
                         : '')
                   }
                   disabled={selected[pos] !== undefined}
@@ -445,7 +445,7 @@ function Subjects({
               }}
               className={
                 'mb-2 w-full rounded-lg border p-3 text-left text-sm ' +
-                (idx === i ? 'bg-teal-50 border-teal-600' : '')
+                (idx === i ? 'bg-primary-soft border-primary' : '')
               }
             >
               {i + 1}. {x.t}
@@ -476,7 +476,7 @@ function Subjects({
               <article
                 className={
                   'rounded-lg border p-3 ' +
-                  (auto && part === i ? 'border-teal-600 bg-teal-50' : '')
+                  (auto && part === i ? 'border-primary bg-primary-soft' : '')
                 }
                 key={i}
               >
@@ -659,7 +659,7 @@ function Licenses({
                   onClick={() => onChange(x.id)}
                   className={
                     'rounded-lg border p-3 text-center ' +
-                    (kind === x.id ? 'border-teal-600 bg-teal-50' : '')
+                    (kind === x.id ? 'border-primary bg-primary-soft' : '')
                   }
                 >
                   <b>{x.id}</b>
@@ -680,7 +680,7 @@ function Licenses({
           <dt className="font-semibold">Thời hạn</dt>
           <dd>{c.term}</dd>
         </dl>
-        <p className="mt-4 font-semibold text-teal-800">
+        <p className="mt-4 font-semibold text-primary-dark">
           {c.grp === 'moto'
             ? 'Lý thuyết → Thực hành trong hình'
             : 'Lý thuyết → Thực hành trong hình → Lái xe trên đường'}
@@ -752,7 +752,7 @@ export function ReferencePages({
         <h1 className="text-xl font-semibold">Tài liệu học tập v16j</h1>
         <p className="mt-2 text-sm">
           {error
-            ? 'Chưa cài gói tài nguyên. Giải nén dtlx360-v16j-assets.zip vào thư mục public của frontend rồi tải lại.'
+            ? 'Chưa có tài liệu để hiển thị. Vui lòng liên hệ trung tâm.'
             : 'Đang tải dữ liệu…'}
         </p>
       </section>
