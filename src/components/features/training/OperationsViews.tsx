@@ -34,7 +34,7 @@ export function AccountsPage({ module }: { module: Module }) {
           Danh sách tài khoản
         </Button>
         <Button variant={tab === 'roles' ? 'default' : 'outline'} onClick={() => setTab('roles')}>
-          Ma trận 12 vai trò
+          Ma trận {ROLES.length} vai trò
         </Button>
       </div>
       {tab === 'accounts' ? (
@@ -43,7 +43,7 @@ export function AccountsPage({ module }: { module: Module }) {
         <section className={panel}>
           <h1 className="mb-2">Vai trò và phạm vi nghiệp vụ</h1>
           <p className="mb-4 text-sm text-muted-foreground">
-            Tham chiếu mục 1.2 tài liệu. Chỉ mô tả menu, chưa phân quyền thực tế.
+            Danh mục nghiệp vụ theo vai trò.
           </p>
           <div className="grid gap-4 lg:grid-cols-[minmax(200px,1fr)_2fr]">
             <div className="grid gap-1">
@@ -54,7 +54,7 @@ export function AccountsPage({ module }: { module: Module }) {
                   className={
                     'rounded-md border p-2.5 text-left text-sm ' +
                     (role === r
-                      ? 'border-emerald-700 bg-emerald-50 font-semibold'
+                      ? 'border-primary bg-primary/10 font-semibold'
                       : 'hover:bg-muted')
                   }
                   aria-pressed={role === r}
@@ -67,7 +67,7 @@ export function AccountsPage({ module }: { module: Module }) {
               <h2 className="mb-3 font-semibold">{role}</h2>
               {ROLE_MENU[role].map((item) => (
                 <p className="flex gap-2 border-b py-2.5 text-sm" key={item}>
-                  <ClipboardCheck size={16} className="shrink-0 text-emerald-700" />
+                  <ClipboardCheck size={16} className="shrink-0 text-primary" />
                   {item}
                 </p>
               ))}
@@ -115,7 +115,7 @@ export function QualityPage({ path }: { path: PageLink }) {
       <header className="ops-page-heading">
         <div>
           <h1>Chất lượng đào tạo</h1>
-          <p>Chỉ tiêu 75% đạt lần đầu và 90% hài lòng theo mục 18.3 tài liệu.</p>
+          <p>Chỉ tiêu 75% đạt lần đầu và 90% hài lòng.</p>
         </div>
         <Button asChild variant="outline">
           <Link to={path('evaluations')}>
@@ -161,7 +161,7 @@ export function QualityPage({ path }: { path: PageLink }) {
               {m.rate === null ? '—' : m.rate.toFixed(1) + '%'}
             </p>
             <div className="h-2 overflow-hidden rounded bg-muted">
-              <div className="h-full bg-emerald-700" style={{ width: (m.rate ?? 0) + '%' }} />
+              <div className="h-full bg-primary" style={{ width: (m.rate ?? 0) + '%' }} />
             </div>
             <p className="mt-3 text-sm text-muted-foreground">
               {m.n}/{m.total} kết quả đã ghi nhận · Chỉ tiêu {m.target}%
@@ -219,7 +219,7 @@ export function QualityPage({ path }: { path: PageLink }) {
           {!records.teachers.length && <EmptyState />}
         </div>
         <p className="mt-4 text-xs text-muted-foreground">
-          Số liệu demo tính từ kết quả đã nhập; không thay thế báo cáo chất lượng chính thức.
+          Số liệu tính từ kết quả nhập trong bản xem thử.
         </p>
       </section>
     </section>
@@ -290,7 +290,7 @@ export function ReportOnePage({ module }: { module: Module }) {
           </div>
           {course ? (
             <div className="rounded-md border p-5">
-              <p className="mb-3 text-xs font-semibold text-amber-800">
+              <p className="mb-3 text-xs font-semibold text-warning">
                 BẢN MINH HOẠ · KHÔNG DÙNG NỘP HỒ SƠ
               </p>
               <h2 className="mb-3 text-lg font-bold">
@@ -485,7 +485,7 @@ export function BatchWorkflowPage({ module }: { module: Module }) {
                     ? 'Lấy danh sách xét tốt nghiệp'
                     : 'Thêm thí sinh vào kỳ'}
               </h1>
-              <p>Chọn học viên từ dữ liệu liên kết. Chỉ tạo bản nháp trong phiên demo.</p>
+              <p>Chọn học viên để tạo bản nháp trong bản xem thử.</p>
             </div>
           </header>
           <div className="mb-4 grid gap-3 sm:grid-cols-3">
@@ -628,7 +628,7 @@ export function CertificatePage({ module }: { module: Module }) {
         </label>
         {record && student ? (
           <div className="mx-auto mt-5 max-w-xl rounded-md border p-7 text-center">
-            <p className="text-xs font-bold tracking-wide text-amber-800">
+            <p className="text-xs font-bold tracking-wide text-warning">
               MINH HOẠ · KHÔNG CÓ GIÁ TRỊ PHÁP LÝ
             </p>
             <h3 className="my-4 text-xl font-bold uppercase">{record.values.kind}</h3>

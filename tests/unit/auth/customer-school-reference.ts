@@ -1,4 +1,4 @@
-// Independent acceptance oracle: customer index.html effective NAV (lines 2322–2340, 2637–2639, 2851).
+// Independent acceptance oracle: customer index.html NAV plus gop-y-dieu-chinh.txt §4.
 // Account identifiers: DTLX360-DanhSachTaiKhoan.docx, section 3. No passwords.
 export const schoolRoles = [
   {
@@ -86,6 +86,7 @@ export const schoolRoles = [
       "lichhoc",
       "bcthisinh",
       "sathach",
+      "nhatky",
       "vanban"
     ],
     "priority": false
@@ -302,6 +303,10 @@ export const schoolRoles = [
     "priority": false
   }
 ] as const;
+
+// Chủ dự án chốt 23/12/2026: Phó Hiệu trưởng không duyệt chi, khác bản HTML của khách.
+export const expectedMenu = (fixture: (typeof schoolRoles)[number]): readonly string[] =>
+  fixture.role === 'VICE_PRINCIPAL' ? fixture.menu.filter((id) => id !== 'duyetchi') : fixture.menu;
 
 export const referenceLabels: Record<string, string> = {
   hdtruong: 'Hội đồng trường', cocau: 'Cơ cấu tổ chức', hdqt: 'Tổng quan tài chính',

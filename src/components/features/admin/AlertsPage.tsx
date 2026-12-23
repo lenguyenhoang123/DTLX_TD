@@ -1,4 +1,6 @@
 import ImportDataButton from './ImportDataDialog';
+import { ViolationsPage, useViolations } from './operations/violations/ViolationsPage';
+import { useSearchParams } from 'react-router-dom';
 import { useState } from 'react';
 import { AlertTriangle, ArrowRight, CircleCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -14,22 +16,17 @@ import type { Alerts200 } from '@/api/models';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useListCourses } from '@/api/endpoints/courses/courses';
 import { workflowStepLabel } from '@/lib/workflow-steps';
-import { hasPermission } from '@/auth/permissions';
+import { hasPermission, isAggregateOnlyRole } from '@/auth/permissions';
 import { useAuthStore } from '@/stores/auth';
 import type { AlertItem, InstructorAlert, MaintenanceAlert, VehicleAlert } from '@/api/models';
-import { detailLabel, MISSING_FIELD_LABELS } from '@/components/features/admin/alerts-labels';
+import { detailLabel, MISSING_FIELD_LABELS, STUDENT_ALERT_LABELS, VEHICLE_ALERT_LABELS } from '@/components/features/admin/alerts-labels';
 import { MetricCard } from './MetricCard';
 import { StatusBadge } from './common';
 import { fmtDate } from './format';
 
 const panel = 'rounded-lg border bg-card p-4 sm:p-5';
 
-const ALERT_TYPE_LABELS: Record<string, string> = {
-  permit: 'Giấy phép tập lái',
-  inspection: 'Đăng kiểm',
-  insurance: 'Bảo hiểm',
-  rental: 'Hợp đồng thuê',
-};
+const ALERT_TYPE_LABELS = VEHICLE_ALERT_LABELS;
 
 function ExpiryBadge({ daysLeft }: { daysLeft?: number }) {
   const d = daysLeft ?? 0;
@@ -48,7 +45,7 @@ function VehicleAlertRow({ alert }: { alert: VehicleAlert }) {
         <AlertTriangle
           className={cn(
             'mt-0.5 h-5 w-5 shrink-0',
-            (alert.days_left ?? 0) < 0 ? 'text-destructive' : 'text-amber-600',
+            (alert.days_left ?? 0) < 0 ? 'text-destructive' : 'text-warning',
           )}
         />
         <div className="min-w-0">
@@ -85,7 +82,7 @@ function MaintenanceAlertRow({ alert }: { alert: MaintenanceAlert }) {
         <AlertTriangle
           className={cn(
             'mt-0.5 h-5 w-5 shrink-0',
-            overdue ? 'text-destructive' : 'text-amber-600',
+            overdue ? 'text-destructive' : 'text-warning',
           )}
         />
         <div className="min-w-0">
@@ -116,7 +113,7 @@ function InstructorAlertRow({ alert }: { alert: InstructorAlert }) {
         <AlertTriangle
           className={cn(
             'mt-0.5 h-5 w-5 shrink-0',
-            (alert.days_left ?? 0) < 0 ? 'text-destructive' : 'text-amber-600',
+            (alert.days_left ?? 0) < 0 ? 'text-destructive' : 'text-warning',
           )}
         />
         <div className="min-w-0">
@@ -140,7 +137,26 @@ function InstructorAlertRow({ alert }: { alert: InstructorAlert }) {
  * chỉ nhận counts, không có danh sách PII.
  */
 export default function AlertsPage() {
-  const [tab, setTab] = useState<'resources' | 'students' | 'governance'>('resources');
+  const perms = useAuthStore((s) => s.permissions);
+  const role = useAuthStore((s) => s.user?.role);
+  const canList = perms.has('student:read') && !isAggregateOnlyRole(role);
+  const violations = useViolations(canList);
+  if (!perms.has('alert:read')) return canList ? (
+    <section className="space-y-4">
+      <h1>Cảnh báo hồ sơ</h1>
+      <h2>Vi phạm ({violations.q.data?.meta?.total ?? '…'})</h2>
+      <ViolationsPage {...violations} />
+    </section>
+  ) : null;
+  return <AlertsWithGroups violations={canList ? violations : undefined} />;
+}
+
+type AlertProps = { violations?: ReturnType<typeof useViolations> };
+const C08 = 'c08_violations';
+
+function AlertsWithGroups({ violations }: AlertProps) {
+  const [params] = useSearchParams();
+  const [tab, setTab] = useState<'resources' | 'students' | 'governance'>(params.get('group') === C08 ? 'students' : 'resources');
   const query = useGetResourceAlerts();
   const studentQuery = useListStudentAlerts();
   // V5.5 CN-B06 §15 — tab cảnh báo quản trị chỉ mở khi có quyền đọc
@@ -163,21 +179,20 @@ export default function AlertsPage() {
     instructors !== undefined ||
     maintenance !== undefined;
   const total = Object.values(counts).reduce((a, b) => a + (b ?? 0), 0);
-  const studentTotal = Object.values(studentQuery.data?.data?.summary ?? {}).reduce(
-    (a, b) => a + (b ?? 0),
-    0,
+  const studentTotal = Object.entries(studentQuery.data?.data?.summary ?? {}).reduce(
+    (a, [key, n]) => a + ((violations && key === C08 ? violations.q.data?.meta?.total : n) ?? 0), 0,
   );
 
   return (
     <section className="space-y-4">
       <header className="ops-page-heading">
         <div>
-          <h1 className="text-2xl font-semibold">Trung tâm cảnh báo</h1>
+          <h1 className="text-2xl font-semibold">Cảnh báo hồ sơ</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Theo dõi hạn giấy tờ phương tiện, chứng chỉ giáo viên và cảnh báo hồ sơ/tiến độ học viên cần xử lý.
           </p>
         </div>
-        <ImportDataButton kind="c08" label="Nhập danh sách vi phạm" />
+        {!violations && <ImportDataButton kind="c08" label="Nhập danh sách vi phạm" />}
       </header>
 
       <Tabs
@@ -256,7 +271,7 @@ export default function AlertsPage() {
                 <div className={panel}>
                   <EmptyState title="Không có cảnh báo — tất cả giấy tờ còn hạn theo ngưỡng cấu hình" />
                   <p className="-mt-4 flex items-center justify-center gap-1 pb-4 text-sm text-muted-foreground">
-                    <CircleCheck className="h-4 w-4 text-emerald-600" />
+                    <CircleCheck className="h-4 w-4 text-success" />
                     Mọi thứ đều trong tầm kiểm soát.
                   </p>
                 </div>
@@ -299,7 +314,7 @@ export default function AlertsPage() {
         </>
       )}
 
-      {tab === 'students' && <StudentAlertsSection />}
+      {tab === 'students' && <StudentAlertsSection violations={violations} />}
       {tab === 'governance' && canGov && <GovernanceAlertsSection query={govQuery} />}
     </section>
   );
@@ -345,7 +360,7 @@ function GovernanceAlertsSection({
                 <AlertTriangle
                   className={cn(
                     'mt-0.5 h-5 w-5 shrink-0',
-                    r.overdue ? 'text-destructive' : 'text-amber-600',
+                    r.overdue ? 'text-destructive' : 'text-warning',
                   )}
                 />
                 <div className="min-w-0">
@@ -375,7 +390,7 @@ function GovernanceAlertsSection({
                 <AlertTriangle
                   className={cn(
                     'mt-0.5 h-5 w-5 shrink-0',
-                    t.overdue ? 'text-destructive' : 'text-amber-600',
+                    t.overdue ? 'text-destructive' : 'text-warning',
                   )}
                 />
                 <div className="min-w-0">
@@ -394,17 +409,7 @@ function GovernanceAlertsSection({
   );
 }
 
-const STUDENT_GROUP_LABELS: Record<string, string> = {
-  health_check_expired: 'Giấy khám SK hết hạn',
-  dossier_incomplete: 'Hồ sơ chưa đủ',
-  c08_violations: 'Vi phạm C08',
-  ekyc_unverified: 'Chưa xác thực định danh',
-  progress_below_standard: 'Tiến độ chưa đạt',
-  cccd_address_changed: 'CCCD đổi địa chỉ',
-  exam_absent: 'Vắng thi sát hạch',
-  retention_expiring: 'Bảo lưu sắp hết hạn',
-  retention_expired: 'Bảo lưu đã hết hạn',
-};
+const STUDENT_GROUP_LABELS = STUDENT_ALERT_LABELS;
 
 // [Alignment-02 §11/HDSD Hình 28] MỨC: chỉ 2 mức trong tài liệu —
 // "Gấp" (đã xác nhận trên hình) và "Chú ý" (mặc định cho nhóm chưa
@@ -415,9 +420,10 @@ const SEVERITY_LABELS: Record<string, [string, 'bad' | 'warn']> = {
 };
 
 /** GET /api/v1/alerts/students — cảnh báo học viên (§14 + exam-state BC-05.3). */
-function StudentAlertsSection() {
+function StudentAlertsSection({ violations }: AlertProps) {
+  const [params] = useSearchParams();
   const query = useListStudentAlerts();
-  const [activeGroup, setActiveGroup] = useState<string>('all');
+  const [activeGroup, setActiveGroup] = useState<string>(params.get('group') ?? 'all');
   const canReadCourse = hasPermission(
     useAuthStore((s) => s.permissions),
     'course:read',
@@ -432,12 +438,10 @@ function StudentAlertsSection() {
   const data = query.data?.data;
   const summary = data?.summary ?? {};
   const groups = data?.groups ?? {};
-  const groupKeys = Object.keys(summary);
-  const activeGroupWithItems = groupKeys.filter((k) => (groups[k]?.length ?? 0) > 0);
-  const shownKeys =
-    activeGroup === 'all' || !activeGroupWithItems.includes(activeGroup)
-      ? activeGroupWithItems
-      : [activeGroup];
+  const keyTabs = ['health_check_expired', C08, 'cccd_address_changed', 'exam_absent', 'retention_expired'];
+  const groupKeys = [...new Set([...keyTabs, ...Object.keys(summary)])];
+  const countFor = (key: string) => key === C08 && violations ? violations.q.data?.meta?.total : summary[key] ?? 0;
+  const shownKeys = activeGroup === 'all' ? groupKeys : [activeGroup];
   return (
     <section className="space-y-4">
       {query.isPending && <Loading label="Đang tải cảnh báo học viên..." />}
@@ -446,6 +450,7 @@ function StudentAlertsSection() {
           {getErrorMessage(query.error)}
         </div>
       )}
+      {activeGroup === C08 && violations && !data && <ViolationsPage {...violations} />}
       {data && (
         <>
           {!groupKeys.length ? (
@@ -456,7 +461,7 @@ function StudentAlertsSection() {
             <>
               <div className="ops-metric-grid">
                 {groupKeys.map((key) => {
-                  const count = summary[key] ?? 0;
+                  const count = countFor(key) ?? 0;
                   return (
                     <MetricCard
                       key={key}
@@ -468,21 +473,26 @@ function StudentAlertsSection() {
                   );
                 })}
               </div>
-              {activeGroupWithItems.length > 1 && (
+              {groupKeys.length > 1 && (
                 <Tabs
                   label="Nhóm cảnh báo học viên"
-                  value={activeGroupWithItems.includes(activeGroup) ? activeGroup : 'all'}
+                  value={groupKeys.includes(activeGroup) ? activeGroup : 'all'}
                   onChange={setActiveGroup}
                   items={[
                     { value: 'all', label: 'Tất cả nhóm' },
-                    ...activeGroupWithItems.map((key) => ({
+                    ...groupKeys.map((key) => ({
                       value: key,
-                      label: `${STUDENT_GROUP_LABELS[key] ?? key} (${groups[key]?.length ?? 0})`,
+                      label: `${STUDENT_GROUP_LABELS[key] ?? key} (${countFor(key) ?? '…'})`,
                     })),
                   ]}
                 />
               )}
+              {activeGroup === C08 && violations && <ViolationsPage {...violations} />}
+              {activeGroup !== 'all' && !(activeGroup === C08 && violations) && !groups[activeGroup]?.length && <EmptyState title="Không có cảnh báo trong nhóm này" />}
               {shownKeys.map((key) => {
+                if (key === C08 && violations) {
+                  return activeGroup === 'all' ? <Button key={key} variant="outline" onClick={() => setActiveGroup(C08)}>Vi phạm ({countFor(C08) ?? '…'})</Button> : null;
+                }
                 const items = groups[key] ?? [];
                 if (!items.length) return null;
                 return (

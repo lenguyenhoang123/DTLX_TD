@@ -14,6 +14,10 @@ interface Props {
   validationSummary?: string;
   /** Dialog width override (default max-w-3xl). */
   className?: string;
+  /** Overlay class override, e.g. a higher z-index for stacked dialogs. */
+  overlayClassName?: string;
+  /** Override initial focus (e.g. focus the main input instead of the close button). */
+  onOpenAutoFocus?: (event: Event) => void;
 }
 
 /** Modal form dialog matching the existing ops-record-dialog chrome. */
@@ -24,6 +28,8 @@ export function FormDialog({
   description,
   children,
   className,
+  overlayClassName,
+  onOpenAutoFocus,
   pending,
   footer,
   validationSummary,
@@ -36,9 +42,10 @@ export function FormDialog({
       }}
     >
       <Dialog.Portal>
-        <Dialog.Overlay className="ui-overlay fixed inset-0 z-40" />
+        <Dialog.Overlay className={cn('ui-overlay fixed inset-0 z-40', overlayClassName)} />
         <Dialog.Content
           aria-busy={pending || undefined}
+          onOpenAutoFocus={onOpenAutoFocus}
           onEscapeKeyDown={(e) => {
             if (pending) e.preventDefault();
           }}

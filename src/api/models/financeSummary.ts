@@ -14,6 +14,7 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
  * OpenAPI spec version: 1.0.0
  */
 import type { ExpenseRow } from './expenseRow';
+import type { FinanceSummaryMonthlyItem } from './financeSummaryMonthlyItem';
 
 export interface FinanceSummary {
   /** tổng THỰC THU (payments đã ghi) */
@@ -55,4 +56,9 @@ gồm khai báo chờ xác nhận) */
   invoice_fuel?: number;
   invoice_repair?: number;
   expense_by_kind?: ExpenseRow[];
+  /** 12 tháng của năm đang chọn (query year, mặc định năm hiện
+tại giờ Việt Nam). Chỉ thực thu/thực chi, KHÔNG gồm tiền
+thu hộ; cùng định nghĩa với báo cáo tài chính kỳ nên tổng
+12 tháng khớp doanh thu/chi phí hoạt động cùng năm. */
+  monthly?: FinanceSummaryMonthlyItem[];
 }

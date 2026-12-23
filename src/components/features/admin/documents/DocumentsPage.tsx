@@ -68,16 +68,18 @@ export function DocumentsPage() {
       header: 'Thao tác',
       cell: (d) => (
         <span className="flex gap-1">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="ops-row-action"
-            title={`Tải ${d.title}`}
-            aria-label={`Tải ${d.title}`}
-            onClick={() => d.id && openDownload(d.id)}
-          >
-            <Download size={15} />
-          </Button>
+          {d.has_file !== false && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="ops-row-action"
+              title={`Tải ${d.title}`}
+              aria-label={`Tải ${d.title}`}
+              onClick={() => d.id && openDownload(d.id)}
+            >
+              <Download size={15} />
+            </Button>
+          )}
           {canWrite && (
             <>
               <Button variant="ghost" size="icon" className="ops-row-action" title={`Sửa ${d.title}`} aria-label={`Sửa ${d.title}`} onClick={() => setEditing(d)}>
@@ -169,6 +171,7 @@ export function DocumentsPage() {
         onDone={invalidate}
       />
       <EditDialog
+        key={editing?.id}
         doc={editing}
         courseOptions={courseOptions}
         onOpenChange={() => setEditing(null)}

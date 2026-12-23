@@ -475,7 +475,7 @@ function UserFormDialog({ user, onClose }: { user: User | null | 'new'; onClose:
         )}
 
         {errors.root?.message && (
-          <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-destructive">
+          <p role="alert" className="rounded-md bg-destructive-soft p-3 text-sm text-destructive">
             {errors.root.message}
           </p>
         )}
@@ -524,7 +524,7 @@ function ResetPasswordDialog({ user, onClose }: { user: User; onClose: () => voi
       description="Mật khẩu sẽ được đưa về mật khẩu mặc định của hệ thống; phiên đăng nhập hiện tại của tài khoản bị thu hồi."
     >
       <div className="space-y-4">
-        <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+        <div className="rounded-md border border-warning/30 bg-warning-soft p-3 text-xs text-warning">
           Xác nhận: tôi hiểu tài khoản này sẽ bị đăng xuất khỏi các phiên hiện tại và đăng nhập lại
           bằng mật khẩu mặc định.
         </div>

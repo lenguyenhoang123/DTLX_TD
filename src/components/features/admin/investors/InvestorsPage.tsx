@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Eye, Pencil, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -8,9 +8,10 @@ import { FormDialog } from '@/components/shared/FormDialog';
 import { ServerTable, type ServerColumn } from '@/components/shared/ServerTable';
 import { Can } from '@/auth/PermissionGuard';
 import { useServerList } from '@/hooks/use-server-list';
+import { useDeepLinkParam } from '@/hooks/use-deep-link';
 import { getErrorMessage } from '@/utils/error';
 import { queryClient } from '@/lib/query-client';
-import { useDeleteInvestor, useListInvestors } from '@/api/endpoints/investors/investors';
+import { useDeleteInvestor, useGetInvestor, useListInvestors } from '@/api/endpoints/investors/investors';
 import type { Investor } from '@/api/models';
 import { StatusBadge } from '@/components/features/admin/common';
 import { fmtDate } from '@/components/features/admin/format';
@@ -23,6 +24,15 @@ export default function InvestorsPage() {
   const query = useListInvestors(list.params);
   const [form, setForm] = useState<Investor | 'new' | null>(null);
   const [viewing, setViewing] = useState<Investor | null>(null);
+  const [viewingId, setViewingId] = useState('');
+  useDeepLinkParam('investor', setViewingId);
+  const deepInvestor = useGetInvestor(viewingId, { query: { enabled: !!viewingId } });
+  useEffect(() => {
+    const found = deepInvestor.data?.data;
+    if (!found) return;
+    setViewing(found);
+    setViewingId('');
+  }, [deepInvestor.data]);
   const [deleting, setDeleting] = useState<Investor | null>(null);
   const del = useDeleteInvestor();
 
@@ -51,7 +61,7 @@ export default function InvestorsPage() {
         id: 'vehicles_exp',
         header: 'Xe hết hạn',
         cell: (i) => (
-          <span className={(i.vehicles_permit_expired ?? 0) > 0 ? 'font-semibold text-red-700' : ''}>
+          <span className={(i.vehicles_permit_expired ?? 0) > 0 ? 'font-semibold text-destructive' : ''}>
             {i.vehicles_permit_expired ?? 0}
           </span>
         ),
@@ -64,7 +74,7 @@ export default function InvestorsPage() {
       {
         id: 'points',
         header: 'Điểm lưu lượng',
-        cell: (i) => i.quota_points ?? 0,
+        cell: (i) => i.quota_points?.toLocaleString('vi-VN') ?? '—',
       },
       {
         id: 'carry',

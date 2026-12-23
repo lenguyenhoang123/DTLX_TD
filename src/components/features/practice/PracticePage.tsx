@@ -350,11 +350,11 @@ function PracticeWorkspace({
   const answered = pool.filter((q) => answers[q.n] !== undefined).length;
   const correct = pool.filter((q) => answers[q.n] === q.c).length;
   const percent = pool.length ? Math.round((answered / pool.length) * 100) : 0;
-  const primary = 'bg-teal-700 hover:bg-teal-800';
+  const primary = 'bg-primary hover:bg-primary-dark';
   const uploadControl = (label: string) => (
     <label
       className={cn(
-        'inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus-within:ring-2 focus-within:ring-teal-600',
+        'inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus-within:ring-2 focus-within:ring-primary',
         running && 'pointer-events-none opacity-50',
       )}
     >
@@ -386,7 +386,7 @@ function PracticeWorkspace({
         aria-label="Tiến độ"
       >
         <div
-          className="h-full rounded-full bg-teal-600 transition-all"
+          className="h-full rounded-full bg-primary transition-all"
           style={{ width: value + '%' }}
         />
       </div>
@@ -408,7 +408,7 @@ function PracticeWorkspace({
             </span>
             <span className="text-slate-500">{TOPICS[q.chuong]}</span>
             {!examMode && q.l === 1 && (
-              <span className="rounded-md bg-red-50 px-2.5 py-1.5 text-red-700">Điểm liệt</span>
+              <span className="rounded-md bg-destructive-soft px-2.5 py-1.5 text-destructive">Điểm liệt</span>
             )}
           </div>
           {
@@ -419,7 +419,7 @@ function PracticeWorkspace({
               onClick={() => toggle(q)}
               className={cn(
                 'flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-500 hover:bg-slate-50',
-                saved.includes(q.n) && 'border-amber-200 bg-amber-50 text-amber-700',
+                saved.includes(q.n) && 'border-warning/30 bg-warning-soft text-warning',
               )}
             >
               <Bookmark className={cn('h-4 w-4', saved.includes(q.n) && 'fill-current')} />
@@ -451,32 +451,32 @@ function PracticeWorkspace({
                 onClick={() => choose(i)}
                 className={cn(
                   'flex w-full items-center gap-3 rounded-lg border border-slate-200 bg-white p-3.5 text-left text-sm leading-relaxed text-slate-700 transition sm:p-4 sm:text-base',
-                  !reveal && 'hover:border-teal-500 hover:bg-teal-50/50',
-                  selected && 'border-teal-600 bg-teal-50',
-                  right && 'border-emerald-400 bg-emerald-50 text-emerald-900',
-                  wrong && 'border-red-300 bg-red-50 text-red-900',
+                  !reveal && 'hover:border-primary hover:bg-primary-soft/50',
+                  selected && 'border-primary bg-primary-soft',
+                  right && 'border-success bg-success-soft text-success',
+                  wrong && 'border-destructive/30 bg-destructive-soft text-destructive',
                 )}
               >
                 <span
                   className={cn(
                     'grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-slate-200 bg-white font-semibold text-slate-600',
-                    selected && 'border-teal-600 bg-teal-600 text-white',
-                    right && 'border-emerald-600 bg-emerald-600 text-white',
-                    wrong && 'border-red-500 bg-red-500 text-white',
+                    selected && 'border-primary bg-primary text-white',
+                    right && 'border-success bg-success text-white',
+                    wrong && 'border-destructive bg-destructive text-white',
                   )}
                 >
                   {String.fromCharCode(65 + i)}
                 </span>
                 <span className="flex-1">{answer}</span>
                 {right ? (
-                  <Check className="h-5 w-5 shrink-0 text-emerald-600" />
+                  <Check className="h-5 w-5 shrink-0 text-success" />
                 ) : wrong ? (
-                  <X className="h-5 w-5 shrink-0 text-red-600" />
+                  <X className="h-5 w-5 shrink-0 text-destructive" />
                 ) : (
                   <span
                     className={cn(
                       'h-4 w-4 shrink-0 rounded-full border border-slate-300',
-                      selected && 'border-[5px] border-teal-600',
+                      selected && 'border-[5px] border-primary',
                     )}
                   />
                 )}
@@ -489,8 +489,8 @@ function PracticeWorkspace({
             className={cn(
               'rounded-lg border p-4 text-sm leading-relaxed',
               choice === q.c
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-                : 'border-amber-200 bg-amber-50 text-amber-950',
+                ? 'border-success/30 bg-success-soft text-success'
+                : 'border-warning/30 bg-warning-soft text-warning',
             )}
           >
             <p className="flex items-center gap-2 font-semibold">
@@ -533,12 +533,12 @@ function PracticeWorkspace({
                 className={cn(
                   'aspect-square min-h-8 rounded-md border text-xs font-medium tabular-nums',
                   ix === safe
-                    ? 'border-teal-700 bg-teal-700 text-white'
+                    ? 'border-primary bg-primary text-white'
                     : has
                       ? examMode || values[q.n] === q.c
-                        ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                        : 'border-red-200 bg-red-50 text-red-700'
-                      : 'border-slate-200 bg-white text-slate-600 hover:border-teal-500',
+                        ? 'border-success/30 bg-success-soft text-success'
+                        : 'border-destructive/30 bg-destructive-soft text-destructive'
+                      : 'border-slate-200 bg-white text-slate-600 hover:border-primary',
                 )}
               >
                 {examMode ? ix + 1 : q.n}
@@ -599,7 +599,7 @@ function PracticeWorkspace({
         <div key={s.label} className="rounded-xl border border-slate-200 bg-white p-4">
           <div className="flex items-center justify-between gap-1">
             <span className="text-xs font-medium text-slate-500 sm:text-sm">{s.label}</span>
-            <s.icon className="h-4 w-4 shrink-0 text-teal-700" />
+            <s.icon className="h-4 w-4 shrink-0 text-primary" />
           </div>
           <p className="mt-3 text-3xl font-semibold tracking-tight text-slate-900 tabular-nums">
             {s.value}
@@ -692,7 +692,7 @@ function PracticeWorkspace({
         <>
           <button
             onClick={() => setMode('home')}
-            className="flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-teal-800"
+            className="flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-primary-dark"
           >
             <ArrowLeft className="h-4 w-4" />
             Tổng quan
@@ -775,7 +775,7 @@ function PracticeWorkspace({
                       Đọc giải thích
                     </label>
                     <button
-                      className="flex items-center gap-1 text-teal-700"
+                      className="flex items-center gap-1 text-primary"
                       onClick={() => readText(current.q + '. ' + current.a.join('. '))}
                     >
                       <Volume2 size={16} />
@@ -790,7 +790,7 @@ function PracticeWorkspace({
                       <VolumeX size={16} />
                     </button>
                     {voiceMessage && (
-                      <p role="status" className="basis-full text-amber-800">
+                      <p role="status" className="basis-full text-warning">
                         {voiceMessage}
                       </p>
                     )}
@@ -880,15 +880,15 @@ function PracticeWorkspace({
               )}
               <div className="flex flex-wrap gap-x-3 gap-y-2 text-xs text-slate-500">
                 <span className="flex items-center gap-1">
-                  <i className="h-3 w-3 rounded bg-teal-700" />
+                  <i className="h-3 w-3 rounded bg-primary" />
                   Đang học
                 </span>
                 <span className="flex items-center gap-1">
-                  <i className="h-3 w-3 rounded border border-emerald-200 bg-emerald-50" />
+                  <i className="h-3 w-3 rounded border border-success/30 bg-success-soft" />
                   Đúng
                 </span>
                 <span className="flex items-center gap-1">
-                  <i className="h-3 w-3 rounded border border-red-200 bg-red-50" />
+                  <i className="h-3 w-3 rounded border border-destructive/30 bg-destructive-soft" />
                   Sai
                 </span>
               </div>
@@ -912,7 +912,7 @@ function PracticeWorkspace({
                 <section className={cn(panel, 'space-y-4')}>
                   <button
                     onClick={() => setGuide(null)}
-                    className="flex items-center gap-2 text-sm text-teal-800"
+                    className="flex items-center gap-2 text-sm text-primary-dark"
                   >
                     <ArrowLeft size={16} />
                     Danh sách đề
@@ -933,7 +933,7 @@ function PracticeWorkspace({
                       </div>
                     ))}
                   </div>
-                  <p className="rounded-lg bg-amber-50 p-3 text-sm">
+                  <p className="rounded-lg bg-warning-soft p-3 text-sm">
                     Sai hoặc bỏ trống câu điểm liệt sẽ không đạt dù đủ điểm.
                   </p>
                   <ul className="list-disc space-y-2 pl-5 text-sm">
@@ -978,19 +978,19 @@ function PracticeWorkspace({
                       {spec.pass}/{spec.n}
                     </p>
                     {spec.estimated && (
-                      <p className="text-xs text-amber-800">
+                      <p className="text-xs text-warning">
                         Điểm đạt chưa xác minh trong v16j, tạm tính 90%.
                       </p>
                     )}
                     {spec.scaled && bank.length > 0 && (
-                      <p className="text-xs text-amber-800">Đề rút gọn theo số câu hiện có.</p>
+                      <p className="text-xs text-warning">Đề rút gọn theo số câu hiện có.</p>
                     )}
                     <div className="grid grid-cols-3 gap-2 rounded-lg bg-slate-50 p-4 text-center text-sm">
                       <div>
-                        <b className="block text-xl text-emerald-700">{passedSets.length}</b>Đạt
+                        <b className="block text-xl text-success">{passedSets.length}</b>Đạt
                       </div>
                       <div>
-                        <b className="block text-xl text-red-700">
+                        <b className="block text-xl text-destructive">
                           {doneSets.length - passedSets.length}
                         </b>
                         Chưa đạt
@@ -1035,7 +1035,7 @@ function PracticeWorkspace({
                           <button
                             key={k}
                             onClick={() => setGuide(k)}
-                            className="rounded-lg border p-4 text-left hover:border-teal-500"
+                            className="rounded-lg border p-4 text-left hover:border-primary"
                           >
                             <b>Đề số {k + 1}</b>
                             <p className="my-2 text-xl font-bold tabular-nums">
@@ -1046,8 +1046,8 @@ function PracticeWorkspace({
                                 'text-xs ' +
                                 (r
                                   ? r.pass
-                                    ? 'text-emerald-700'
-                                    : 'text-red-700'
+                                    ? 'text-success'
+                                    : 'text-destructive'
                                   : 'text-slate-500')
                               }
                             >
@@ -1067,8 +1067,8 @@ function PracticeWorkspace({
                       className={cn(
                         'grid h-14 w-14 place-items-center rounded-full',
                         result.pass
-                          ? 'bg-emerald-100 text-emerald-700'
-                          : 'bg-red-100 text-red-700',
+                          ? 'bg-success-soft text-success'
+                          : 'bg-destructive-soft text-destructive',
                       )}
                     >
                       <Trophy className="h-7 w-7" />
@@ -1077,7 +1077,7 @@ function PracticeWorkspace({
                       <h2
                         className={cn(
                           'text-xl font-bold',
-                          result.pass ? 'text-emerald-700' : 'text-red-700',
+                          result.pass ? 'text-success' : 'text-destructive',
                         )}
                       >
                         {result.pass ? 'Đạt yêu cầu' : 'Chưa đạt'} · {result.correct}/
@@ -1134,7 +1134,7 @@ function PracticeWorkspace({
                   <div
                     className={cn(
                       'flex items-center gap-2 rounded-lg bg-slate-100 px-3 py-2 font-semibold tabular-nums',
-                      seconds <= 60 ? 'text-red-700' : 'text-slate-800',
+                      seconds <= 60 ? 'text-destructive' : 'text-slate-800',
                     )}
                   >
                     <Clock3 className="h-5 w-5" />
@@ -1240,7 +1240,7 @@ function PracticeWorkspace({
                   <span
                     className={cn(
                       'rounded-md px-3 py-1.5 text-sm font-semibold',
-                      h.pass ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-800',
+                      h.pass ? 'bg-success-soft text-success' : 'bg-destructive-soft text-destructive',
                     )}
                   >
                     {h.correct}/{h.total} · {h.pass ? 'Đạt' : 'Chưa đạt'}

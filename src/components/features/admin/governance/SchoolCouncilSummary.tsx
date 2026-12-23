@@ -49,12 +49,12 @@ export default function SchoolCouncilSummary() {
   const latest = supervision?.latest_confirmed_session;
   const revenue = permissions.has('finance:read') && finance.isSuccess ? finance.data?.data?.operating_revenue : undefined;
   const metrics = [
-    ['Học viên đang đào tạo', number(active), 'Học viên không trùng, theo bước 1–5 đã lưu'],
-    ['Lưu lượng sử dụng', '—', 'Chưa có API tổng điểm giáo viên, xe tương ứng'],
+    ['Học viên đang đào tạo', number(active), 'Từ tiếp nhận đến xét tốt nghiệp'],
+    ['Lưu lượng sử dụng', '—', 'Chưa có dữ liệu'],
     ['Tỷ lệ đạt sát hạch kỳ gần nhất', latest?.pass_rate == null ? '—' : number(Math.round(latest.pass_rate))+'%', latest ? 'Kỳ '+(latest.session_code ?? '')+' · '+fmtDate(latest.exam_date) : 'Chưa có kết quả'],
-    ['Cảnh báo gấp', '—', 'Chưa có tổng hợp đúng mức cảnh báo'],
-    ['Hồ sơ mới 7 ngày', number(supervision?.online_new_7d), 'Nộp online · 7 ngày lịch Việt Nam'],
-    ['Khoá đang tuyển', '—', 'Chưa có API đếm đợt tuyển đang mở'],
+    ['Cảnh báo gấp', '—', 'Chưa có dữ liệu'],
+    ['Hồ sơ mới 7 ngày', number(supervision?.online_new_7d), 'Hồ sơ nộp trực tuyến'],
+    ['Khoá đang tuyển', '—', 'Chưa có dữ liệu'],
     ['Xe sắp/đã hết GP', number(supervision?.vehicles_permit_expiring), 'Giấy phép tập lái · theo ngưỡng cảnh báo'],
     ['Thu năm '+year, revenue == null ? '—' : number(Math.round(revenue/1e6))+' tr', 'Không gồm thu hộ'],
   ];

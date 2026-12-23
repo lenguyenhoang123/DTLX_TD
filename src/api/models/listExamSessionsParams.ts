@@ -23,6 +23,10 @@ import type { ListExamSessionsStatus } from './listExamSessionsStatus';
 
 export type ListExamSessionsParams = {
 /**
+ * Khi có cả from và to, tính cả kỳ có ngày thi thứ hai trong khoảng.
+ */
+include_second_date?: boolean;
+/**
  * Trang hiện tại (>= 1).
  * @minimum 1
  */

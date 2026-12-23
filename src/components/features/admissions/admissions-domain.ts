@@ -235,13 +235,6 @@ export const ADMISSION_PROGRAMS: readonly AdmissionProgram[] = [
   },
 ] as const;
 
-export const ADMISSION_INTAKES: readonly AdmissionIntake[] = [
-  { campus: 'TA', licenseClass: 'B', code: 'BK48-TA', openingDate: '2026-10-04' },
-  { campus: 'TA', licenseClass: 'C1', code: 'C1K28-TA', openingDate: '2026-12-04' },
-  { campus: 'BL', licenseClass: 'B', code: 'BK47-BL', openingDate: '2026-10-04' },
-  { campus: 'BL', licenseClass: 'C1', code: 'C1K27-BL', openingDate: '2026-11-24' },
-] as const;
-
 export interface DocSlotDescriptor {
   slot: DocSlot;
   docType: string;
@@ -478,9 +471,8 @@ export function splitFeaturedAndExtraPrograms(programs: readonly AdmissionProgra
 }
 
 export function mapApiCoursesToIntakes(
-  courses?: readonly ApiPublicCatalogCourse[],
+  courses: readonly ApiPublicCatalogCourse[] = [],
 ): AdmissionIntake[] {
-  if (!courses) return [...ADMISSION_INTAKES];
   return courses.map((c) => ({
     id: c.id,
     campus: c.campus_code || '',
@@ -491,6 +483,12 @@ export function mapApiCoursesToIntakes(
     endDate: c.end_date ?? '',
     isOpen: c.is_open,
   }));
+}
+
+export function intakeStatus(item: AdmissionIntake, today = todayIsoDate()) {
+  if (item.openingDate && item.openingDate < today) return 'Đã khai giảng';
+  if (item.isOpen === false) return 'Đã ngừng nhận hồ sơ';
+  return undefined;
 }
 
 export function isCourseCompatibleWithProgram(
@@ -639,7 +637,7 @@ export function intakesForSelection(
   campus: CampusId,
   licenseClass: AdmissionClass,
   today = todayIsoDate(),
-  intakes: readonly AdmissionIntake[] = ADMISSION_INTAKES,
+  intakes: readonly AdmissionIntake[] = [],
   program?: AdmissionProgram,
 ): Array<{ value: string; courseId?: string; label: string; isOpen: boolean }> {
   const targetProgram = program ?? { id: licenseClass, licenseClass };
@@ -650,20 +648,17 @@ export function intakesForSelection(
   );
   const options: Array<{ value: string; courseId?: string; label: string; isOpen: boolean }> =
     matching.map((item) => {
-      const isOpen =
-        typeof item.isOpen === 'boolean'
-          ? item.isOpen
-          : !item.openingDate || item.openingDate >= today;
+      const status = intakeStatus(item, today);
       const dateText = item.openingDate
-        ? ` – khai giảng ${formatVnDate(item.openingDate)}${isOpen ? '' : ' (đã khai giảng)'}`
+        ? ` – khai giảng ${formatVnDate(item.openingDate)}`
         : item.name
           ? ` – ${item.name}`
           : '';
       return {
         value: item.code,
         courseId: item.id,
-        label: `Khoá ${item.code}${dateText}`,
-        isOpen,
+        label: `Khoá ${item.code}${dateText}${status ? ` (${status})` : ''}`,
+        isOpen: !status,
       };
     });
   options.push({
@@ -679,7 +674,7 @@ export function defaultIntakeForSelection(
   campus: CampusId,
   licenseClass: AdmissionClass,
   today = todayIsoDate(),
-  intakes: readonly AdmissionIntake[] = ADMISSION_INTAKES,
+  intakes: readonly AdmissionIntake[] = [],
   program?: AdmissionProgram,
 ): string {
   const targetProgram = program ?? { id: licenseClass, licenseClass };
@@ -777,8 +772,8 @@ export function validateAdmissionApplication(
   if (!input.fullName.trim()) {
     return 'Vui lòng nhập họ và tên như trên căn cước.';
   }
-  const cccd = digitsOnly(input.cccd);
-  if (cccd.length !== 12) {
+  const cccd = input.cccd.trim();
+  if (!/^[0-9]{12}$/.test(cccd)) {
     return 'Số căn cước gồm đúng 12 chữ số.';
   }
   const phone = digitsOnly(input.phone);

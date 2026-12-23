@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { Camera, ImageOff } from 'lucide-react';
+import { Camera, ImageOff, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { DocEntry } from '@/api/models';
 import { fmtDateTime } from './format';
-import { prepareDocumentFile } from './upload';
+import { validateAndPrepareDocumentFile } from './upload';
 
 const PHOTO_EXT = new Set(['jpg', 'jpeg', 'png', 'webp']);
 
@@ -21,8 +21,9 @@ interface EntityPhotoProps {
 /**
  * Khung ảnh đại diện (xe tập lái / giáo viên) — thumbnail render inline
  * qua PresignedView (?view=inline), upload qua documents endpoint với
- * doc_type "photo". Chỉ nhận JPG/PNG/WebP; ảnh >100 MB được nén qua
- * prepareDocumentFile như mọi giấy tờ khác.
+ * doc_type "photo". Chỉ nhận JPG/PNG/WebP; ảnh luôn được thu nhỏ qua
+ * prepareDocumentFile trước khi gửi. Hai nút riêng: tải tệp có sẵn và
+ * chụp trực tiếp.
  */
 export function EntityPhoto({
   photo,
@@ -34,7 +35,8 @@ export function EntityPhoto({
 }: EntityPhotoProps) {
   const [url, setUrl] = useState<string | null>(null);
   const [err, setErr] = useState('');
-  const inputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
   const resolveRef = useRef(resolveViewUrl);
   resolveRef.current = resolveViewUrl;
   const fileKey = photo?.file_key;
@@ -60,13 +62,13 @@ export function EntityPhoto({
       setErr('Chỉ nhận ảnh JPG, PNG hoặc WebP.');
       return;
     }
-    const prepared = await prepareDocumentFile(file);
-    if (!prepared) {
-      setErr('Không đọc được tệp — vui lòng chọn lại.');
+    const result = await validateAndPrepareDocumentFile(file);
+    if (!result.ok) {
+      setErr(result.error);
       return;
     }
     setErr('');
-    onUpload(prepared);
+    onUpload(result.file);
   };
 
   return (
@@ -92,7 +94,7 @@ export function EntityPhoto({
         {canUpload && (
           <>
             <input
-              ref={inputRef}
+              ref={fileInputRef}
               type="file"
               accept=".jpg,.jpeg,.png,.webp"
               className="hidden"
@@ -101,15 +103,37 @@ export function EntityPhoto({
                 e.target.value = '';
               }}
             />
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={uploading}
-              onClick={() => inputRef.current?.click()}
-            >
-              <Camera size={14} />
-              {uploading ? 'Đang tải…' : photo ? 'Đổi ảnh' : 'Tải ảnh lên'}
-            </Button>
+            <input
+              ref={cameraInputRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="hidden"
+              onChange={(e) => {
+                void pick(e.target.files?.[0] ?? null);
+                e.target.value = '';
+              }}
+            />
+            <div className="flex flex-wrap gap-1.5">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={uploading}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <Upload size={14} />
+                {uploading ? 'Đang tải…' : 'Tải ảnh/tệp'}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={uploading}
+                onClick={() => cameraInputRef.current?.click()}
+              >
+                <Camera size={14} />
+                Chụp trực tiếp
+              </Button>
+            </div>
           </>
         )}
         {err && (

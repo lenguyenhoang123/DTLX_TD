@@ -45,8 +45,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
             ghost: 'bg-transparent text-foreground',
             destructive: 'bg-destructive text-destructive-foreground',
             soft: 'bg-primary/10 text-primary border border-primary/20',
-            success: 'bg-emerald-50 text-emerald-900 border border-emerald-300',
-            warning: 'bg-amber-50 text-amber-950 border border-amber-300',
+            success: 'bg-primary-soft text-primary-dark border border-primary/30',
+            warning: 'bg-warning-soft text-warning border border-warning/30',
           }[variant],
           className,
         )}

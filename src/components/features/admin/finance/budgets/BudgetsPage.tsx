@@ -166,7 +166,7 @@ export function BudgetsPage() {
           <p className="mt-1 truncate text-base font-semibold tabular-nums sm:text-lg lg:text-xl">
             {fmtMoney(rep?.total_planned_revenue)}
           </p>
-          <p className="mt-0.5 text-xs text-emerald-700">
+          <p className="mt-0.5 text-xs text-success">
             Thực hiện: {fmtMoney(rep?.total_actual_revenue)}
           </p>
         </div>
@@ -175,7 +175,7 @@ export function BudgetsPage() {
           <p className="mt-1 truncate text-base font-semibold tabular-nums sm:text-lg lg:text-xl">
             {fmtMoney(rep?.total_planned_expense)}
           </p>
-          <p className="mt-0.5 text-xs text-amber-700">
+          <p className="mt-0.5 text-xs text-warning">
             Thực chi: {fmtMoney(rep?.total_actual_expense)}
           </p>
         </div>

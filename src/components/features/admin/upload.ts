@@ -4,8 +4,22 @@
  * rejects before the multipart upload starts.
  */
 export const DOC_TYPE_RE = /^[a-zA-Z0-9_-]{1,50}$/;
-export const MAX_DOC_SIZE = 100 * 1024 * 1024; // 100 MB (khớp shared.UploadDocMaxSize)
-export const MAX_UPLOAD_SIZE = 100 * 1024 * 1024; // 100 MB (khớp shared.UploadFileMaxSize)
+
+/** Giới hạn giấy tờ/ảnh hồ sơ: 10 MB (ảnh tính trên tệp gốc, trước khi nén). */
+export const MAX_DOC_SIZE = 10 * 1024 * 1024;
+/** Ảnh cũng nhận tối đa 10 MB trước khi nén (giữ tên cũ cho nơi đang dùng). */
+export const MAX_UPLOAD_SIZE = MAX_DOC_SIZE;
+/** Kho Giáo án – tài liệu vẫn giữ 100 MB như phía máy chủ. */
+export const MAX_LIBRARY_SIZE = 100 * 1024 * 1024;
+
+export const MAX_DOC_SIZE_MB = MAX_DOC_SIZE / (1024 * 1024);
+export const MAX_LIBRARY_SIZE_MB = MAX_LIBRARY_SIZE / (1024 * 1024);
+
+/** Cạnh dài tối đa của ảnh sau khi thu nhỏ trước khi gửi. */
+export const IMAGE_MAX_DIM = 1600;
+/** Chất lượng JPEG khi xuất ảnh đã thu nhỏ. */
+export const JPEG_EXPORT_QUALITY = 0.8;
+
 export const ALLOWED_DOC_EXT = [
   'pdf',
   'jpg',
@@ -20,26 +34,47 @@ export const ALLOWED_DOC_EXT = [
 ];
 
 const IMAGE_EXT = new Set(['jpg', 'jpeg', 'png', 'webp']);
-const IMAGE_MAX_DIM = 2400;
-const JPEG_QUALITY_STEPS = [0.9, 0.8, 0.7, 0.6, 0.5];
 
 function fileExt(name: string): string {
   return name.split('.').pop()?.toLowerCase() ?? '';
 }
 
-export function validateUploadFile(fileName: string, size: number): string | null {
+/** Nhãn dung lượng hiển thị (10 MB, 100 MB) từ giới hạn tính bằng byte. */
+export function formatMbLabel(bytes: number): string {
+  return `${Math.round(bytes / (1024 * 1024))} MB`;
+}
+
+export function validateUploadFile(
+  fileName: string,
+  size: number,
+  limit: number = MAX_DOC_SIZE,
+): string | null {
   if (!size || size <= 0) return 'File rỗng.';
   const ext = fileExt(fileName);
-  const cap = IMAGE_EXT.has(ext) ? MAX_UPLOAD_SIZE : MAX_DOC_SIZE;
-  if (size > cap) {
-    return 'Tệp vượt quá giới hạn 100 MB.';
-  }
   if (!ALLOWED_DOC_EXT.includes(ext))
     return `Định dạng không được hỗ trợ (chỉ: ${ALLOWED_DOC_EXT.join(', ')}).`;
+  if (size > limit) {
+    return `Tệp vượt quá giới hạn ${formatMbLabel(limit)}.`;
+  }
   return null;
 }
 
-async function loadImage(file: File): Promise<HTMLImageElement> {
+interface DecodedImage {
+  source: CanvasImageSource;
+  width: number;
+  height: number;
+}
+
+async function loadImage(file: File): Promise<DecodedImage | null> {
+  if (typeof createImageBitmap === 'function') {
+    try {
+      // from-image: giữ đúng chiều xoay EXIF trước khi vẽ lên khung.
+      const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+      return { source: bitmap, width: bitmap.width, height: bitmap.height };
+    } catch {
+      // Trình duyệt không giải mã được qua bitmap → thử thẻ img bên dưới.
+    }
+  }
   const url = URL.createObjectURL(file);
   try {
     const img = new Image();
@@ -48,48 +83,77 @@ async function loadImage(file: File): Promise<HTMLImageElement> {
       img.onerror = () => reject(new Error('decode'));
       img.src = url;
     });
-    return img;
+    // Trình duyệt hiện đại tự áp chiều xoay EXIF khi vẽ ảnh;
+    // naturalWidth/naturalHeight đã là chiều sau khi xoay.
+    return {
+      source: img,
+      width: img.naturalWidth || img.width,
+      height: img.naturalHeight || img.height,
+    };
+  } catch {
+    return null;
   } finally {
     URL.revokeObjectURL(url);
   }
 }
 
 /**
- * Giữ nguyên chất lượng gốc cho mọi tệp và ảnh ≤ 100 MB.
- * Chỉ tự động nén thu nhỏ nếu ảnh vượt quá MAX_DOC_SIZE.
+ * Luôn thu nhỏ ảnh JPG/PNG/WebP trước khi gửi: cạnh dài tối đa 1600 px,
+ * xuất JPEG chất lượng 0.8, nền trắng cho ảnh trong suốt, giữ đúng chiều
+ * xoay EXIF. Nếu bản nén không nhỏ hơn mà ảnh gốc đã ≤ 1600 px thì giữ
+ * tệp gốc. Tệp không phải ảnh trả về nguyên vẹn.
  */
 export async function prepareDocumentFile(file: File): Promise<File | null> {
-  const ext = fileExt(file.name);
-  if (!IMAGE_EXT.has(ext)) return file;
-  if (file.size <= MAX_DOC_SIZE) return file;
-  let img: HTMLImageElement;
+  if (!IMAGE_EXT.has(fileExt(file.name))) return file;
+  const decoded = await loadImage(file);
+  if (!decoded) return null;
   try {
-    img = await loadImage(file);
-  } catch {
-    return null;
-  }
-  const scale = Math.min(1, IMAGE_MAX_DIM / Math.max(img.width, img.height));
-  const w = Math.max(1, Math.round(img.width * scale));
-  const h = Math.max(1, Math.round(img.height * scale));
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return null;
-  ctx.drawImage(img, 0, 0, w, h);
-  for (const q of JPEG_QUALITY_STEPS) {
+    const longSide = Math.max(decoded.width, decoded.height);
+    const scale = longSide > IMAGE_MAX_DIM ? IMAGE_MAX_DIM / longSide : 1;
+    const w = Math.max(1, Math.round(decoded.width * scale));
+    const h = Math.max(1, Math.round(decoded.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    // JPEG không có kênh trong suốt: tô nền trắng thay vì nền đen.
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(decoded.source, 0, 0, w, h);
     const blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, 'image/jpeg', q),
+      canvas.toBlob(resolve, 'image/jpeg', JPEG_EXPORT_QUALITY),
     );
-    if (blob && blob.size <= MAX_DOC_SIZE) {
-      const base = file.name.replace(/\.[^.]+$/, '');
-      return new File([blob], `${base}.jpg`, { type: 'image/jpeg' });
+    if (!blob) return null;
+    if (blob.size >= file.size && longSide <= IMAGE_MAX_DIM) return file;
+    const base = file.name.replace(/\.[^.]+$/, '');
+    return new File([blob], `${base}.jpg`, { type: 'image/jpeg' });
+  } finally {
+    if (typeof ImageBitmap !== 'undefined' && decoded.source instanceof ImageBitmap) {
+      decoded.source.close();
     }
   }
-  const last = await new Promise<Blob | null>((resolve) =>
-    canvas.toBlob(resolve, 'image/jpeg', 0.5),
-  );
-  if (!last) return null;
-  const base = file.name.replace(/\.[^.]+$/, '');
-  return new File([last], `${base}.jpg`, { type: 'image/jpeg' });
+}
+
+export type PreparedDocument = { ok: true; file: File } | { ok: false; error: string };
+
+/**
+ * Kiểm tra giới hạn rồi thu nhỏ ảnh (nếu là ảnh) trong một lần gọi dùng
+ * chung cho mọi màn tải giấy tờ. `limit` mặc định 10 MB; kho Giáo án –
+ * tài liệu truyền MAX_LIBRARY_SIZE (100 MB).
+ */
+export async function validateAndPrepareDocumentFile(
+  file: File,
+  limit: number = MAX_DOC_SIZE,
+): Promise<PreparedDocument> {
+  const invalid = validateUploadFile(file.name, file.size, limit);
+  if (invalid) return { ok: false, error: invalid };
+  const prepared = await prepareDocumentFile(file);
+  if (!prepared) {
+    return { ok: false, error: 'Không đọc được tệp — vui lòng chọn lại.' };
+  }
+  if (prepared.size > limit) {
+    return { ok: false, error: `Tệp vượt quá giới hạn ${formatMbLabel(limit)}.` };
+  }
+  return { ok: true, file: prepared };
 }

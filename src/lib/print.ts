@@ -1,3 +1,4 @@
+import { maskStudentIdentity } from '@/lib/mask-student-identity';
 /**
  * Shared print layout — HDSD "In" trên các trang danh sách/biểu mẫu.
  * Render HTML vào #dtlx-print-host ẩn, chờ ảnh tải xong rồi gọi
@@ -119,7 +120,7 @@ export function studentCardPageHtml(d: StudentCardData, photoUrl?: string): stri
       <div><b>${escapeHtml(d.full_name ?? '')}</b></div>
       <div>Mã HV: ${escapeHtml(d.student_code ?? '')}</div>
       <div>Hạng: ${escapeHtml(d.license_class ?? '—')}</div>
-      <div>CCCD: ${escapeHtml(d.cccd_number ?? '—')}</div>
+      <div>CCCD: ${escapeHtml(maskStudentIdentity(d.cccd_number))}</div>
     </div>
   </div>
 </div>`;
@@ -196,7 +197,7 @@ export async function downloadStudentCardPng(
     ['Mã học viên:', d.student_code || '—'],
     ['Hạng đào tạo:', d.license_class || '—'],
     ['Khóa học:', d.course_code || '—'],
-    ['Số CCCD:', d.cccd_number || '—'],
+    ['Số CCCD:', maskStudentIdentity(d.cccd_number)],
   ];
   let y = 192;
   for (const [label, val] of lines) {
@@ -279,7 +280,7 @@ export function applicationFormHtml(d: IntakePrintData): string {
     </div>
     <p>Tôi tên là: <b>${escapeHtml(d.full_name ?? '................................................')}</b> &nbsp;&nbsp; Năm sinh: <b>${escapeHtml(d.birth_year ? String(d.birth_year) : '............')}</b></p>
     <p>Nơi đăng ký cư trú: ${escapeHtml(d.address || '...........................................................................................')}</p>
-    <p>Số CCCD / Định danh cá nhân: <b>${escapeHtml(d.cccd_number || '..............................')}</b> &nbsp;&nbsp; Điện thoại: <b>${escapeHtml(d.phone || '......................')}</b></p>
+    <p>Số CCCD / Định danh cá nhân: <b>${escapeHtml(d.cccd_number ? maskStudentIdentity(d.cccd_number) : '..............................')}</b> &nbsp;&nbsp; Điện thoại: <b>${escapeHtml(d.phone ? maskStudentIdentity(d.phone) : '......................')}</b></p>
     <p>Giấy khám sức khỏe của người lái xe ngày: <b>${escapeHtml(d.health_check_date ? d.health_check_date.slice(0, 10) : '..../..../20....')}</b></p>
     <p>Đề nghị cho tôi được học và dự sát hạch để cấp giấy phép lái xe hạng: <b>${escapeHtml(d.license_class || '......')}</b> (Khóa: <b>${escapeHtml(d.course_code || '............')}</b>).</p>
     <p>Hình thức đăng ký nhận kết quả: [ &nbsp; ] Trực tiếp tại Trung tâm &nbsp;&nbsp;&nbsp; [ &nbsp; ] Qua dịch vụ bưu chính.</p>
@@ -308,7 +309,7 @@ export function commitmentFormHtml(d: IntakePrintData): string {
     ${legalHeaderHtml(d.center_name)}
     <h2 style="text-align:center;margin:16px 0 12px;font-size:17px">BẢN CAM KẾT CỦA HỌC VIÊN HỌC LÁI XE</h2>
     <p>Họ và tên học viên: <b>${escapeHtml(d.full_name ?? '................................................')}</b> &nbsp;&nbsp; Mã HV: <b>${escapeHtml(d.student_code ?? '............')}</b></p>
-    <p>Số CCCD: <b>${escapeHtml(d.cccd_number || '..............................')}</b> &nbsp;&nbsp; Điện thoại: <b>${escapeHtml(d.phone || '......................')}</b></p>
+    <p>Số CCCD: <b>${escapeHtml(d.cccd_number ? maskStudentIdentity(d.cccd_number) : '..............................')}</b> &nbsp;&nbsp; Điện thoại: <b>${escapeHtml(d.phone ? maskStudentIdentity(d.phone) : '......................')}</b></p>
     <p>Địa chỉ: ${escapeHtml(d.address || '...................................................................................................')}</p>
     <p>Đăng ký theo học khóa: <b>${escapeHtml(d.course_code || '............')}</b> — Hạng GPLX: <b>${escapeHtml(d.license_class || '......')}</b> tại <b>${escapeHtml(d.center_name || 'Trung tâm Đào tạo Lái xe')}</b>.</p>
     <p><b>Tôi xin cam kết thực hiện nghiêm túc các nội dung sau:</b></p>
@@ -344,7 +345,7 @@ export function trainingContractHtml(d: IntakePrintData): string {
     Địa chỉ: ${escapeHtml(d.center_address || '..........................................................................................')}<br/>
     Điện thoại: ${escapeHtml(d.center_phone || '....................................')}</p>
     <p><b>BÊN B (NGƯỜI HỌC LÁI XE): ${escapeHtml(d.full_name ?? '................................................')}</b><br/>
-    Năm sinh: ${escapeHtml(d.birth_year ? String(d.birth_year) : '............')} &nbsp;&nbsp; Số CCCD: <b>${escapeHtml(d.cccd_number || '..............................')}</b> &nbsp;&nbsp; Điện thoại: ${escapeHtml(d.phone || '......................')}<br/>
+    Năm sinh: ${escapeHtml(d.birth_year ? String(d.birth_year) : '............')} &nbsp;&nbsp; Số CCCD: <b>${escapeHtml(d.cccd_number ? maskStudentIdentity(d.cccd_number) : '..............................')}</b> &nbsp;&nbsp; Điện thoại: ${escapeHtml(d.phone ? maskStudentIdentity(d.phone) : '......................')}<br/>
     Địa chỉ cư trú: ${escapeHtml(d.address || '..........................................................................................')}</p>
     <p><b>Điều 1. Nội dung đào tạo:</b> Bên A nhận đào tạo lái xe cơ giới đường bộ hạng <b>${escapeHtml(d.license_class || '......')}</b> thuộc khóa <b>${escapeHtml(d.course_code || '............')}</b> (${escapeHtml(d.course_name || '')}) cho Bên B theo đúng chương trình, định mức giờ lý thuyết, mô phỏng Cabin và quãng đường thực hành DAT hiện hành.</p>
     <p><b>Điều 2. Quyền và nghĩa vụ của Bên A:</b> Bố trí giáo viên, xe tập lái có giấy phép hợp lệ, thiết bị Cabin và DAT hoạt động ổn định; tổ chức kiểm tra cấp chứng chỉ sơ cấp/tốt nghiệp khi Bên B hoàn thành đủ điều kiện chương trình học.</p>

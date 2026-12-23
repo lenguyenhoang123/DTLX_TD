@@ -1,18 +1,17 @@
 import {useMemo}from 'react';
 import { useListInstructors } from "@/api/endpoints/instructors/instructors";
-import type { Course } from '@/api/models';
 import { EmptyState, Loading } from '@/components/shared/Feedback';
 import { getErrorMessage } from '@/utils/error';
 import { fmtDate } from '@/components/features/admin/format';
 import { INSTRUCTOR_TYPE_LABELS } from './instructors/instructor-meta';
 import { instructorStatusBadge } from './instructors/instructor-status';
 
-export function AllocationInstructors({course}:{course: Course}) {
+/** Điểm lưu lượng tính giáo viên mọi hạng nên không lọc theo hạng khoá. */
+export function AllocationInstructors() {
     const query = useListInstructors({
         per_page: 100,
         sort: 'code',
         status: 'ACTIVE',
-        license_class: course.license_class,
     });
 
     const rows = useMemo(
@@ -31,11 +30,11 @@ export function AllocationInstructors({course}:{course: Course}) {
       {query.isPending ? (
         <Loading label="Đang tải giáo viên..." />
       ) : query.isError ? (
-        <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-destructive">
+        <p role="alert" className="rounded-md bg-destructive-soft p-3 text-sm text-destructive">
           {getErrorMessage(query.error)}
         </p>
       ) : rows.length === 0 ? (
-        <EmptyState title="Chưa có giáo viên phù hợp với hạng khoá này" />
+        <EmptyState title="Chưa có giáo viên thực hành đang hoạt động" />
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">

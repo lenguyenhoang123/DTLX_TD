@@ -33,6 +33,7 @@ export type EntityKey =
   | 'submissions'
   | 'documents'
   | 'regulations'
+  | 'resolutions'
   | 'evaluations'
   | 'violations'
   | 'yardBookings';
@@ -58,6 +59,7 @@ export const EMPTY_RECORDS: Records = {
   submissions: [],
   documents: [],
   regulations: [],
+  resolutions: [],
   evaluations: [],
   violations: [],
   yardBookings: [],
@@ -103,7 +105,7 @@ export function investorPoints(
   records: Records,
   investorId: string,
   today = localDate(),
-  factors: Record<LicenseClass, number> = { B: 5, 'B tự động': 5, C1: 5 },
+  factors?: Record<string, number>,
 ) {
   const vehicles = new Set(
     records.vehicles
@@ -113,60 +115,73 @@ export function investorPoints(
       )
       .map((v) => v.id),
   );
-  return records.teachers
-    .filter(
-      (t) =>
-        vehicles.has(t.values.vehicle) &&
-        t.values.status === 'Đang dạy' &&
-        t.values.kind !== 'Lý thuyết',
-    )
-    .reduce((sum, t) => sum + (factors[t.values.hang as LicenseClass] ?? 0), 0);
+  const seen = new Set<string>();
+  let cents = 0;
+  for (const { id, values } of records.teachers) {
+    if (seen.has(id) || !vehicles.has(values.vehicle) || !isPracticeTeacher(values, today)) continue;
+    seen.add(id);
+    cents += Math.round(quotaFactor(values.hang, factors) * 100);
+  }
+  return cents / 100;
 }
+
+const DEFAULT_QUOTA_FACTORS: Record<string, number> = {
+  B: 5, 'B TỰ ĐỘNG': 5, 'B.01': 5, C1: 5,
+  C: 8, C1E: 8, CE: 8,
+  D1: 10, D2: 10, D: 10, BE: 10, DE: 10, A1: 1, A: 1,
+};
+
+export function quotaFactor(licenseClass: string | undefined, factors?: Record<string, number>) {
+  const key = licenseClass?.trim().toUpperCase() ?? '';
+  const configured = Object.entries(factors ?? {}).find(([cls]) => cls.trim().toUpperCase() === key);
+  return configured?.[1] ?? DEFAULT_QUOTA_FACTORS[key] ?? 0;
+}
+
+export function isPracticeTeacher(values: RecordRow['values'], today: string) {
+  return values.status === 'Đang dạy' &&
+    (values.kind === 'Thực hành' || values.kind === 'LT+TH') &&
+    (!values.certificateExpiry || (daysLeft(values.certificateExpiry, today) ?? -1) >= 0);
+}
+
 export function allocate(
   records: Records,
   course: RecordRow,
   today = localDate(),
-  factors?: Record<LicenseClass, number>,
+  factors?: Record<string, number>,
 ) {
-  const capacity = Math.max(0, Math.floor(Number(course.values.capacity) || 0));
+  const target = Number(course.values.capacity);
+  const capacity = Number.isSafeInteger(target) && target > 0 ? BigInt(target) : 0n;
   const rows = records.investors.map((i) => ({
     id: i.id,
     name: i.values.name,
     points: investorPoints(records, i.id, today, factors),
-    carry: Number(i.values.carry || 0),
+    carry: carryoverCents(i.values.carry) / 100,
     submitted: records.students.filter(
       (s) => s.values.investor === i.id && s.values.course === course.id,
     ).length,
   }));
-  const total = rows.reduce((sum, r) => sum + r.points, 0);
-  const result = rows.map((r) => {
-    const adjusted = total && r.points > 0 ? (capacity * r.points) / total + r.carry : 0;
-    return { ...r, adjusted, granted: Math.max(0, Math.floor(adjusted)), nextCarry: 0 };
-  });
-  if (total > 0) {
-    let remaining = capacity - result.reduce((sum, r) => sum + r.granted, 0);
-    const order = [...result]
-      .filter((r) => r.points > 0)
-      .sort(
-        (a, b) =>
-          b.adjusted - Math.floor(b.adjusted) - (a.adjusted - Math.floor(a.adjusted)) ||
-          a.id.localeCompare(b.id),
-      );
-    for (let i = 0; remaining > 0 && order.length; i++, remaining--)
-      order[i % order.length].granted++;
-    while (remaining < 0) {
-      const row = [...result]
-        .filter((r) => r.granted > 0)
-        .sort((a, b) => a.adjusted - a.granted - (b.adjusted - b.granted))[0];
-      if (!row) break;
-      row.granted--;
-      remaining++;
+  const pointsCents = rows.map((row) => BigInt(Math.round(row.points * 100)));
+  const total = pointsCents.reduce((sum, points) => sum + points, 0n);
+  return rows.map((r, index) => {
+    const points = pointsCents[index];
+    if (total === 0n || points <= 0n) {
+      return { ...r, adjusted: 0, granted: 0, nextCarry: r.carry };
     }
-    result.forEach((r) => {
-      r.nextCarry = r.points ? r.adjusted - r.granted : r.carry;
-    });
-  }
-  return result;
+    const carryCents = BigInt(Math.round(r.carry * 100));
+    const denominator = total * 100n;
+    const numerator = capacity * points * 100n + carryCents * total;
+    return {
+      ...r,
+      adjusted: Number(numerator) / Number(denominator),
+      granted: Number(numerator / denominator),
+      nextCarry: Number((numerator % denominator) * 100n / denominator) / 100,
+    };
+  });
+}
+
+function carryoverCents(value: string) {
+  const cents = Math.round(Number(value) * 100);
+  return Number.isSafeInteger(cents) ? Math.max(0, cents) : 0;
 }
 export type AlertItem = { label: string; detail: string; level: 'bad' | 'warn'; page: string };
 export function getAlerts(records: Records, today = localDate(), threshold = 30): AlertItem[] {

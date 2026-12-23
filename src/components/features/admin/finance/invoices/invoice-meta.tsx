@@ -12,7 +12,7 @@ export const INVOICE_KINDS: Record<string, string> = {
 export const INVOICE_STATUS: Record<string, { label: string; tone: 'good' | 'warn' | 'bad' | 'muted' }> = {
   PENDING: { label: 'Chờ duyệt', tone: 'warn' },
   APPROVED: { label: 'Đã duyệt', tone: 'good' },
-  REJECTED: { label: 'Từ chối', tone: 'bad' },
+  REJECTED: { label: 'Không duyệt', tone: 'bad' },
   CANCELLED: { label: 'Đã huỷ', tone: 'muted' },
 };
 
@@ -34,7 +34,6 @@ const TIER_LABELS: Record<string, { label: string; tone: 'warn' | 'bad' | 'muted
   DIRECTOR: { label: 'Chờ GĐ duyệt', tone: 'warn' },
   PRINCIPAL: { label: 'Chờ Hiệu trưởng duyệt', tone: 'warn' },
   OWNER: { label: 'Cần CSH duyệt', tone: 'bad' },
-  BOARD_CHAIRMAN: { label: 'Cần Chủ tịch HĐ duyệt', tone: 'bad' },
   BLOCKED: { label: 'Vượt trần duyệt', tone: 'bad' },
 };
 
@@ -43,7 +42,6 @@ export const TIER_APPROVE_LABEL: Record<string, string> = {
   DIRECTOR: 'Duyệt',
   PRINCIPAL: 'Duyệt (HT)',
   OWNER: 'Duyệt (CSH)',
-  BOARD_CHAIRMAN: 'Duyệt (CT HĐ)',
 };
 
 export function tierBadge(r: InvoiceView) {

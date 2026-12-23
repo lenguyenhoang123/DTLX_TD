@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { resolveAdminHomePage, resolvePermissions, canAccessUserPage } from '@/auth/permissions';
 import { verifiedOrgModel } from '@/auth/use-verified-workspace';
-import { schoolRoles, referenceLabels } from './customer-school-reference';
+import { expectedMenu, referenceLabels, schoolRoles } from './customer-school-reference';
 import { permittedHtmlNavigation } from '@/configs/html-fidelity';
 
 describe('Live school login and workspace routing', () => {
@@ -49,7 +49,7 @@ describe('Live school login and workspace routing', () => {
   });
   it('the six role menus use the independent customer ordering before permissions', () => {
     for(const fixture of schoolRoles.filter(r=>r.priority)) {
-      expect(permittedHtmlNavigation(fixture.role,()=>true,'SCHOOL_ATTACHED').map(x=>x.label)).toEqual(fixture.menu.map(id=>referenceLabels[id]));
+      expect(permittedHtmlNavigation(fixture.role,()=>true,'SCHOOL_ATTACHED').map(x=>x.label)).toEqual(expectedMenu(fixture).map(id=>referenceLabels[id]));
     }
   });
 });

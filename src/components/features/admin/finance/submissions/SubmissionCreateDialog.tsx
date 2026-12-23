@@ -11,6 +11,7 @@ import { useAuthStore } from '@/stores/auth';
 import { linkedEntityCollection } from '@/auth/permissions';
 import { useCreateSubmission, useListEligibleEnrollments, usePreviewSubmission } from '@/api/endpoints/finance/finance';
 import { useListCourses } from '@/api/endpoints/courses/courses';
+import { getDashboardMeQueryKey } from '@/api/endpoints/dashboard/dashboard';
 import { useListInvestors } from '@/api/endpoints/investors/investors';
 import type { SubmissionFeeItemInput } from '@/api/models';
 import { fmtMoney } from '@/components/features/admin/format';
@@ -54,14 +55,12 @@ export function SubmissionCreateDialog({
   );
   const courses = useListCourses(
     { per_page: 100 },
-    { query: { enabled: allowed && permissions.has('course:read') && !(scopedCourses && scopedCourses.length > 0) } },
+    { query: { enabled: allowed && permissions.has('course:read') && !scopedCourses } },
   );
   const courseOptions =
-    scopedCourses && scopedCourses.length > 0
-      ? scopedCourses
-      : (courses.data?.data ?? []).flatMap((c) =>
-          c.id ? [{ id: c.id, label: `${c.code ?? c.id}${c.license_class ? ` · ${c.license_class}` : ''}` }] : [],
-        );
+    scopedCourses ?? (courses.data?.data ?? []).flatMap((c) =>
+      c.id ? [{ id: c.id, label: `${c.code ?? c.id}${c.license_class ? ` · ${c.license_class}` : ''}` }] : [],
+    );
   const fees = useFeeCatalog();
   const eligible = useListEligibleEnrollments(
     { investor_id: form.investor_id, course_id: form.course_id },
@@ -112,6 +111,7 @@ export function SubmissionCreateDialog({
       await create.mutateAsync({ data: payload() });
       toast.success('Đã tạo phiếu nộp hồ sơ');
       void queryClient.invalidateQueries({ queryKey: ['/api/v1/finance/submissions'] });
+      void queryClient.invalidateQueries({ queryKey: getDashboardMeQueryKey() });
       onClose();
     } catch (err) {
       setSnapshot(null);
@@ -304,7 +304,7 @@ export function SubmissionCreateDialog({
             </div>
           ))}
           {!fees.length && form.fee_items.length > 0 && (
-            <p className="text-xs text-amber-700">
+            <p className="text-xs text-warning">
               Biểu phí trung tâm chưa được cấu hình — vui lòng thiết lập tại mục Cài đặt trước khi lập phiếu thu.
             </p>
           )}
@@ -323,7 +323,7 @@ export function SubmissionCreateDialog({
           <p className="font-medium">
             Tổng phải thu: {fmtMoney(preview.total_expected)} · {validIds.length} hồ sơ hợp lệ
             {preview.fee_configured === false && (
-              <span className="text-amber-700"> · biểu phí chưa cấu hình</span>
+              <span className="text-warning"> · biểu phí chưa cấu hình</span>
             )}
           </p>
           {(preview.fee_items ?? []).length > 0 && (
@@ -353,7 +353,7 @@ export function SubmissionCreateDialog({
             </div>
           )}
           {(preview.blocked_enrollments ?? []).length > 0 && (
-            <p className="mt-2 text-xs text-amber-700">
+            <p className="mt-2 text-xs text-warning">
               {(preview.blocked_enrollments ?? []).length} hồ sơ bị chặn:{' '}
               {(preview.blocked_enrollments ?? [])
                 .map((b) => `${b.student_code ?? b.enrollment_id} (${b.reason})`)

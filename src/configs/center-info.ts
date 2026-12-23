@@ -23,34 +23,56 @@ export const TS_COSO = [
   { id: 'BL', nhan: 'Bến Lức', dt: '02723 871 242 · 02723 641 313' },
 ] as const;
 
-export const TS_DOT = [
-  { coso: 'TA', hang: 'B', hangLbl: 'B số sàn', ten: 'BK48-TA', kg: '2026-10-04' },
-  { coso: 'TA', hang: 'C1', hangLbl: 'C1', ten: 'C1K28-TA', kg: '2026-12-04' },
-  { coso: 'BL', hang: 'B', hangLbl: 'B số sàn', ten: 'BK47-BL', kg: '2026-10-04' },
-  { coso: 'BL', hang: 'C1', hangLbl: 'C1', ten: 'C1K27-BL', kg: '2026-11-24' },
-] as const;
-
 export const TS_HOCPHI = [
   { hang: 'B số sàn', phi: 17000000 },
   { hang: 'C1', phi: 20000000 },
 ] as const;
 
-export type TrainingProgramCard = {
-  ten: string;
-  thang: number;
-  tong: number;
-  lt: number;
-  th: number;
-  kmKhoa: number;
+export type PublicTrainingProgram = {
+  duration_months?: number;
+  total_hours?: number;
+  theory_hours: number;
+  practice_hours?: number;
 };
 
-// Chương trình đào tạo — TT 14/2025/TT-BXD sửa bởi TT 17/2026/TT-BXD
-// (hiệu lực 01/7/2026). Chỉ 3 hạng trung tâm đang mở.
-export const TRAINING_PROGRAMS: TrainingProgramCard[] = [
-  { ten: 'B số sàn', thang: 3, tong: 228, lt: 152, th: 76, kmKhoa: 1050 },
-  { ten: 'B số tự động', thang: 2, tong: 196, lt: 136, th: 60, kmKhoa: 950 },
-  { ten: 'C1', thang: 3, tong: 237, lt: 152, th: 85, kmKhoa: 1050 },
-];
+export type PublicTrainingPrograms = Record<string, Record<string, PublicTrainingProgram>>;
+
+export const TRAINING_PROGRAM_DEFAULTS = {
+  B: { duration_months: 3, total_hours: 228, theory_hours: 152, practice_hours: 76 },
+  'B.01': { duration_months: 2, total_hours: 196, theory_hours: 136, practice_hours: 60 },
+  C1: { duration_months: 3, total_hours: 237, theory_hours: 152, practice_hours: 85 },
+  A1: { duration_months: 1, total_hours: 12, theory_hours: 9, practice_hours: 3 },
+  A: { duration_months: 1, total_hours: 32, theory_hours: 20, practice_hours: 12 },
+} as const;
+
+const PROGRAM_DISTANCE: Partial<Record<keyof typeof TRAINING_PROGRAM_DEFAULTS, number>> = {
+  B: 1050,
+  'B.01': 950,
+  C1: 1050,
+};
+
+export const TRAINING_PROGRAM_NAMES = {
+  B: 'B số sàn',
+  'B.01': 'B số tự động',
+  C1: 'C1',
+  A1: 'Mô tô A1',
+  A: 'Mô tô A',
+} satisfies Record<keyof typeof TRAINING_PROGRAM_DEFAULTS, string>;
+
+export function publicTrainingCards(programs: PublicTrainingPrograms = {}) {
+  return Object.entries(TRAINING_PROGRAM_DEFAULTS).map(([key, defaults]) => {
+    const code = key as keyof typeof TRAINING_PROGRAM_DEFAULTS;
+    const aliases = code === 'B.01' ? ['B.01', 'B1', 'B TỰ ĐỘNG'] : code === 'B' ? ['B', 'B2'] : [code];
+    const find = (layer: Record<string, PublicTrainingProgram> = {}) =>
+      Object.entries(layer).find(([id]) => aliases.includes(id.trim().toUpperCase()))?.[1];
+    const general = { ...defaults, ...find(programs['']) };
+    const campuses = Object.keys(programs).filter(Boolean).sort().flatMap((campus) => {
+      const specific = find(programs[campus]);
+      return specific ? [{ campus, ...general, ...specific }] : [];
+    });
+    return { code, name: TRAINING_PROGRAM_NAMES[code], ...general, km: PROGRAM_DISTANCE[code], campuses };
+  });
+}
 
 export const LAC_INFO = {
   slogan: 'Tận tâm – Tin tưởng – Thực tài',

@@ -14,11 +14,12 @@ import { InspectionPanel } from './InspectionPanel';
 import { MaintenancePanel } from './MaintenancePanel';
 import { VehicleDocuments, VehiclePhoto } from './VehicleDocuments';
 import { vehicleStatusBadge } from './vehicle-status';
+import { RecordHistoryTab } from '@/components/features/admin/operations/audit/RecordHistoryTab';
 
 // ---------- Detail dialog ----------
 
 export function VehicleDetailDialog({ vehicleId, onClose }: { vehicleId: string; onClose: () => void }) {
-  const [tab, setTab] = useState<'info' | 'inspection' | 'documents' | 'maintenance'>('info');
+  const [tab, setTab] = useState<'info' | 'inspection' | 'documents' | 'maintenance' | 'audit'>('info');
   const detail = useGetVehicle(vehicleId);
   const v = detail.data?.data;
   const tabs = [
@@ -26,6 +27,7 @@ export function VehicleDetailDialog({ vehicleId, onClose }: { vehicleId: string;
     ['inspection', 'Xét xe (5 trạng thái)'],
     ['documents', 'Hồ sơ'],
     ['maintenance', 'Bảo dưỡng'],
+    ['audit', 'Lịch sử thay đổi'],
   ] as const;
 
   return (
@@ -100,6 +102,7 @@ export function VehicleDetailDialog({ vehicleId, onClose }: { vehicleId: string;
         <VehicleDocuments vehicleId={v.id} documents={v.documents} />
       )}
       {v && tab === 'maintenance' && v.id && <MaintenancePanel vehicleId={v.id} />}
+      {tab === 'audit' && <RecordHistoryTab entityType="vehicles" entityId={vehicleId} />}
     </FormDialog>
   );
 }

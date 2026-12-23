@@ -11,10 +11,11 @@ import { DetailRow, StatusBadge } from '@/components/features/admin/common';
 import { fmtDate } from '@/components/features/admin/format';
 
 import { NestedVehicles, NestedInstructors, InvestorOverviewPanel } from './InvestorResourcePanels';
+import { RecordHistoryTab } from '@/components/features/admin/operations/audit/RecordHistoryTab';
 
 export function InvestorDetail({ investor: selected }: { investor: Investor }) {
   const detail = useGetInvestor(selected.id ?? '', { query: { enabled: !!selected.id } });
-  const [tab, setTab] = useState<'info' | 'vehicles' | 'instructors' | 'overview'>('info');
+  const [tab, setTab] = useState<'info' | 'vehicles' | 'instructors' | 'overview' | 'audit'>('info');
   const permissions = useAuthStore((s) => s.permissions);
   const canVehicles = hasPermission(permissions, 'vehicle:read');
   const canInstructors = hasPermission(permissions, 'instructor:read');
@@ -23,6 +24,7 @@ export function InvestorDetail({ investor: selected }: { investor: Investor }) {
     ['overview', 'Tổng hợp nguồn lực'],
     ['vehicles', 'Xe liên quan'],
     ['instructors', 'Giáo viên liên quan'],
+    ['audit', 'Lịch sử'],
   ] as const;
   if (detail.isPending) return <Loading label="Đang tải nhà đầu tư..." />;
   if (detail.isError || !detail.data?.data) return <div role="alert" className="space-y-2 text-sm text-destructive">
@@ -60,7 +62,7 @@ export function InvestorDetail({ investor: selected }: { investor: Investor }) {
           <DetailRow label="Ngày tham gia">{fmtDate(investor.joined_at)}</DetailRow>
           <DetailRow label="Phần lẻ chuyển khoá sau">
             {investor.carryover_quota ?? 0}
-            <span className="ml-2 text-xs text-muted-foreground">(read-only)</span>
+            <span className="ml-2 text-xs text-muted-foreground">(chỉ xem)</span>
           </DetailRow>
           <DetailRow label="Trạng thái">
             {investor.is_active ? (
@@ -90,6 +92,9 @@ export function InvestorDetail({ investor: selected }: { investor: Investor }) {
             <EmptyState title="Tài khoản chưa được cấp quyền xem danh sách giáo viên" />
           )}
         </div>
+      )}
+      {tab === 'audit' && investor.id && (
+        <RecordHistoryTab entityType="investors" entityId={investor.id} />
       )}
     </div>
   );

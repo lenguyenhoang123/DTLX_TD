@@ -30,6 +30,22 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
+export function groupMenuItems<Entry extends { group: string }, Item>(
+  entries: readonly Entry[],
+  toItem: (entry: Entry) => Item,
+): { title: string; items: Item[] }[] {
+  const groups = new Map<string, { title: string; items: Item[] }>();
+  for (const entry of entries) {
+    let group = groups.get(entry.group);
+    if (!group) {
+      group = { title: entry.group, items: [] };
+      groups.set(entry.group, group);
+    }
+    group.items.push(toItem(entry));
+  }
+  return [...groups.values()];
+}
+
 export const adminNavigationIcons: Record<string, LucideIcon> = {
   workspace: Workflow,
   hdqt: Landmark,

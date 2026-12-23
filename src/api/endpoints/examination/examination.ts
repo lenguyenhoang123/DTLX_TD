@@ -45,16 +45,20 @@ import type {
   ExamSessionListResponse,
   ExamSessionResponse,
   ExamSessionStatsResponse,
+  ExportExamFilingCandidates200,
+  ExportExamFilingCandidatesBody,
   ForbiddenResponse,
   ImportReportResponse,
   ImportUploadRequest,
   ListExamSessionsParams,
   NotFoundResponse,
+  PreconditionRequiredResponse,
   SetExamResultRequest,
   UnauthorizedResponse,
   UpdateExamCandidateRequest,
   UpdateExamSessionRequest,
-  ValidationErrorResponse
+  ValidationErrorResponse,
+  VersionConflictResponse
 } from '../../models';
 
 import { customInstance } from '../../mutator/custom-instance';
@@ -345,7 +349,7 @@ export const updateExamSession = (
   
 
 
-export const getUpdateExamSessionMutationOptions = <TError = ValidationErrorResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse,
+export const getUpdateExamSessionMutationOptions = <TError = ValidationErrorResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateExamSession>>, TError,{id: string;data: UpdateExamSessionRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof updateExamSession>>, TError,{id: string;data: UpdateExamSessionRequest}, TContext> => {
 
@@ -372,12 +376,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type UpdateExamSessionMutationResult = NonNullable<Awaited<ReturnType<typeof updateExamSession>>>
     export type UpdateExamSessionMutationBody = UpdateExamSessionRequest
-    export type UpdateExamSessionMutationError = ValidationErrorResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse
+    export type UpdateExamSessionMutationError = ValidationErrorResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Cập nhật kỳ thi/xét
  */
-export const useUpdateExamSession = <TError = ValidationErrorResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse,
+export const useUpdateExamSession = <TError = ValidationErrorResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateExamSession>>, TError,{id: string;data: UpdateExamSessionRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateExamSession>>,
@@ -406,7 +410,7 @@ export const deleteExamSession = (
   
 
 
-export const getDeleteExamSessionMutationOptions = <TError = ForbiddenResponse | NotFoundResponse | ConflictResponse,
+export const getDeleteExamSessionMutationOptions = <TError = ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteExamSession>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof deleteExamSession>>, TError,{id: string}, TContext> => {
 
@@ -433,12 +437,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type DeleteExamSessionMutationResult = NonNullable<Awaited<ReturnType<typeof deleteExamSession>>>
     
-    export type DeleteExamSessionMutationError = ForbiddenResponse | NotFoundResponse | ConflictResponse
+    export type DeleteExamSessionMutationError = ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Xóa kỳ (soft delete — chỉ PLANNED & chưa có thí sinh)
  */
-export const useDeleteExamSession = <TError = ForbiddenResponse | NotFoundResponse | ConflictResponse,
+export const useDeleteExamSession = <TError = ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteExamSession>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof deleteExamSession>>,
@@ -674,7 +678,7 @@ export const addExamCandidate = (
   
 
 
-export const getAddExamCandidateMutationOptions = <TError = ValidationErrorResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse,
+export const getAddExamCandidateMutationOptions = <TError = ValidationErrorResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addExamCandidate>>, TError,{id: string;data: AddExamCandidateRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof addExamCandidate>>, TError,{id: string;data: AddExamCandidateRequest}, TContext> => {
 
@@ -701,12 +705,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type AddExamCandidateMutationResult = NonNullable<Awaited<ReturnType<typeof addExamCandidate>>>
     export type AddExamCandidateMutationBody = AddExamCandidateRequest
-    export type AddExamCandidateMutationError = ValidationErrorResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse
+    export type AddExamCandidateMutationError = ValidationErrorResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Thêm học viên vào kỳ (graduation) hoặc đăng ký thi (official)
  */
-export const useAddExamCandidate = <TError = ValidationErrorResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse,
+export const useAddExamCandidate = <TError = ValidationErrorResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addExamCandidate>>, TError,{id: string;data: AddExamCandidateRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof addExamCandidate>>,
@@ -745,7 +749,7 @@ export const bulkAddExamCandidates = (
   
 
 
-export const getBulkAddExamCandidatesMutationOptions = <TError = ForbiddenResponse | NotFoundResponse | ConflictResponse,
+export const getBulkAddExamCandidatesMutationOptions = <TError = ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bulkAddExamCandidates>>, TError,{id: string;data: BulkAddCandidatesRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof bulkAddExamCandidates>>, TError,{id: string;data: BulkAddCandidatesRequest}, TContext> => {
 
@@ -772,12 +776,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type BulkAddExamCandidatesMutationResult = NonNullable<Awaited<ReturnType<typeof bulkAddExamCandidates>>>
     export type BulkAddExamCandidatesMutationBody = BulkAddCandidatesRequest
-    export type BulkAddExamCandidatesMutationError = ForbiddenResponse | NotFoundResponse | ConflictResponse
+    export type BulkAddExamCandidatesMutationError = ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Thêm hàng loạt học viên vào kỳ xét tốt nghiệp
  */
-export const useBulkAddExamCandidates = <TError = ForbiddenResponse | NotFoundResponse | ConflictResponse,
+export const useBulkAddExamCandidates = <TError = ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bulkAddExamCandidates>>, TError,{id: string;data: BulkAddCandidatesRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof bulkAddExamCandidates>>,
@@ -887,6 +891,72 @@ export function useExportExamCandidates<TData = Awaited<ReturnType<typeof export
 
 
 /**
+ * Cần exam:read, exam:manage và phạm vi kỳ thi hợp lệ. Ghi nhật ký EXAM_FILING_EXPORT trước khi trả số căn cước đầy đủ.
+ * @summary Xuất danh sách đăng ký dự sát hạch
+ */
+export const exportExamFilingCandidates = (
+    id: string,
+    exportExamFilingCandidatesBody: ExportExamFilingCandidatesBody,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<ExportExamFilingCandidates200>(
+      {url: `/api/v1/exam-sessions/${id}/candidates/filing-export`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: exportExamFilingCandidatesBody, signal
+    },
+      options);
+    }
+  
+
+
+export const getExportExamFilingCandidatesMutationOptions = <TError = ForbiddenResponse | VersionConflictResponse | PreconditionRequiredResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof exportExamFilingCandidates>>, TError,{id: string;data: ExportExamFilingCandidatesBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof exportExamFilingCandidates>>, TError,{id: string;data: ExportExamFilingCandidatesBody}, TContext> => {
+
+const mutationKey = ['exportExamFilingCandidates'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof exportExamFilingCandidates>>, {id: string;data: ExportExamFilingCandidatesBody}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  exportExamFilingCandidates(id,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ExportExamFilingCandidatesMutationResult = NonNullable<Awaited<ReturnType<typeof exportExamFilingCandidates>>>
+    export type ExportExamFilingCandidatesMutationBody = ExportExamFilingCandidatesBody
+    export type ExportExamFilingCandidatesMutationError = ForbiddenResponse | VersionConflictResponse | PreconditionRequiredResponse
+
+    /**
+ * @summary Xuất danh sách đăng ký dự sát hạch
+ */
+export const useExportExamFilingCandidates = <TError = ForbiddenResponse | VersionConflictResponse | PreconditionRequiredResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof exportExamFilingCandidates>>, TError,{id: string;data: ExportExamFilingCandidatesBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof exportExamFilingCandidates>>,
+        TError,
+        {id: string;data: ExportExamFilingCandidatesBody},
+        TContext
+      > => {
+
+      const mutationOptions = getExportExamFilingCandidatesMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
  * @summary Sửa phần thi của thí sinh (trước khi chốt/có kết quả)
  */
 export const updateExamCandidate = (
@@ -906,7 +976,7 @@ export const updateExamCandidate = (
   
 
 
-export const getUpdateExamCandidateMutationOptions = <TError = ForbiddenResponse | NotFoundResponse | ConflictResponse,
+export const getUpdateExamCandidateMutationOptions = <TError = ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateExamCandidate>>, TError,{id: string;cid: string;data: UpdateExamCandidateRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof updateExamCandidate>>, TError,{id: string;cid: string;data: UpdateExamCandidateRequest}, TContext> => {
 
@@ -933,12 +1003,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type UpdateExamCandidateMutationResult = NonNullable<Awaited<ReturnType<typeof updateExamCandidate>>>
     export type UpdateExamCandidateMutationBody = UpdateExamCandidateRequest
-    export type UpdateExamCandidateMutationError = ForbiddenResponse | NotFoundResponse | ConflictResponse
+    export type UpdateExamCandidateMutationError = ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Sửa phần thi của thí sinh (trước khi chốt/có kết quả)
  */
-export const useUpdateExamCandidate = <TError = ForbiddenResponse | NotFoundResponse | ConflictResponse,
+export const useUpdateExamCandidate = <TError = ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateExamCandidate>>, TError,{id: string;cid: string;data: UpdateExamCandidateRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateExamCandidate>>,
@@ -972,7 +1042,7 @@ export const removeExamCandidate = (
   
 
 
-export const getRemoveExamCandidateMutationOptions = <TError = ForbiddenResponse | NotFoundResponse | ConflictResponse,
+export const getRemoveExamCandidateMutationOptions = <TError = ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeExamCandidate>>, TError,{id: string;cid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof removeExamCandidate>>, TError,{id: string;cid: string}, TContext> => {
 
@@ -999,12 +1069,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type RemoveExamCandidateMutationResult = NonNullable<Awaited<ReturnType<typeof removeExamCandidate>>>
     
-    export type RemoveExamCandidateMutationError = ForbiddenResponse | NotFoundResponse | ConflictResponse
+    export type RemoveExamCandidateMutationError = ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Loại học viên/thí sinh khỏi kỳ (chưa có kết quả)
  */
-export const useRemoveExamCandidate = <TError = ForbiddenResponse | NotFoundResponse | ConflictResponse,
+export const useRemoveExamCandidate = <TError = ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeExamCandidate>>, TError,{id: string;cid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof removeExamCandidate>>,
@@ -1045,7 +1115,7 @@ export const setExamResult = (
   
 
 
-export const getSetExamResultMutationOptions = <TError = ValidationErrorResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse,
+export const getSetExamResultMutationOptions = <TError = ValidationErrorResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setExamResult>>, TError,{id: string;cid: string;data: SetExamResultRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof setExamResult>>, TError,{id: string;cid: string;data: SetExamResultRequest}, TContext> => {
 
@@ -1072,12 +1142,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type SetExamResultMutationResult = NonNullable<Awaited<ReturnType<typeof setExamResult>>>
     export type SetExamResultMutationBody = SetExamResultRequest
-    export type SetExamResultMutationError = ValidationErrorResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse
+    export type SetExamResultMutationError = ValidationErrorResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Ghi nhận kết quả xét/kết quả thi của candidate
  */
-export const useSetExamResult = <TError = ValidationErrorResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse,
+export const useSetExamResult = <TError = ValidationErrorResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setExamResult>>, TError,{id: string;cid: string;data: SetExamResultRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof setExamResult>>,
@@ -1116,7 +1186,7 @@ export const confirmExamSession = (
   
 
 
-export const getConfirmExamSessionMutationOptions = <TError = ForbiddenResponse | NotFoundResponse | ConflictResponse,
+export const getConfirmExamSessionMutationOptions = <TError = ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmExamSession>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof confirmExamSession>>, TError,{id: string}, TContext> => {
 
@@ -1143,12 +1213,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type ConfirmExamSessionMutationResult = NonNullable<Awaited<ReturnType<typeof confirmExamSession>>>
     
-    export type ConfirmExamSessionMutationError = ForbiddenResponse | NotFoundResponse | ConflictResponse
+    export type ConfirmExamSessionMutationError = ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Chốt kết quả kỳ (graduation hoặc sát hạch)
  */
-export const useConfirmExamSession = <TError = ForbiddenResponse | NotFoundResponse | ConflictResponse,
+export const useConfirmExamSession = <TError = ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmExamSession>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof confirmExamSession>>,
@@ -1348,7 +1418,7 @@ formData.append(`file`, importUploadRequest.file)
   
 
 
-export const getConfirmSbdImportMutationOptions = <TError = ValidationErrorResponse | ForbiddenResponse,
+export const getConfirmSbdImportMutationOptions = <TError = ValidationErrorResponse | ForbiddenResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmSbdImport>>, TError,{id: string;data: ImportUploadRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof confirmSbdImport>>, TError,{id: string;data: ImportUploadRequest}, TContext> => {
 
@@ -1375,12 +1445,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type ConfirmSbdImportMutationResult = NonNullable<Awaited<ReturnType<typeof confirmSbdImport>>>
     export type ConfirmSbdImportMutationBody = ImportUploadRequest
-    export type ConfirmSbdImportMutationError = ValidationErrorResponse | ForbiddenResponse
+    export type ConfirmSbdImportMutationError = ValidationErrorResponse | ForbiddenResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Confirm import số báo danh
  */
-export const useConfirmSbdImport = <TError = ValidationErrorResponse | ForbiddenResponse,
+export const useConfirmSbdImport = <TError = ValidationErrorResponse | ForbiddenResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmSbdImport>>, TError,{id: string;data: ImportUploadRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof confirmSbdImport>>,
@@ -1483,7 +1553,7 @@ formData.append(`file`, importUploadRequest.file)
   
 
 
-export const getConfirmExamResultsImportMutationOptions = <TError = ValidationErrorResponse | ForbiddenResponse,
+export const getConfirmExamResultsImportMutationOptions = <TError = ValidationErrorResponse | ForbiddenResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmExamResultsImport>>, TError,{id: string;data: ImportUploadRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof confirmExamResultsImport>>, TError,{id: string;data: ImportUploadRequest}, TContext> => {
 
@@ -1510,12 +1580,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type ConfirmExamResultsImportMutationResult = NonNullable<Awaited<ReturnType<typeof confirmExamResultsImport>>>
     export type ConfirmExamResultsImportMutationBody = ImportUploadRequest
-    export type ConfirmExamResultsImportMutationError = ValidationErrorResponse | ForbiddenResponse
+    export type ConfirmExamResultsImportMutationError = ValidationErrorResponse | ForbiddenResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Confirm import kết quả sát hạch
  */
-export const useConfirmExamResultsImport = <TError = ValidationErrorResponse | ForbiddenResponse,
+export const useConfirmExamResultsImport = <TError = ValidationErrorResponse | ForbiddenResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmExamResultsImport>>, TError,{id: string;data: ImportUploadRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof confirmExamResultsImport>>,

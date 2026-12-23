@@ -106,7 +106,7 @@ export function PlanTab({ course }: { course: Course }) {
       </div>
 
       {generateError && (
-        <p role="alert" className="rounded-md bg-amber-50 p-3 text-sm text-amber-800">
+        <p role="alert" className="rounded-md bg-warning-soft p-3 text-sm text-warning">
           {generateError.code === 'CONFIGURATION_REQUIRED'
             ? 'Thiếu cấu hình số giờ lý thuyết bắt buộc. Vui lòng bổ sung tại Cài đặt → Định mức chương trình rồi tạo lại.'
             : generateError.message}
@@ -114,12 +114,12 @@ export function PlanTab({ course }: { course: Course }) {
       )}
 
       {draftData && (
-        <div className="rounded-md border border-amber-200 bg-amber-50/50 p-3 text-sm">
+        <div className="rounded-md border border-warning/30 bg-warning-soft/50 p-3 text-sm">
           <p className="font-medium">
             Bản nháp vừa tạo{draftData.partial ? ' — THIẾU DỮ LIỆU ĐỊNH MỨC' : ''}
           </p>
           {!!draftData.missing?.length && (
-            <p className="mt-1 text-amber-800">
+            <p className="mt-1 text-warning">
               Định mức còn thiếu: {draftData.missing.join(', ')} — bổ sung trong Cài đặt → Định mức
               chương trình (áp dụng cho các khoá tạo mới về sau).
             </p>

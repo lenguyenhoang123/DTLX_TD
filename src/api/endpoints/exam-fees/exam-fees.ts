@@ -38,6 +38,7 @@ import type {
   ForbiddenResponse,
   NotFoundResponse,
   PayExamFeeRequest,
+  PreconditionRequiredResponse,
   TransactionListResponse,
   TransactionResponse,
   ValidationErrorResponse
@@ -262,7 +263,7 @@ export const payExamFee = (
   
 
 
-export const getPayExamFeeMutationOptions = <TError = ValidationErrorResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse,
+export const getPayExamFeeMutationOptions = <TError = ValidationErrorResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof payExamFee>>, TError,{id: string;data: PayExamFeeRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof payExamFee>>, TError,{id: string;data: PayExamFeeRequest}, TContext> => {
 
@@ -289,12 +290,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type PayExamFeeMutationResult = NonNullable<Awaited<ReturnType<typeof payExamFee>>>
     export type PayExamFeeMutationBody = PayExamFeeRequest
-    export type PayExamFeeMutationError = ValidationErrorResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse
+    export type PayExamFeeMutationError = ValidationErrorResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Ghi nhận thu lệ phí sát hạch
  */
-export const usePayExamFee = <TError = ValidationErrorResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse,
+export const usePayExamFee = <TError = ValidationErrorResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof payExamFee>>, TError,{id: string;data: PayExamFeeRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof payExamFee>>,

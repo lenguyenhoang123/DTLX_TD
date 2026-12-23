@@ -45,9 +45,11 @@ import type {
   ListInvestorVehiclesParams,
   ListInvestorsParams,
   NotFoundResponse,
+  PreconditionRequiredResponse,
   UnauthorizedResponse,
   ValidationErrorResponse,
-  VehicleListResponse
+  VehicleListResponse,
+  VersionConflictResponse
 } from '../../models';
 
 import { customInstance } from '../../mutator/custom-instance';
@@ -340,7 +342,7 @@ export const updateInvestor = (
   
 
 
-export const getUpdateInvestorMutationOptions = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const getUpdateInvestorMutationOptions = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateInvestor>>, TError,{id: string;data: InvestorUpdateRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof updateInvestor>>, TError,{id: string;data: InvestorUpdateRequest}, TContext> => {
 
@@ -367,12 +369,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type UpdateInvestorMutationResult = NonNullable<Awaited<ReturnType<typeof updateInvestor>>>
     export type UpdateInvestorMutationBody = InvestorUpdateRequest
-    export type UpdateInvestorMutationError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+    export type UpdateInvestorMutationError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Cập nhật nhà đầu tư
  */
-export const useUpdateInvestor = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const useUpdateInvestor = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateInvestor>>, TError,{id: string;data: InvestorUpdateRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateInvestor>>,
@@ -402,7 +404,7 @@ export const deleteInvestor = (
   
 
 
-export const getDeleteInvestorMutationOptions = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const getDeleteInvestorMutationOptions = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteInvestor>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof deleteInvestor>>, TError,{id: string}, TContext> => {
 
@@ -429,12 +431,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type DeleteInvestorMutationResult = NonNullable<Awaited<ReturnType<typeof deleteInvestor>>>
     
-    export type DeleteInvestorMutationError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+    export type DeleteInvestorMutationError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Xóa mềm nhà đầu tư
  */
-export const useDeleteInvestor = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const useDeleteInvestor = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteInvestor>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof deleteInvestor>>,
@@ -650,12 +652,8 @@ export function useListInvestorInstructors<TData = Awaited<ReturnType<typeof lis
 
 
 /**
- * Đội xe (tổng/còn hạn/hết hạn GP), đội ngũ GV (tổng/ACTIVE/
-thực hành hợp lệ theo [D]), điểm lưu lượng theo công thức
-phân bổ hiện hành, phần lẻ chuyển khóa và số cảnh báo giấy
-tờ. `practice_instructors_valid` là metric mới (GV THỰC
-HÀNH hợp lệ) chuẩn bị cho BC-02 — công thức phân bổ chính
-thức KHÔNG đổi trước Gate G1. Yêu cầu `investor:read`;
+ * Tổng hợp đội xe, giáo viên, điểm lưu lượng theo hạng giáo viên,
+phần lẻ chuyển khóa và cảnh báo giấy tờ. Yêu cầu `investor:read`;
 scoped INVESTOR chỉ xem nhóm của mình; OWNER xem được (toàn
 số liệu tổng hợp, không PII).
 _Trạng thái: đã triển khai (BC-01)._

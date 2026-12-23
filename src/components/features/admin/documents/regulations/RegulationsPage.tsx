@@ -89,7 +89,7 @@ export function RegulationsPage({ school = false }: { school?: boolean }) {
                 rel="noopener noreferrer"
                 className="font-medium text-primary hover:underline"
               >
-                Công báo
+                Nguồn chính thức
               </a>
             </>
           )}
@@ -111,16 +111,18 @@ export function RegulationsPage({ school = false }: { school?: boolean }) {
       header: 'Thao tác',
       cell: (d) => (
         <span className="flex gap-1">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="ops-row-action"
-            title={`Tải ${d.title}`}
-            aria-label={`Tải ${d.title}`}
-            onClick={() => d.id && openDownload(d.id)}
-          >
-            <Download size={15} />
-          </Button>
+          {d.has_file !== false && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="ops-row-action"
+              title={`Tải ${d.title}`}
+              aria-label={`Tải ${d.title}`}
+              onClick={() => d.id && openDownload(d.id)}
+            >
+              <Download size={15} />
+            </Button>
+          )}
           {canWrite && (
             <Button variant="ghost" size="icon" className="ops-row-action" title={`Sửa ${d.title}`} aria-label={`Sửa ${d.title}`} onClick={() => setEditing(d)}>
               <Pencil size={15} />
@@ -171,7 +173,7 @@ export function RegulationsPage({ school = false }: { school?: boolean }) {
                 </Button>
               )}
             </header>
-            <p className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+            <p className="rounded-md border border-warning/30 bg-warning-soft p-3 text-sm text-warning">
               Văn bản chưa xác nhận chỉ mang tính tham khảo — trạng thái pháp lý do người quản trị
               đánh dấu, hệ thống không tự suy diễn quy định hiện hành.
             </p>
@@ -202,6 +204,7 @@ export function RegulationsPage({ school = false }: { school?: boolean }) {
       {(school || regTab === 'ekyc') && <EkycRoadmapPanel permissions={permissions} />}
       <DetailDialog doc={viewing} onOpenChange={() => setViewing(null)} />
       <EditDialog
+        key={editing?.id}
         doc={editing}
         courseOptions={courseOptions}
         onOpenChange={() => setEditing(null)}

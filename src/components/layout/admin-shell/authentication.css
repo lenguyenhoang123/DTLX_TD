@@ -1,17 +1,13 @@
 /* ---------- Split-Screen Auth (Login & Change Password) ---------- */
 .ops-login {
-  --primary: 163 66% 23%;
-  --ring: 162 64% 34%;
-  --muted-foreground: 160 12% 39%;
-  --input: 155 16% 81%;
   min-height: 100dvh;
   display: grid;
   grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
-  background-color: #f1f5f3;
-  background-image: radial-gradient(rgba(15, 42, 33, 0.06) 1px, transparent 1px);
+  background-color: #f1f3f5;
+  background-image: radial-gradient(rgba(15, 28, 42, 0.06) 1px, transparent 1px);
   background-size: 24px 24px;
-  color: #0f241d;
-  font-family: var(--font-sans, 'Be Vietnam Pro', system-ui, sans-serif);
+  color: #0f1924;
+  font-family: var(--font-sans);
 }
 
 .ops-login-brand {
@@ -23,11 +19,11 @@
   min-height: 100dvh;
   padding: clamp(24px, 3.2vh, 40px) clamp(32px, 4.5vw, 68px);
   background:
-    radial-gradient(ellipse 80% 55% at 85% 15%, rgba(200, 240, 156, 0.2), transparent 65%),
-    radial-gradient(ellipse 75% 60% at 10% 95%, rgba(31, 168, 128, 0.25), transparent 68%),
-    linear-gradient(155deg, #061410 0%, #0c241d 52%, #11352b 100%);
+    radial-gradient(ellipse 80% 55% at 85% 15%, rgba(156, 195, 240, 0.2), transparent 65%),
+    radial-gradient(ellipse 75% 60% at 10% 95%, rgba(31, 95, 168, 0.25), transparent 68%),
+    linear-gradient(155deg, #060d14 0%, #0c1724 52%, #112235 100%);
   color: #ffffff;
-  border-right: 1px solid rgba(200, 240, 156, 0.14);
+  border-right: 1px solid rgba(156, 195, 240, 0.14);
 }
 
 .ops-login-brand::before {
@@ -35,8 +31,8 @@
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgba(200, 240, 156, 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(200, 240, 156, 0.05) 1px, transparent 1px);
+    linear-gradient(rgba(156, 195, 240, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(156, 195, 240, 0.05) 1px, transparent 1px);
   background-size: 40px 40px;
   mask-image: radial-gradient(circle at 45% 45%, rgba(0, 0, 0, 0.9), transparent 82%);
   pointer-events: none;
@@ -52,7 +48,7 @@
   display: flex;
   align-items: center;
   gap: 13px;
-  font-family: var(--font-display, 'Plus Jakarta Sans', sans-serif);
+  font-family: var(--font-sans);
   font-weight: 800;
   font-size: 22px;
   letter-spacing: -0.04em;
@@ -62,7 +58,7 @@
 .ops-login-mobile-brand img {
   object-fit: contain;
   background: transparent;
-  border: 1px solid rgba(200, 240, 156, 0.3);
+  border: 1px solid rgba(156, 195, 240, 0.3);
   border-radius: 50%;
   clip-path: circle(49% at 50% 50%);
   flex: none;
@@ -71,11 +67,11 @@
 .ops-login-wordmark small {
   display: block;
   margin-top: 3px;
-  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-family: var(--font-sans);
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.14em;
-  color: #9ec2b3;
+  color: #9eafc2;
 }
 
 .ops-login-brand-copy {
@@ -89,13 +85,13 @@
   width: 48px;
   height: 3.5px;
   border-radius: 99px;
-  background: linear-gradient(90deg, #c8f09c, #34d399);
-  box-shadow: 0 0 16px rgba(200, 240, 156, 0.5);
+  background: linear-gradient(90deg, #9cc3f0, #347ed3);
+  box-shadow: 0 0 16px rgba(156, 195, 240, 0.5);
   margin-bottom: 16px;
 }
 
 .ops-login-brand-copy h2 {
-  font-family: var(--font-display, 'Plus Jakarta Sans', sans-serif);
+  font-family: var(--font-sans);
   font-size: clamp(28px, 3.2vw, 46px);
   font-weight: 800;
   line-height: 1.12;
@@ -104,7 +100,7 @@
 
 .ops-login-brand-copy em {
   font-style: normal;
-  background: linear-gradient(90deg, #d7f8b0 0%, #7ee2b8 100%);
+  background: linear-gradient(90deg, #b0d2f8 0%, #7eade2 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -114,7 +110,7 @@
   margin-top: 14px;
   font-size: 14.5px;
   line-height: 1.62;
-  color: #c2d9cf;
+  color: #c2cdd9;
   max-width: 460px;
 }
 
@@ -132,7 +128,7 @@
   padding: 11px 14px;
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.055);
-  border: 1px solid rgba(200, 240, 156, 0.14);
+  border: 1px solid rgba(156, 195, 240, 0.14);
   backdrop-filter: blur(8px);
 }
 
@@ -142,9 +138,9 @@
   border-radius: 8px;
   display: grid;
   place-items: center;
-  background: rgba(200, 240, 156, 0.14);
-  border: 1px solid rgba(200, 240, 156, 0.22);
-  color: #c8f09c;
+  background: rgba(156, 195, 240, 0.14);
+  border: 1px solid rgba(156, 195, 240, 0.22);
+  color: #9cc3f0;
   flex: none;
 }
 
@@ -156,14 +152,14 @@
   display: block;
   font-size: 13px;
   font-weight: 700;
-  color: #f3faf6;
+  color: var(--bg);
   line-height: 1.35;
 }
 
 .ops-login-pillar > div > span {
   display: block;
   font-size: 11.5px;
-  color: #9ec0b2;
+  color: #9eaec0;
   margin-top: 2px;
   line-height: 1.45;
 }
@@ -175,9 +171,9 @@
   gap: 12px;
   padding-top: 14px;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
-  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-family: var(--font-sans);
   font-size: 11px;
-  color: #84a89a;
+  color: #8495a8;
 }
 
 .ops-login-content {
@@ -191,12 +187,12 @@
   max-width: 452px;
   padding: clamp(26px, 3.5vh, 36px) 32px;
   background: #ffffff;
-  border: 1px solid #c4d5cd;
+  border: 1px solid #c4ccd5;
   border-radius: 14px;
   box-shadow:
-    inset 0 2px 0 #14634d,
-    0 24px 60px -16px rgba(9, 31, 24, 0.14),
-    0 2px 6px rgba(9, 31, 24, 0.04);
+    inset 0 2px 0 #143963,
+    0 24px 60px -16px rgba(9, 19, 31, 0.14),
+    0 2px 6px rgba(9, 19, 31, 0.04);
   animation: ops-rise 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -206,16 +202,16 @@
   gap: 8px;
   margin-bottom: 24px;
   font-size: 13px;
-  color: #14634d;
+  color: #143963;
   font-weight: 650;
   padding: 5px 10px 5px 8px;
   border-radius: 8px;
-  background: #edf5f0;
+  background: #edf1f5;
   transition: background-color 140ms ease;
 }
 
 .ops-login-back:hover {
-  background: #dcece3;
+  background: #dce3ec;
   text-decoration: none;
 }
 
@@ -226,13 +222,13 @@
   height: 46px;
   margin-bottom: 16px;
   border-radius: 10px;
-  background: linear-gradient(135deg, #0d2b22, #175c47);
-  color: #c8f09c;
-  box-shadow: 0 8px 20px -4px rgba(16, 75, 58, 0.35);
+  background: linear-gradient(135deg, #0d1b2b, #17375c);
+  color: #9cc3f0;
+  box-shadow: 0 8px 20px -4px rgba(16, 44, 75, 0.35);
 }
 
 .ops-login-card h1 {
-  font-family: var(--font-display, 'Plus Jakarta Sans', sans-serif);
+  font-family: var(--font-sans);
 }
 
 .ops-login-card input {
@@ -243,8 +239,8 @@
 .ops-login-card input:-webkit-autofill,
 .ops-login-card input:-webkit-autofill:hover,
 .ops-login-card input:-webkit-autofill:focus {
-  -webkit-box-shadow: 0 0 0 1000px #f6faf8 inset;
-  -webkit-text-fill-color: #0f241d;
+  -webkit-box-shadow: 0 0 0 1000px var(--brand-l) inset;
+  -webkit-text-fill-color: #0f1924;
   transition: background-color 5000s ease-in-out 0s;
 }
 

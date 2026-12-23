@@ -42,4 +42,9 @@ export type PayVoucherBody = {
    * @nullable
    */
   note?: string | null;
+  /**
+   * @maxLength 300
+   * @nullable
+   */
+  proof_key?: string | null;
 };

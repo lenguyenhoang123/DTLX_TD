@@ -8,6 +8,7 @@ import { applyServerValidation } from '@/lib/api-validation';
 import { toApiError } from '@/lib/api-error';
 import { getErrorMessage } from '@/utils/error';
 import { queryClient } from '@/lib/query-client';
+import { useIfMatchHeader } from '@/lib/if-match';
 import { useCreateInvestor, useUpdateInvestor } from '@/api/endpoints/investors/investors';
 import type { Investor, InvestorCreateRequest, InvestorUpdateRequest } from '@/api/models';
 
@@ -23,7 +24,8 @@ export function InvestorFormDialog({
   const isNew = investor === 'new';
   const editing = isNew ? null : investor;
   const create = useCreateInvestor();
-  const update = useUpdateInvestor();
+  const ifMatch = useIfMatchHeader('investors', editing?.id, editing?.version, onClose);
+  const update = useUpdateInvestor({ request: { headers: ifMatch.header } });
   const pending = create.isPending || update.isPending;
   const {
     register,
@@ -161,7 +163,7 @@ export function InvestorFormDialog({
           </>
         )}
         {errors.root?.message && (
-          <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-destructive">
+          <p role="alert" className="rounded-md bg-destructive-soft p-3 text-sm text-destructive">
             {errors.root.message}
           </p>
         )}

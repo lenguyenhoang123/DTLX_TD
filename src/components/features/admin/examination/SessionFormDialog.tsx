@@ -7,6 +7,7 @@ import { Field, Input, Select } from '@/components/shared/Field';
 import { FormDialog } from '@/components/shared/FormDialog';
 import { getErrorMessage } from '@/utils/error';
 import { queryClient } from '@/lib/query-client';
+import { useIfMatchHeader } from '@/lib/if-match';
 import { useListCourses } from '@/api/endpoints/courses/courses';
 import { useCreateExamSession, useUpdateExamSession } from '@/api/endpoints/examination/examination';
 import type { ExamSession } from '@/api/models';
@@ -66,7 +67,8 @@ export function SessionFormDialog({
     { query: { enabled: hasPermission(perms, 'course:read') } },
   );
   const create = useCreateExamSession();
-  const update = useUpdateExamSession();
+  const ifMatch = useIfMatchHeader('exam_sessions', editing?.id, editing?.version, onClose);
+  const update = useUpdateExamSession({ request: { headers: ifMatch.header } });
   const pending = create.isPending || update.isPending;
   const set = <K extends keyof SessionForm>(k: K, v: SessionForm[K]) =>
     setForm((f) => ({ ...f, [k]: v }));

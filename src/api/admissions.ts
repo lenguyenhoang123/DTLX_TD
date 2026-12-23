@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { customInstance } from '@/api/mutator/custom-instance';
+import type { PublicTrainingPrograms } from '@/configs/center-info';
 import type {
   AdmissionCampus,
   AdmissionDocSpec,
@@ -36,7 +37,9 @@ export type ApiTrainingClass = TrainingClass;
 export type ApiUpsertTrainingClassRequest = UpsertTrainingClassRequest;
 export type ApiEligibilityEvaluation = EligibilityEvaluation;
 export type ApiPublicCatalogCourse = PublicCatalogCourse;
-export type ApiPublicAdmissionCatalog = PublicAdmissionCatalog;
+export type ApiPublicAdmissionCatalog = PublicAdmissionCatalog & {
+  training_programs?: PublicTrainingPrograms;
+};
 export type ApiPublicAdmissionReceipt = PublicAdmissionReceipt;
 export type ApiPublicDocSlotStatus = PublicDocSlotStatus;
 export type ApiPublicAdmissionLookup = PublicAdmissionLookup;
@@ -57,6 +60,8 @@ export interface ListOnlineAdmissionsParams {
   campus_code?: string;
   training_class_code?: string;
   course_id?: string;
+  /** Chỉ hồ sơ tồn quá 3 ngày (PENDING/SUPPLEMENTED tạo trước hơn 3 ngày). */
+  overdue?: boolean;
 }
 
 // Compile-time check: generated list params must stay assignable to the
@@ -75,10 +80,11 @@ export const getPublicAdmissionCatalog = (signal?: AbortSignal) =>
     signal,
   });
 
-export function usePublicAdmissionCatalog() {
+export function usePublicAdmissionCatalog(enabled = true) {
   return useQuery({
     queryKey: PUBLIC_ADMISSION_CATALOG_KEY,
     queryFn: ({ signal }) => getPublicAdmissionCatalog(signal),
+    enabled,
     staleTime: 60_000,
     retry: 1,
   });

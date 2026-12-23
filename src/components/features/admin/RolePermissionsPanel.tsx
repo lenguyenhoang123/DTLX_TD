@@ -649,9 +649,9 @@ export default function RolePermissionsPanel() {
 
 const SCOPE_TEMPLATES: { value: string; label: string }[] = [
   { value: '', label: 'Toàn hệ thống' },
-  { value: 'investor', label: 'Nhà đầu tư (scope investor)' },
-  { value: 'instructor', label: 'Giáo viên (scope instructor)' },
-  { value: 'student', label: 'Học viên (scope student)' },
+  { value: 'investor', label: 'Nhà đầu tư' },
+  { value: 'instructor', label: 'Giáo viên' },
+  { value: 'student', label: 'Học viên' },
 ];
 
 function roleCodeError(code: string): string | null {
@@ -731,7 +731,7 @@ function CreateRoleDialog({
             placeholder="Mô tả ngắn"
           />
         </Field>
-        <Field label="Data Scope" hint="Template scope do backend hỗ trợ — custom role không tự định nghĩa scope riêng">
+        <Field label="Phạm vi dữ liệu" hint="Chọn một trong các phạm vi có sẵn.">
           <Select value={scope} onChange={(e) => setScope(e.target.value)}>
             {SCOPE_TEMPLATES.map((s) => (
               <option key={s.value} value={s.value}>{s.label}</option>
@@ -808,9 +808,9 @@ function CloneRoleDialog({
       <div className="space-y-4">
         <p className="text-xs text-muted-foreground">
           Nguồn: <b>{source?.code}</b> ({source?.built_in ? 'vai trò hệ thống' : 'vai trò tùy chỉnh'})
-          — baseline mới = quyền hiệu dụng của nguồn; quyền được bảo vệ (nhạy cảm/
-          SYSTEM_ADMIN) sẽ không được sao chép. Không kế thừa động — thay đổi
-          nguồn sau này không ảnh hưởng vai trò mới.
+          Vai trò mới nhận các quyền đang áp dụng ở vai trò nguồn. Các quyền nhạy cảm
+          và quyền Quản trị hệ thống được loại khỏi bản sao. Thay đổi sau này ở vai trò
+          nguồn không ảnh hưởng vai trò mới.
         </p>
         <Field label="Mã vai trò mới" required error={codeErr ?? undefined}>
           <Input

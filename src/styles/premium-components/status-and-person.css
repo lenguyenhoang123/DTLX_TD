@@ -13,12 +13,12 @@
   padding: 3.5px 9px;
   white-space: nowrap;
   flex-shrink: 0;
-  background: linear-gradient(180deg, #f4f7f6 0%, #e9efec 100%);
-  color: #3f584e;
-  border: 1px solid #cddad4;
+  background: linear-gradient(180deg, var(--bg) 0%, var(--brand-l) 100%);
+  color: var(--brand-d);
+  border: 1px solid var(--line);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.8),
-    0 1px 2px rgba(10, 31, 24, 0.04);
+    0 1px 2px color-mix(in srgb, var(--ink) 4%, transparent);
 }
 
 .ui-badge > span:first-child,
@@ -35,27 +35,27 @@
 .ops-status.good,
 .ops-shell .ops-status.good,
 .ops-record-dialog .ops-status.good {
-  background: linear-gradient(180deg, #ecf9f1 0%, #dcf2e5 100%);
-  color: #0e603f;
-  border-color: #a3d9bc;
+  background: linear-gradient(180deg, var(--ok-l) 0%, var(--ok-l) 100%);
+  color: var(--ok);
+  border-color: color-mix(in srgb, var(--ok) 30%, transparent);
 }
 
 .ui-badge[data-tone='warning'],
 .ops-status.warn,
 .ops-shell .ops-status.warn,
 .ops-record-dialog .ops-status.warn {
-  background: linear-gradient(180deg, #fff9ea 0%, #feefd0 100%);
-  color: #8a520b;
-  border-color: #ebd094;
+  background: linear-gradient(180deg, var(--warn-l) 0%, var(--warn-l) 100%);
+  color: var(--warn);
+  border-color: color-mix(in srgb, var(--warn) 30%, transparent);
 }
 
 .ui-badge[data-tone='danger'],
 .ops-status.bad,
 .ops-shell .ops-status.bad,
 .ops-record-dialog .ops-status.bad {
-  background: linear-gradient(180deg, #fff1f0 0%, #fde2e0 100%);
-  color: #a42a25;
-  border-color: #efb7b3;
+  background: linear-gradient(180deg, var(--bad-l) 0%, var(--bad-l) 100%);
+  color: var(--bad);
+  border-color: color-mix(in srgb, var(--bad) 30%, transparent);
 }
 
 .ui-badge[data-tone='info'] {
@@ -78,16 +78,16 @@
   border-radius: 9px;
   display: grid;
   place-items: center;
-  background: linear-gradient(135deg, #0d2b22 0%, #19684f 100%);
-  border: 1px solid #0e382c;
-  color: #d7f8b2;
-  font-family: var(--font-display, 'Plus Jakarta Sans', sans-serif);
+  background: linear-gradient(135deg, var(--ink) 0%, var(--brand-d) 100%);
+  border: 1px solid var(--brand-d);
+  color: var(--brand-l);
+  font-family: var(--font-sans);
   font-size: 11.5px;
   font-weight: 800;
   letter-spacing: -0.02em;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    0 3px 8px -2px rgba(13, 43, 34, 0.28);
+    0 3px 8px -2px color-mix(in srgb, var(--ink) 28%, transparent);
 }
 
 .ui-person > div {
@@ -97,13 +97,13 @@
 }
 
 .ui-person strong {
-  color: #0f261e;
+  color: var(--ink);
   font-weight: 650;
   font-size: 13.5px;
 }
 
 .ui-person small {
-  font-family: var(--font-mono, 'JetBrains Mono', monospace);
-  color: #587266;
+  font-family: var(--font-sans);
+  color: var(--muted);
   font-size: 11px;
 }

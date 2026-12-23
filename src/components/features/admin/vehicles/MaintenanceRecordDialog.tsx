@@ -144,7 +144,7 @@ export function MaintenanceRecordDialog({
           <Field
             label="Mã hóa đơn liên quan"
             error={errors.invoice_id?.message}
-            hint="UUID của hóa đơn xe trong sổ tài chính (nếu có)"
+            hint="Mã định danh hóa đơn xe trong sổ tài chính (nếu có)"
             className="sm:col-span-2"
           >
             <Input {...register('invoice_id')} />
@@ -158,7 +158,7 @@ export function MaintenanceRecordDialog({
           </Field>
         </div>
         {errors.root?.message && (
-          <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-destructive">
+          <p role="alert" className="rounded-md bg-destructive-soft p-3 text-sm text-destructive">
             {errors.root.message}
           </p>
         )}

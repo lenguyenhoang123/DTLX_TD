@@ -11,6 +11,6 @@ export const EMPLOYMENT_LABELS: Record<string, string> = {
 export const INSTRUCTOR_STATUS_LABELS: Record<string, { label: string; tone: 'good' | 'bad' | 'muted' }> =
   {
     ACTIVE: { label: 'Đang làm', tone: 'good' },
-    INACTIVE: { label: 'Nghỉ', tone: 'bad' },
+    INACTIVE: { label: 'Đã nghỉ', tone: 'bad' },
   };
 export const LICENSE_CLASSES = ['B', 'B1', 'C', 'C1', 'CE', 'D', 'D1', 'D2', 'DE', 'E', 'F'];

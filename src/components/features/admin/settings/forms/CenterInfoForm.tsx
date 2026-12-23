@@ -121,8 +121,8 @@ export function CenterInfoForm({ initial, onSave, pending, canManage }: FormProp
         </Field>
       </div>
 
-      <fieldset className="space-y-3 rounded-xl border border-emerald-200/80 bg-emerald-50/30 p-4">
-        <legend className="px-1.5 text-xs font-bold uppercase tracking-wider text-emerald-900">
+      <fieldset className="space-y-3 rounded-xl border border-primary/25 bg-primary/5 p-4">
+        <legend className="px-1.5 text-xs font-bold uppercase tracking-wider text-primary">
           Thông tin hiển thị trên cổng Tuyển sinh trực tuyến (/tuyen-sinh)
         </legend>
         <p className="text-xs text-muted-foreground">

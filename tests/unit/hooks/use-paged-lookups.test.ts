@@ -29,7 +29,7 @@ describe('paged lookup', () => {
         data: page === 1 ? [{ id: '1' }] : [],
         meta: { page: 1, total_pages: 2 },
       })),
-    ).rejects.toThrow('sai trang');
+    ).rejects.toThrow('trang đã chọn');
   });
   it('honors cancellation before requesting another page', async () => {
     const controller = new AbortController();

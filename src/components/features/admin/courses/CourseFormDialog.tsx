@@ -8,6 +8,7 @@ import { FormDialog } from '@/components/shared/FormDialog';
 import { applyServerValidation } from '@/lib/api-validation';
 import { getErrorMessage } from '@/utils/error';
 import { queryClient } from '@/lib/query-client';
+import { useIfMatchHeader } from '@/lib/if-match';
 import {
   useCreateCourse,
   useListCourses,
@@ -46,7 +47,8 @@ export function CourseFormDialog({
   const isNew = course === 'new';
   const editing = isNew ? null : course;
   const create = useCreateCourse();
-  const update = useUpdateCourse();
+  const ifMatch = useIfMatchHeader('courses', editing?.id, editing?.version, onClose);
+  const update = useUpdateCourse({ request: { headers: ifMatch.header } });
   const existingCoursesQuery = useListCourses(
     { per_page: 100, sort: 'created_at', order: 'desc' },
     { query: { enabled: isNew } },
@@ -245,11 +247,11 @@ export function CourseFormDialog({
           >
             <div
               aria-readonly="true"
-              className="flex h-10 items-center justify-between rounded-md border border-dashed border-emerald-300 bg-emerald-50/60 px-3 text-sm font-semibold text-emerald-900"
+              className="flex h-10 items-center justify-between rounded-md border border-dashed border-primary/40 bg-primary/5 px-3 text-sm font-semibold text-primary"
             >
               <span>{isNew ? autoCodePreview : editing?.code ?? '—'}</span>
               {isNew && (
-                <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[11px] font-medium text-emerald-800">
+                <span className="rounded bg-primary/15 px-1.5 py-0.5 text-[11px] font-medium text-primary">
                   Tự động
                 </span>
               )}
@@ -349,7 +351,7 @@ export function CourseFormDialog({
                       shouldValidate: true,
                     })
                   }
-                  className="text-xs font-medium text-emerald-700 hover:text-emerald-800 hover:underline"
+                  className="text-xs font-medium text-primary hover:text-primary/80 hover:underline"
                 >
                   Điền nhanh theo chuẩn hạng ({fmtDate(suggestedEndDate)} · +{selectedOption?.trainingDays} ngày)
                 </button>
@@ -366,7 +368,7 @@ export function CourseFormDialog({
           )}
         </div>
         {errors.root?.message && (
-          <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-destructive">
+          <p role="alert" className="rounded-md bg-destructive-soft p-3 text-sm text-destructive">
             {errors.root.message}
           </p>
         )}

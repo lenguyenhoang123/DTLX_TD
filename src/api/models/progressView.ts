@@ -18,6 +18,8 @@ import type { ProgressViewDomains } from './progressViewDomains';
 import type { Progress } from './progress';
 
 export interface ProgressView {
+  /** Số phiên bản của dòng (trigger audit tăng khi nội dung đổi). */
+  readonly version?: number;
   enrollment_id?: string;
   student_code?: string;
   full_name?: string;

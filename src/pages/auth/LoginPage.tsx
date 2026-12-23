@@ -4,10 +4,9 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { cn } from '@/lib/utils';
 import { appConfig } from '@/configs/base';
-import type { TrainingProgramCard } from '@/configs/center-info';
-import { usePublicAdmissionCatalog } from '@/api/admissions';
+import { usePublicAdmissionCatalog, type ApiPublicAdmissionCatalog } from '@/api/admissions';
 import type { PublicAdmissionCatalogCenter } from '@/api/models/publicAdmissionCatalogCenter';
-import type { PublicCatalogProgram } from '@/api/models/publicCatalogProgram';
+import { publicTrainingCards } from '@/configs/center-info';
 import { useLogin } from '@/hooks/use-auth';
 import { toApiError, validationDetails, normalizeFieldName } from '@/lib/api-error';
 import { useAuthStore } from '@/stores/auth';
@@ -63,7 +62,7 @@ function WheelIcon() {
   return (
     <span
       aria-hidden
-      className="grid h-11 w-11 flex-none place-items-center rounded-xl bg-[#E8F1FC] text-[#1565C0]"
+      className="grid h-11 w-11 flex-none place-items-center rounded-xl bg-primary-soft text-primary"
     >
       <svg
         viewBox="0 0 24 24"
@@ -106,9 +105,9 @@ function LoginCardInner() {
     });
   });
 
-  const fieldCls = 'flex flex-col gap-1 text-[12.5px] text-[#5A6676]';
+  const fieldCls = 'flex flex-col gap-1 text-[12.5px] text-muted-foreground';
   const inputCls =
-    'w-full rounded-lg border border-[#C9D2DE] bg-white px-2.5 py-2 text-sm text-[#14202E] focus:border-[#1565C0] focus:outline-none focus:ring-2 focus:ring-[#1565C0]/25';
+    'w-full rounded-lg border border-border bg-white px-2.5 py-2 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25';
 
   return (
     <>
@@ -125,7 +124,7 @@ function LoginCardInner() {
             {...register('username')}
           />
           {errors.username && (
-            <span id="username-error" role="alert" className="text-[#A3271A]">
+            <span id="username-error" role="alert" className="text-destructive">
               {errors.username.message}
             </span>
           )}
@@ -142,7 +141,7 @@ function LoginCardInner() {
             {...register('password')}
           />
           {errors.password && (
-            <span id="password-error" role="alert" className="text-[#A3271A]">
+            <span id="password-error" role="alert" className="text-destructive">
               {errors.password.message}
             </span>
           )}
@@ -153,8 +152,8 @@ function LoginCardInner() {
             className={cn(
               'mt-2.5 rounded-[10px] p-2.5 text-[12.5px]',
               notice.tone === 'ok'
-                ? 'border border-[#BFE0C9] bg-[#E3F4E8] text-[#17703A]'
-                : 'border border-[#F1D3A6] bg-[#FFF2DF] text-[#8A4B08]',
+                ? 'border border-success/30 bg-success-soft text-success'
+                : 'border border-warning/30 bg-warning-soft text-warning',
             )}
           >
             {notice.text}
@@ -163,7 +162,7 @@ function LoginCardInner() {
         {login.isError && (
           <p
             role="alert"
-            className="mt-2.5 rounded-[10px] border border-[#EBC3BC] bg-[#FCE7E3] p-2.5 text-[12.5px] text-[#A3271A]"
+            className="mt-2.5 rounded-[10px] border border-destructive/30 bg-destructive-soft p-2.5 text-[12.5px] text-destructive"
           >
             {loginErrorMessage(login.error)}
           </p>
@@ -176,9 +175,40 @@ function LoginCardInner() {
           {login.isPending ? 'Đang xác thực...' : 'Đăng nhập'}
         </button>
       </form>
-      <p className="mt-3 text-[12.5px] text-[#5A6676]">
+      <p className="mt-3 text-[12.5px] text-muted-foreground">
         Tài khoản do quản trị hệ thống cấp. Quên mật khẩu: liên hệ quản trị để đặt lại.
       </p>
+    </>
+  );
+}
+
+function ProgramsSection({ catalog }: { catalog?: ApiPublicAdmissionCatalog }) {
+  return (
+    <>
+      <h2 className="mb-3 mt-1.5 text-[19px] font-semibold">
+        Chương trình đào tạo (TT 14/2025/TT-BXD, sửa bởi TT 17/2026/TT-BXD)
+      </h2>
+      <div className="grid grid-cols-5 gap-3.5 max-[860px]:grid-cols-2">
+        {publicTrainingCards(catalog?.training_programs).map((c) => (
+          <div className={cn(card, 'flex flex-col gap-1.5')} key={c.code}>
+            <WheelIcon />
+            <b className="text-base">{c.name}</b>
+            <div className="text-[13px] text-muted-foreground">
+              {c.duration_months > 0 && `${c.duration_months} tháng · `}{c.total_hours} giờ
+            </div>
+            <div className="text-[12.5px]">
+              Lý thuyết {c.theory_hours} giờ · thực hành {c.practice_hours} giờ
+              {c.km && ` · ${c.km.toLocaleString('vi-VN')} km`}
+            </div>
+            {c.campuses.map((p) => (
+              <div key={p.campus} className="border-t border-border pt-1.5 text-[12.5px]">
+                <b>{catalog?.campuses?.find(({ code }) => code === p.campus)?.short_name || p.campus}</b>
+                <div>{p.total_hours} giờ · lý thuyết {p.theory_hours} giờ · thực hành {p.practice_hours} giờ</div>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
     </>
   );
 }
@@ -195,45 +225,6 @@ const carr = (m: PublicAdmissionCatalogCenter | undefined, k: string): string[] 
     ? (m[k] as unknown[]).map((x) => String(x).trim()).filter(Boolean)
     : [];
 
-function programCardOf(p: PublicCatalogProgram): TrainingProgramCard {
-  const practice = p.practice_hours ?? 0;
-  return {
-    ten: p.license_class,
-    thang: p.duration_months ?? 0,
-    tong: p.total_hours ?? p.theory_hours + practice + p.cabin_hours,
-    lt: p.theory_hours,
-    th: practice + p.cabin_hours,
-    kmKhoa: p.dat_km,
-  };
-}
-
-function ProgramsSection({ programs }: { programs?: PublicCatalogProgram[] }) {
-  const cards: TrainingProgramCard[] = (programs ?? []).map(programCardOf);
-  if (!cards.length) return null;
-  return (
-    <>
-      <h2 className="mb-3 mt-1.5 text-[19px] font-semibold">
-        Chương trình đào tạo (TT 14/2025/TT-BXD, sửa bởi TT 17/2026/TT-BXD)
-      </h2>
-      <div className="grid grid-cols-4 gap-3.5 max-[860px]:grid-cols-2">
-        {cards.map((c) => (
-          <div className={cn(card, 'flex flex-col gap-1.5')} key={c.ten}>
-            <WheelIcon />
-            <b className="text-base">{`Hạng ${c.ten}`}</b>
-            <div className="text-[13px] text-[#5A6676]">
-              {c.thang} tháng · {c.tong} giờ
-            </div>
-            <div className="text-[12.5px]">
-              Lý thuyết {c.lt} giờ · thực hành {c.th} giờ ·{' '}
-              {c.kmKhoa.toLocaleString('vi-VN')} km
-            </div>
-          </div>
-        ))}
-      </div>
-    </>
-  );
-}
-
 function OrgSection({ center }: { center?: PublicAdmissionCatalogCenter }) {
   const li = (items: readonly string[]) => (
     <ul className="ml-[18px] mt-1 list-disc text-[13px] leading-[1.65]">
@@ -245,7 +236,7 @@ function OrgSection({ center }: { center?: PublicAdmissionCatalogCenter }) {
   const dGrid = (items: readonly string[], prefix = '') => (
     <div className="mt-1 grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-1.5 text-[12.5px]">
       {items.map((x) => (
-        <span key={x} className="text-[#5A6676]">
+        <span key={x} className="text-muted-foreground">
           {prefix}
           {x}
         </span>
@@ -264,6 +255,7 @@ function OrgSection({ center }: { center?: PublicAdmissionCatalogCenter }) {
   const address = cstr(center, 'address');
   const phone = cstr(center, 'phone');
   const email = cstr(center, 'email');
+  const slogan = cstr(center, 'slogan');
   const board = carr(center, 'board');
   const departments = carr(center, 'departments');
   const faculties = carr(center, 'faculties');
@@ -291,38 +283,18 @@ function OrgSection({ center }: { center?: PublicAdmissionCatalogCenter }) {
       {name && (
         <h2 className="mb-3 mt-6 text-[19px] font-semibold">{name}</h2>
       )}
-      {cstr(center, 'slogan') && (
-        <p className="-mt-1.5 mb-3 font-semibold italic text-[#0D47A1]">
-          {cstr(center, 'slogan')}
+      {slogan && (
+        <p className="-mt-1.5 mb-3 font-semibold italic text-primary-dark">
+          {slogan}
         </p>
       )}
-      {/* Gallery tạm ẩn — ảnh static trong public/landing/, bật lại khi
-          có nguồn ảnh động. */}
-      {/* <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3">
-        {LAC_GALLERY.map((g) => (
-          <figure
-            key={g.img}
-            className="m-0 overflow-hidden rounded-xl border border-[#DDE3EB] bg-white"
-          >
-            <img
-              src={import.meta.env.BASE_URL + 'landing/' + g.img + '.jpg'}
-              alt={g.caption}
-              loading="lazy"
-              className="block h-[170px] w-full object-cover"
-            />
-            <figcaption className="px-2.5 py-2 text-[12.5px] text-[#5A6676]">
-              {g.caption}
-            </figcaption>
-          </figure>
-        ))}
-      </div> */}
       {(hasCard1 || hasCard2 || hasCard3) && (
       <div className="mt-3.5 grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-3.5">
         {hasCard1 && (
         <div className={card}>
           {parentOrg && <b>{parentOrg}</b>}
           {authority && (
-            <div className="text-[12.5px] text-[#5A6676]">
+            <div className="text-[12.5px] text-muted-foreground">
               Cơ quan chủ quản: {authority}
             </div>
           )}
@@ -344,7 +316,7 @@ function OrgSection({ center }: { center?: PublicAdmissionCatalogCenter }) {
                     href={website}
                     target="_blank"
                     rel="noopener"
-                    className="text-[#1565C0]"
+                    className="text-primary"
                   >
                     {webHost || website}
                   </a>
@@ -355,7 +327,7 @@ function OrgSection({ center }: { center?: PublicAdmissionCatalogCenter }) {
                     href={facebook}
                     target="_blank"
                     rel="noopener"
-                    className="text-[#1565C0]"
+                    className="text-primary"
                   >
                     Fanpage
                   </a>
@@ -409,7 +381,7 @@ function OrgSection({ center }: { center?: PublicAdmissionCatalogCenter }) {
             {enrollmentPhones && `Phòng tuyển sinh: ${enrollmentPhones}`}
           </div>
           {enrollmentPoints && (
-            <div className="mt-1 text-[12.5px] text-[#5A6676]">
+            <div className="mt-1 text-[12.5px] text-muted-foreground">
               {enrollmentPoints}
             </div>
           )}
@@ -437,7 +409,7 @@ function OrgSection({ center }: { center?: PublicAdmissionCatalogCenter }) {
         <div className={card}>
           <b>Cơ quan quản lý</b>
           {li(authorities)}
-          <p className="m-0 mt-1.5 text-xs text-[#5A6676]">
+          <p className="m-0 mt-1.5 text-xs text-muted-foreground">
             Địa chỉ theo đơn vị hành chính 2 cấp (từ 01/7/2025). Số máy bàn mã 0272 vẫn dùng
             song song với 0276 trong thời gian chuyển tiếp.
           </p>
@@ -452,15 +424,15 @@ function OrgSection({ center }: { center?: PublicAdmissionCatalogCenter }) {
       </div>
       )}
       {(contactName || contactPhone) && (
-        <div className={cn(card, 'mt-[22px] flex flex-wrap items-center gap-4 border-l-4 border-l-[#1565C0]')}>
+        <div className={cn(card, 'mt-[22px] flex flex-wrap items-center gap-4 border-l-4 border-l-primary')}>
           <span
             aria-hidden
-            className="grid h-11 w-11 flex-none place-items-center rounded-xl bg-[#E8F1FC] text-[#1565C0]"
+            className="grid h-11 w-11 flex-none place-items-center rounded-xl bg-primary-soft text-primary"
           >
             <Phone size={22} />
           </span>
           <div className="min-w-[220px] flex-1">
-            <div className="text-[12.5px] text-[#5A6676]">
+            <div className="text-[12.5px] text-muted-foreground">
               Đơn vị nhận thiết kế, triển khai và quản lý phần mềm
             </div>
             {contactName && (
@@ -479,22 +451,23 @@ function OrgSection({ center }: { center?: PublicAdmissionCatalogCenter }) {
 }
 
 export default function LoginPage() {
-  const catalog = usePublicAdmissionCatalog();
-  const center = catalog.data?.data.center;
-  const programs = catalog.data?.data.programs;
+  const catalogQuery = usePublicAdmissionCatalog();
+  const catalog = catalogQuery.data?.data;
   return (
-    <div className="min-h-screen bg-[#F3F6FA] font-sans text-[14px] leading-[1.45] text-[#14202E]">
+    <div className="min-h-screen bg-background font-sans text-[14px] leading-[1.45] text-foreground">
       <V10LacBanner
+        catalog={catalog}
+        catalogError={catalogQuery.isError}
         pos="center 55%"
         side={
-          <div className={cn(card, 'text-[#14202E]')}>
+          <div className={cn(card, 'text-foreground')}>
             <LoginCardInner />
           </div>
         }
       />
       <div className="mx-auto max-w-[1180px] px-5 pb-7">
-        <ProgramsSection programs={programs} />
-        <OrgSection center={center} />
+        <ProgramsSection catalog={catalog} />
+        <OrgSection center={catalog?.center} />
       </div>
       <V10Footer />
     </div>

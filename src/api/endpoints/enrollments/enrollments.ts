@@ -49,6 +49,7 @@ import type {
   ListEnrollmentsParams,
   MarkDocumentRequest,
   NotFoundResponse,
+  PreconditionRequiredResponse,
   ProgressViewResponse,
   SatisfactionRequest,
   SatisfactionResponse,
@@ -59,7 +60,8 @@ import type {
   UpdateEnrollmentRequest,
   UpdateProgressRequest,
   UploadEnrollmentDocumentBody,
-  ValidationErrorResponse
+  ValidationErrorResponse,
+  VersionConflictResponse
 } from '../../models';
 
 import { customInstance } from '../../mutator/custom-instance';
@@ -454,7 +456,7 @@ export const updateEnrollment = (
   
 
 
-export const getUpdateEnrollmentMutationOptions = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const getUpdateEnrollmentMutationOptions = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateEnrollment>>, TError,{id: string;data: UpdateEnrollmentRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof updateEnrollment>>, TError,{id: string;data: UpdateEnrollmentRequest}, TContext> => {
 
@@ -481,12 +483,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type UpdateEnrollmentMutationResult = NonNullable<Awaited<ReturnType<typeof updateEnrollment>>>
     export type UpdateEnrollmentMutationBody = UpdateEnrollmentRequest
-    export type UpdateEnrollmentMutationError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+    export type UpdateEnrollmentMutationError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Cập nhật ghi danh
  */
-export const useUpdateEnrollment = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const useUpdateEnrollment = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateEnrollment>>, TError,{id: string;data: UpdateEnrollmentRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateEnrollment>>,
@@ -519,7 +521,7 @@ export const deleteEnrollment = (
   
 
 
-export const getDeleteEnrollmentMutationOptions = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const getDeleteEnrollmentMutationOptions = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteEnrollment>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof deleteEnrollment>>, TError,{id: string}, TContext> => {
 
@@ -546,12 +548,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type DeleteEnrollmentMutationResult = NonNullable<Awaited<ReturnType<typeof deleteEnrollment>>>
     
-    export type DeleteEnrollmentMutationError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+    export type DeleteEnrollmentMutationError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Xóa mềm ghi danh (giải phóng chỉ tiêu)
  */
-export const useDeleteEnrollment = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const useDeleteEnrollment = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteEnrollment>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof deleteEnrollment>>,
@@ -591,7 +593,7 @@ formData.append(`doc_type`, uploadEnrollmentDocumentBody.doc_type)
   
 
 
-export const getUploadEnrollmentDocumentMutationOptions = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const getUploadEnrollmentDocumentMutationOptions = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadEnrollmentDocument>>, TError,{id: string;data: UploadEnrollmentDocumentBody}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof uploadEnrollmentDocument>>, TError,{id: string;data: UploadEnrollmentDocumentBody}, TContext> => {
 
@@ -618,12 +620,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type UploadEnrollmentDocumentMutationResult = NonNullable<Awaited<ReturnType<typeof uploadEnrollmentDocument>>>
     export type UploadEnrollmentDocumentMutationBody = UploadEnrollmentDocumentBody
-    export type UploadEnrollmentDocumentMutationError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+    export type UploadEnrollmentDocumentMutationError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Upload giấy tờ hồ sơ (multipart)
  */
-export const useUploadEnrollmentDocument = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const useUploadEnrollmentDocument = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadEnrollmentDocument>>, TError,{id: string;data: UploadEnrollmentDocumentBody}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof uploadEnrollmentDocument>>,
@@ -661,7 +663,7 @@ export const markEnrollmentDocument = (
   
 
 
-export const getMarkEnrollmentDocumentMutationOptions = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const getMarkEnrollmentDocumentMutationOptions = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markEnrollmentDocument>>, TError,{id: string;docType: 'portrait' | 'cccd' | 'health_check' | 'application_form' | 'commitment' | 'training_contract' | 'dat_photo' | 'gplx' | 'other';data: MarkDocumentRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof markEnrollmentDocument>>, TError,{id: string;docType: 'portrait' | 'cccd' | 'health_check' | 'application_form' | 'commitment' | 'training_contract' | 'dat_photo' | 'gplx' | 'other';data: MarkDocumentRequest}, TContext> => {
 
@@ -688,12 +690,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type MarkEnrollmentDocumentMutationResult = NonNullable<Awaited<ReturnType<typeof markEnrollmentDocument>>>
     export type MarkEnrollmentDocumentMutationBody = MarkDocumentRequest
-    export type MarkEnrollmentDocumentMutationError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+    export type MarkEnrollmentDocumentMutationError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Đánh dấu đã nộp bản giấy (has_paper)
  */
-export const useMarkEnrollmentDocument = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const useMarkEnrollmentDocument = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markEnrollmentDocument>>, TError,{id: string;docType: 'portrait' | 'cccd' | 'health_check' | 'application_form' | 'commitment' | 'training_contract' | 'dat_photo' | 'gplx' | 'other';data: MarkDocumentRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof markEnrollmentDocument>>,
@@ -725,7 +727,7 @@ export const deleteEnrollmentDocument = (
   
 
 
-export const getDeleteEnrollmentDocumentMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const getDeleteEnrollmentDocumentMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteEnrollmentDocument>>, TError,{id: string;docType: string;params?: DeleteEnrollmentDocumentParams}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof deleteEnrollmentDocument>>, TError,{id: string;docType: string;params?: DeleteEnrollmentDocumentParams}, TContext> => {
 
@@ -752,12 +754,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type DeleteEnrollmentDocumentMutationResult = NonNullable<Awaited<ReturnType<typeof deleteEnrollmentDocument>>>
     
-    export type DeleteEnrollmentDocumentMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+    export type DeleteEnrollmentDocumentMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary DELETE /api/v1/enrollments/{id}/documents/{doc_type}
  */
-export const useDeleteEnrollmentDocument = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const useDeleteEnrollmentDocument = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteEnrollmentDocument>>, TError,{id: string;docType: string;params?: DeleteEnrollmentDocumentParams}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof deleteEnrollmentDocument>>,
@@ -979,8 +981,8 @@ export function useDownloadEnrollmentDossier<TData = Awaited<ReturnType<typeof d
 
 
 /**
- * _Trạng thái: đã triển khai (Sprint 3)._ FE KHÔNG ghi workflow_step trực tiếp — mọi chuyển bước qua endpoint này. Edges được đăng ký (giai đoạn đào tạo): 2→3 (báo cáo 1 → LT trực tuyến), 3→4 (LT → Cabin&DAT). Bước 1→2 do Report 1 submit điều khiển; các bước 5–9 (XTN/sát hạch) chưa mở — Sprint 4. Không cho lùi/bỏ qua bước → 409. Concurrent-safe (FOR UPDATE). Audit old/new.
- * @summary Chuyển bước quy trình học viên
+ * Bước học viên được tính tự động từ dữ liệu. Yêu cầu hợp lệ về quyền và ghi danh nhận phản hồi 409.
+ * @summary Kiểm tra yêu cầu chuyển bước học viên
  */
 export const transitionEnrollment = (
     id: string,
@@ -989,7 +991,7 @@ export const transitionEnrollment = (
 ) => {
       
       
-      return customInstance<EnrollmentResponse>(
+      return customInstance<unknown>(
       {url: `/api/v1/enrollments/${id}/transition`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: transitionRequest, signal
@@ -999,7 +1001,7 @@ export const transitionEnrollment = (
   
 
 
-export const getTransitionEnrollmentMutationOptions = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ErrorResponse,
+export const getTransitionEnrollmentMutationOptions = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ErrorResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof transitionEnrollment>>, TError,{id: string;data: TransitionRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof transitionEnrollment>>, TError,{id: string;data: TransitionRequest}, TContext> => {
 
@@ -1026,12 +1028,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type TransitionEnrollmentMutationResult = NonNullable<Awaited<ReturnType<typeof transitionEnrollment>>>
     export type TransitionEnrollmentMutationBody = TransitionRequest
-    export type TransitionEnrollmentMutationError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ErrorResponse
+    export type TransitionEnrollmentMutationError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ErrorResponse | PreconditionRequiredResponse
 
     /**
- * @summary Chuyển bước quy trình học viên
+ * @summary Kiểm tra yêu cầu chuyển bước học viên
  */
-export const useTransitionEnrollment = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ErrorResponse,
+export const useTransitionEnrollment = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ErrorResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof transitionEnrollment>>, TError,{id: string;data: TransitionRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof transitionEnrollment>>,
@@ -1164,7 +1166,7 @@ export const updateEnrollmentProgress = (
   
 
 
-export const getUpdateEnrollmentProgressMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const getUpdateEnrollmentProgressMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateEnrollmentProgress>>, TError,{id: string;data: UpdateProgressRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof updateEnrollmentProgress>>, TError,{id: string;data: UpdateProgressRequest}, TContext> => {
 
@@ -1191,12 +1193,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type UpdateEnrollmentProgressMutationResult = NonNullable<Awaited<ReturnType<typeof updateEnrollmentProgress>>>
     export type UpdateEnrollmentProgressMutationBody = UpdateProgressRequest
-    export type UpdateEnrollmentProgressMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+    export type UpdateEnrollmentProgressMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Nhập tay tiến độ ("Lưu tiến độ" — ORM-056)
  */
-export const useUpdateEnrollmentProgress = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const useUpdateEnrollmentProgress = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateEnrollmentProgress>>, TError,{id: string;data: UpdateProgressRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateEnrollmentProgress>>,
@@ -1330,7 +1332,7 @@ export const setSatisfaction = (
   
 
 
-export const getSetSatisfactionMutationOptions = <TError = ValidationErrorResponse | ForbiddenResponse | NotFoundResponse,
+export const getSetSatisfactionMutationOptions = <TError = ValidationErrorResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setSatisfaction>>, TError,{id: string;data: SatisfactionRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof setSatisfaction>>, TError,{id: string;data: SatisfactionRequest}, TContext> => {
 
@@ -1357,12 +1359,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type SetSatisfactionMutationResult = NonNullable<Awaited<ReturnType<typeof setSatisfaction>>>
     export type SetSatisfactionMutationBody = SatisfactionRequest
-    export type SetSatisfactionMutationError = ValidationErrorResponse | ForbiddenResponse | NotFoundResponse
+    export type SetSatisfactionMutationError = ValidationErrorResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Đánh giá mức độ hài lòng 1–5 (BC-06 §8)
  */
-export const useSetSatisfaction = <TError = ValidationErrorResponse | ForbiddenResponse | NotFoundResponse,
+export const useSetSatisfaction = <TError = ValidationErrorResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setSatisfaction>>, TError,{id: string;data: SatisfactionRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof setSatisfaction>>,
@@ -1394,7 +1396,7 @@ export const updateEnrollmentGplx = (
   
 
 
-export const getUpdateEnrollmentGplxMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const getUpdateEnrollmentGplxMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateEnrollmentGplx>>, TError,{id: string;data: UpdateEnrollmentGplxBody}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof updateEnrollmentGplx>>, TError,{id: string;data: UpdateEnrollmentGplxBody}, TContext> => {
 
@@ -1421,12 +1423,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type UpdateEnrollmentGplxMutationResult = NonNullable<Awaited<ReturnType<typeof updateEnrollmentGplx>>>
     export type UpdateEnrollmentGplxMutationBody = UpdateEnrollmentGplxBody
-    export type UpdateEnrollmentGplxMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+    export type UpdateEnrollmentGplxMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary PUT /enrollments/:id/gplx (V4 IV.8)
  */
-export const useUpdateEnrollmentGplx = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const useUpdateEnrollmentGplx = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateEnrollmentGplx>>, TError,{id: string;data: UpdateEnrollmentGplxBody}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateEnrollmentGplx>>,

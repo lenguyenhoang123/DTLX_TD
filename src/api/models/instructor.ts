@@ -21,6 +21,8 @@ import type { HistoryEntry } from './historyEntry';
 import type { InstructorCompliance } from './instructorCompliance';
 
 export interface Instructor {
+  /** Số phiên bản của dòng (trigger audit tăng khi nội dung đổi). */
+  readonly version?: number;
   id?: string;
   /** Mã giáo viên do Sở cấp. */
   code?: string;
@@ -39,6 +41,11 @@ export interface Instructor {
   investor_name?: string;
   /** Biển số xe được phân công (join — read-only). */
   vehicle_plate?: string;
+  /** Số học viên đang phụ trách: đếm DISTINCT student_id của
+enrollment chưa xoá đang học (workflow_step 3..8) theo
+instructor_id.
+ */
+  readonly student_count?: number;
   /** @nullable */
   cert_expires_at?: string | null;
   /** @nullable */

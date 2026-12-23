@@ -1,3 +1,4 @@
+import { maskStudentIdentity } from '@/lib/mask-student-identity';
 import { useEffect, useMemo, useRef, useState, type DragEvent, type FormEvent } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import {
@@ -12,7 +13,6 @@ import {
   FileText,
   Loader2,
   QrCode,
-  RefreshCw,
   Trash2,
   Upload,
   X,
@@ -31,6 +31,7 @@ import { appRoutes } from '@/configs/app-routes';
 import { copyTextToClipboard } from '@/lib/clipboard';
 import { cn } from '@/lib/utils';
 import { getErrorMessage } from '@/utils/error';
+import { MAX_DOC_SIZE_MB, prepareDocumentFile } from '@/components/features/admin/upload';
 import {
   V10LacBanner,
   V10Footer,
@@ -63,6 +64,7 @@ import {
   formatVnDate,
   formatVnDateTime,
   intakesForSelection,
+  intakeStatus,
   isCourseCompatibleWithProgram,
   isPdfFileOrUrl,
   isUpgradeClass,
@@ -161,7 +163,7 @@ function organizeProgramsForGrid(programs: readonly AdmissionProgram[]): {
 }
 
 const radioCard =
-  'flex cursor-pointer items-start gap-2 rounded-[10px] border border-[#DDE3EB] bg-white p-2.5 text-[13px] text-[#14202E] has-[:checked]:border-[#1565C0] has-[:checked]:bg-[#E8F1FC] [&_input]:mt-[3px]';
+  'flex cursor-pointer items-start gap-2 rounded-[10px] border border-border bg-white p-2.5 text-[13px] text-foreground has-[:checked]:border-primary has-[:checked]:bg-primary-soft [&_input]:mt-[3px]';
 
 function DocumentUploadSlot({
   slot,
@@ -192,7 +194,8 @@ function DocumentUploadSlot({
   onClear: (slot: DocSlot) => void;
   onPreview: (title: string, url: string, isPdf: boolean) => void;
 }) {
-  const inputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
 
   const effectiveUrl = localFile?.previewUrl || serverPreviewUrl;
@@ -212,9 +215,9 @@ function DocumentUploadSlot({
   return (
     <div
       className={cn(
-        'flex flex-col gap-2 rounded-[10px] border border-dashed border-[#B9C4D2] bg-[#FBFCFE] p-2.5',
-        ready && 'border-solid border-[#BFD8C6] bg-[#F4FAF6]',
-        dragging && 'border-solid border-[#1565C0] bg-[#E8F1FC]',
+        'flex flex-col gap-2 rounded-[10px] border border-dashed border-primary/35 bg-background p-2.5',
+        ready && 'border-solid border-success/30 bg-success-soft',
+        dragging && 'border-solid border-primary bg-primary-soft',
       )}
       onDragOver={(e) => {
         e.preventDefault();
@@ -229,18 +232,18 @@ function DocumentUploadSlot({
       <div className="text-[13px] font-semibold">
         {label}
         {required ? (
-          <span className="text-[#A3271A]"> *</span>
+          <span className="text-destructive"> *</span>
         ) : (
-          <span className="font-normal text-[#5A6676]"> (nộp sau được)</span>
+          <span className="font-normal text-muted-foreground"> (nộp sau được)</span>
         )}
         {ready && (
-          <span className="ml-1.5 align-middle text-[11px] font-semibold text-[#17703A]">
+          <span className="ml-1.5 align-middle text-[11px] font-semibold text-success">
             {localFile ? localFile.sizeLabel : 'Đã có'}
           </span>
         )}
       </div>
 
-      <div className="grid h-[110px] place-items-center overflow-hidden rounded-lg bg-[#EEF1F5] p-1 text-center text-xs text-[#5A6676]">
+      <div className="grid h-[110px] place-items-center overflow-hidden rounded-lg bg-muted p-1 text-center text-xs text-muted-foreground">
         {effectiveUrl && !effectiveIsPdf ? (
           <img
             src={effectiveUrl}
@@ -249,16 +252,16 @@ function DocumentUploadSlot({
           />
         ) : effectiveUrl && effectiveIsPdf ? (
           <span className="flex flex-col items-center gap-1">
-            <FileText size={24} className="text-[#1565C0]" />
-            <span className="max-w-full truncate px-1 font-semibold text-[#14202E]">
+            <FileText size={24} className="text-primary" />
+            <span className="max-w-full truncate px-1 font-semibold text-foreground">
               {effectiveName}
             </span>
             <span className="text-[11px]">Tệp PDF đã đính kèm</span>
           </span>
         ) : alreadyOnServer ? (
           <span className="flex flex-col items-center gap-1">
-            <CheckCircle2 size={22} className="text-[#17703A]" />
-            <span className="max-w-full truncate px-1 font-medium text-[#17703A]">
+            <CheckCircle2 size={22} className="text-success" />
+            <span className="max-w-full truncate px-1 font-medium text-success">
               {serverFileName || 'Đã có tệp trong hồ sơ'}
             </span>
           </span>
@@ -278,11 +281,24 @@ function DocumentUploadSlot({
       </div>
 
       <input
-        ref={inputRef}
+        ref={fileInputRef}
         type="file"
         accept="image/jpeg,image/png,image/webp,application/pdf,.pdf"
         className="sr-only"
-        aria-label={label}
+        aria-label={`Tải ảnh/tệp ${label}`}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) onSelectFile(slot, file);
+          e.target.value = '';
+        }}
+      />
+      <input
+        ref={cameraInputRef}
+        type="file"
+        accept="image/*"
+        capture={slot === 'anh' ? 'user' : 'environment'}
+        className="sr-only"
+        aria-label={`Chụp trực tiếp ${label}`}
         onChange={(e) => {
           const file = e.target.files?.[0];
           if (file) onSelectFile(slot, file);
@@ -290,15 +306,24 @@ function DocumentUploadSlot({
         }}
       />
 
-      <div className="flex items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5">
         <button
           type="button"
           className={cn(v10Btn, 'flex flex-1 items-center justify-center gap-1.5 px-2 py-1.5 text-xs')}
           disabled={busy}
-          onClick={() => inputRef.current?.click()}
+          onClick={() => fileInputRef.current?.click()}
         >
-          {ready ? <RefreshCw size={13} /> : <Camera size={13} />}
-          {ready ? 'Chụp lại' : 'Chụp / chọn ảnh'}
+          <Upload size={13} />
+          Tải ảnh/tệp
+        </button>
+        <button
+          type="button"
+          className={cn(v10Btn, 'flex flex-1 items-center justify-center gap-1.5 px-2 py-1.5 text-xs')}
+          disabled={busy}
+          onClick={() => cameraInputRef.current?.click()}
+        >
+          <Camera size={13} />
+          Chụp trực tiếp
         </button>
         {effectiveUrl && (
           <button
@@ -314,7 +339,7 @@ function DocumentUploadSlot({
         {localFile && (
           <button
             type="button"
-            className={cn(v10Btn, 'px-2 py-1.5 text-[#A3271A] hover:border-[#EBC3BC]')}
+            className={cn(v10Btn, 'px-2 py-1.5 text-destructive hover:border-destructive/30')}
             aria-label={`Xoá ${label}`}
             onClick={() => onClear(slot)}
           >
@@ -322,7 +347,7 @@ function DocumentUploadSlot({
           </button>
         )}
       </div>
-      <p className="-mt-1 text-[11px] leading-snug text-[#5A6676]">{hint}</p>
+      <p className="-mt-1 text-[11px] leading-snug text-muted-foreground">{hint}</p>
     </div>
   );
 }
@@ -344,10 +369,10 @@ function FieldV10({
     <label className={cn(v10Field, full && 'col-span-full')}>
       <span>
         {label}
-        {required && <span className="text-[#A3271A]"> *</span>}
+        {required && <span className="text-destructive"> *</span>}
       </span>
       {children}
-      {hint && <span className="text-xs font-normal text-[#5A6676]">{hint}</span>}
+      {hint && <span className="text-xs font-normal text-muted-foreground">{hint}</span>}
     </label>
   );
 }
@@ -367,13 +392,13 @@ export default function AdmissionsPage({
   const supplementMutation = useSupplementOnlineAdmission();
 
   const catalog = catalogQuery.data?.data;
-  const maxUploadMB = catalog?.max_upload_mb ?? 100;
+  const maxUploadMB = Math.min(catalog?.max_upload_mb ?? MAX_DOC_SIZE_MB, MAX_DOC_SIZE_MB);
 
   const campuses = useMemo(() => mapApiCampuses(catalog?.campuses), [catalog?.campuses]);
   const programs = useMemo(() => mapApiPrograms(catalog?.classes), [catalog?.classes]);
   const intakes = useMemo(
-    () => (catalog ? mapApiCoursesToIntakes(catalog.courses) : mapApiCoursesToIntakes()),
-    [catalog],
+    () => mapApiCoursesToIntakes(catalog?.courses),
+    [catalog?.courses],
   );
 
   const centerInfo = useMemo(() => {
@@ -475,7 +500,7 @@ export default function AdmissionsPage({
       const prog = programById(nextClass, pool);
       const opts = intakesForSelection(nextCampus, nextClass, todayIsoDate(), intakes, prog);
       const matchedOpt =
-        opts.find((o) => o.value === prev.intakeCode) ??
+        opts.find((o) => o.isOpen && o.value === prev.intakeCode) ??
         opts.find((o) => o.isOpen && o.value !== '') ??
         opts[opts.length - 1];
       return {
@@ -526,26 +551,6 @@ export default function AdmissionsPage({
   const programFee = (p: AdmissionProgram) =>
     p.tuitionFee ?? STATIC_FEES[p.licenseClass ?? p.id] ?? null;
 
-  // Rows + fees cho banner compact (đợt khai giảng từ catalog)
-  const bannerRows = useMemo(
-    () =>
-      [...intakes]
-        .sort((a, b) => a.openingDate.localeCompare(b.openingDate))
-        .map((i) => {
-          const prog =
-            programs.find((p) => isCourseCompatibleWithProgram(i.licenseClass, p)) ??
-            programById(i.licenseClass, programs);
-          return {
-            hangLbl: prog.shortLabel.replace(/^Hạng /, '') || i.licenseClass,
-            code: i.code,
-            cs: i.campus
-              ? campusById(i.campus, campuses).shortName
-              : i.name || 'Trung tâm',
-            kg: i.openingDate,
-          };
-        }),
-    [intakes, programs, campuses],
-  );
   const bannerFees = useMemo(
     () =>
       featuredPrograms.slice(0, 3).map((p) => ({
@@ -606,7 +611,7 @@ export default function AdmissionsPage({
     return true;
   };
 
-  const buildSelectedDocFile = (file: File): SelectedDocFile | null => {
+  const buildSelectedDocFile = async (file: File): Promise<SelectedDocFile | null> => {
     const maxBytes = maxUploadMB * 1024 * 1024;
     if (file.size > maxBytes) {
       toast.error(`Tệp "${file.name}" vượt quá giới hạn ${maxUploadMB} MB.`);
@@ -618,12 +623,22 @@ export default function AdmissionsPage({
       toast.error('Chỉ hỗ trợ tệp hình ảnh (JPG, PNG, WEBP) hoặc PDF.');
       return null;
     }
-    const previewUrl = URL.createObjectURL(file);
+    // Ảnh được thu nhỏ trước khi gửi; PDF và tệp khác giữ nguyên.
+    const prepared = await prepareDocumentFile(file);
+    if (!prepared) {
+      toast.error('Không đọc được tệp — vui lòng chọn lại.');
+      return null;
+    }
+    if (prepared.size > maxBytes) {
+      toast.error(`Tệp "${file.name}" vượt quá giới hạn ${maxUploadMB} MB sau khi nén.`);
+      return null;
+    }
+    const previewUrl = URL.createObjectURL(prepared);
     return {
-      file,
+      file: prepared,
       previewUrl,
       isPdf,
-      sizeLabel: formatFileSizeShort(file.size),
+      sizeLabel: formatFileSizeShort(prepared.size),
     };
   };
 
@@ -640,11 +655,12 @@ export default function AdmissionsPage({
 
   const handleQrImagePick = async (file: File | undefined) => {
     if (!file) return;
-    const wrapped = buildSelectedDocFile(file);
-    if (!wrapped) return;
+    // Khoá nút ngay khi bắt đầu nén để không gửi hồ sơ lúc ảnh chưa sẵn sàng.
     setBusySlot('qr');
     setQrNotice(null);
     try {
+      const wrapped = await buildSelectedDocFile(file);
+      if (!wrapped) return;
       setDocFiles((prev) => {
         if (prev.cccdT?.previewUrl.startsWith('blob:'))
           URL.revokeObjectURL(prev.cccdT.previewUrl);
@@ -675,10 +691,10 @@ export default function AdmissionsPage({
     file: File,
     target: 'apply' | 'supplement' = 'apply',
   ) => {
-    const wrapped = buildSelectedDocFile(file);
-    if (!wrapped) return;
     setBusySlot(slot);
     try {
+      const wrapped = await buildSelectedDocFile(file);
+      if (!wrapped) return;
       if (target === 'apply') {
         setDocFiles((prev) => {
           if (prev[slot]?.previewUrl.startsWith('blob:')) {
@@ -745,6 +761,10 @@ export default function AdmissionsPage({
 
   const handleSubmitApplication = async (event: FormEvent) => {
     event.preventDefault();
+    if (form.intakeCode && !intakeOptions.some((opt) => opt.value === form.intakeCode && opt.isOpen)) {
+      setFormError('Khoá đã chọn đã ngừng nhận hồ sơ. Vui lòng chọn khoá khác.');
+      return;
+    }
     const uploadedSet = new Set(
       (Object.keys(docFiles) as DocSlot[]).filter((key) => Boolean(docFiles[key])),
     );
@@ -767,7 +787,7 @@ export default function AdmissionsPage({
     fd.append('full_name', form.fullName.trim().replace(/\s+/g, ' '));
     fd.append('date_of_birth', form.birthDate);
     fd.append('gender', form.gender);
-    fd.append('cccd_number', digitsOnly(form.cccd));
+    fd.append('cccd_number', form.cccd.trim());
     if (form.cccdIssueDate) fd.append('cccd_issued_at', form.cccdIssueDate);
     fd.append('phone', digitsOnly(form.phone));
     if (form.email.trim()) fd.append('email', form.email.trim());
@@ -880,13 +900,14 @@ export default function AdmissionsPage({
   const submitText = submitMutation.isPending ? 'Đang gửi hồ sơ...' : 'Gửi hồ sơ';
 
   return (
-    <div className="min-h-screen bg-[#F3F6FA] font-sans text-[14px] leading-[1.45] text-[#14202E]">
+    <div className="min-h-screen bg-background font-sans text-[14px] leading-[1.45] text-foreground">
       <V10LacBanner
         compact
         side="photos"
         bg={activeTab === 'lookup' ? 'daxe' : 'xe'}
         pos={activeTab === 'lookup' ? 'center 40%' : 'center 65%'}
-        rows={bannerRows}
+        catalog={catalog}
+        catalogError={catalogQuery.isError}
         fees={bannerFees}
       />
 
@@ -895,11 +916,11 @@ export default function AdmissionsPage({
           /* ============ Màn xác nhận đã gửi ============ */
           <div className="mx-auto max-w-[640px] px-4 py-[18px] pb-[34px]">
             <div className={cn(v10Card, 'px-5 py-7 text-center')}>
-              <div className="mx-auto mb-2.5 grid h-14 w-14 place-items-center rounded-full bg-[#E3F4E8] text-[#17703A]">
+              <div className="mx-auto mb-2.5 grid h-14 w-14 place-items-center rounded-full bg-success-soft text-success">
                 <Check size={30} />
               </div>
               <h1 className="text-[22px] font-bold">Đã gửi hồ sơ</h1>
-              <p className="text-[#5A6676]">
+              <p className="text-muted-foreground">
                 Trung tâm đã nhận hồ sơ của <b>{submittedReceipt.full_name}</b> –{' '}
                 {submittedReceipt.training_class_name ||
                   programById(submittedReceipt.training_class_code, programs).label}
@@ -908,9 +929,9 @@ export default function AdmissionsPage({
                   : ''}
                 .
               </p>
-              <div className="mt-3.5 text-[13px] text-[#5A6676]">Mã hồ sơ</div>
+              <div className="mt-3.5 text-[13px] text-muted-foreground">Mã hồ sơ</div>
               <div className="flex items-center justify-center gap-3">
-                <span className="text-[30px] font-bold tracking-[0.04em] text-[#0D47A1]">
+                <span className="text-[30px] font-bold tracking-[0.04em] text-primary-dark">
                   {submittedReceipt.code}
                 </span>
                 <button
@@ -929,7 +950,7 @@ export default function AdmissionsPage({
                 Ghi lại mã này kèm <b>4 số cuối căn cước</b> (
                 {submittedReceipt.cccd_last4 || digitsOnly(form.cccd).slice(-4)}) để tra cứu.
                 Văn phòng tuyển sinh sẽ gọi số{' '}
-                <b>{submittedReceipt.phone || digitsOnly(form.phone)}</b> để hẹn nộp bản giấy
+                <b>{maskStudentIdentity(submittedReceipt.phone || form.phone)}</b> để hẹn nộp bản giấy
                 và đóng học phí.
               </p>
               <div className="mt-4 flex flex-wrap justify-center gap-2">
@@ -974,13 +995,13 @@ export default function AdmissionsPage({
               <div className={v10Card}>
                 <h1 className="text-[22px] font-bold">Đăng ký học lái xe ô tô</h1>
                 {centerInfo.slogan && (
-                  <p className="-mx-0 -mt-1 mb-1.5 font-semibold italic text-[#0D47A1]">
+                  <p className="-mx-0 -mt-1 mb-1.5 font-semibold italic text-primary-dark">
                     {centerInfo.slogan}
                   </p>
                 )}
-                <p className="mt-0 text-[#5A6676]">
+                <p className="mt-0 text-muted-foreground">
                   Điền thông tin và chụp ảnh giấy tờ bằng điện thoại. Mục có dấu{' '}
-                  <span className="font-bold text-[#A3271A]">*</span> là bắt buộc. Hồ sơ gửi
+                  <span className="font-bold text-destructive">*</span> là bắt buộc. Hồ sơ gửi
                   đi được trung tâm kiểm tra, duyệt rồi chuyển vào phần mềm quản lý đào
                   tạo, bạn không phải khai lại.
                 </p>
@@ -1011,7 +1032,7 @@ export default function AdmissionsPage({
                           <span>
                             <b>{campus.name}</b>
                             <br />
-                            <span className="text-[#5A6676]">
+                            <span className="text-muted-foreground">
                               {campus.address}
                               <br />
                               ĐT: {campus.phone}
@@ -1022,7 +1043,7 @@ export default function AdmissionsPage({
                     </div>
 
                     {campusPrograms.length === 0 ? (
-                      <p className="mt-2.5 rounded-[10px] border border-[#F1D3A6] bg-[#FFF2DF] p-3 text-xs text-[#8A4B08]">
+                      <p className="mt-2.5 rounded-[10px] border border-warning/30 bg-warning-soft p-3 text-xs text-warning">
                         Nơi ghi danh này hiện chưa cấu hình hạng mở đăng ký trực tuyến. Vui
                         lòng chọn cơ sở ghi danh khác hoặc liên hệ trực tiếp số điện thoại
                         văn phòng.
@@ -1052,12 +1073,12 @@ export default function AdmissionsPage({
                               {programFee(program) != null ? (
                                 <>
                                   Học phí{' '}
-                                  <span className="text-[15px] font-bold text-[#A3271A]">
+                                  <span className="text-[15px] font-bold text-destructive">
                                     {feeText(programFee(program))}
                                   </span>
                                 </>
                               ) : (
-                                <span className="text-[#5A6676]">
+                                <span className="text-muted-foreground">
                                   {program.vehicle} · {program.duration}
                                 </span>
                               )}
@@ -1068,13 +1089,13 @@ export default function AdmissionsPage({
                     )}
 
                     {extraPrograms.length > 0 && (
-                      <div className="mt-2.5 rounded-[10px] border border-[#DDE3EB] bg-[#FBFCFE] p-3">
+                      <div className="mt-2.5 rounded-[10px] border border-border bg-background p-3">
                         <div className="grid items-center gap-2 sm:grid-cols-[1fr_auto]">
                           <div>
                             <span className="text-xs font-semibold">
                               Hạng đào tạo / nâng hạng chi tiết khác
                             </span>
-                            <p className="m-0 text-[11.5px] text-[#5A6676]">
+                            <p className="m-0 text-[11.5px] text-muted-foreground">
                               Chọn nếu bạn đăng ký các cặp nâng hạng cụ thể (B-C1, B-BE,
                               B-D2, C1-D2...)
                             </p>
@@ -1099,7 +1120,7 @@ export default function AdmissionsPage({
                           </select>
                         </div>
                         {selectedExtraProgram && (
-                          <p className="mb-0 mt-2 rounded-lg border border-[#BFE0C9] bg-[#E3F4E8] px-3 py-1.5 text-xs text-[#17703A]">
+                          <p className="mb-0 mt-2 rounded-lg border border-success/30 bg-success-soft px-3 py-1.5 text-xs text-success">
                             Đang chọn: <strong>{selectedExtraProgram.label}</strong> ·{' '}
                             {selectedExtraProgram.curriculum || selectedExtraProgram.duration}
                           </p>
@@ -1107,7 +1128,7 @@ export default function AdmissionsPage({
                       </div>
                     )}
 
-                    <p className="mb-0 mt-2 text-xs text-[#5A6676]">
+                    <p className="mb-0 mt-2 text-xs text-muted-foreground">
                       Hạng D (và C, D1, D2) theo Luật Trật tự, an toàn giao thông đường bộ
                       2024 là hạng nâng hạng: cần có giấy phép lái xe hạng thấp hơn, đủ độ
                       tuổi (<b>{selectedProgram.minAge ?? 18} tuổi</b> đối với hạng đang
@@ -1117,11 +1138,14 @@ export default function AdmissionsPage({
                     <div className="mt-2.5 grid grid-cols-2 gap-2.5 max-[600px]:grid-cols-1">
                       <FieldV10 label="Khoá học" required>
                         <select
+                          aria-label="Khoá học"
                           className={v10Input}
                           value={form.intakeCode}
+                          disabled={!catalog}
                           onChange={(e) => {
                             const nextVal = e.target.value;
-                            const opt = intakeOptions.find((o) => o.value === nextVal);
+                            const opt = intakeOptions.find((o) => o.value === nextVal && o.isOpen);
+                            if (!opt) return;
                             setForm((prev) => ({
                               ...prev,
                               intakeCode: nextVal,
@@ -1130,7 +1154,7 @@ export default function AdmissionsPage({
                           }}
                         >
                           {intakeOptions.map((opt) => (
-                            <option key={opt.value || 'next'} value={opt.value}>
+                            <option key={opt.value || 'next'} value={opt.value} disabled={!opt.isOpen}>
                               {opt.label}
                             </option>
                           ))}
@@ -1256,15 +1280,15 @@ export default function AdmissionsPage({
                   </div>
 
                   {/* BƯỚC 2 */}
-                  <div className="mt-[18px] border-t border-[#DDE3EB] pt-3.5">
+                  <div className="mt-[18px] border-t border-border pt-3.5">
                     <V10StepHead n={2}>Thông tin cá nhân</V10StepHead>
 
-                    <div className="mb-3.5 mt-2.5 space-y-2.5 rounded-[10px] border border-[#DDE3EB] bg-[#FBFCFE] p-3">
+                    <div className="mb-3.5 mt-2.5 space-y-2.5 rounded-[10px] border border-border bg-background p-3">
                       <div className="flex items-center gap-2 text-[13px] font-semibold">
                         <QrCode size={18} aria-hidden="true" />
                         Điền nhanh từ mã QR căn cước
                       </div>
-                      <p className="m-0 text-xs text-[#5A6676]">
+                      <p className="m-0 text-xs text-muted-foreground">
                         Chọn ảnh có mã QR rõ nét hoặc dán dữ liệu từ máy quét. Mã QR được
                         đọc trên thiết bị này, không phải xác thực danh tính. Hãy dùng ảnh đầy đủ mặt trước căn cước, rõ mã QR, để ảnh hồ sơ cũng hợp lệ.
                       </p>
@@ -1314,8 +1338,8 @@ export default function AdmissionsPage({
                           className={cn(
                             'm-0 rounded-md p-2 text-xs',
                             qrNotice.tone === 'ok'
-                              ? 'bg-[#E3F4E8] text-[#17703A]'
-                              : 'bg-[#FFF2DF] text-[#8A4B08]',
+                              ? 'bg-success-soft text-success'
+                              : 'bg-warning-soft text-warning',
                           )}
                         >
                           {qrNotice.text}
@@ -1375,6 +1399,8 @@ export default function AdmissionsPage({
                       </FieldV10>
                       <FieldV10 label="Số căn cước (12 số)" required>
                         <input
+                          type="password"
+                          autoComplete="off"
                           inputMode="numeric"
                           maxLength={15}
                           className={v10Input}
@@ -1398,9 +1424,9 @@ export default function AdmissionsPage({
                       </FieldV10>
                       <FieldV10 label="Số điện thoại" required>
                         <input
-                          type="tel"
+                          type="password"
                           inputMode="tel"
-                          autoComplete="tel"
+                          autoComplete="off"
                           className={v10Input}
                           placeholder="0900 000 000"
                           value={form.phone}
@@ -1433,7 +1459,7 @@ export default function AdmissionsPage({
                       </FieldV10>
 
                       {healthCheckExpiryWarning && (
-                        <p className="col-span-full m-0 rounded-lg border border-[#F1D3A6] bg-[#FFF2DF] px-3 py-2 text-xs text-[#8A4B08]">
+                        <p className="col-span-full m-0 rounded-lg border border-warning/30 bg-warning-soft px-3 py-2 text-xs text-warning">
                           {healthCheckExpiryWarning}
                         </p>
                       )}
@@ -1473,9 +1499,9 @@ export default function AdmissionsPage({
                   </div>
 
                   {/* BƯỚC 3 */}
-                  <div className="mt-[18px] border-t border-[#DDE3EB] pt-3.5">
+                  <div className="mt-[18px] border-t border-border pt-3.5">
                     <V10StepHead n={3}>Ảnh giấy tờ</V10StepHead>
-                    <p className="-mt-1 text-[13px] text-[#5A6676]">
+                    <p className="-mt-1 text-[13px] text-muted-foreground">
                       Chụp rõ, đủ 4 góc, không loá. Hỗ trợ ảnh (JPG, PNG, WEBP) hoặc PDF tối
                       đa <b>{maxUploadMB} MB</b>/tệp — kéo thả hoặc bấm chọn.
                     </p>
@@ -1489,7 +1515,7 @@ export default function AdmissionsPage({
                           hint={doc.hint}
                           localFile={docFiles[doc.slot]}
                           maxUploadMB={maxUploadMB}
-                          busy={busySlot === doc.slot || submitMutation.isPending}
+                          busy={busySlot !== null || submitMutation.isPending}
                           onSelectFile={(slot, file) => void handlePickDocFile(slot, file)}
                           onClear={(slot) => clearSlotFile(slot, 'apply')}
                           onPreview={handlePreviewFile}
@@ -1499,9 +1525,9 @@ export default function AdmissionsPage({
                   </div>
 
                   {/* BƯỚC 4 */}
-                  <div className="mt-[18px] border-t border-[#DDE3EB] pt-3.5">
+                  <div className="mt-[18px] border-t border-border pt-3.5">
                     <V10StepHead n={4}>Cam kết</V10StepHead>
-                    <label className="mt-2 flex items-start gap-1.5 text-[13px] text-[#14202E]">
+                    <label className="mt-2 flex items-start gap-1.5 text-[13px] text-foreground">
                       <input
                         type="checkbox"
                         className="mt-[3px] w-auto"
@@ -1522,7 +1548,7 @@ export default function AdmissionsPage({
                       <div
                         ref={errorBannerRef}
                         role="alert"
-                        className="mt-3 flex items-start gap-2.5 rounded-[10px] border border-[#EBC3BC] bg-[#FCE7E3] p-3 text-[13px] font-medium text-[#A3271A]"
+                        className="mt-3 flex items-start gap-2.5 rounded-[10px] border border-destructive/30 bg-destructive-soft p-3 text-[13px] font-medium text-destructive"
                       >
                         <AlertTriangle size={17} className="mt-0.5 shrink-0" />
                         <span>{formError}</span>
@@ -1532,7 +1558,7 @@ export default function AdmissionsPage({
                     <button
                       type="submit"
                       className={cn(v10BtnPri, 'mt-3.5 w-full p-3 text-[15px] font-bold')}
-                      disabled={submitMutation.isPending}
+                      disabled={busySlot !== null || submitMutation.isPending}
                     >
                       {submitText}
                     </button>
@@ -1543,7 +1569,7 @@ export default function AdmissionsPage({
               {/* Cột phải */}
               <div>
                 <div className={v10Card}>
-                  <h2 className="text-base font-semibold">Thông báo tuyển sinh</h2>
+                  <h2 id="thong-bao-tuyen-sinh" className="text-base font-semibold">Thông báo tuyển sinh</h2>
                   {campuses.map((campus) => {
                     const campusProgramsForCard = programsForCampus(
                       campus.id,
@@ -1567,15 +1593,15 @@ export default function AdmissionsPage({
                     return (
                       <div
                         key={campus.id}
-                        className="mb-2.5 rounded-xl border border-[#DDE3EB] bg-white p-3"
+                        className="mb-2.5 rounded-xl border border-border bg-white p-3"
                       >
-                        <b className="text-[#0D47A1]">{campus.name}</b>
-                        <div className="text-[12.5px] text-[#5A6676]">{campus.address}</div>
+                        <b className="text-primary-dark">{campus.name}</b>
+                        <div className="text-[12.5px] text-muted-foreground">{campus.address}</div>
                         <div className="mb-1 text-[12.5px]">
                           ĐT:{' '}
                           <a
                             href={`tel:${digitsOnly(campus.phone.split('·')[0])}`}
-                            className="text-[#1565C0]"
+                            className="text-primary"
                           >
                             {campus.phone}
                           </a>
@@ -1588,15 +1614,14 @@ export default function AdmissionsPage({
                           return (
                             <div
                               key={`${campus.id}-${course.code}`}
-                              className="flex items-center justify-between gap-2 border-t border-dashed border-[#DDE3EB] py-1.5 text-[13px]"
+                              className="flex items-center justify-between gap-2 border-t border-dashed border-border py-1.5 text-[13px]"
                             >
                               <span>
                                 {matchedProg.shortLabel} · <b>{course.code}</b>
                               </span>
                               <span>
-                                {course.openingDate
-                                  ? vnDate(course.openingDate)
-                                  : 'Đang mở'}
+                                {intakeStatus(course) ||
+                                  (course.openingDate ? vnDate(course.openingDate) : 'Đang nhận hồ sơ')}
                               </span>
                             </div>
                           );
@@ -1610,16 +1635,16 @@ export default function AdmissionsPage({
                       .slice(0, 4)
                       .map((p) => (
                         <div key={p.id}>
-                          <div className="text-[12.5px] text-[#5A6676]">
+                          <div className="text-[12.5px] text-muted-foreground">
                             Học phí {p.shortLabel.replace(/^Hạng /, 'hạng ')}
                           </div>
-                          <div className="text-[20px] font-bold text-[#A3271A]">
+                          <div className="text-[20px] font-bold text-destructive">
                             {feeText(programFee(p))}
                           </div>
                         </div>
                       ))}
                   </div>
-                  <p className="mb-0 mt-2 text-[12.5px] text-[#5A6676]">{centerInfo.note}</p>
+                  <p className="mb-0 mt-2 text-[12.5px] text-muted-foreground">{centerInfo.note}</p>
                 </div>
 
                 <div className={cn(v10Card, 'mt-3 p-2.5')}>
@@ -1634,7 +1659,7 @@ export default function AdmissionsPage({
                       />
                     ))}
                   </div>
-                  <div className="mt-1.5 text-xs text-[#5A6676]">
+                  <div className="mt-1.5 text-xs text-muted-foreground">
                     Phòng tuyển sinh, sân tập sa hình và xe tập lái của trung tâm
                   </div>
                 </div>
@@ -1651,7 +1676,7 @@ export default function AdmissionsPage({
 
                 <div className={cn(v10Card, 'mt-3')}>
                   <h2 className="mb-2 flex items-center gap-2 text-base font-semibold">
-                    <ClipboardCheck size={17} className="text-[#1565C0]" />
+                    <ClipboardCheck size={17} className="text-primary" />
                     Sau khi gửi
                   </h2>
                   <V10Steps
@@ -1675,7 +1700,7 @@ export default function AdmissionsPage({
         <div className="mx-auto max-w-[820px] px-4 py-[18px] pb-[34px]">
           <div className={v10Card}>
             <h1 className="text-[22px] font-bold">Tra cứu hồ sơ</h1>
-            <p className="mt-0 text-[#5A6676]">
+            <p className="mt-0 text-muted-foreground">
               Nhập mã hồ sơ nhận được khi gửi và 4 số cuối căn cước.
             </p>
             <form
@@ -1710,14 +1735,14 @@ export default function AdmissionsPage({
             </form>
 
             {recentRef && (
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[#C7DAF5] bg-[#E8F1FC] px-3 py-2 text-xs text-[#14202E]">
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-primary/25 bg-primary-soft px-3 py-2 text-xs text-foreground">
                 <span>
                   Hồ sơ bạn vừa nộp: mã <b>{recentRef.code}</b> ({recentRef.fullName}), 4 số
                   cuối <b>{recentRef.cccdLast4}</b>
                 </span>
                 <button
                   type="button"
-                  className="text-xs font-bold text-[#1565C0]"
+                  className="text-xs font-bold text-primary"
                   onClick={() => {
                     setLookupCode(recentRef.code);
                     setLookupLast4(recentRef.cccdLast4);
@@ -1732,7 +1757,7 @@ export default function AdmissionsPage({
             {lookupError && (
               <p
                 role="alert"
-                className="mt-3 rounded-[10px] border border-[#EBC3BC] bg-[#FCE7E3] px-3 py-2.5 text-[13px] font-medium text-[#A3271A]"
+                className="mt-3 rounded-[10px] border border-destructive/30 bg-destructive-soft px-3 py-2.5 text-[13px] font-medium text-destructive"
               >
                 {lookupError}
               </p>
@@ -1810,19 +1835,19 @@ export default function AdmissionsPage({
                 <div className={cn(v10Card, 'mt-3.5')}>
                   <div className="flex flex-wrap items-start justify-between gap-2.5">
                     <div>
-                      <div className="text-[12.5px] text-[#5A6676]">
+                      <div className="text-[12.5px] text-muted-foreground">
                         Hồ sơ {foundLookup.code} · gửi{' '}
                         {formatVnDateTime(foundLookup.created_at)}
                       </div>
                       <h2 className="my-0.5 text-xl font-bold">{foundLookup.full_name}</h2>
-                      <div className="text-[13px] text-[#5A6676]">
+                      <div className="text-[13px] text-muted-foreground">
                         {foundLookup.training_class_name ||
                           programById(foundLookup.training_class_code, programs).label}
                         {courseLabel} · {lookupCampus.name}
                       </div>
                       {(foundLookup.existing_license_class ||
                         foundLookup.existing_license_no) && (
-                        <p className="mb-0 mt-1 text-xs font-medium text-[#14202E]">
+                        <p className="mb-0 mt-1 text-xs font-medium text-foreground">
                           GPLX đã có:{' '}
                           {foundLookup.existing_license_class
                             ? `Hạng ${foundLookup.existing_license_class}`
@@ -1848,7 +1873,7 @@ export default function AdmissionsPage({
                   )}
 
                   {foundLookup.status === 'NEED_SUPPLEMENT' && (
-                    <div className="mt-2.5 rounded-[10px] border border-[#F1D3A6] bg-[#FFF2DF] p-2.5 text-[13px] text-[#8A4B08]">
+                    <div className="mt-2.5 rounded-[10px] border border-warning/30 bg-warning-soft p-2.5 text-[13px] text-warning">
                       <b>Trung tâm đề nghị bổ sung:</b>{' '}
                       {foundLookup.supplement_request ||
                         foundLookup.review_note ||
@@ -1857,27 +1882,27 @@ export default function AdmissionsPage({
                   )}
 
                   {foundLookup.status === 'SUPPLEMENTED' && (
-                    <div className="mt-2.5 rounded-[10px] border border-[#C7DAF5] bg-[#E8F1FC] p-2.5 text-[13px]">
+                    <div className="mt-2.5 rounded-[10px] border border-primary/25 bg-primary-soft p-2.5 text-[13px]">
                       Trung tâm đã nhận được thông tin bổ sung của bạn và đang kiểm tra lại.
                     </div>
                   )}
 
                   {foundLookup.status === 'REVIEWING' && (
-                    <div className="mt-2.5 rounded-[10px] border border-[#C7DAF5] bg-[#E8F1FC] p-2.5 text-[13px]">
+                    <div className="mt-2.5 rounded-[10px] border border-primary/25 bg-primary-soft p-2.5 text-[13px]">
                       Bộ phận tuyển sinh đang kiểm tra thông tin và tệp giấy tờ hồ sơ của
                       bạn.
                     </div>
                   )}
 
                   {foundLookup.status === 'APPROVED' && (
-                    <div className="mt-2.5 rounded-[10px] border border-[#C7DAF5] bg-[#E8F1FC] p-2.5 text-[13px]">
+                    <div className="mt-2.5 rounded-[10px] border border-primary/25 bg-primary-soft p-2.5 text-[13px]">
                       Hồ sơ đã được duyệt. Văn phòng tuyển sinh sẽ gọi hẹn nộp bản giấy,
                       đóng học phí và báo lịch khai giảng.
                     </div>
                   )}
 
                   {foundLookup.status === 'ENROLLED' && (
-                    <div className="mt-2.5 rounded-[10px] border border-[#C7DAF5] bg-[#E8F1FC] p-2.5 text-[13px]">
+                    <div className="mt-2.5 rounded-[10px] border border-primary/25 bg-primary-soft p-2.5 text-[13px]">
                       Đã tiếp nhận vào{' '}
                       <b>
                         {foundLookup.course_name ||
@@ -1889,7 +1914,7 @@ export default function AdmissionsPage({
                   )}
 
                   {foundLookup.status === 'REJECTED' && (
-                    <div className="mt-2.5 rounded-[10px] border border-[#F1D3A6] bg-[#FFF2DF] p-2.5 text-[13px] text-[#8A4B08]">
+                    <div className="mt-2.5 rounded-[10px] border border-warning/30 bg-warning-soft p-2.5 text-[13px] text-warning">
                       Hồ sơ chưa được tiếp nhận:{' '}
                       {foundLookup.rejection_reason || foundLookup.review_note}. Liên hệ{' '}
                       <a
@@ -1905,7 +1930,7 @@ export default function AdmissionsPage({
                   {foundLookup.can_supplement &&
                     foundLookup.status !== 'NEED_SUPPLEMENT' &&
                     !showOptionalSupplementBox && (
-                      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[#DDE3EB] bg-[#FBFCFE] px-3 py-2.5 text-xs text-[#5A6676]">
+                      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-border bg-background px-3 py-2.5 text-xs text-muted-foreground">
                         <span>
                           Bạn muốn gửi thêm Giấy khám sức khoẻ, Đơn đề nghị hoặc cập nhật
                           lại ảnh giấy tờ?
@@ -1927,8 +1952,8 @@ export default function AdmissionsPage({
                       className={cn(
                         'mt-2.5 space-y-3 rounded-[10px] border p-3',
                         foundLookup.status === 'NEED_SUPPLEMENT'
-                          ? 'border-[#F1D3A6] bg-[#FFF2DF]/40'
-                          : 'border-[#DDE3EB] bg-[#FBFCFE]',
+                          ? 'border-warning/30 bg-warning-soft/40'
+                          : 'border-border bg-background',
                       )}
                     >
                       <div className="grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-2.5">
@@ -1944,7 +1969,7 @@ export default function AdmissionsPage({
                             serverFileName={serverDoc.file_name}
                             alreadyOnServer={serverDoc.uploaded}
                             maxUploadMB={maxUploadMB}
-                            busy={busySlot === slot || supplementMutation.isPending}
+                            busy={busySlot !== null || supplementMutation.isPending}
                             onSelectFile={(s, file) =>
                               void handlePickDocFile(s, file, 'supplement')
                             }
@@ -1976,7 +2001,7 @@ export default function AdmissionsPage({
                         <button
                           type="submit"
                           className={v10BtnPri}
-                          disabled={supplementMutation.isPending}
+                          disabled={busySlot !== null || supplementMutation.isPending}
                         >
                           {supplementMutation.isPending ? (
                             <>
@@ -1992,20 +2017,20 @@ export default function AdmissionsPage({
                   )}
 
                   {foundLookup.history.length > 0 && (
-                    <div className="mt-3.5 border-t border-[#DDE3EB] pt-3.5">
-                      <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-[#5A6676]">
+                    <div className="mt-3.5 border-t border-border pt-3.5">
+                      <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
                         Lịch sử xử lý
                       </h4>
                       {[...foundLookup.history].reverse().map((entry, idx) => (
                         <div
                           key={`${entry.at}-${idx}`}
-                          className="border-b border-dashed border-[#DDE3EB] py-1.5 text-[13px] last:border-0"
+                          className="border-b border-dashed border-border py-1.5 text-[13px] last:border-0"
                         >
                           <b>{entry.actor}</b>{' '}
-                          <span className="text-xs text-[#5A6676]">
+                          <span className="text-xs text-muted-foreground">
                             {formatVnDateTime(entry.at)}
                           </span>
-                          <p className="m-0 mt-0.5 text-[#14202E]">{entry.action}</p>
+                          <p className="m-0 mt-0.5 text-foreground">{entry.action}</p>
                         </div>
                       ))}
                     </div>

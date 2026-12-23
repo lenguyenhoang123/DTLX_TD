@@ -17,7 +17,9 @@ import type { SettingKey } from './settingKey';
 import type { SettingResponseDataValue } from './settingResponseDataValue';
 
 export type SettingResponseData = {
+  id?: string;
   key?: SettingKey;
+  readonly version?: number;
   value?: SettingResponseDataValue;
   /** @nullable */
   description?: string | null;

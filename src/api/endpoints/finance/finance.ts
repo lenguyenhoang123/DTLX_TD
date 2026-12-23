@@ -36,6 +36,8 @@ import type {
   ApprovalPreview200,
   ApprovalPreviewParams,
   ApproveVoucher200,
+  AttachVoucherPaymentProof200,
+  AttachVoucherPaymentProofBody,
   BadRequestResponse,
   ConflictResponse,
   CreateInvoiceRequest,
@@ -80,6 +82,7 @@ import type {
   PaymentRequest,
   PeriodFinanceReport200,
   PeriodFinanceReportParams,
+  PreconditionRequiredResponse,
   ReconcileExamFeesParams,
   ReconcileResponse,
   RefundSubmission200,
@@ -95,13 +98,20 @@ import type {
   SavePayrollRosterBody,
   SubmissionListResponse,
   SubmissionPreviewResponse,
+  SubmissionProofUrlParams,
   SubmissionResponse,
   TransactionListResponse,
   TransactionResponse,
   UnauthorizedResponse,
   UploadInvoiceFileBody,
+  UploadSubmissionProof200,
+  UploadSubmissionProofBody,
+  UploadVoucherProof200,
+  UploadVoucherProofBody,
   UploadYardProof200,
   UploadYardProofBody,
+  VersionConflictResponse,
+  VoucherProofUrlParams,
   YardBookingListResponse,
   YardBookingResponse,
   YardFeeSummaryResponse,
@@ -216,6 +226,8 @@ CONFIGURATION_REQUIRED). Rỗng → legacy: amount =
 fee_per_student (fees.schedule.SUBMISSION_FEE) × số hồ sơ.
 Mọi enrollment phải thuộc đúng NĐT+khóa và chưa nằm trong
 phiếu khác còn hiệu lực.
+Khi khóa đã chốt phân bổ, trả 409 nếu số hồ sơ vượt số còn
+được nộp của nhà đầu tư hoặc nhà đầu tư chưa được phân bổ.
  * @summary Tạo phiếu nộp hồ sơ (finance:write)
  */
 export const createSubmission = (
@@ -551,7 +563,7 @@ export const paySubmission = (
   
 
 
-export const getPaySubmissionMutationOptions = <TError = ForbiddenResponse | ConflictResponse,
+export const getPaySubmissionMutationOptions = <TError = ForbiddenResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof paySubmission>>, TError,{id: string;data: PaymentRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof paySubmission>>, TError,{id: string;data: PaymentRequest}, TContext> => {
 
@@ -578,12 +590,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type PaySubmissionMutationResult = NonNullable<Awaited<ReturnType<typeof paySubmission>>>
     export type PaySubmissionMutationBody = PaymentRequest
-    export type PaySubmissionMutationError = ForbiddenResponse | ConflictResponse
+    export type PaySubmissionMutationError = ForbiddenResponse | ConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Ghi nhận thu tiền vào phiếu (idempotent theo reference)
  */
-export const usePaySubmission = <TError = ForbiddenResponse | ConflictResponse,
+export const usePaySubmission = <TError = ForbiddenResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof paySubmission>>, TError,{id: string;data: PaymentRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof paySubmission>>,
@@ -597,6 +609,181 @@ export const usePaySubmission = <TError = ForbiddenResponse | ConflictResponse,
       return useMutation(mutationOptions, queryClient);
     }
     /**
+ * @summary Tải ảnh chứng từ chuyển khoản của phiếu nộp hồ sơ lên MinIO
+(tối đa 10 MB, kiểm nội dung tệp thật) — trả file_key để đính
+vào PaymentRequest.proof_key khi ghi thu/hoàn tiền. Upload
+trước, đính kèm sau (orphan nếu huỷ).
+ */
+export const uploadSubmissionProof = (
+    id: string,
+    uploadSubmissionProofBody: UploadSubmissionProofBody,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      const formData = new FormData();
+formData.append(`file`, uploadSubmissionProofBody.file)
+
+      return customInstance<UploadSubmissionProof200>(
+      {url: `/api/v1/finance/submissions/${id}/proof`, method: 'POST',
+      headers: {'Content-Type': 'multipart/form-data', },
+       data: formData, signal
+    },
+      options);
+    }
+  
+
+
+export const getUploadSubmissionProofMutationOptions = <TError = BadRequestResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadSubmissionProof>>, TError,{id: string;data: UploadSubmissionProofBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof uploadSubmissionProof>>, TError,{id: string;data: UploadSubmissionProofBody}, TContext> => {
+
+const mutationKey = ['uploadSubmissionProof'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof uploadSubmissionProof>>, {id: string;data: UploadSubmissionProofBody}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  uploadSubmissionProof(id,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UploadSubmissionProofMutationResult = NonNullable<Awaited<ReturnType<typeof uploadSubmissionProof>>>
+    export type UploadSubmissionProofMutationBody = UploadSubmissionProofBody
+    export type UploadSubmissionProofMutationError = BadRequestResponse | ForbiddenResponse | NotFoundResponse
+
+    /**
+ * @summary Tải ảnh chứng từ chuyển khoản của phiếu nộp hồ sơ lên MinIO
+(tối đa 10 MB, kiểm nội dung tệp thật) — trả file_key để đính
+vào PaymentRequest.proof_key khi ghi thu/hoàn tiền. Upload
+trước, đính kèm sau (orphan nếu huỷ).
+ */
+export const useUploadSubmissionProof = <TError = BadRequestResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadSubmissionProof>>, TError,{id: string;data: UploadSubmissionProofBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof uploadSubmissionProof>>,
+        TError,
+        {id: string;data: UploadSubmissionProofBody},
+        TContext
+      > => {
+
+      const mutationOptions = getUploadSubmissionProofMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * @summary Presigned inline-view URL cho ảnh chứng từ của phiếu nộp
+(?key=...) — key phải thuộc chính phiếu đó.
+ */
+export const submissionProofUrl = (
+    id: string,
+    params: SubmissionProofUrlParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<DownloadUrlResponse>(
+      {url: `/api/v1/finance/submissions/${id}/proof/download`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+  
+
+
+
+export const getSubmissionProofUrlQueryKey = (id?: string,
+    params?: SubmissionProofUrlParams,) => {
+    return [
+    `/api/v1/finance/submissions/${id}/proof/download`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getSubmissionProofUrlQueryOptions = <TData = Awaited<ReturnType<typeof submissionProofUrl>>, TError = ForbiddenResponse | NotFoundResponse>(id: string,
+    params: SubmissionProofUrlParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof submissionProofUrl>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSubmissionProofUrlQueryKey(id,params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof submissionProofUrl>>> = ({ signal }) => submissionProofUrl(id,params, requestOptions, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof submissionProofUrl>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type SubmissionProofUrlQueryResult = NonNullable<Awaited<ReturnType<typeof submissionProofUrl>>>
+export type SubmissionProofUrlQueryError = ForbiddenResponse | NotFoundResponse
+
+
+export function useSubmissionProofUrl<TData = Awaited<ReturnType<typeof submissionProofUrl>>, TError = ForbiddenResponse | NotFoundResponse>(
+ id: string,
+    params: SubmissionProofUrlParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof submissionProofUrl>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof submissionProofUrl>>,
+          TError,
+          Awaited<ReturnType<typeof submissionProofUrl>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSubmissionProofUrl<TData = Awaited<ReturnType<typeof submissionProofUrl>>, TError = ForbiddenResponse | NotFoundResponse>(
+ id: string,
+    params: SubmissionProofUrlParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof submissionProofUrl>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof submissionProofUrl>>,
+          TError,
+          Awaited<ReturnType<typeof submissionProofUrl>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSubmissionProofUrl<TData = Awaited<ReturnType<typeof submissionProofUrl>>, TError = ForbiddenResponse | NotFoundResponse>(
+ id: string,
+    params: SubmissionProofUrlParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof submissionProofUrl>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Presigned inline-view URL cho ảnh chứng từ của phiếu nộp
+(?key=...) — key phải thuộc chính phiếu đó.
+ */
+
+export function useSubmissionProofUrl<TData = Awaited<ReturnType<typeof submissionProofUrl>>, TError = ForbiddenResponse | NotFoundResponse>(
+ id: string,
+    params: SubmissionProofUrlParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof submissionProofUrl>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getSubmissionProofUrlQueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+/**
  * @summary Hủy phiếu (chỉ khi chưa thu tiền)
  */
 export const cancelSubmission = (
@@ -613,7 +800,7 @@ export const cancelSubmission = (
   
 
 
-export const getCancelSubmissionMutationOptions = <TError = ForbiddenResponse | ConflictResponse,
+export const getCancelSubmissionMutationOptions = <TError = ForbiddenResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelSubmission>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof cancelSubmission>>, TError,{id: string}, TContext> => {
 
@@ -640,12 +827,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type CancelSubmissionMutationResult = NonNullable<Awaited<ReturnType<typeof cancelSubmission>>>
     
-    export type CancelSubmissionMutationError = ForbiddenResponse | ConflictResponse
+    export type CancelSubmissionMutationError = ForbiddenResponse | ConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Hủy phiếu (chỉ khi chưa thu tiền)
  */
-export const useCancelSubmission = <TError = ForbiddenResponse | ConflictResponse,
+export const useCancelSubmission = <TError = ForbiddenResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelSubmission>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof cancelSubmission>>,
@@ -1207,7 +1394,7 @@ export const approveInvoice = (
   
 
 
-export const getApproveInvoiceMutationOptions = <TError = ForbiddenResponse | ConflictResponse,
+export const getApproveInvoiceMutationOptions = <TError = ForbiddenResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approveInvoice>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof approveInvoice>>, TError,{id: string}, TContext> => {
 
@@ -1234,12 +1421,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type ApproveInvoiceMutationResult = NonNullable<Awaited<ReturnType<typeof approveInvoice>>>
     
-    export type ApproveInvoiceMutationError = ForbiddenResponse | ConflictResponse
+    export type ApproveInvoiceMutationError = ForbiddenResponse | ConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Duyệt chi hóa đơn vượt hạn mức (finance:approve)
  */
-export const useApproveInvoice = <TError = ForbiddenResponse | ConflictResponse,
+export const useApproveInvoice = <TError = ForbiddenResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approveInvoice>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof approveInvoice>>,
@@ -1272,7 +1459,7 @@ export const rejectInvoice = (
   
 
 
-export const getRejectInvoiceMutationOptions = <TError = ForbiddenResponse | ConflictResponse,
+export const getRejectInvoiceMutationOptions = <TError = BadRequestResponse | ForbiddenResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rejectInvoice>>, TError,{id: string;data: RejectInvoiceRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof rejectInvoice>>, TError,{id: string;data: RejectInvoiceRequest}, TContext> => {
 
@@ -1299,12 +1486,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type RejectInvoiceMutationResult = NonNullable<Awaited<ReturnType<typeof rejectInvoice>>>
     export type RejectInvoiceMutationBody = RejectInvoiceRequest
-    export type RejectInvoiceMutationError = ForbiddenResponse | ConflictResponse
+    export type RejectInvoiceMutationError = BadRequestResponse | ForbiddenResponse | ConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Từ chối hóa đơn chờ duyệt (finance:approve) — PENDING → REJECTED
  */
-export const useRejectInvoice = <TError = ForbiddenResponse | ConflictResponse,
+export const useRejectInvoice = <TError = BadRequestResponse | ForbiddenResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rejectInvoice>>, TError,{id: string;data: RejectInvoiceRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof rejectInvoice>>,
@@ -1341,7 +1528,7 @@ export const payInvoice = (
   
 
 
-export const getPayInvoiceMutationOptions = <TError = ForbiddenResponse | ConflictResponse,
+export const getPayInvoiceMutationOptions = <TError = ForbiddenResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof payInvoice>>, TError,{id: string;data: InvoicePaymentRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof payInvoice>>, TError,{id: string;data: InvoicePaymentRequest}, TContext> => {
 
@@ -1368,12 +1555,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type PayInvoiceMutationResult = NonNullable<Awaited<ReturnType<typeof payInvoice>>>
     export type PayInvoiceMutationBody = InvoicePaymentRequest
-    export type PayInvoiceMutationError = ForbiddenResponse | ConflictResponse
+    export type PayInvoiceMutationError = ForbiddenResponse | ConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Ghi nhận THỰC CHI của hóa đơn APPROVED (BC-05 §8 — duyệt ≠ đã trả)
  */
-export const usePayInvoice = <TError = ForbiddenResponse | ConflictResponse,
+export const usePayInvoice = <TError = ForbiddenResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof payInvoice>>, TError,{id: string;data: InvoicePaymentRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof payInvoice>>,
@@ -1408,7 +1595,7 @@ formData.append(`file`, uploadInvoiceFileBody.file)
   
 
 
-export const getUploadInvoiceFileMutationOptions = <TError = ForbiddenResponse | NotFoundResponse,
+export const getUploadInvoiceFileMutationOptions = <TError = ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadInvoiceFile>>, TError,{id: string;data: UploadInvoiceFileBody}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof uploadInvoiceFile>>, TError,{id: string;data: UploadInvoiceFileBody}, TContext> => {
 
@@ -1435,12 +1622,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type UploadInvoiceFileMutationResult = NonNullable<Awaited<ReturnType<typeof uploadInvoiceFile>>>
     export type UploadInvoiceFileMutationBody = UploadInvoiceFileBody
-    export type UploadInvoiceFileMutationError = ForbiddenResponse | NotFoundResponse
+    export type UploadInvoiceFileMutationError = ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Đính kèm file hóa đơn (MinIO private bucket)
  */
-export const useUploadInvoiceFile = <TError = ForbiddenResponse | NotFoundResponse,
+export const useUploadInvoiceFile = <TError = ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadInvoiceFile>>, TError,{id: string;data: UploadInvoiceFileBody}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof uploadInvoiceFile>>,
@@ -2005,7 +2192,7 @@ export const collectYardFee = (
   
 
 
-export const getCollectYardFeeMutationOptions = <TError = ForbiddenResponse | ConflictResponse,
+export const getCollectYardFeeMutationOptions = <TError = ForbiddenResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof collectYardFee>>, TError,{id: string;data: PaymentRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof collectYardFee>>, TError,{id: string;data: PaymentRequest}, TContext> => {
 
@@ -2032,12 +2219,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type CollectYardFeeMutationResult = NonNullable<Awaited<ReturnType<typeof collectYardFee>>>
     export type CollectYardFeeMutationBody = PaymentRequest
-    export type CollectYardFeeMutationError = ForbiddenResponse | ConflictResponse
+    export type CollectYardFeeMutationError = ForbiddenResponse | ConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary GV ghi nhận thu hộ của HV (chưa phải thực thu TT)
  */
-export const useCollectYardFee = <TError = ForbiddenResponse | ConflictResponse,
+export const useCollectYardFee = <TError = ForbiddenResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof collectYardFee>>, TError,{id: string;data: PaymentRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof collectYardFee>>,
@@ -2074,7 +2261,7 @@ export const remitYardFee = (
   
 
 
-export const getRemitYardFeeMutationOptions = <TError = ForbiddenResponse | ConflictResponse,
+export const getRemitYardFeeMutationOptions = <TError = ForbiddenResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof remitYardFee>>, TError,{id: string;data: PaymentRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof remitYardFee>>, TError,{id: string;data: PaymentRequest}, TContext> => {
 
@@ -2101,7 +2288,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type RemitYardFeeMutationResult = NonNullable<Awaited<ReturnType<typeof remitYardFee>>>
     export type RemitYardFeeMutationBody = PaymentRequest
-    export type RemitYardFeeMutationError = ForbiddenResponse | ConflictResponse
+    export type RemitYardFeeMutationError = ForbiddenResponse | ConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary GV nộp tiền thu hộ cho trung tâm — 2 bước (A03 §13):
@@ -2110,7 +2297,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 Khai báo của GV được kế toán xác nhận qua
 remittances/{id}/confirm — mới tính thực thu.
  */
-export const useRemitYardFee = <TError = ForbiddenResponse | ConflictResponse,
+export const useRemitYardFee = <TError = ForbiddenResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof remitYardFee>>, TError,{id: string;data: PaymentRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof remitYardFee>>,
@@ -2147,7 +2334,7 @@ formData.append(`file`, uploadYardProofBody.file)
   
 
 
-export const getUploadYardProofMutationOptions = <TError = BadRequestResponse | ForbiddenResponse,
+export const getUploadYardProofMutationOptions = <TError = BadRequestResponse | ForbiddenResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadYardProof>>, TError,{id: string;data: UploadYardProofBody}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof uploadYardProof>>, TError,{id: string;data: UploadYardProofBody}, TContext> => {
 
@@ -2174,14 +2361,14 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type UploadYardProofMutationResult = NonNullable<Awaited<ReturnType<typeof uploadYardProof>>>
     export type UploadYardProofMutationBody = UploadYardProofBody
-    export type UploadYardProofMutationError = BadRequestResponse | ForbiddenResponse
+    export type UploadYardProofMutationError = BadRequestResponse | ForbiddenResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Tải file minh chứng (ảnh biên nhận / chuyển khoản) lên MinIO —
 trả file_key để đính kèm vào PaymentRequest.proof_key khi
 collect/remit. Upload trước, đính kèm sau (orphan nếu huỷ).
  */
-export const useUploadYardProof = <TError = BadRequestResponse | ForbiddenResponse,
+export const useUploadYardProof = <TError = BadRequestResponse | ForbiddenResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadYardProof>>, TError,{id: string;data: UploadYardProofBody}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof uploadYardProof>>,
@@ -2315,7 +2502,7 @@ export const confirmYardRemittance = (
   
 
 
-export const getConfirmYardRemittanceMutationOptions = <TError = ForbiddenResponse | NotFoundResponse | ConflictResponse,
+export const getConfirmYardRemittanceMutationOptions = <TError = ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmYardRemittance>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof confirmYardRemittance>>, TError,{id: string}, TContext> => {
 
@@ -2342,14 +2529,14 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type ConfirmYardRemittanceMutationResult = NonNullable<Awaited<ReturnType<typeof confirmYardRemittance>>>
     
-    export type ConfirmYardRemittanceMutationError = ForbiddenResponse | NotFoundResponse | ConflictResponse
+    export type ConfirmYardRemittanceMutationError = ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Kế toán xác nhận TT đã THỰC NHẬN khoản GV khai báo nộp
 (PENDING → APPROVED; {id} = transaction id). Idempotent:
 đã APPROVED → 200.
  */
-export const useConfirmYardRemittance = <TError = ForbiddenResponse | NotFoundResponse | ConflictResponse,
+export const useConfirmYardRemittance = <TError = ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmYardRemittance>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof confirmYardRemittance>>,
@@ -2368,7 +2555,7 @@ GV phải khai báo lại). Idempotent: đã REJECTED → 200.
  */
 export const rejectYardRemittance = (
     id: string,
-    rejectInvoiceRequest?: RejectInvoiceRequest,
+    rejectInvoiceRequest: RejectInvoiceRequest,
  options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
 ) => {
       
@@ -2383,7 +2570,7 @@ export const rejectYardRemittance = (
   
 
 
-export const getRejectYardRemittanceMutationOptions = <TError = ForbiddenResponse | NotFoundResponse | ConflictResponse,
+export const getRejectYardRemittanceMutationOptions = <TError = BadRequestResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rejectYardRemittance>>, TError,{id: string;data: RejectInvoiceRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof rejectYardRemittance>>, TError,{id: string;data: RejectInvoiceRequest}, TContext> => {
 
@@ -2410,13 +2597,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type RejectYardRemittanceMutationResult = NonNullable<Awaited<ReturnType<typeof rejectYardRemittance>>>
     export type RejectYardRemittanceMutationBody = RejectInvoiceRequest
-    export type RejectYardRemittanceMutationError = ForbiddenResponse | NotFoundResponse | ConflictResponse
+    export type RejectYardRemittanceMutationError = BadRequestResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Kế toán từ chối khoản GV khai báo nộp (PENDING → REJECTED;
 GV phải khai báo lại). Idempotent: đã REJECTED → 200.
  */
-export const useRejectYardRemittance = <TError = ForbiddenResponse | NotFoundResponse | ConflictResponse,
+export const useRejectYardRemittance = <TError = BadRequestResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rejectYardRemittance>>, TError,{id: string;data: RejectInvoiceRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof rejectYardRemittance>>,
@@ -2450,7 +2637,7 @@ export const remitExamFee = (
   
 
 
-export const getRemitExamFeeMutationOptions = <TError = BadRequestResponse | ForbiddenResponse | ConflictResponse,
+export const getRemitExamFeeMutationOptions = <TError = BadRequestResponse | ForbiddenResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof remitExamFee>>, TError,{data: RemitExamFeeRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof remitExamFee>>, TError,{data: RemitExamFeeRequest}, TContext> => {
 
@@ -2477,14 +2664,14 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type RemitExamFeeMutationResult = NonNullable<Awaited<ReturnType<typeof remitExamFee>>>
     export type RemitExamFeeMutationBody = RemitExamFeeRequest
-    export type RemitExamFeeMutationError = BadRequestResponse | ForbiddenResponse | ConflictResponse
+    export type RemitExamFeeMutationError = BadRequestResponse | ForbiddenResponse | ConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Kế toán ghi nhận trung tâm đã nộp lệ phí sát hạch cho cơ
 quan quản lý — tạo EXAM_FEE_REMIT/OUT (A03 §6). Không vượt
 tổng đã thu hộ của kỳ; không phải chi phí vận hành.
  */
-export const useRemitExamFee = <TError = BadRequestResponse | ForbiddenResponse | ConflictResponse,
+export const useRemitExamFee = <TError = BadRequestResponse | ForbiddenResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof remitExamFee>>, TError,{data: RemitExamFeeRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof remitExamFee>>,
@@ -3252,6 +3439,7 @@ export function useFinanceReport<TData = Awaited<ReturnType<typeof financeReport
 
 
 /**
+ * Hạn mức chọn giữa Giám đốc và Hiệu trưởng ở bản trường, hoặc Giám đốc và Chủ sở hữu ở bản độc lập.
  * @summary GET /finance/approval-preview?amount=N
  */
 export const approvalPreview = (
@@ -3456,7 +3644,7 @@ export const saveBudget = (
   
 
 
-export const getSaveBudgetMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const getSaveBudgetMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveBudget>>, TError,{year: string;data: SaveBudgetBody}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof saveBudget>>, TError,{year: string;data: SaveBudgetBody}, TContext> => {
 
@@ -3483,12 +3671,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type SaveBudgetMutationResult = NonNullable<Awaited<ReturnType<typeof saveBudget>>>
     export type SaveBudgetMutationBody = SaveBudgetBody
-    export type SaveBudgetMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+    export type SaveBudgetMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary PUT /api/v1/finance/budgets/{year}
  */
-export const useSaveBudget = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const useSaveBudget = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveBudget>>, TError,{year: string;data: SaveBudgetBody}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof saveBudget>>,
@@ -3768,7 +3956,7 @@ export const savePayrollRoster = (
   
 
 
-export const getSavePayrollRosterMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse,
+export const getSavePayrollRosterMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof savePayrollRoster>>, TError,{data: SavePayrollRosterBody}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof savePayrollRoster>>, TError,{data: SavePayrollRosterBody}, TContext> => {
 
@@ -3795,12 +3983,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type SavePayrollRosterMutationResult = NonNullable<Awaited<ReturnType<typeof savePayrollRoster>>>
     export type SavePayrollRosterMutationBody = SavePayrollRosterBody
-    export type SavePayrollRosterMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse
+    export type SavePayrollRosterMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary PUT /api/v1/finance/payroll/staff
  */
-export const useSavePayrollRoster = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse,
+export const useSavePayrollRoster = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof savePayrollRoster>>, TError,{data: SavePayrollRosterBody}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof savePayrollRoster>>,
@@ -3991,7 +4179,7 @@ export const refundSubmission = (
   
 
 
-export const getRefundSubmissionMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const getRefundSubmissionMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof refundSubmission>>, TError,{id: string;data: RefundSubmissionBody}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof refundSubmission>>, TError,{id: string;data: RefundSubmissionBody}, TContext> => {
 
@@ -4018,12 +4206,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type RefundSubmissionMutationResult = NonNullable<Awaited<ReturnType<typeof refundSubmission>>>
     export type RefundSubmissionMutationBody = RefundSubmissionBody
-    export type RefundSubmissionMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+    export type RefundSubmissionMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary POST /api/v1/finance/submissions/{id}/refund
  */
-export const useRefundSubmission = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const useRefundSubmission = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof refundSubmission>>, TError,{id: string;data: RefundSubmissionBody}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof refundSubmission>>,
@@ -4210,7 +4398,7 @@ export const approveVoucher = (
   
 
 
-export const getApproveVoucherMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const getApproveVoucherMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approveVoucher>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof approveVoucher>>, TError,{id: string}, TContext> => {
 
@@ -4237,12 +4425,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type ApproveVoucherMutationResult = NonNullable<Awaited<ReturnType<typeof approveVoucher>>>
     
-    export type ApproveVoucherMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+    export type ApproveVoucherMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary POST /api/v1/finance/vouchers/{id}/approve
  */
-export const useApproveVoucher = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const useApproveVoucher = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approveVoucher>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof approveVoucher>>,
@@ -4275,7 +4463,7 @@ export const payVoucher = (
   
 
 
-export const getPayVoucherMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const getPayVoucherMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof payVoucher>>, TError,{id: string;data: PayVoucherBody}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof payVoucher>>, TError,{id: string;data: PayVoucherBody}, TContext> => {
 
@@ -4302,12 +4490,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type PayVoucherMutationResult = NonNullable<Awaited<ReturnType<typeof payVoucher>>>
     export type PayVoucherMutationBody = PayVoucherBody
-    export type PayVoucherMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+    export type PayVoucherMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary POST /api/v1/finance/vouchers/{id}/payments
  */
-export const usePayVoucher = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const usePayVoucher = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof payVoucher>>, TError,{id: string;data: PayVoucherBody}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof payVoucher>>,
@@ -4317,6 +4505,248 @@ export const usePayVoucher = <TError = BadRequestResponse | UnauthorizedResponse
       > => {
 
       const mutationOptions = getPayVoucherMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * @summary Tải ảnh chứng từ (hoá đơn / biên nhận) của phiếu thu chi lên
+MinIO (tối đa 10 MB, kiểm nội dung tệp thật) — trả file_key để
+đính vào proof_key khi ghi thực chi.
+ */
+export const uploadVoucherProof = (
+    id: string,
+    uploadVoucherProofBody: UploadVoucherProofBody,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      const formData = new FormData();
+formData.append(`file`, uploadVoucherProofBody.file)
+
+      return customInstance<UploadVoucherProof200>(
+      {url: `/api/v1/finance/vouchers/${id}/proof`, method: 'POST',
+      headers: {'Content-Type': 'multipart/form-data', },
+       data: formData, signal
+    },
+      options);
+    }
+  
+
+
+export const getUploadVoucherProofMutationOptions = <TError = BadRequestResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadVoucherProof>>, TError,{id: string;data: UploadVoucherProofBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof uploadVoucherProof>>, TError,{id: string;data: UploadVoucherProofBody}, TContext> => {
+
+const mutationKey = ['uploadVoucherProof'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof uploadVoucherProof>>, {id: string;data: UploadVoucherProofBody}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  uploadVoucherProof(id,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UploadVoucherProofMutationResult = NonNullable<Awaited<ReturnType<typeof uploadVoucherProof>>>
+    export type UploadVoucherProofMutationBody = UploadVoucherProofBody
+    export type UploadVoucherProofMutationError = BadRequestResponse | ForbiddenResponse | NotFoundResponse
+
+    /**
+ * @summary Tải ảnh chứng từ (hoá đơn / biên nhận) của phiếu thu chi lên
+MinIO (tối đa 10 MB, kiểm nội dung tệp thật) — trả file_key để
+đính vào proof_key khi ghi thực chi.
+ */
+export const useUploadVoucherProof = <TError = BadRequestResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadVoucherProof>>, TError,{id: string;data: UploadVoucherProofBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof uploadVoucherProof>>,
+        TError,
+        {id: string;data: UploadVoucherProofBody},
+        TContext
+      > => {
+
+      const mutationOptions = getUploadVoucherProofMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * @summary Presigned inline-view URL cho ảnh chứng từ của phiếu thu chi
+(?key=...) — key phải thuộc chính phiếu đó.
+ */
+export const voucherProofUrl = (
+    id: string,
+    params: VoucherProofUrlParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<DownloadUrlResponse>(
+      {url: `/api/v1/finance/vouchers/${id}/proof/download`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+  
+
+
+
+export const getVoucherProofUrlQueryKey = (id?: string,
+    params?: VoucherProofUrlParams,) => {
+    return [
+    `/api/v1/finance/vouchers/${id}/proof/download`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getVoucherProofUrlQueryOptions = <TData = Awaited<ReturnType<typeof voucherProofUrl>>, TError = ForbiddenResponse | NotFoundResponse>(id: string,
+    params: VoucherProofUrlParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof voucherProofUrl>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getVoucherProofUrlQueryKey(id,params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof voucherProofUrl>>> = ({ signal }) => voucherProofUrl(id,params, requestOptions, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof voucherProofUrl>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type VoucherProofUrlQueryResult = NonNullable<Awaited<ReturnType<typeof voucherProofUrl>>>
+export type VoucherProofUrlQueryError = ForbiddenResponse | NotFoundResponse
+
+
+export function useVoucherProofUrl<TData = Awaited<ReturnType<typeof voucherProofUrl>>, TError = ForbiddenResponse | NotFoundResponse>(
+ id: string,
+    params: VoucherProofUrlParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof voucherProofUrl>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof voucherProofUrl>>,
+          TError,
+          Awaited<ReturnType<typeof voucherProofUrl>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useVoucherProofUrl<TData = Awaited<ReturnType<typeof voucherProofUrl>>, TError = ForbiddenResponse | NotFoundResponse>(
+ id: string,
+    params: VoucherProofUrlParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof voucherProofUrl>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof voucherProofUrl>>,
+          TError,
+          Awaited<ReturnType<typeof voucherProofUrl>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useVoucherProofUrl<TData = Awaited<ReturnType<typeof voucherProofUrl>>, TError = ForbiddenResponse | NotFoundResponse>(
+ id: string,
+    params: VoucherProofUrlParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof voucherProofUrl>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Presigned inline-view URL cho ảnh chứng từ của phiếu thu chi
+(?key=...) — key phải thuộc chính phiếu đó.
+ */
+
+export function useVoucherProofUrl<TData = Awaited<ReturnType<typeof voucherProofUrl>>, TError = ForbiddenResponse | NotFoundResponse>(
+ id: string,
+    params: VoucherProofUrlParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof voucherProofUrl>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getVoucherProofUrlQueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+/**
+ * @summary Đính ảnh chứng từ vào một dòng thanh toán ĐÃ GHI của phiếu thu
+chi (kể cả dòng tạo ngay khi lập phiếu). Không ghi đè ảnh đã
+có, không đổi số tiền/trạng thái; phiếu đã huỷ/từ chối → 409.
+ */
+export const attachVoucherPaymentProof = (
+    id: string,
+    index: number,
+    attachVoucherPaymentProofBody: AttachVoucherPaymentProofBody,
+ options?: SecondParameter<typeof customInstance>,) => {
+      
+      
+      return customInstance<AttachVoucherPaymentProof200>(
+      {url: `/api/v1/finance/vouchers/${id}/payments/${index}/proof`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: attachVoucherPaymentProofBody
+    },
+      options);
+    }
+  
+
+
+export const getAttachVoucherPaymentProofMutationOptions = <TError = BadRequestResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof attachVoucherPaymentProof>>, TError,{id: string;index: number;data: AttachVoucherPaymentProofBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof attachVoucherPaymentProof>>, TError,{id: string;index: number;data: AttachVoucherPaymentProofBody}, TContext> => {
+
+const mutationKey = ['attachVoucherPaymentProof'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof attachVoucherPaymentProof>>, {id: string;index: number;data: AttachVoucherPaymentProofBody}> = (props) => {
+          const {id,index,data} = props ?? {};
+
+          return  attachVoucherPaymentProof(id,index,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AttachVoucherPaymentProofMutationResult = NonNullable<Awaited<ReturnType<typeof attachVoucherPaymentProof>>>
+    export type AttachVoucherPaymentProofMutationBody = AttachVoucherPaymentProofBody
+    export type AttachVoucherPaymentProofMutationError = BadRequestResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse
+
+    /**
+ * @summary Đính ảnh chứng từ vào một dòng thanh toán ĐÃ GHI của phiếu thu
+chi (kể cả dòng tạo ngay khi lập phiếu). Không ghi đè ảnh đã
+có, không đổi số tiền/trạng thái; phiếu đã huỷ/từ chối → 409.
+ */
+export const useAttachVoucherPaymentProof = <TError = BadRequestResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof attachVoucherPaymentProof>>, TError,{id: string;index: number;data: AttachVoucherPaymentProofBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof attachVoucherPaymentProof>>,
+        TError,
+        {id: string;index: number;data: AttachVoucherPaymentProofBody},
+        TContext
+      > => {
+
+      const mutationOptions = getAttachVoucherPaymentProofMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }
@@ -4340,7 +4770,7 @@ export const rejectVoucher = (
   
 
 
-export const getRejectVoucherMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const getRejectVoucherMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rejectVoucher>>, TError,{id: string;data: RejectVoucherBody}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof rejectVoucher>>, TError,{id: string;data: RejectVoucherBody}, TContext> => {
 
@@ -4367,12 +4797,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type RejectVoucherMutationResult = NonNullable<Awaited<ReturnType<typeof rejectVoucher>>>
     export type RejectVoucherMutationBody = RejectVoucherBody
-    export type RejectVoucherMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+    export type RejectVoucherMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary POST /api/v1/finance/vouchers/{id}/reject
  */
-export const useRejectVoucher = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const useRejectVoucher = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rejectVoucher>>, TError,{id: string;data: RejectVoucherBody}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof rejectVoucher>>,

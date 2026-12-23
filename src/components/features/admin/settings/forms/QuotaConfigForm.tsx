@@ -79,8 +79,8 @@ export function QuotaConfigForm({ initial, onSave, pending, canManage }: FormPro
       onSubmit={(e) => {
         e.preventDefault();
         const filled = rows.filter((r) => r.cls.trim());
-        if (filled.some((r) => num(r.coef) <= 0)) {
-          setErr('Hệ số phải > 0.');
+        if (filled.some((r) => !(num(r.coef) >= 0.01 && num(r.coef) <= 1000))) {
+          setErr('Hệ số phải từ 0,01 đến 1000.');
           return;
         }
         if (deptMax !== '' && num(deptMax) < 0) {
@@ -115,12 +115,12 @@ export function QuotaConfigForm({ initial, onSave, pending, canManage }: FormPro
       }}
     >
       <p className="text-xs text-muted-foreground">
-        Hệ số học viên trên mỗi giáo viên <strong>thực hành</strong> theo hạng — chưa ảnh hưởng công
-        thức phân bổ hiện hành (chờ Gate G1).
+        Điểm lưu lượng của mỗi giáo viên thực hành tính theo hạng của giáo viên.
+        Hạng chưa khai báo dùng hệ số mặc định nếu có.
       </p>
       {rows.map((r, i) => (
         <div key={i} className="grid grid-cols-2 items-end gap-3 sm:grid-cols-3">
-          <Field label="Hạng đào tạo" required>
+          <Field label="Hạng giáo viên" required>
             <Select
               value={r.cls}
               onChange={(e) => patch(i, 'cls', e.target.value)}

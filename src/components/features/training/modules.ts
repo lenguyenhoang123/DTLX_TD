@@ -39,6 +39,23 @@ const pick = (key: string, label: string, options: readonly string[]): Field => 
   type: 'select',
   options,
 });
+export const RESOLUTIONS_MODULE: Module = {
+  key: 'resolutions',
+  title: 'Nghị quyết',
+  add: 'Ghi nghị quyết',
+  description: 'Theo dõi nghị quyết và đơn vị thực hiện.',
+  labelKey: 'title',
+  columns: ['code', 'date', 'title', 'content', 'unit', 'due'],
+  fields: [
+    { key: 'code', label: 'Số nghị quyết', required: true },
+    date('date', 'Ngày ban hành', true),
+    { key: 'title', label: 'Tiêu đề', required: true },
+    { key: 'content', label: 'Nội dung', required: true },
+    { key: 'unit', label: 'Đơn vị thực hiện' },
+    date('due', 'Hạn thực hiện'),
+  ],
+};
+
 export const MODULES: Module[] = [
   {
     key: 'investors',
@@ -96,7 +113,7 @@ export const MODULES: Module[] = [
       hang,
       pick('kind', 'Giảng dạy', ['Thực hành', 'LT+TH', 'Lý thuyết']),
       rel('vehicle', 'Xe đi kèm', 'vehicles', false),
-      pick('employment', 'Biên chế / thỉnh giảng', ['Thỉnh giảng', 'Biên chế']),
+      pick('employment', 'Loại hợp đồng', ['Thỉnh giảng', 'Biên chế', 'Hợp đồng']),
       date('certificateExpiry', 'Hạn giấy chứng nhận'),
       { key: 'phone', label: 'Điện thoại' },
       pick('status', 'Trạng thái', ['Đang dạy', 'Tạm nghỉ']),
@@ -158,7 +175,7 @@ export const MODULES: Module[] = [
   },
   {
     key: 'inspections',
-    title: 'Xét xe hằng tháng',
+    title: 'Xét xe – giấy phép tập lái',
     add: 'Thêm lượt xét xe',
     description: 'Kiểm tra xe, giấy tờ và tiến độ cấp giấy phép xe tập lái.',
     labelKey: 'date',
@@ -241,6 +258,7 @@ export const MODULES: Module[] = [
       pick('status', 'Trạng thái', ['Sắp thi', 'Đã thi']),
     ],
   },
+  RESOLUTIONS_MODULE,
   ...EXTENDED_MODULES,
 ];
 export const NAV_GROUPS = [
@@ -267,7 +285,7 @@ export const NAV_GROUPS = [
       ['investors', 'Nhà đầu tư'],
       ['vehicles', 'Xe tập lái'],
       ['maintenance', 'Bảo dưỡng xe'],
-      ['inspections', 'Xét xe hằng tháng'],
+      ['inspections', 'Xét xe – giấy phép tập lái'],
       ['teachers', 'Giáo viên'],
       ['allocation', 'Phân bổ lưu lượng'],
     ],
@@ -277,8 +295,8 @@ export const NAV_GROUPS = [
     items: [
       ['courses', 'Khoá học'],
       ['report1', 'Quản lý báo cáo 1'],
+      ['online-admissions', 'Hồ sơ online'],
       ['students', 'Học viên – hồ sơ'],
-      ['violations', 'Danh sách vi phạm'],
       ['cabins', 'Lịch cabin'],
       ['dat', 'Lịch DAT'],
     ],
@@ -325,6 +343,7 @@ export const NAV_GROUPS = [
     title: 'Quản trị & hội đồng',
     items: [
       ['governance', 'Điều hành trung tâm'],
+      ['school-council', 'Hội đồng trường'],
       ['org-units', 'Cơ cấu tổ chức'],
       ['resolutions', 'Nghị quyết'],
       ['tasks', 'Giao việc'],

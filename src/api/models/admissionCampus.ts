@@ -15,6 +15,8 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
  */
 
 export interface AdmissionCampus {
+  /** Số phiên bản của dòng (trigger audit tăng khi nội dung đổi). */
+  readonly version?: number;
   code: string;
   short_name: string;
   name: string;

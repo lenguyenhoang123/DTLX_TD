@@ -13,7 +13,7 @@ export function ProgressTab({ course }: { course: Course }) {
   if (rows.isPending) return <Loading label="Đang tải tiến độ..." />;
   if (rows.isError)
     return (
-      <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-destructive">
+      <p role="alert" className="rounded-md bg-destructive-soft p-3 text-sm text-destructive">
         {getErrorMessage(rows.error)}
       </p>
     );
@@ -96,8 +96,7 @@ export function ProgressTab({ course }: { course: Course }) {
         </div>
       )}
       <p className="text-xs text-muted-foreground">
-        “Đủ điều kiện” là đánh giá đào tạo tập trung theo định mức snapshot — không phải xét tốt
-        nghiệp chính thức; cột “Chưa cấu hình” = thiếu định mức trong snapshot khoá.
+        “Đủ điều kiện” là kết quả đối chiếu tiến độ theo định mức khi tạo khoá. Kết quả tốt nghiệp được xác nhận riêng.
       </p>
     </div>
   );

@@ -406,6 +406,8 @@ paths:
         linked_entity_id, extra_permissions, is_active.
         _Trạng thái: đã triển khai._
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/UserIdParam'
       requestBody:
         required: true
@@ -414,6 +416,8 @@ paths:
             schema:
               $ref: '#/components/schemas/UserUpdateRequest'
       responses:
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Cập nhật thành công.
           content:
@@ -444,8 +448,12 @@ paths:
         có thể tái sử dụng nhờ partial unique index.
         _Trạng thái: đã triển khai._
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/UserIdParam'
       responses:
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '204':
           description: Xóa thành công.
         '401':
@@ -483,6 +491,8 @@ paths:
         Response không bao giờ chứa password_hash.
         _Trạng thái: đã triển khai (Business Correction 00)._
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/UserIdParam'
       requestBody:
         required: true
@@ -491,6 +501,8 @@ paths:
             schema:
               $ref: '#/components/schemas/ResetPasswordRequest'
       responses:
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Đặt lại thành công — trả về user sau cập nhật.
           content:
@@ -609,6 +621,8 @@ paths:
         Ghi audit log.
         _Trạng thái: đã triển khai._
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - name: key
           in: path
           required: true
@@ -635,6 +649,10 @@ paths:
             schema:
               $ref: '#/components/schemas/SettingUpsertRequest'
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Đã lưu.
           content:
@@ -658,12 +676,11 @@ paths:
       x-permission-mode: any
       summary: Nhật ký audit (append-only, read-only)
       description: |
-        Audit trail toàn hệ thống — bảng `audit_logs` append-only
-        (trigger DB). Mặc định mới nhất trước (`order=desc` khi không
-        truyền `order`). Lọc `entity_type`, `action` (ILIKE),
-        `actor_id`, `from`, `to` (ngày); `search` quét
-        action/entity_type/username. Quyền `audit:read`
-        (SYSTEM_ADMIN). _Trạng thái: đã triển khai (BC-07 §3)._
+        Nhật ký append-only (trigger DB), mới nhất trước. Mỗi dòng DATA
+        ghi từng ô cũ → mới; sự kiện nghiệp vụ cùng giao dịch nằm trong
+        `events`. `from`/`to` là trọn ngày theo giờ Việt Nam. `search`
+        tìm theo người, bản ghi, lý do, thao tác. Máy chủ áp phạm vi theo
+        vai trò trước khi phân trang và che số giấy tờ, điện thoại.
       parameters:
         - $ref: '#/components/parameters/PageParam'
         - $ref: '#/components/parameters/PerPageParam'
@@ -676,7 +693,7 @@ paths:
             type: string
         - name: action
           in: query
-          description: Lọc theo action (ILIKE %v%).
+          description: Một giá trị thì tìm chứa; nhiều giá trị cách nhau bằng dấu phẩy.
           schema:
             type: string
         - name: actor_id
@@ -694,6 +711,40 @@ paths:
           schema:
             type: string
             format: date
+        - name: entity_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: role
+          in: query
+          description: Vai trò lúc thao tác.
+          schema:
+            type: string
+        - name: kind
+          in: query
+          schema:
+            type: string
+            enum: [DATA, EVENT]
+        - name: important
+          in: query
+          schema:
+            type: boolean
+        - name: source
+          in: query
+          schema:
+            type: string
+            enum: [manual, import, api, public, system]
+        - name: batch_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: reviewed
+          in: query
+          description: Theo người đang xem.
+          schema:
+            type: boolean
       responses:
         '200':
           description: Danh sách phân trang, mới nhất trước.
@@ -707,6 +758,396 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+
+  /api/v1/audit-logs/records/{entity_type}/{entity_id}:
+    get:
+      tags: [settings]
+      operationId: listRecordAuditLogs
+      x-authenticated: true
+      summary: Lịch sử của một hồ sơ (ai mở được hồ sơ thì xem được)
+      parameters:
+        - name: entity_type
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [students, enrollments, instructors, vehicles, courses, investors, exam_sessions, financial_transactions]
+        - name: entity_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PerPageParam'
+        - $ref: '#/components/parameters/SearchParam'
+        - $ref: '#/components/parameters/SortParam'
+        - $ref: '#/components/parameters/OrderParam'
+        - name: action
+          in: query
+          description: Một giá trị thì tìm chứa; nhiều giá trị cách nhau bằng dấu phẩy.
+          schema:
+            type: string
+        - name: actor_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: role
+          in: query
+          description: Vai trò lúc thao tác.
+          schema:
+            type: string
+        - name: kind
+          in: query
+          schema:
+            type: string
+            enum: [DATA, EVENT]
+        - name: important
+          in: query
+          schema:
+            type: boolean
+        - name: source
+          in: query
+          schema:
+            type: string
+            enum: [manual, import, api, public, system]
+        - name: batch_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: reviewed
+          in: query
+          description: Theo người đang xem.
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Danh sách phân trang, mới nhất trước.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditLogListResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/records/{entity_type}/{entity_id}/restore:
+    post:
+      tags: [settings]
+      operationId: restoreRecord
+      x-authenticated: true
+      summary: Khôi phục bản ghi đã xoá mềm
+      description: |
+        Quyền giống hệt API xoá của loại đó (student:manage,
+        enrollment:write, course:manage, instructor:manage, vehicle:manage,
+        investor:manage, exam:manage) + cùng Data Scope và cơ sở. Chạy
+        trong MỘT giao dịch, kiểm lại điều kiện như lúc tạo (trùng mã/
+        CCCD/biển số, bản cha đã xoá, sĩ số/suất, khoá đã chốt). Không tự
+        khôi phục bản con. Bản chưa xoá → 409. Không thấy/ngoài phạm vi → 404.
+      parameters:
+        - name: entity_type
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [students, enrollments, courses, instructors, vehicles, investors, exam_sessions]
+        - name: entity_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
+      responses:
+        '200':
+          description: Đã khôi phục — trả id và số phiên bản sau khi ghi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestoreRecordResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+
+  /api/v1/audit-logs/important:
+    get:
+      tags: [settings]
+      operationId: listImportantAuditLogs
+      x-permissions: [audit:read]
+      x-permission-mode: any
+      summary: Thay đổi quan trọng gần đây chưa xem
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 10
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/AuditLogEntry'
+                      total_unreviewed:
+                        type: integer
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/audit-logs/filters:
+    get:
+      tags: [settings]
+      operationId: getAuditLogFilters
+      x-permissions: [audit:read]
+      x-permission-mode: any
+      summary: Giá trị có thật trong phạm vi người xem, cho ô lọc
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      users:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            name:
+                              type: string
+                      roles:
+                        type: array
+                        items:
+                          type: string
+                      entity_types:
+                        type: array
+                        items:
+                          type: string
+                      actions:
+                        type: array
+                        items:
+                          type: string
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/audit-logs/export:
+    get:
+      tags: [settings]
+      operationId: exportAuditLogs
+      x-permissions: [audit:read]
+      x-permission-mode: any
+      summary: Xuất Excel theo bộ lọc (tối đa 10.000 dòng, có ghi vết)
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PerPageParam'
+        - $ref: '#/components/parameters/SearchParam'
+        - $ref: '#/components/parameters/SortParam'
+        - $ref: '#/components/parameters/OrderParam'
+        - name: entity_type
+          in: query
+          schema:
+            type: string
+        - name: action
+          in: query
+          description: Một giá trị thì tìm chứa; nhiều giá trị cách nhau bằng dấu phẩy.
+          schema:
+            type: string
+        - name: actor_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: entity_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: role
+          in: query
+          description: Vai trò lúc thao tác.
+          schema:
+            type: string
+        - name: kind
+          in: query
+          schema:
+            type: string
+            enum: [DATA, EVENT]
+        - name: important
+          in: query
+          schema:
+            type: boolean
+        - name: source
+          in: query
+          schema:
+            type: string
+            enum: [manual, import, api, public, system]
+        - name: batch_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: reviewed
+          in: query
+          description: Theo người đang xem.
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Tệp xlsx.
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/audit-logs/review:
+    post:
+      parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
+      tags: [settings]
+      operationId: reviewAuditLogs
+      x-permissions: [audit:read]
+      x-permission-mode: any
+      summary: Đánh dấu Đã xem cho chính mình
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids:
+                  type: array
+                  minItems: 1
+                  maxItems: 200
+                  items:
+                    type: string
+                    format: uuid
+      responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      marked:
+                        type: integer
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/audit-logs/{id}/reveal:
+    post:
+      tags: [settings]
+      operationId: revealAuditLog
+      x-authenticated: true
+      summary: Xem đủ số giấy tờ, điện thoại của một dòng (có ghi vết)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AuditLogEntry'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
   # ========================= INVESTORS =========================
 
@@ -815,6 +1256,8 @@ paths:
         `carryover_quota` không thể sửa tùy ý (quy tắc phân bổ
         lưu lượng). _Trạng thái: đã triển khai._
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -823,6 +1266,10 @@ paths:
             schema:
               $ref: '#/components/schemas/InvestorUpdateRequest'
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Cập nhật thành công.
           content:
@@ -847,8 +1294,14 @@ paths:
       summary: Xóa mềm nhà đầu tư
       description: "_Trạng thái: đã triển khai._"
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '204':
           description: Xóa thành công.
         '401':
@@ -929,12 +1382,8 @@ paths:
       x-scope: linked-entity
       summary: Tổng hợp nguồn lực của một nhà đầu tư
       description: |
-        Đội xe (tổng/còn hạn/hết hạn GP), đội ngũ GV (tổng/ACTIVE/
-        thực hành hợp lệ theo [D]), điểm lưu lượng theo công thức
-        phân bổ hiện hành, phần lẻ chuyển khóa và số cảnh báo giấy
-        tờ. `practice_instructors_valid` là metric mới (GV THỰC
-        HÀNH hợp lệ) chuẩn bị cho BC-02 — công thức phân bổ chính
-        thức KHÔNG đổi trước Gate G1. Yêu cầu `investor:read`;
+        Tổng hợp đội xe, giáo viên, điểm lưu lượng theo hạng giáo viên,
+        phần lẻ chuyển khóa và cảnh báo giấy tờ. Yêu cầu `investor:read`;
         scoped INVESTOR chỉ xem nhóm của mình; OWNER xem được (toàn
         số liệu tổng hợp, không PII).
         _Trạng thái: đã triển khai (BC-01)._
@@ -1106,6 +1555,8 @@ paths:
         này** — bước xét xe chỉ đổi qua endpoint chuyên dụng.
         `clear_investor=true` gỡ gắn NĐT. _Trạng thái: đã triển khai._
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -1114,6 +1565,8 @@ paths:
             schema:
               $ref: '#/components/schemas/VehicleUpdateRequest'
       responses:
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Cập nhật thành công.
           content:
@@ -1140,8 +1593,14 @@ paths:
       summary: Xóa mềm xe
       description: "_Trạng thái: đã triển khai._"
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '204':
           description: Xóa thành công.
         '401':
@@ -1222,6 +1681,8 @@ paths:
         đang chờ xác nhận — ghi nhận trong BUSINESS_PENDING.
         _Trạng thái: đã triển khai (BC-00/BC-01)._
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -1230,6 +1691,10 @@ paths:
             schema:
               $ref: '#/components/schemas/InspectionTransitionRequest'
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Chuyển bước thành công.
           content:
@@ -1294,6 +1759,8 @@ paths:
         vehicles.documents JSONB). File vào private bucket.
         _Trạng thái: đã triển khai (cần MinIO được cấu hình)._
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -1309,6 +1776,10 @@ paths:
                 doc_type:
                   type: string
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '201':
           description: Upload thành công.
           content:
@@ -1340,6 +1811,11 @@ paths:
           required: true
           schema:
             type: string
+        - name: view
+          in: query
+          required: false
+          description: '"inline" = trả URL xem trực tiếp thay vì tải.'
+          schema: {type: string}
       responses:
         '200':
           description: URL tải xuống (15 phút).
@@ -1476,6 +1952,8 @@ paths:
         kèm `history_note` tùy chọn. `clear_vehicle=true` gỡ gắn xe.
         _Trạng thái: đã triển khai._
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -1484,6 +1962,10 @@ paths:
             schema:
               $ref: '#/components/schemas/InstructorUpdateRequest'
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Cập nhật thành công.
           content:
@@ -1508,8 +1990,14 @@ paths:
       summary: Xóa mềm giáo viên
       description: "_Trạng thái: đã triển khai._"
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '204':
           description: Xóa thành công.
         '401':
@@ -1535,6 +2023,8 @@ paths:
         `OUT` đặt `status=INACTIVE`. Dữ liệu dùng khi lập báo cáo 1.
         _Trạng thái: đã triển khai._
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -1543,6 +2033,10 @@ paths:
             schema:
               $ref: '#/components/schemas/AddInstructorHistoryRequest'
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Hồ sơ giáo viên sau ghi nhận.
           content:
@@ -1568,6 +2062,8 @@ paths:
       summary: Upload giấy tờ giáo viên (MinIO)
       description: "_Trạng thái: đã triển khai (cần MinIO)._"
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -1583,6 +2079,10 @@ paths:
                 doc_type:
                   type: string
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '201':
           description: Upload thành công.
           content:
@@ -1614,6 +2114,11 @@ paths:
           required: true
           schema:
             type: string
+        - name: view
+          in: query
+          required: false
+          description: '"inline" = trả URL xem trực tiếp thay vì tải.'
+          schema: {type: string}
       responses:
         '200':
           description: URL tải xuống (15 phút).
@@ -1778,6 +2283,8 @@ paths:
         `quota_locked`) không ghi được qua endpoint này.
         _Trạng thái: đã triển khai._
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -1786,6 +2293,10 @@ paths:
             schema:
               $ref: '#/components/schemas/UpdateCourseRequest'
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Đã cập nhật.
           content:
@@ -1809,8 +2320,12 @@ paths:
       summary: Xóa mềm khóa học
       description: "_Trạng thái: đã triển khai._"
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       responses:
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '204':
           description: Đã xóa.
         '401':
@@ -1836,6 +2351,8 @@ paths:
         `end_at` >= `start_at`. Lập kế hoạch tự động chưa đặc tả —
         chỉ có set thủ công. _Trạng thái: đã triển khai._
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -1844,6 +2361,10 @@ paths:
             schema:
               $ref: '#/components/schemas/SetTrainingPlanRequest'
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Kế hoạch sau cập nhật.
           content:
@@ -1920,13 +2441,14 @@ paths:
       x-permissions: [quota:read]
       x-permission-mode: any
       x-scope: linked-entity
-      summary: Preview phân bổ lưu lượng (không ghi DB)
+      summary: Xem trước phân bổ lưu lượng
       description: |
-        Công thức Plan V2: `lưu lượng = (điểm NĐT × chỉ tiêu khóa /
-        tổng điểm) + phần lẻ kỳ trước`. Điểm NĐT = số giáo viên ACTIVE
-        gắn xe còn hạn GP tập lái của NĐT đó. Phần lẻ tính bằng số
-        nguyên (cent), không float64. Không có NĐT đủ điều kiện →
-        `400`. _Trạng thái: đã triển khai._
+        Mỗi giáo viên thực hành đủ điều kiện trên xe còn hạn giấy phép
+        đóng góp hệ số theo hạng giáo viên. Suất được nộp là phần nguyên
+        của (số học viên khóa × điểm nhà đầu tư / tổng điểm) cộng phần lẻ
+        kỳ trước. Phần lẻ còn lại lấy hai chữ số và chuyển sang khóa sau.
+        Trả `400` khi thiếu nhà đầu tư đủ điều kiện hoặc thiếu hệ số cho
+        hạng giáo viên. Lỗi thiếu hệ số nêu rõ hạng và số giáo viên.
       parameters:
         - $ref: '#/components/parameters/IdParam'
       responses:
@@ -1960,9 +2482,12 @@ paths:
         `409 CONFLICT`. Nếu truyền `expected_total_points` hoặc
         `preview_hash` lệch với tính lại → `409` (dữ liệu đã trôi so
         với preview — preview_hash bắt được cả trường hợp điểm từng
-        NĐT đổi nhưng tổng giữ nguyên).
+        NĐT đổi nhưng tổng giữ nguyên). Hạng giáo viên thiếu hệ số trả
+        `400` kèm hạng và số giáo viên.
         Perm: `quota:lock`. _Trạng thái: đã triển khai._
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: false
@@ -1971,6 +2496,8 @@ paths:
             schema:
               $ref: '#/components/schemas/ConfirmQuotaRequest'
       responses:
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Kết quả phân bổ đã chốt.
           content:
@@ -2061,8 +2588,12 @@ paths:
         `SUBMITTED → APPROVED` (perm `report:approve` — DIRECTOR).
         _Trạng thái: đã triển khai._
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       responses:
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Kết quả sau duyệt.
           content:
@@ -2091,8 +2622,12 @@ paths:
         kết nối/gửi dữ liệu đến hệ thống Sở. Perm `report:approve`.
         _Trạng thái: đã triển khai (BC-02)._
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       responses:
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Kết quả sau ghi nhận.
           content:
@@ -2115,11 +2650,12 @@ paths:
       x-permissions: [report:read]
       x-permission-mode: any
       x-scope: linked-entity
-      summary: Xuất CSV dữ liệu Báo cáo 1 (nội bộ)
+      summary: Xuất CSV dữ liệu Báo cáo 1 để lập hồ sơ gửi Sở
       description: |
-        CSV roster + sổ phân công (giáo viên/xe) + trạng thái hồ
-        sơ. KHÔNG phải mẫu 01/02/03 chính thức của Sở — chỉ dữ liệu
-        chuẩn bị báo cáo nội bộ. _Trạng thái: đã triển khai (BC-02)._
+        Danh sách gồm số căn cước đầy đủ. Cần report:read, course:read và ít nhất một trong
+        enrollment:write, report:approve, data:export cùng phạm vi khóa hợp lệ.
+        Ghi nhật ký REPORT1_EXPORT trước khi trả dữ liệu. Dữ liệu chuẩn bị cho
+        mẫu 01/02/03 của Sở.
       parameters:
         - $ref: '#/components/parameters/IdParam'
       responses:
@@ -2136,6 +2672,35 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+
+  /api/v1/courses/{id}/report1/export-data:
+    post:
+      tags: [report1]
+      operationId: report1ExportData
+      x-permissions: [report:read]
+      x-permission-mode: any
+      x-scope: linked-entity
+      summary: Lấy dữ liệu Báo cáo 1 để sao chép hoặc in
+      description: Cùng điều kiện quyền và nhật ký với bản xuất CSV. Số căn cước đầy đủ chỉ xuất hiện trong bản xuất.
+      parameters:
+        - $ref: '#/components/parameters/IdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [format]
+              properties:
+                format: { type: string, enum: [clipboard, print] }
+      responses:
+        '200':
+          description: Dữ liệu Báo cáo 1 phục vụ sao chép hoặc in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report1PreviewResponse'
+        '403': { $ref: '#/components/responses/Forbidden' }
 
   /api/v1/courses/{id}/training-plan/generate:
     get:
@@ -2369,6 +2934,8 @@ paths:
         PATCH các trường mutable; đổi `cccd_number` trùng → `409`.
         _Trạng thái: đã triển khai._
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -2377,6 +2944,8 @@ paths:
             schema:
               $ref: '#/components/schemas/UpdateStudentRequest'
       responses:
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Đã cập nhật.
           content:
@@ -2404,8 +2973,12 @@ paths:
         Bị chặn `409` khi học viên còn enrollment hiệu lực.
         _Trạng thái: đã triển khai._
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       responses:
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '204':
           description: Đã xóa.
         '401':
@@ -2416,6 +2989,28 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+
+  /api/v1/students/{id}/identity-view:
+    post:
+      tags: [students]
+      operationId: revealStudentIdentity
+      x-permissions: [student:manage]
+      x-permission-mode: any
+      x-scope: linked-entity
+      summary: Xem đầy đủ số căn cước và số điện thoại
+      description: Yêu cầu thêm quyền `student:read` và phạm vi hồ sơ phù hợp. Máy chủ ghi nhật ký trước khi trả số đầy đủ.
+      parameters:
+        - $ref: '#/components/parameters/IdParam'
+      responses:
+        '200':
+          description: Thông tin định danh. Phản hồi có Cache-Control no-store.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentIdentityResponse'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
 
   /api/v1/students/ekyc/parse-qr:
     post:
@@ -2723,6 +3318,8 @@ paths:
         ghi danh (toàn vẹn chỉ tiêu); `workflow_step`/`progress`
         do hệ thống quản lý. _Trạng thái: đã triển khai._
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -2731,6 +3328,10 @@ paths:
             schema:
               $ref: '#/components/schemas/UpdateEnrollmentRequest'
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Đã cập nhật.
           content:
@@ -2757,8 +3358,14 @@ paths:
         `submitted_slots` của dòng phân bổ tương ứng.
         _Trạng thái: đã triển khai._
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '204':
           description: Đã xóa.
         '401':
@@ -2781,6 +3388,8 @@ paths:
         `photo`). Upload MinIO + cập nhật `documents` JSONB + audit
         trong 1 transaction. _Trạng thái: đã triển khai (cần MinIO)._
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -2796,6 +3405,10 @@ paths:
                 doc_type:
                   type: string
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '201':
           description: Document entry vừa lưu.
           content:
@@ -2825,6 +3438,8 @@ paths:
         được tính "đã nộp" khi có `file_key` HOẶC `has_paper`.
         Perm: `enrollment:write`. _Trạng thái: đã triển khai (BC-02)._
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
         - name: doc_type
           in: path
@@ -2848,6 +3463,10 @@ paths:
             schema:
               $ref: '#/components/schemas/MarkDocumentRequest'
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Enrollment sau cập nhật.
           content:
@@ -2871,6 +3490,8 @@ paths:
       x-permission-mode: any
       x-scope: linked-entity
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
         - name: doc_type
           in: path
@@ -2883,6 +3504,10 @@ paths:
           schema:
             type: string
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Thành công.
           content:
@@ -2895,6 +3520,10 @@ paths:
                     nullable: true
                     required: [student_id, course_id, workflow_step, documents, progress, report2_sent, created_at, updated_at, id]
                     properties:
+                      version:
+                        type: integer
+                        format: int64
+                        readOnly: true
                       student_id:
                         type: string
                         format: uuid
@@ -3049,15 +3678,13 @@ paths:
       x-permissions: [enrollment:write]
       x-permission-mode: any
       x-scope: linked-entity
-      summary: Chuyển bước quy trình học viên
+      summary: Kiểm tra yêu cầu chuyển bước học viên
       description: >-
-        _Trạng thái: đã triển khai (Sprint 3)._ FE KHÔNG ghi workflow_step
-        trực tiếp — mọi chuyển bước qua endpoint này. Edges được đăng ký
-        (giai đoạn đào tạo): 2→3 (báo cáo 1 → LT trực tuyến), 3→4 (LT →
-        Cabin&DAT). Bước 1→2 do Report 1 submit điều khiển; các bước 5–9
-        (XTN/sát hạch) chưa mở — Sprint 4. Không cho lùi/bỏ qua bước → 409.
-        Concurrent-safe (FOR UPDATE). Audit old/new.
+        Bước học viên được tính tự động từ dữ liệu. Yêu cầu hợp lệ về
+        quyền và ghi danh nhận phản hồi 409.
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -3066,12 +3693,8 @@ paths:
             schema:
               $ref: '#/components/schemas/TransitionRequest'
       responses:
-        '200':
-          description: Enrollment sau chuyển bước.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/EnrollmentResponse'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -3081,7 +3704,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          description: Transition không hợp lệ (lùi/bỏ qua/chưa mở).
+          description: Bước học viên được tính tự động từ dữ liệu.
           content:
             application/json:
               schema:
@@ -3132,6 +3755,8 @@ paths:
         tay hiện có. Chỉ staff (`enrollment:write`, scope trống);
         audit `ENROLLMENT_PROGRESS_MANUAL` old/new từng domain.
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -3140,6 +3765,10 @@ paths:
             schema:
               $ref: '#/components/schemas/UpdateProgressRequest'
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Progress sau cập nhật + so sánh định mức.
           content:
@@ -3274,6 +3903,9 @@ paths:
 
   /api/v1/import/theory/confirm:
     post:
+      parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
       tags: [imports]
       operationId: confirmTheoryImport
       x-permissions: [data:import]
@@ -3286,6 +3918,10 @@ paths:
             schema:
               $ref: '#/components/schemas/ImportUploadRequest'
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Số dòng ghi nhận + lỗi theo dòng.
           content:
@@ -3356,6 +3992,9 @@ paths:
 
   /api/v1/import/dat/confirm:
     post:
+      parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
       tags: [imports]
       operationId: confirmDatImport
       x-permissions: [data:import]
@@ -3368,6 +4007,10 @@ paths:
             schema:
               $ref: '#/components/schemas/ImportUploadRequest'
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Kết quả phân tích (rows, errors, counts).
           content:
@@ -3406,6 +4049,9 @@ paths:
 
   /api/v1/import/c08/confirm:
     post:
+      parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
       tags: [imports]
       operationId: confirmC08Import
       x-permissions: [data:import]
@@ -3418,6 +4064,10 @@ paths:
             schema:
               $ref: '#/components/schemas/ImportUploadRequest'
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Kết quả phân tích (rows, errors, counts).
           content:
@@ -3462,6 +4112,9 @@ paths:
 
   /api/v1/import/vehicles/confirm:
     post:
+      parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
       tags: [imports]
       operationId: confirmVehicleImport
       x-permissions: [data:import]
@@ -3474,6 +4127,10 @@ paths:
             schema:
               $ref: '#/components/schemas/ImportUploadRequest'
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Kết quả phân tích (rows, errors, counts).
           content:
@@ -3493,7 +4150,7 @@ paths:
       x-permissions: [schedule:read]
       x-permission-mode: any
       x-scope: linked-entity
-      summary: Danh sách lịch đào tạo (CABIN/DAT/PRACTICE_YARD)
+      summary: Danh sách lịch đào tạo (thời khoá biểu, 8 loại buổi)
       parameters:
         - $ref: '#/components/parameters/PageParam'
         - $ref: '#/components/parameters/PerPageParam'
@@ -3502,7 +4159,7 @@ paths:
           in: query
           schema:
             type: string
-            enum: [CABIN, DAT, PRACTICE_YARD]
+            enum: [THEORY, PRACTICE_YARD, DAT, MOTORBIKE_YARD, CABIN, REVIEW, GRADUATION_TEST, OTHER]
         - name: course_id
           in: query
           schema: { type: string, format: uuid }
@@ -3583,7 +4240,7 @@ paths:
           in: query
           schema:
             type: string
-            enum: [CABIN, DAT, PRACTICE_YARD]
+            enum: [THEORY, PRACTICE_YARD, DAT, MOTORBIKE_YARD, CABIN, REVIEW, GRADUATION_TEST, OTHER]
         - name: course_id
           in: query
           schema: { type: string, format: uuid }
@@ -3758,11 +4415,13 @@ paths:
     patch:
       tags: [schedules]
       operationId: updateSchedule
-      x-permissions: [schedule:manage]
+      x-permissions: [schedule:manage, schedule:edit]
       x-permission-mode: any
       x-scope: linked-entity
       summary: Cập nhật lịch (re-check conflicts)
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -3771,6 +4430,8 @@ paths:
             schema:
               $ref: '#/components/schemas/UpdateScheduleRequest'
       responses:
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Schedule sau cập nhật.
           content:
@@ -3793,8 +4454,14 @@ paths:
       x-scope: linked-entity
       summary: Xóa mềm lịch (cascade participants)
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '204':
           description: Đã xóa.
         '404':
@@ -3812,6 +4479,8 @@ paths:
         Enrollment phải thuộc khóa của lịch; trùng lịch → 409; xung
         đột thời gian học viên → 409.
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -3820,6 +4489,8 @@ paths:
             schema:
               $ref: '#/components/schemas/AddParticipantRequest'
       responses:
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '201':
           description: Participant vừa thêm.
           content:
@@ -3844,6 +4515,8 @@ paths:
       x-scope: linked-entity
       summary: Ghi nhận trạng thái tham gia + kết quả học
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
         - name: pid
           in: path
@@ -3856,6 +4529,10 @@ paths:
             schema:
               $ref: '#/components/schemas/UpdateParticipantRequest'
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Participant sau cập nhật.
           content:
@@ -3872,12 +4549,18 @@ paths:
       x-scope: linked-entity
       summary: Xóa học viên khỏi lịch
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
         - name: pid
           in: path
           required: true
           schema: { type: string, format: uuid }
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '204':
           description: Đã xóa.
         '404':
@@ -3950,6 +4633,10 @@ paths:
         `course_id`, `from`/`to` (YYYY-MM-DD trên exam_date), phân
         trang + sort. Perm: `exam:read`. _Đã triển khai._
       parameters:
+        - name: include_second_date
+          in: query
+          description: Khi có cả from và to, tính cả kỳ có ngày thi thứ hai trong khoảng.
+          schema: { type: boolean, default: false }
         - $ref: '#/components/parameters/PageParam'
         - $ref: '#/components/parameters/PerPageParam'
         - $ref: '#/components/parameters/SearchParam'
@@ -4047,6 +4734,8 @@ paths:
         CANCELLED→PLANNED); CONFIRMED chỉ đạt qua endpoint chốt.
         Perm: `exam:manage`. _Đã triển khai._
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -4055,6 +4744,8 @@ paths:
             schema:
               $ref: '#/components/schemas/UpdateExamSessionRequest'
       responses:
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Kỳ sau cập nhật.
           content:
@@ -4077,8 +4768,12 @@ paths:
       x-scope: linked-entity
       summary: Xóa kỳ (soft delete — chỉ PLANNED & chưa có thí sinh)
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       responses:
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '204':
           description: Đã xóa.
         '403':
@@ -4187,6 +4882,8 @@ paths:
           lập 0. Chống đăng ký trùng bằng unique index. Perm:
           `exam:manage`. _Đã triển khai (BC-05.1–05.4)._
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -4195,6 +4892,8 @@ paths:
             schema:
               $ref: '#/components/schemas/AddExamCandidateRequest'
       responses:
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '201':
           description: Candidate vừa tạo.
           content:
@@ -4225,6 +4924,8 @@ paths:
         `skipped[]` + lý do, không fail cả batch. 1 tx. Perm:
         `exam:manage`. _Đã triển khai (BC-05.1)._
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -4233,6 +4934,8 @@ paths:
             schema:
               $ref: '#/components/schemas/BulkAddCandidatesRequest'
       responses:
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Kết quả thêm hàng loạt.
           content:
@@ -4273,6 +4976,53 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /api/v1/exam-sessions/{id}/candidates/filing-export:
+    post:
+      tags: [examination]
+      operationId: exportExamFilingCandidates
+      x-permissions: [exam:manage]
+      x-permission-mode: any
+      x-scope: linked-entity
+      summary: Xuất danh sách đăng ký dự sát hạch
+      description: Cần exam:read, exam:manage và phạm vi kỳ thi hợp lệ. Ghi nhật ký EXAM_FILING_EXPORT trước khi trả số căn cước đầy đủ.
+      parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
+        - $ref: '#/components/parameters/IdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [format]
+              properties:
+                format: { type: string, enum: [clipboard, csv, print] }
+      responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '200':
+          description: Dữ liệu danh sách đăng ký sát hạch.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        sbd: { type: string }
+                        full_name: { type: string }
+                        cccd_number: { type: string }
+                        birth_year: { type: integer }
+                        license_class: { type: string }
+                        exam_parts: { type: string }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
   /api/v1/exam-sessions/{id}/candidates/{cid}:
     patch:
       tags: [examination]
@@ -4282,6 +5032,8 @@ paths:
       x-scope: linked-entity
       summary: Sửa phần thi của thí sinh (trước khi chốt/có kết quả)
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
         - $ref: '#/components/parameters/CidParam'
       requestBody:
@@ -4291,6 +5043,8 @@ paths:
             schema:
               $ref: '#/components/schemas/UpdateExamCandidateRequest'
       responses:
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Candidate sau cập nhật.
           content:
@@ -4315,9 +5069,13 @@ paths:
         OFFICIAL_EXAM: revert step 7→(6|8) theo lịch sử thi.
         Perm: `exam:manage`. _Đã triển khai._
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
         - $ref: '#/components/parameters/CidParam'
       responses:
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '204':
           description: Đã loại.
         '403':
@@ -4344,6 +5102,8 @@ paths:
         dùng chung validation này). `reason` ghi lý do vắng khi ABSENT.
         Perm: `exam:manage`. _Đã triển khai._
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
         - $ref: '#/components/parameters/CidParam'
       requestBody:
@@ -4353,6 +5113,8 @@ paths:
             schema:
               $ref: '#/components/schemas/SetExamResultRequest'
       responses:
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Candidate sau ghi nhận.
           content:
@@ -4386,8 +5148,12 @@ paths:
         Chống chốt trùng → `409`. Kỳ đã chốt immutable. Perm:
         `exam:manage`. _Đã triển khai._
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       responses:
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Kỳ sau chốt.
           content:
@@ -4493,6 +5259,8 @@ paths:
       x-scope: linked-entity
       summary: Confirm import số báo danh
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -4501,6 +5269,10 @@ paths:
             schema:
               $ref: '#/components/schemas/ImportUploadRequest'
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Số dòng ghi nhận + lỗi theo dòng.
           content:
@@ -4557,6 +5329,8 @@ paths:
       x-scope: linked-entity
       summary: Confirm import kết quả sát hạch
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -4565,6 +5339,10 @@ paths:
             schema:
               $ref: '#/components/schemas/ImportUploadRequest'
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Số dòng ghi nhận + lỗi theo dòng.
           content:
@@ -4635,6 +5413,8 @@ paths:
         FE không sửa `fee_paid` trực tiếp. Perm: `finance:write`
         (ACCOUNTANT). _Đã triển khai._
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -4643,6 +5423,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PayExamFeeRequest'
       responses:
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '201':
           description: Giao dịch vừa ghi.
           content:
@@ -4816,6 +5598,8 @@ paths:
         endpoint documents hiện có. Perm: `exam:manage`.
         _Đã triển khai._
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -4824,6 +5608,8 @@ paths:
             schema:
               $ref: '#/components/schemas/IssueCertificateRequest'
       responses:
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Chứng chỉ sau ghi nhận.
           content:
@@ -4989,6 +5775,8 @@ paths:
         fee_per_student (fees.schedule.SUBMISSION_FEE) × số hồ sơ.
         Mọi enrollment phải thuộc đúng NĐT+khóa và chưa nằm trong
         phiếu khác còn hiệu lực.
+        Khi khóa đã chốt phân bổ, trả 409 nếu số hồ sơ vượt số còn
+        được nộp của nhà đầu tư hoặc nhà đầu tư chưa được phân bổ.
       requestBody:
         required: true
         content:
@@ -5095,6 +5883,8 @@ paths:
       x-scope: linked-entity
       summary: Ghi nhận thu tiền vào phiếu (idempotent theo reference)
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -5103,6 +5893,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PaymentRequest'
       responses:
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Phiếu sau thanh toán.
           content:
@@ -5114,6 +5906,76 @@ paths:
         '409':
           $ref: '#/components/responses/Conflict'
 
+  /api/v1/finance/submissions/{id}/proof:
+    post:
+      tags: [finance]
+      operationId: uploadSubmissionProof
+      x-permissions: [finance:write]
+      x-permission-mode: any
+      x-scope: linked-entity
+      summary: |-
+        Tải ảnh chứng từ chuyển khoản của phiếu nộp hồ sơ lên MinIO
+        (tối đa 10 MB, kiểm nội dung tệp thật) — trả file_key để đính
+        vào PaymentRequest.proof_key khi ghi thu/hoàn tiền. Upload
+        trước, đính kèm sau (orphan nếu huỷ).
+      parameters:
+        - $ref: '#/components/parameters/IdParam'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary}
+      responses:
+        '200':
+          description: file_key để đưa vào proof_key khi ghi thu/hoàn tiền.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      file_key: {type: string}
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/finance/submissions/{id}/proof/download:
+    get:
+      tags: [finance]
+      operationId: submissionProofUrl
+      x-permissions: [finance:read, submission:read]
+      x-permission-mode: any
+      x-scope: linked-entity
+      summary: |-
+        Presigned inline-view URL cho ảnh chứng từ của phiếu nộp
+        (?key=...) — key phải thuộc chính phiếu đó.
+      parameters:
+        - $ref: '#/components/parameters/IdParam'
+        - name: key
+          in: query
+          required: true
+          schema: {type: string}
+      responses:
+        '200':
+          description: URL xem ngắn hạn (mặc định 900s).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DownloadUrlResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /api/v1/finance/submissions/{id}/cancel:
     post:
       tags: [finance]
@@ -5123,8 +5985,12 @@ paths:
       x-scope: linked-entity
       summary: Hủy phiếu (chỉ khi chưa thu tiền)
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       responses:
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '204':
           description: Đã hủy.
         '403':
@@ -5333,13 +6199,17 @@ paths:
     post:
       tags: [finance]
       operationId: approveInvoice
-      x-permissions: [finance:approve, owner:approve_large, board:approve_large]
+      x-permissions: [finance:approve, owner:approve_large]
       x-permission-mode: any
       x-scope: linked-entity
       summary: Duyệt chi hóa đơn vượt hạn mức (finance:approve)
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       responses:
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Hóa đơn sau duyệt (idempotent).
           content:
@@ -5355,25 +6225,32 @@ paths:
     post:
       tags: [finance]
       operationId: rejectInvoice
-      x-permissions: [finance:approve, owner:approve_large, board:approve_large]
+      x-permissions: [finance:approve, owner:approve_large]
       x-permission-mode: any
       x-scope: linked-entity
       summary: Từ chối hóa đơn chờ duyệt (finance:approve) —
         PENDING → REJECTED
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/RejectInvoiceRequest'
       responses:
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Hóa đơn sau từ chối (idempotent).
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/InvoiceResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '403':
           $ref: '#/components/responses/Forbidden'
         '409':
@@ -5394,6 +6271,8 @@ paths:
         reference trùng → 409. Hóa đơn lịch sử APPROVED không tự
         đánh dấu đã trả.
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -5402,6 +6281,8 @@ paths:
             schema:
               $ref: '#/components/schemas/InvoicePaymentRequest'
       responses:
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Hóa đơn sau ghi thực chi.
           content:
@@ -5422,6 +6303,8 @@ paths:
       x-scope: linked-entity
       summary: Đính kèm file hóa đơn (MinIO private bucket)
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -5433,6 +6316,10 @@ paths:
               properties:
                 file: {type: string, format: binary}
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Hóa đơn sau khi gắn file.
           content:
@@ -5491,7 +6378,7 @@ paths:
     get:
       tags: [finance]
       operationId: listYardBookings
-      x-permissions: [finance:read, yard:book]
+      x-permissions: [finance:read, yard:book, yard:read]
       x-permission-mode: any
       x-scope: linked-entity
       summary: Danh sách đăng ký tập sân (phân trang, scoped)
@@ -5555,7 +6442,7 @@ paths:
     get:
       tags: [finance]
       operationId: yardFeeSummary
-      x-permissions: [finance:read, yard:book]
+      x-permissions: [finance:read, yard:book, yard:read]
       x-permission-mode: any
       x-scope: linked-entity
       summary: Tổng phải thu / GV thu hộ / nộp TT / công nợ tập sân
@@ -5573,7 +6460,7 @@ paths:
     get:
       tags: [finance]
       operationId: getYardBooking
-      x-permissions: [finance:read, yard:book]
+      x-permissions: [finance:read, yard:book, yard:read]
       x-permission-mode: any
       x-scope: linked-entity
       summary: Chi tiết buổi tập sân + tình trạng tiền từng HV
@@ -5600,6 +6487,8 @@ paths:
       x-scope: linked-entity
       summary: GV ghi nhận thu hộ của HV (chưa phải thực thu TT)
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -5608,6 +6497,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PaymentRequest'
       responses:
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Participant sau ghi thu hộ.
           content:
@@ -5633,6 +6524,8 @@ paths:
         Khai báo của GV được kế toán xác nhận qua
         remittances/{id}/confirm — mới tính thực thu.
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -5641,6 +6534,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PaymentRequest'
       responses:
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Participant sau khai báo nộp TT (remitted_pending).
           content:
@@ -5664,6 +6559,8 @@ paths:
         trả file_key để đính kèm vào PaymentRequest.proof_key khi
         collect/remit. Upload trước, đính kèm sau (orphan nếu huỷ).
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -5675,6 +6572,10 @@ paths:
               properties:
                 file: {type: string, format: binary}
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: file_key để đưa vào proof_key của collect/remit.
           content:
@@ -5731,8 +6632,12 @@ paths:
         (PENDING → APPROVED; {id} = transaction id). Idempotent:
         đã APPROVED → 200.
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       responses:
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Transaction sau xác nhận.
           content:
@@ -5757,20 +6662,26 @@ paths:
         Kế toán từ chối khoản GV khai báo nộp (PENDING → REJECTED;
         GV phải khai báo lại). Idempotent: đã REJECTED → 200.
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
-        required: false
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/RejectInvoiceRequest'
       responses:
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Transaction sau từ chối.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/TransactionResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
@@ -5780,6 +6691,9 @@ paths:
 
   /api/v1/finance/exam-fees/remit:
     post:
+      parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
       tags: [finance]
       operationId: remitExamFee
       x-permissions: [finance:write]
@@ -5796,6 +6710,8 @@ paths:
             schema:
               $ref: '#/components/schemas/RemitExamFeeRequest'
       responses:
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Trạng thái nộp cơ quan của kỳ sau khi ghi.
           content:
@@ -6202,6 +7118,11 @@ paths:
         - name: investor_id
           in: query
           schema: {type: string, format: uuid}
+        - name: year
+          in: query
+          schema: {type: integer}
+          description: Năm của monthly[12]; bỏ trống = năm hiện tại giờ
+            Việt Nam.
       responses:
         '200':
           description: FinanceSummary.
@@ -6295,6 +7216,9 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
     post:
+      parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
       tags: [documents]
       operationId: uploadDocument
       x-permissions: [document:write, legal:manage, legal:verify, legal:milestone, legal:ready]
@@ -6316,6 +7240,10 @@ paths:
             schema:
               $ref: '#/components/schemas/DocumentUploadRequest'
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '201':
           description: Tài liệu vừa tạo.
           content:
@@ -6361,6 +7289,8 @@ paths:
         DOCUMENT_LEGAL_VERIFY) / `legal:milestone` (thêm/xoá/sửa mốc)
         / `legal:ready` (chỉ tick sẵn sàng).
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -6369,6 +7299,10 @@ paths:
             schema:
               $ref: '#/components/schemas/DocumentUpdateRequest'
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Đã cập nhật.
           content:
@@ -6389,8 +7323,14 @@ paths:
         CN-I05: văn bản REGULATION cần `legal:manage`; tài liệu khác
         cần `document:write`.
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Đã xóa mềm.
           content:
@@ -6446,6 +7386,8 @@ paths:
         cập nhật (chính sách sửa sau gửi chờ xác nhận), mọi lần ghi
         audit SATISFACTION_SET.
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -6454,6 +7396,10 @@ paths:
             schema:
               $ref: '#/components/schemas/SatisfactionRequest'
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Điểm đã ghi.
           content:
@@ -6819,6 +7765,8 @@ paths:
       summary: Tạo mới hoặc cập nhật thông tin cơ sở / điểm ghi danh tuyển sinh
       description: Quyền `setting:manage` hoặc `course:manage`.
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - name: code
           in: path
           required: true
@@ -6833,6 +7781,10 @@ paths:
             schema:
               $ref: '#/components/schemas/UpsertAdmissionCampusRequest'
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Đã lưu thông tin cơ sở ghi danh.
           content:
@@ -6853,6 +7805,8 @@ paths:
       summary: Xoá hẳn một cơ sở / điểm ghi danh tuyển sinh
       description: Quyền `setting:manage` hoặc `course:manage`. Chỉ xoá được cơ sở chưa có hồ sơ tuyển sinh liên kết (nếu đã có hồ sơ, hãy dùng `PUT` đặt `is_active=false` để ẩn).
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - name: code
           in: path
           required: true
@@ -6861,6 +7815,8 @@ paths:
             type: string
             example: TA
       responses:
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Đã xoá cơ sở ghi danh.
           content:
@@ -6886,6 +7842,8 @@ paths:
       summary: Bật hoặc tắt một hạng đào tạo mở tuyển sinh trực tuyến tại cơ sở cụ thể
       description: Quyền `setting:manage` hoặc `course:manage`. Quản lý danh mục hạng đào tạo mở đăng ký riêng cho từng cơ sở ghi danh.
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - name: code
           in: path
           required: true
@@ -6907,6 +7865,10 @@ paths:
             schema:
               $ref: '#/components/schemas/SetCampusTrainingClassRequest'
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Đã cập nhật danh sách hạng mở tuyển sinh của cơ sở.
           content:
@@ -6965,6 +7927,8 @@ paths:
       summary: Tạo mới hoặc cập nhật cấu hình hạng đào tạo (TuoiHV, ThamNien, KmLXAT, mô tả thẻ UI, mở online)
       description: Quyền `setting:manage` hoặc `course:manage`.
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - name: code
           in: path
           required: true
@@ -6979,6 +7943,10 @@ paths:
             schema:
               $ref: '#/components/schemas/UpsertTrainingClassRequest'
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Đã lưu cấu hình hạng đào tạo.
           content:
@@ -7036,6 +8004,12 @@ paths:
           description: Bí danh (alias) của `campus_code` — BE chấp nhận cả hai.
           schema:
             type: string
+        - name: overdue
+          in: query
+          required: false
+          description: Chỉ hồ sơ tồn quá 3 ngày (PENDING/SUPPLEMENTED tạo trước hơn 3 ngày).
+          schema:
+            type: boolean
       responses:
         '200':
           description: Danh sách phân trang kèm bộ đếm summary theo 7 trạng thái.
@@ -7088,6 +8062,11 @@ paths:
           description: Bí danh (alias) của `campus_code` — BE chấp nhận cả hai.
           schema:
             type: string
+        - name: overdue
+          in: query
+          description: Chỉ hồ sơ tồn quá 3 ngày (PENDING/SUPPLEMENTED tạo trước hơn 3 ngày).
+          schema:
+            type: boolean
       responses:
         '200':
           description: Tệp Excel (.xlsx) hoặc gói (.zip) danh sách hồ sơ tuyển sinh kèm ảnh.
@@ -7124,6 +8103,28 @@ paths:
                 properties:
                   data:
                     $ref: '#/components/schemas/OnlineAdmission'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/v1/admissions/{id}/identity-view:
+    post:
+      tags: [admissions]
+      operationId: revealAdmissionIdentity
+      x-permissions: [student:manage, admission:write]
+      x-permission-mode: any
+      x-scope: linked-entity
+      summary: Xem đầy đủ số căn cước và số điện thoại trên hồ sơ tuyển sinh
+      description: Kiểm tra quyền đọc, quyền xử lý và phạm vi cơ sở theo mô hình hiện hành. Máy chủ ghi nhật ký trước khi trả số đầy đủ.
+      parameters:
+        - $ref: '#/components/parameters/IdParam'
+      responses:
+        '200':
+          description: Thông tin định danh. Phản hồi có Cache-Control no-store.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentIdentityResponse'
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -7182,6 +8183,8 @@ paths:
         `ENROLL` (*Đã tiếp nhận* – tự động khớp/tạo `Student`, tạo `Enrollment` trong `course_id`, tiêu thụ quota nếu có `investor_id`, chuyển toàn bộ tệp MinIO sang `enrollment.documents` và cấp `student_code`),
         và `REJECT` (*Từ chối*). Mọi bước đều tự động ghi nhật ký tiếng Việt vào `history`.
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -7190,6 +8193,8 @@ paths:
             schema:
               $ref: '#/components/schemas/ReviewAdmissionRequest'
       responses:
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Kết quả hồ sơ sau khi xét duyệt.
           content:
@@ -7366,6 +8371,8 @@ paths:
         /status; version đang được snapshot tham chiếu → 409.
         Overlap re-check → 409.
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -7374,6 +8381,8 @@ paths:
             schema:
               $ref: '#/components/schemas/RuleVersionRequest'
       responses:
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Version sau cập nhật.
           content:
@@ -7396,8 +8405,12 @@ paths:
         Cấm khi snapshot đang tham chiếu version (course/
         exam_candidates đang pin) → 409.
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       responses:
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '204':
           description: Xoá thành công (soft-delete).
         '400': { $ref: '#/components/responses/BadRequest' }
@@ -7418,6 +8431,8 @@ paths:
         overlap → 409 nếu chồng lấn. Snapshot cũ giữ nguyên khi
         RETIRE (rule_snapshot freeze).
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -7426,6 +8441,8 @@ paths:
             schema:
               $ref: '#/components/schemas/RuleStatusRequest'
       responses:
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Version sau transition.
           content:
@@ -7568,6 +8585,8 @@ paths:
                               format: uuid
                             document_title:
                               type: string
+                            has_file:
+                              type: boolean
                             doc_no:
                               type: string
                             date:
@@ -7596,6 +8615,8 @@ paths:
       x-permission-mode: any
       x-scope: linked-entity
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -7626,6 +8647,10 @@ paths:
                   type: string
                   maxLength: 500
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Thành công.
           content:
@@ -7638,6 +8663,10 @@ paths:
                     nullable: true
                     required: [student_id, course_id, workflow_step, documents, progress, report2_sent, created_at, updated_at, id]
                     properties:
+                      version:
+                        type: integer
+                        format: int64
+                        readOnly: true
                       student_id:
                         type: string
                         format: uuid
@@ -7722,6 +8751,7 @@ paths:
       tags: [finance]
       operationId: approvalPreview
       summary: 'GET /finance/approval-preview?amount=N'
+      description: Hạn mức chọn giữa Giám đốc và Hiệu trưởng ở bản trường, hoặc Giám đốc và Chủ sở hữu ở bản độc lập.
       x-permissions: [finance:read, setting:read, setting:manage]
       x-permission-mode: any
       parameters:
@@ -7859,6 +8889,8 @@ paths:
       x-permission-mode: any
       x-scope: linked-entity
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - name: year
           in: path
           required: true
@@ -7893,6 +8925,10 @@ paths:
                       note:
                         type: string
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Thành công.
           content:
@@ -8168,6 +9204,9 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
     put:
+      parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
       x-genswagger: auto
       tags: [finance]
       operationId: savePayrollRoster
@@ -8222,6 +9261,10 @@ paths:
                       note:
                         type: string
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Thành công.
           content:
@@ -8519,6 +9562,8 @@ paths:
       x-permission-mode: any
       x-scope: linked-entity
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -8559,6 +9604,10 @@ paths:
                 allow_overpay:
                   type: boolean
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Thành công.
           content:
@@ -8645,6 +9694,12 @@ paths:
       x-permission-mode: any
       x-scope: linked-entity
       parameters:
+        - name: approvable
+          in: query
+          required: false
+          description: Chỉ trả phiếu chi chờ duyệt mà người dùng hiện tại có quyền duyệt.
+          schema:
+            type: boolean
         - name: direction
           in: query
           required: false
@@ -8738,6 +9793,8 @@ paths:
                         approval_status:
                           type: string
                           nullable: true
+                        rejected_by_name:
+                          type: string
                         details:
                           type: object
                           additionalProperties: true
@@ -8901,12 +9958,18 @@ paths:
       tags: [finance]
       operationId: approveVoucher
       summary: 'POST /api/v1/finance/vouchers/{id}/approve'
-      x-permissions: [finance:approve, owner:approve_large, board:approve_large]
+      x-permissions: [finance:approve, owner:approve_large]
       x-permission-mode: any
       x-scope: linked-entity
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Thành công.
           content:
@@ -9003,6 +10066,8 @@ paths:
       x-permission-mode: any
       x-scope: linked-entity
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -9036,7 +10101,15 @@ paths:
                   type: string
                   nullable: true
                   maxLength: 300
+                proof_key:
+                  type: string
+                  nullable: true
+                  maxLength: 300
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Thành công.
           content:
@@ -9123,16 +10196,134 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
 
+  /api/v1/finance/vouchers/{id}/proof:
+    post:
+      tags: [finance]
+      operationId: uploadVoucherProof
+      x-permissions: [finance:write]
+      x-permission-mode: any
+      x-scope: linked-entity
+      summary: |-
+        Tải ảnh chứng từ (hoá đơn / biên nhận) của phiếu thu chi lên
+        MinIO (tối đa 10 MB, kiểm nội dung tệp thật) — trả file_key để
+        đính vào proof_key khi ghi thực chi.
+      parameters:
+        - $ref: '#/components/parameters/IdParam'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary}
+      responses:
+        '200':
+          description: file_key để đưa vào proof_key khi ghi thực chi.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      file_key: {type: string}
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/finance/vouchers/{id}/proof/download:
+    get:
+      tags: [finance]
+      operationId: voucherProofUrl
+      x-permissions: [finance:read]
+      x-permission-mode: any
+      x-scope: linked-entity
+      summary: |-
+        Presigned inline-view URL cho ảnh chứng từ của phiếu thu chi
+        (?key=...) — key phải thuộc chính phiếu đó.
+      parameters:
+        - $ref: '#/components/parameters/IdParam'
+        - name: key
+          in: query
+          required: true
+          schema: {type: string}
+      responses:
+        '200':
+          description: URL xem ngắn hạn (mặc định 900s).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DownloadUrlResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/finance/vouchers/{id}/payments/{index}/proof:
+    put:
+      tags: [finance]
+      operationId: attachVoucherPaymentProof
+      x-permissions: [finance:write]
+      x-permission-mode: any
+      x-scope: linked-entity
+      summary: |-
+        Đính ảnh chứng từ vào một dòng thanh toán ĐÃ GHI của phiếu thu
+        chi (kể cả dòng tạo ngay khi lập phiếu). Không ghi đè ảnh đã
+        có, không đổi số tiền/trạng thái; phiếu đã huỷ/từ chối → 409.
+      parameters:
+        - $ref: '#/components/parameters/IdParam'
+        - name: index
+          in: path
+          required: true
+          description: Vị trí dòng trong details.payments[].
+          schema: {type: integer, minimum: 0}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [proof_key]
+              properties:
+                proof_key: {type: string, maxLength: 300}
+      responses:
+        '200':
+          description: Phiếu sau khi đính (details.payments[index].proof_key).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
   /api/v1/finance/vouchers/{id}/reject:
     post:
       x-genswagger: auto
       tags: [finance]
       operationId: rejectVoucher
       summary: 'POST /api/v1/finance/vouchers/{id}/reject'
-      x-permissions: [finance:approve, owner:approve_large, board:approve_large]
+      x-permissions: [finance:approve, owner:approve_large]
       x-permission-mode: any
       x-scope: linked-entity
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -9140,12 +10331,18 @@ paths:
           application/json:
             schema:
               type: object
+              required: [reason]
               properties:
                 reason:
                   type: string
-                  nullable: true
+                  minLength: 1
                   maxLength: 300
+                  description: Lý do bắt buộc, được bỏ khoảng trắng ở hai đầu trước khi kiểm tra độ dài.
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Thành công.
           content:
@@ -9435,8 +10632,96 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
 
+  /api/v1/governance/work-summary:
+    get:
+      x-genswagger: auto
+      tags: [governance]
+      operationId: workSummary
+      summary: 'GET /governance/work-summary (C7).'
+      x-permissions: [dashboard:read, resolution:read, task:read, task:update, org:read]
+      x-permission-mode: any
+      x-scope: linked-entity
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    nullable: true
+                    required: [spending_pending, report1_to_sign, report1_due_soon, upcoming_exam, upcoming_exam_unpaid, courses_open, slots_remaining, vehicles_permit_expired, dat_attention, urgent_alerts]
+                    properties:
+                      spending_pending:
+                        type: object
+                        nullable: true
+                        required: [count, amount]
+                        properties:
+                          count:
+                            type: integer
+                            format: int64
+                          amount:
+                            type: integer
+                            format: int64
+                      report1_to_sign:
+                        type: integer
+                        format: int64
+                        nullable: true
+                      report1_due_soon:
+                        type: integer
+                        format: int64
+                        nullable: true
+                      upcoming_exam:
+                        type: object
+                        nullable: true
+                        required: [session_id, code, date, candidates]
+                        properties:
+                          session_id:
+                            type: string
+                            format: uuid
+                          code:
+                            type: string
+                          date:
+                            type: string
+                            format: date
+                          candidates:
+                            type: integer
+                            format: int64
+                      upcoming_exam_unpaid:
+                        type: integer
+                        format: int64
+                        nullable: true
+                      courses_open:
+                        type: integer
+                        format: int64
+                        nullable: true
+                      slots_remaining:
+                        type: integer
+                        format: int64
+                        nullable: true
+                      vehicles_permit_expired:
+                        type: integer
+                        format: int64
+                        nullable: true
+                      dat_attention:
+                        type: integer
+                        format: int64
+                        nullable: true
+                      urgent_alerts:
+                        type: integer
+                        format: int64
+                        nullable: true
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
   /api/v1/import/cabin/confirm:
     post:
+      parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
       x-genswagger: auto
       tags: [imports]
       operationId: importCabinConfirm
@@ -9454,6 +10739,10 @@ paths:
                   type: string
                   format: binary
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Thành công.
           content:
@@ -9503,6 +10792,9 @@ paths:
 
   /api/v1/import/instructors/confirm:
     post:
+      parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
       x-genswagger: auto
       tags: [imports]
       operationId: importInstructorsConfirm
@@ -9510,6 +10802,10 @@ paths:
       x-permissions: [data:import]
       x-permission-mode: any
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Thành công.
           content:
@@ -9965,6 +11261,8 @@ paths:
       x-permissions: [org:manage]
       x-permission-mode: any
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -9999,6 +11297,10 @@ paths:
                   type: boolean
                   nullable: true
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Thành công.
           content:
@@ -10111,8 +11413,14 @@ paths:
       x-permissions: [org:manage]
       x-permission-mode: any
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Thành công.
           content:
@@ -10221,6 +11529,8 @@ paths:
       x-permissions: [org:manage]
       x-permission-mode: any
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
         - name: mid
           in: path
@@ -10247,6 +11557,10 @@ paths:
                   type: string
                   nullable: true
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Thành công.
           content:
@@ -10308,6 +11622,8 @@ paths:
       x-permissions: [org:manage]
       x-permission-mode: any
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
         - name: mid
           in: path
@@ -10315,6 +11631,10 @@ paths:
           schema:
             type: string
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Thành công.
           content:
@@ -10763,6 +12083,8 @@ paths:
       x-permissions: [rbac:manage]
       x-permission-mode: any
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - name: code
           in: path
           required: true
@@ -10782,6 +12104,10 @@ paths:
                   type: string
                   nullable: true
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Thành công.
           content:
@@ -10969,6 +12295,8 @@ paths:
       x-permissions: [rbac:manage]
       x-permission-mode: any
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - name: code
           in: path
           required: true
@@ -10988,6 +12316,10 @@ paths:
                 reason:
                   type: string
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Thành công.
           content:
@@ -11344,6 +12676,8 @@ paths:
       x-permissions: [rbac:manage]
       x-permission-mode: any
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - name: code
           in: path
           required: true
@@ -11371,6 +12705,10 @@ paths:
                 reason:
                   type: string
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Thành công.
           content:
@@ -11803,6 +13141,8 @@ paths:
       x-permissions: [rbac:manage]
       x-permission-mode: any
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -11826,6 +13166,10 @@ paths:
                 reason:
                   type: string
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Thành công.
           content:
@@ -12635,7 +13979,7 @@ paths:
                   data:
                     type: object
                     nullable: true
-                    required: [total_students, total_enrollments, graduated_count, exam_registered, exam_sat, exam_absent, exam_pass, exam_fail, by_course, by_class, by_step, by_source]
+                    required: [total_students, total_enrollments, graduated_count, exam_registered, exam_sat, exam_absent, exam_pass, exam_fail, by_course, by_class, by_step, by_source, pass_by_course, pass_total]
                     properties:
                       total_students:
                         type: integer
@@ -12713,6 +14057,115 @@ paths:
                             count:
                               type: integer
                               format: int64
+                      pass_by_course:
+                        type: array
+                        items:
+                          type: object
+                          required: [course_id, code, name, license_class, students, graduated, sat, passed, first_try_passed, theory, yard, road]
+                          properties:
+                            course_id:
+                              type: string
+                              format: uuid
+                            code:
+                              type: string
+                            name:
+                              type: string
+                            license_class:
+                              type: string
+                            students:
+                              type: integer
+                              format: int64
+                            graduated:
+                              type: integer
+                              format: int64
+                            sat:
+                              type: integer
+                              format: int64
+                            passed:
+                              type: integer
+                              format: int64
+                            first_try_passed:
+                              type: integer
+                              format: int64
+                            theory:
+                              type: object
+                              required: [passed, total]
+                              properties:
+                                passed:
+                                  type: integer
+                                  format: int64
+                                total:
+                                  type: integer
+                                  format: int64
+                            yard:
+                              type: object
+                              required: [passed, total]
+                              properties:
+                                passed:
+                                  type: integer
+                                  format: int64
+                                total:
+                                  type: integer
+                                  format: int64
+                            road:
+                              type: object
+                              required: [passed, total]
+                              properties:
+                                passed:
+                                  type: integer
+                                  format: int64
+                                total:
+                                  type: integer
+                                  format: int64
+                      pass_total:
+                        type: object
+                        required: [students, graduated, sat, passed, first_try_passed, theory, yard, road]
+                        properties:
+                          students:
+                            type: integer
+                            format: int64
+                          graduated:
+                            type: integer
+                            format: int64
+                          sat:
+                            type: integer
+                            format: int64
+                          passed:
+                            type: integer
+                            format: int64
+                          first_try_passed:
+                            type: integer
+                            format: int64
+                          theory:
+                            type: object
+                            required: [passed, total]
+                            properties:
+                              passed:
+                                type: integer
+                                format: int64
+                              total:
+                                type: integer
+                                format: int64
+                          yard:
+                            type: object
+                            required: [passed, total]
+                            properties:
+                              passed:
+                                type: integer
+                                format: int64
+                              total:
+                                type: integer
+                                format: int64
+                          road:
+                            type: object
+                            required: [passed, total]
+                            properties:
+                              passed:
+                                type: integer
+                                format: int64
+                              total:
+                                type: integer
+                                format: int64
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -13382,6 +14835,8 @@ paths:
       x-permissions: [resolution:manage]
       x-permission-mode: any
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -13412,6 +14867,10 @@ paths:
                   type: string
                   nullable: true
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Thành công.
           content:
@@ -13492,6 +14951,8 @@ paths:
       x-permissions: [resolution:update]
       x-permission-mode: any
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -13506,6 +14967,10 @@ paths:
                 status:
                   type: string
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Thành công.
           content:
@@ -13924,6 +15389,8 @@ paths:
       x-permissions: [task:manage]
       x-permission-mode: any
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -13954,6 +15421,10 @@ paths:
                   type: string
                   nullable: true
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Thành công.
           content:
@@ -14045,6 +15516,8 @@ paths:
       x-permissions: [task:update, task:manage]
       x-permission-mode: any
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -14057,6 +15530,10 @@ paths:
                 result:
                   type: string
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Thành công.
           content:
@@ -14148,6 +15625,8 @@ paths:
       x-permissions: [task:update, task:manage]
       x-permission-mode: any
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -14162,6 +15641,10 @@ paths:
                 status:
                   type: string
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Thành công.
           content:
@@ -14388,6 +15871,9 @@ paths:
 
   /api/v1/vehicles/odometer/bulk:
     post:
+      parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
       x-genswagger: auto
       tags: [vehicles]
       operationId: bulkUpdateOdometer
@@ -14423,6 +15909,10 @@ paths:
                   nullable: true
                   maxLength: 500
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Thành công.
           content:
@@ -14463,6 +15953,8 @@ paths:
       x-permission-mode: any
       x-scope: linked-entity
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -14478,6 +15970,10 @@ paths:
                   type: integer
                   nullable: true
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Thành công.
           content:
@@ -14777,6 +16273,8 @@ paths:
       x-permission-mode: any
       x-scope: linked-entity
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -14797,6 +16295,10 @@ paths:
                   nullable: true
                   maxLength: 500
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Thành công.
           content:
@@ -14980,6 +16482,8 @@ paths:
       x-permission-mode: any
       x-scope: linked-entity
       parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
         required: true
@@ -15003,6 +16507,10 @@ paths:
                   nullable: true
                   maxLength: 500
       responses:
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '200':
           description: Thành công.
           content:
@@ -15188,6 +16696,26 @@ components:
       schema:
         type: string
         format: uuid
+    IfMatchParam:
+      name: If-Match
+      in: header
+      required: false
+      description: |
+        `"<entity_type>:<uuid>:<version>"` của dòng sắp ghi (ví dụ
+        `"students:6f5b60bb-...:7"`). Gửi kèm khi sửa/xoá để chống ghi đè:
+        lệch số phiên bản → 409 VERSION_CONFLICT và không lưu phần nào.
+      schema:
+        type: string
+    ChangeReasonParam:
+      name: X-Change-Reason
+      in: header
+      required: false
+      description: |
+        Lý do thay đổi. Bắt buộc khi sửa ô quan trọng hoặc xoá dữ liệu
+        (thiếu → 428 REASON_REQUIRED). Tối đa 500 ký tự.
+      schema:
+        type: string
+        maxLength: 500
 
   responses:
     ValidationError:
@@ -15258,6 +16786,30 @@ components:
             error:
               code: CONFLICT
               message: Username already exists
+              request_id: 3fa85f64-5717-4562-b3fc-2c963f66afa6
+    VersionConflict:
+      description: |
+        If-Match lệch số phiên bản hiện tại (người khác vừa sửa) — không
+        phần nào của request được lưu.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error:
+              code: VERSION_CONFLICT
+              message: Dữ liệu vừa được người khác thay đổi. Vui lòng tải lại rồi sửa tiếp.
+              request_id: 3fa85f64-5717-4562-b3fc-2c963f66afa6
+    PreconditionRequired:
+      description: Thiếu lý do thay đổi (X-Change-Reason) cho thao tác bắt buộc.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error:
+              code: REASON_REQUIRED
+              message: Vui lòng nhập lý do thay đổi.
               request_id: 3fa85f64-5717-4562-b3fc-2c963f66afa6
     TooManyRequests:
       description: Vượt giới hạn rate limit.
@@ -15349,6 +16901,11 @@ components:
             - NOT_FOUND
             - CONFLICT
             - TOO_MANY_REQUESTS
+            - CONFIGURATION_REQUIRED
+            - PAYLOAD_TOO_LARGE
+            - SERVICE_UNAVAILABLE
+            - VERSION_CONFLICT
+            - REASON_REQUIRED
         message:
           type: string
         details:
@@ -15466,11 +17023,9 @@ components:
     UserRole:
       type: string
       description: |-
-        20 role codes trong registry (V5.1). Role nào được ACTIVE phụ
-        thuộc org.model của deployment (xem GET /meta/organization):
-          INDEPENDENT     — 12 roles baseline (OWNER included).
-          SCHOOL_ATTACHED — 19 roles (11 baseline chung + 8 school
-                            roles; OWNER không active/assign được).
+        20 role codes trong registry, đều active ở cả hai mô hình tổ chức.
+        OWNER chỉ được gán mới trong INDEPENDENT. Tài khoản OWNER hiện hữu
+        vẫn sử dụng được trong SCHOOL_ATTACHED.
         8 roles SCHOOL_ATTACHED: BOARD_CHAIRMAN, BOARD_MEMBER,
         PRINCIPAL, VICE_PRINCIPAL, ACADEMIC_DEPARTMENT,
         INSPECTION_STAFF, ADMISSIONS_STAFF, EXAM_STAFF.
@@ -15499,6 +17054,11 @@ components:
     User:
       type: object
       properties:
+        version:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Số phiên bản của dòng (trigger audit tăng khi nội dung đổi).
         id:
           type: string
           format: uuid
@@ -15677,6 +17237,10 @@ components:
       properties:
         key:
           $ref: '#/components/schemas/SettingKey'
+        version:
+          type: integer
+          format: int64
+          description: 0 = chưa cấu hình; ngược lại là version của dòng settings.
         description:
           type: string
         configured:
@@ -15702,7 +17266,7 @@ components:
             - center.info: {name*, address?, phone?, email?, license_no?, director_name?}
             - training.programs: {"<license_class>": {theory_hours, cabin_hours, dat_km, dat_night_hours, dat_auto_hours, passing_score}}
             - fees.schedule: {"<fee_code>": {name*, amount>=0}}
-            - spending.limits: {"<ROLE_CODE>": max_amount>=0}
+            - spending.limits: {"<ROLE_CODE>": max_amount>=0}. Cấp cao nhất của bản trường là Hiệu trưởng. Bỏ qua quy tắc của Chủ tịch Hội đồng trường và Phó Hiệu trưởng (không duyệt chi).
             - alerts.config: {vehicle_expiry_warn_days, cert_expiry_warn_days, health_check_months, cash_warn_amount, deferment_months, deferment_warn_days}
             - exam.config (BC-05.x — catalog phần thi + mapping phí):
               {passing_scores?: {"<part>": 0-100},
@@ -15723,8 +17287,15 @@ components:
         data:
           type: object
           properties:
+            id:
+              type: string
+              format: uuid
             key:
               $ref: '#/components/schemas/SettingKey'
+            version:
+              type: integer
+              format: int64
+              readOnly: true
             value:
               type: object
             description:
@@ -15773,7 +17344,71 @@ components:
         created_at:
           type: string
           format: date-time
-
+        at:
+          type: string
+          format: date-time
+        user_id:
+          type: string
+          format: uuid
+          nullable: true
+        user_name:
+          type: string
+          nullable: true
+        role:
+          type: string
+          nullable: true
+        kind:
+          type: string
+          enum: [DATA, EVENT]
+        entity_label:
+          type: string
+          nullable: true
+        changes:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditLogChange'
+        reason:
+          type: string
+          nullable: true
+        source:
+          type: string
+          nullable: true
+        batch_id:
+          type: string
+          format: uuid
+          nullable: true
+        important:
+          type: boolean
+        ip:
+          type: string
+          nullable: true
+        reviewed_at:
+          type: string
+          format: date-time
+          nullable: true
+        can_restore:
+          type: boolean
+          description: |
+            Chỉ với dòng DATA action DELETE: bản ghi hiện vẫn đang bị xoá,
+            loại có hỗ trợ khôi phục và người xem có quyền xoá loại đó.
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditLogEntry'
+    AuditLogChange:
+      type: object
+      required: [field]
+      properties:
+        field:
+          type: string
+        old:
+          nullable: true
+        new:
+          nullable: true
+        old_label:
+          type: string
+        new_label:
+          type: string
     AuditLogListResponse:
       type: object
       properties:
@@ -15783,11 +17418,29 @@ components:
             $ref: '#/components/schemas/AuditLogEntry'
         meta:
           $ref: '#/components/schemas/PageMeta'
+    RestoreRecordResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            version:
+              type: integer
+              format: int64
+              description: Số phiên bản sau khi khôi phục.
 
     # ---------------- Investors ----------------
     Investor:
       type: object
       properties:
+        version:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Số phiên bản của dòng (trigger audit tăng khi nội dung đổi).
         id:
           type: string
           format: uuid
@@ -15845,9 +17498,9 @@ components:
           format: int64
           description: Số giáo viên đang dạy (list-only).
         quota_points:
-          type: integer
-          format: int64
-          description: Điểm lưu lượng theo công thức hiện hành (list-only).
+          type: number
+          nullable: true
+          description: Điểm lưu lượng theo hạng giáo viên. Null khi có hạng thiếu hệ số.
 
     InvestorCreateRequest:
       type: object
@@ -15928,10 +17581,8 @@ components:
     InvestorOverview:
       type: object
       description: |
-        Tổng hợp nguồn lực một NĐT (BC-01 §5). `quota_points` theo
-        công thức phân bổ hiện hành; `practice_instructors_valid`
-        là metric mới theo [D] (GV thực hành hợp lệ) chuẩn bị cho
-        BC-02 — không thay công thức chính thức.
+        Nguồn lực nhà đầu tư. Điểm lưu lượng dùng hệ số theo hạng giáo viên
+        thực hành đủ điều kiện trên xe có giấy phép còn hạn.
       properties:
         investor_id: {type: string, format: uuid}
         code: {type: string}
@@ -15946,7 +17597,7 @@ components:
         instructors_total: {type: integer, format: int64}
         instructors_active: {type: integer, format: int64}
         practice_instructors_valid: {type: integer, format: int64}
-        quota_points: {type: integer, format: int64}
+        quota_points: {type: number, nullable: true}
         alerts_expiring_vehicles: {type: integer, format: int64}
         alerts_expiring_certs: {type: integer, format: int64}
 
@@ -16021,6 +17672,11 @@ components:
     Vehicle:
       type: object
       properties:
+        version:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Số phiên bản của dòng (trigger audit tăng khi nội dung đổi).
         id:
           type: string
           format: uuid
@@ -16040,6 +17696,24 @@ components:
         investor_name:
           type: string
           description: Tên NĐT sở hữu xe (join — read-only).
+        instructors:
+          type: array
+          readOnly: true
+          description: |
+            Giáo viên chưa xoá đang được gắn với xe (vehicle_id) —
+            chỉ có trên LIST và DETAIL.
+          items:
+            $ref: '#/components/schemas/VehicleInstructor'
+        quota_points:
+          type: number
+          format: double
+          nullable: true
+          readOnly: true
+          description: |
+            Điểm lưu lượng của xe: tổng hệ số theo hạng của các giáo
+            viên thực hành hợp lệ đang gắn, cùng quy tắc chia lưu
+            lượng cho nhà đầu tư. Xe hết hạn hoặc không có giấy phép
+            = 0; null khi có giáo viên mà hạng không có hệ số.
         permit_no:
           type: string
           nullable: true
@@ -16096,6 +17770,19 @@ components:
         updated_at:
           type: string
           format: date-time
+
+    VehicleInstructor:
+      type: object
+      readOnly: true
+      description: Giáo viên chưa xoá đang gắn với xe (read-only).
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        full_name:
+          type: string
 
     VehicleCreateRequest:
       type: object
@@ -16290,6 +17977,11 @@ components:
     Instructor:
       type: object
       properties:
+        version:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Số phiên bản của dòng (trigger audit tăng khi nội dung đổi).
         id:
           type: string
           format: uuid
@@ -16320,6 +18012,14 @@ components:
         vehicle_plate:
           type: string
           description: Biển số xe được phân công (join — read-only).
+        student_count:
+          type: integer
+          format: int64
+          readOnly: true
+          description: |
+            Số học viên đang phụ trách: đếm DISTINCT student_id của
+            enrollment chưa xoá đang học (workflow_step 3..8) theo
+            instructor_id.
         cert_expires_at:
           type: string
           format: date
@@ -16574,6 +18274,11 @@ components:
     Course:
       type: object
       properties:
+        version:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Số phiên bản của dòng (trigger audit tăng khi nội dung đổi).
         id:
           type: string
           format: uuid
@@ -16818,6 +18523,16 @@ components:
           $ref: '#/components/schemas/CourseStats'
 
     # --------------- Quota Allocation (Sprint 2) ---------------
+    QuotaClassPoints:
+      type: object
+      required: [license_class, instructors, coefficient, points, uses_default_coefficient]
+      properties:
+        license_class: {type: string}
+        instructors: {type: integer, format: int64}
+        coefficient: {type: number}
+        points: {type: number}
+        uses_default_coefficient: {type: boolean}
+
     AllocationLine:
       type: object
       properties:
@@ -16829,16 +18544,16 @@ components:
         full_name:
           type: string
         points:
-          type: integer
-          description: |
-            Số GV ACTIVE, loại PRACTICE/BOTH, chứng chỉ còn hạn, gắn
-            xe còn hạn GP tập lái của NĐT đó, hạng xe phù hợp khóa.
+          type: number
+          description: Tổng hệ số theo hạng của giáo viên thực hành đủ điều kiện.
         coefficient:
           type: number
           nullable: true
-          description: |
-            Hệ số lưu lượng theo hạng từ `quota.config`; null khi
-            chưa cấu hình — KHÔNG hiển thị giả lập hệ số 1.
+          description: Hệ số của dòng khi tất cả giáo viên cùng một hạng.
+        points_by_class:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuotaClassPoints'
         valid_instructors:
           type: integer
         prev_remainder:
@@ -16857,7 +18572,7 @@ components:
           description: Chỉ có trong kết quả đã chốt.
         points_value:
           type: number
-          description: Giá trị điểm quy đổi = points × coefficient (G1 pending).
+          description: Cùng giá trị với points.
 
     QuotaPreview:
       type: object
@@ -16868,7 +18583,7 @@ components:
         target_students:
           type: integer
         total_points:
-          type: integer
+          type: number
         quota_locked:
           type: boolean
         computed_at:
@@ -16879,26 +18594,22 @@ components:
           description: 'sha256 canonical của toàn bộ input phân bổ — gửi lại khi confirm.'
         total_points_value:
           type: number
-          description: |
-            `total_points × hệ số hạng` — 0 khi chưa cấu hình hệ số.
+          description: Cùng giá trị với total_points.
         dept_max_quota:
           type: number
           nullable: true
           description: |
-            Lưu lượng tối đa Sở cấp (`quota.config.department_max`);
+            Lưu lượng tối đa Sở cấp (`quota.config.dept_max_quota`);
             null khi chưa cấu hình.
         exceeds_dept_quota:
           type: boolean
-          description: |
-            true khi `target_students` của khóa vượt
-            `total_points_value` — chỉ tiêu vượt lưu lượng đủ điều
-            kiện (cảnh báo, không chặn).
+          description: True khi tổng điểm lưu lượng vượt trần Sở cấp.
         coefficients_configured:
           type: boolean
-          description: |
-            true khi `quota.config` đã có hệ số cho hạng của khóa.
-            false → `total_points_value`=0, `dept_max_quota`=null,
-            các dòng `coefficient`=null. Không giả lập hệ số 1.
+          description: True khi mọi hạng giáo viên đủ điều kiện đều có hệ số cấu hình.
+        uses_default_coefficients:
+          type: boolean
+          description: True khi có ít nhất một hạng giáo viên dùng hệ số mặc định.
         allocations:
           type: array
           items:
@@ -16949,7 +18660,7 @@ components:
       type: object
       properties:
         expected_total_points:
-          type: integer
+          type: number
           description: |
             Tùy chọn — total_points từ preview; lệch khi chốt →
             409 CONFLICT (dữ liệu đã thay đổi).
@@ -16958,12 +18669,16 @@ components:
           description: |
             Tùy chọn — preview_hash từ response preview (sha256 của
             toàn bộ input phân bổ). Lệch khi chốt → 409 CONFLICT.
-            Mạnh hơn expected_total_points: bắt được trường hợp điểm
-            từng NĐT đổi nhưng tổng giữ nguyên.
+            Thay đổi khi hạng giáo viên hoặc cấu hình hệ số đổi, kể cả khi tổng điểm giữ nguyên.
 
     QuotaAllocation:
       type: object
       properties:
+        version:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Số phiên bản của dòng (trigger audit tăng khi nội dung đổi).
         id:
           type: string
           format: uuid
@@ -16977,6 +18692,11 @@ components:
           type: string
         points:
           type: number
+        points_by_class:
+          type: array
+          description: Chi tiết lưu tại thời điểm chốt. Có từ phiên bản chấm điểm theo hạng giáo viên.
+          items:
+            $ref: '#/components/schemas/QuotaClassPoints'
         prev_remainder:
           type: number
         allocated_slots:
@@ -16987,7 +18707,7 @@ components:
           type: number
         points_value:
           type: number
-          description: Giá trị điểm quy đổi theo hệ số quota.config (G1 pending).
+          description: Điểm lưu lượng tại thời điểm chốt.
         created_at:
           type: string
           format: date-time
@@ -17202,9 +18922,24 @@ components:
         Dữ liệu định danh điện tử — chỉ ghi qua luồng nghiệp vụ,
         hệ thống không tự đánh dấu xác thực.
 
-    Student:
+    StudentIdentityResponse:
       type: object
       properties:
+        data:
+          type: object
+          properties:
+            cccd_number: { type: string }
+            phone: { type: string }
+
+    Student:
+      description: Số căn cước và số điện thoại được che mặc định.
+      type: object
+      properties:
+        version:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Số phiên bản của dòng (trigger audit tăng khi nội dung đổi).
         id:
           type: string
           format: uuid
@@ -17380,6 +19115,11 @@ components:
     DossierStatus:
       type: object
       properties:
+        version:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Số phiên bản của dòng (trigger audit tăng khi nội dung đổi).
         enrollment_id:
           type: string
           format: uuid
@@ -17429,6 +19169,11 @@ components:
     Enrollment:
       type: object
       properties:
+        version:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Số phiên bản của dòng (trigger audit tăng khi nội dung đổi).
         id:
           type: string
           format: uuid
@@ -17692,6 +19437,11 @@ components:
     ProgressView:
       type: object
       properties:
+        version:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Số phiên bản của dòng (trigger audit tăng khi nội dung đổi).
         enrollment_id: { type: string, format: uuid }
         student_code: { type: string }
         full_name: { type: string }
@@ -17848,10 +19598,15 @@ components:
     Schedule:
       type: object
       properties:
+        version:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Số phiên bản của dòng (trigger audit tăng khi nội dung đổi).
         id: { type: string, format: uuid }
         schedule_type:
           type: string
-          enum: [CABIN, DAT, PRACTICE_YARD]
+          enum: [THEORY, PRACTICE_YARD, DAT, MOTORBIKE_YARD, CABIN, REVIEW, GRADUATION_TEST, OTHER]
         course_id: { type: string, format: uuid }
         vehicle_id: { type: string, format: uuid, nullable: true }
         instructor_id: { type: string, format: uuid, nullable: true }
@@ -17868,6 +19623,11 @@ components:
     Participant:
       type: object
       properties:
+        version:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Số phiên bản của dòng (trigger audit tăng khi nội dung đổi).
         id: { type: string, format: uuid }
         schedule_id: { type: string, format: uuid }
         enrollment_id: { type: string, format: uuid }
@@ -17885,7 +19645,7 @@ components:
       properties:
         schedule_type:
           type: string
-          enum: [CABIN, DAT, PRACTICE_YARD]
+          enum: [THEORY, PRACTICE_YARD, DAT, MOTORBIKE_YARD, CABIN, REVIEW, GRADUATION_TEST, OTHER]
         course_id: { type: string, format: uuid }
         vehicle_id: { type: string, format: uuid }
         instructor_id: { type: string, format: uuid }
@@ -18000,7 +19760,7 @@ components:
       properties:
         schedule_type:
           type: string
-          enum: [CABIN, DAT, PRACTICE_YARD]
+          enum: [THEORY, PRACTICE_YARD, DAT, MOTORBIKE_YARD, CABIN, REVIEW, GRADUATION_TEST, OTHER]
         instructor_id: { type: string, format: uuid, nullable: true }
         vehicle_id: { type: string, format: uuid, nullable: true }
         start_at: { type: string, format: date-time }
@@ -18100,6 +19860,10 @@ components:
           type: object
           additionalProperties: { type: integer }
           description: 'group_key → số lượng cảnh báo.'
+        student_counts:
+          type: object
+          additionalProperties: { type: integer }
+          description: Số cảnh báo theo từng học viên trong phạm vi được xem.
         groups:
           type: object
           additionalProperties:
@@ -18132,6 +19896,11 @@ components:
     ExamSession:
       type: object
       properties:
+        version:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Số phiên bản của dòng (trigger audit tăng khi nội dung đổi).
         id: { type: string, format: uuid }
         session_type:
           $ref: '#/components/schemas/ExamSessionType'
@@ -18243,6 +20012,11 @@ components:
     ExamCandidate:
       type: object
       properties:
+        version:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Số phiên bản của dòng (trigger audit tăng khi nội dung đổi).
         id: { type: string, format: uuid }
         session_id: { type: string, format: uuid }
         enrollment_id: { type: string, format: uuid }
@@ -18303,6 +20077,15 @@ components:
             full_name: { type: string }
             course_id: { type: string, format: uuid }
             course_code: { type: string }
+            license_class:
+              type: string
+              description: Hạng đào tạo của khoá (hiển thị ở bảng thí sinh kỳ sát hạch).
+            instructor_name:
+              type: string
+              description: Giáo viên phụ trách của enrollment.
+            investor_name:
+              type: string
+              description: Nhà đầu tư phụ trách của enrollment.
             session_type:
               $ref: '#/components/schemas/ExamSessionType'
             eligibility:
@@ -18478,6 +20261,11 @@ components:
     FinancialTransaction:
       type: object
       properties:
+        version:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Số phiên bản của dòng (trigger audit tăng khi nội dung đổi).
         id: { type: string, format: uuid }
         tx_type:
           type: string
@@ -18496,6 +20284,7 @@ components:
         ref_type: { type: string }
         ref_id: { type: string, format: uuid }
         approval_status: { type: string }
+        rejected_by_name: { type: string }
         details: { type: object }
         created_at: { type: string, format: date-time }
 
@@ -18841,6 +20630,7 @@ components:
       type: object
       properties:
         enrollment_id: {type: string, format: uuid}
+        version: {type: integer, format: int64, readOnly: true}
         student_code: {type: string}
         full_name: {type: string}
         workflow_step: {type: integer}
@@ -18867,8 +20657,9 @@ components:
           type: string
           maxLength: 300
           description: |-
-            File minh chứng đã tải qua POST participants/{id}/proof —
-            đính kèm vào entry thanh toán (tập sân).
+            File minh chứng đã tải qua POST .../{id}/proof của chính
+            phiên/phiếu đó (tập sân, phiếu nộp, phiếu thu chi) — đính
+            kèm vào entry thanh toán; key của phiếu khác bị 400.
         allow_overpay:
           type: boolean
           description: 'V4 IV.3 — cho phép ghi nhận thu dư khi NĐT chuyển thừa.'
@@ -18939,10 +20730,10 @@ components:
               description: amount − paid_amount
             required_tier:
               type: string
-              enum: [DIRECTOR, PRINCIPAL, OWNER, BOARD_CHAIRMAN, BLOCKED]
+              enum: [DIRECTOR, PRINCIPAL, OWNER, BLOCKED]
               description: |-
-                tầng duyệt cần thiết theo spending.limits (A03 §8,
-                CN-G03: SCHOOL_ATTACHED thêm PRINCIPAL/BOARD_CHAIRMAN);
+                tầng duyệt cần thiết theo spending.limits
+                (SCHOOL_ATTACHED: DIRECTOR/PRINCIPAL; INDEPENDENT: DIRECTOR/OWNER).
                 BLOCKED = reserved — không còn trả sau A04 §3 (ngưỡng
                 CSH không phải trần chi tối đa; quy tắc khoản vượt
                 trần OWNER giữ PENDING).
@@ -19005,8 +20796,13 @@ components:
 
     RejectInvoiceRequest:
       type: object
+      required: [reason]
       properties:
-        reason: {type: string, maxLength: 300}
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 300
+          description: Lý do bắt buộc, được bỏ khoảng trắng ở hai đầu trước khi kiểm tra độ dài.
 
     ReconcileRow:
       type: object
@@ -19159,6 +20955,20 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ExpenseRow'
+        monthly:
+          type: array
+          description: |-
+            12 tháng của năm đang chọn (query year, mặc định năm hiện
+            tại giờ Việt Nam). Chỉ thực thu/thực chi, KHÔNG gồm tiền
+            thu hộ; cùng định nghĩa với báo cáo tài chính kỳ nên tổng
+            12 tháng khớp doanh thu/chi phí hoạt động cùng năm.
+          items:
+            type: object
+            required: [month, income, expense]
+            properties:
+              month: {type: integer, minimum: 1, maximum: 12}
+              income: {type: integer, format: int64}
+              expense: {type: integer, format: int64}
 
     ReconcileLeg:
       type: object
@@ -19236,6 +21046,11 @@ components:
         collected là tiền GV giữ (chưa phải thực thu); chỉ remitted
         (PRACTICE_FEE tx) mới là thực thu của trung tâm.
       properties:
+        version:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Số phiên bản của dòng (trigger audit tăng khi nội dung đổi).
         participant_id: {type: string, format: uuid}
         enrollment_id: {type: string, format: uuid}
         student_code: {type: string}
@@ -19259,6 +21074,11 @@ components:
     YardBookingView:
       type: object
       properties:
+        version:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Số phiên bản của dòng (trigger audit tăng khi nội dung đổi).
         schedule_id: {type: string, format: uuid}
         course_id: {type: string, format: uuid}
         course_code: {type: string}
@@ -19466,6 +21286,9 @@ components:
         investor_id: {type: string, format: uuid}
         allocated_slots: {type: integer}
         submitted_slots: {type: integer}
+        filed_count:
+          type: integer
+          description: Số hồ sơ phân biệt trong các phiếu nộp còn hiệu lực.
 
     InvestorDashboard:
       type: object
@@ -19639,6 +21462,58 @@ components:
               $ref: '#/components/schemas/TrainingStats'
             school_supervision:
               $ref: '#/components/schemas/SchoolSupervision'
+            flow:
+              $ref: '#/components/schemas/CenterFlow'
+
+    CenterFlow:
+      type: object
+      description: >-
+        Tổng quan trung tâm (CN-B03) — cơ cấu xe/GV và lưu lượng theo
+        tiêu chí phân bổ hiện hành. Chỉ trả cho phạm vi nội bộ toàn trung tâm.
+      properties:
+        vehicles_owned: { type: integer, format: int64 }
+        vehicles_rented: { type: integer, format: int64 }
+        vehicles_permit_expired: { type: integer, format: int64 }
+        vehicles_permit_expiring: { type: integer, format: int64 }
+        expiry_warn_days: { type: integer }
+        instructors_official: { type: integer, format: int64 }
+        instructors_contract:
+          type: integer
+          format: int64
+          description: Giáo viên đang dạy có loại hợp đồng CONTRACT.
+        instructors_part_time: { type: integer, format: int64 }
+        flow_total: { type: integer, format: int64 }
+        flow_value:
+          type: number
+          description: Tổng lưu lượng theo hệ số từng hạng. Bỏ qua khi thiếu hệ số.
+        uses_default_coefficients: {type: boolean}
+        in_training: { type: integer, format: int64 }
+        allowed:
+          type: number
+          nullable: true
+          description: quota.config.dept_max_quota — null khi chưa cấu hình.
+        by_class:
+          type: array
+          items:
+            type: object
+            properties:
+              license_class: { type: string }
+              instructors: { type: integer, format: int64 }
+              coefficient: { type: number, nullable: true }
+              flow_value: { type: number, nullable: true }
+              uses_default_coefficient: { type: boolean }
+        by_investor:
+          type: array
+          items:
+            type: object
+            properties:
+              investor_id: { type: string, format: uuid }
+              code: { type: string }
+              full_name: { type: string }
+              points: { type: number, nullable: true }
+              points_value:
+                type: number
+                description: Điểm của nhà đầu tư theo hệ số từng hạng. Bỏ qua khi thiếu hệ số.
 
     DashboardTrainingResponse:
       type: object
@@ -19714,6 +21589,9 @@ components:
         source:
           type: string
           description: Nguồn tham chiếu
+        source_url:
+          type: string
+          description: Link bản chính thức (Công báo…)
         summary:
           type: string
           description: Nội dung tóm tắt
@@ -19752,6 +21630,7 @@ components:
         course_id:   { type: string, format: uuid, nullable: true }
         course_code: { type: string }
         title:       { type: string }
+        has_file:    { type: boolean }
         file_size:   { type: integer, format: int64, nullable: true }
         meta:
           $ref: '#/components/schemas/DocMeta'
@@ -19841,6 +21720,7 @@ components:
           type: object
           properties:
             enrollment_id: { type: string, format: uuid }
+            version:        { type: integer, format: int64, readOnly: true }
             score:         { type: integer }
             updated:
               type: boolean
@@ -20066,6 +21946,11 @@ components:
       required: [code, short_name, name, address, phone, is_active,
                  sort_order, class_codes, created_at, updated_at]
       properties:
+        version:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Số phiên bản của dòng (trigger audit tăng khi nội dung đổi).
         code: { type: string, example: TA }
         short_name: { type: string, example: 'Phường Long An' }
         name: { type: string, example: 'Trường Cao đẳng Long An – Trung tâm đào tạo lái xe' }
@@ -20128,6 +22013,11 @@ components:
                  sort_order, is_upgrade, campus_codes, created_at,
                  updated_at]
       properties:
+        version:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Số phiên bản của dòng (trigger audit tăng khi nội dung đổi).
         code: { type: string, example: B }
         name: { type: string, example: 'Hạng B (Ô tô số cơ khí/tự động đến 8 chỗ)' }
         short_label: { type: string, nullable: true, example: 'B số sàn' }
@@ -20244,6 +22134,19 @@ components:
           items:
             $ref: '#/components/schemas/AdmissionDocSpec'
         max_upload_mb: { type: integer, example: 100 }
+        training_programs:
+          type: object
+          description: Training programs by campus and license class. An empty campus key contains center-wide programs.
+          additionalProperties:
+            type: object
+            additionalProperties:
+              type: object
+              required: [theory_hours]
+              properties:
+                theory_hours: { type: number }
+                duration_months: { type: number }
+                total_hours: { type: number }
+                practice_hours: { type: number }
 
     PublicAdmissionReceipt:
       type: object
@@ -20252,6 +22155,7 @@ components:
                  license_class, created_at]
       properties:
         id: { type: string, format: uuid }
+        version: { type: integer, format: int64, readOnly: true }
         code: { type: string, example: OL-0001 }
         status: { type: string, enum: [PENDING, REVIEWING, NEED_SUPPLEMENT, SUPPLEMENTED, APPROVED, ENROLLED, REJECTED] }
         status_label: { type: string, example: 'Mới nộp' }
@@ -20294,6 +22198,7 @@ components:
                  documents, history, created_at, updated_at]
       properties:
         code: { type: string }
+        version: { type: integer, format: int64, readOnly: true }
         status: { type: string, enum: [PENDING, REVIEWING, NEED_SUPPLEMENT, SUPPLEMENTED, APPROVED, ENROLLED, REJECTED] }
         status_label: { type: string, example: 'Cần bổ sung' }
         full_name: { type: string }
@@ -20336,6 +22241,11 @@ components:
                  address, training_class_code, license_class, documents,
                  history, status, status_label, created_at, updated_at]
       properties:
+        version:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Số phiên bản của dòng (trigger audit tăng khi nội dung đổi).
         id: { type: string, format: uuid }
         code: { type: string }
         full_name: { type: string }
@@ -20392,7 +22302,7 @@ components:
     AdmissionSummaryCounts:
       type: object
       required: [total, pending, reviewing, need_supplement,
-                 supplemented, approved, enrolled, rejected]
+                 supplemented, approved, enrolled, rejected, overdue]
       properties:
         total: { type: integer, format: int64 }
         pending: { type: integer, format: int64 }
@@ -20402,6 +22312,7 @@ components:
         approved: { type: integer, format: int64 }
         enrolled: { type: integer, format: int64 }
         rejected: { type: integer, format: int64 }
+        overdue: { type: integer, format: int64 }
 
     AdmissionListPayload:
       type: object
@@ -20475,6 +22386,11 @@ components:
       required: [id, rule_type, version_code, effective_from,
         payload, status, is_active, created_at, updated_at]
       properties:
+        version:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Số phiên bản của dòng (trigger audit tăng khi nội dung đổi).
         id: { type: string, format: uuid }
         rule_type:
           $ref: '#/components/schemas/RuleType'
@@ -20755,12 +22671,15 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/UserRole'
-          description: Toàn bộ role active — 20 roles ở mọi org model.
+          description: 20 role hệ thống và các role tùy chỉnh đang hoạt động.
         assignable_roles:
           type: array
           items:
             $ref: '#/components/schemas/UserRole'
-          description: Role gán được cho user mới — toàn bộ registry (20).
+          description: >-
+            Role được phép gán khi tạo tài khoản hoặc đổi vai trò.
+            INDEPENDENT có 20 role hệ thống, SCHOOL_ATTACHED có 19 role hệ thống
+            (loại OWNER). Cả hai danh sách có thêm các role tùy chỉnh đang hoạt động.
         current_user:
           $ref: '#/components/schemas/OrgMetaCurrentUser'
         roles:

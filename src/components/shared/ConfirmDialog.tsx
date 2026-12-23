@@ -14,6 +14,7 @@ interface Props {
   className?: string;
   confirmLabel?: string;
   tone?: 'default' | 'success' | 'warning' | 'destructive';
+  children?: React.ReactNode;
 }
 export function ConfirmDialog({
   open,
@@ -25,6 +26,7 @@ export function ConfirmDialog({
   className,
   confirmLabel = 'Xác nhận',
   tone = 'default',
+  children,
 }: Props) {
   const cancelRef = useRef<HTMLButtonElement>(null);
   const Icon =
@@ -60,6 +62,7 @@ export function ConfirmDialog({
           <Dialog.Description className="mt-2 text-sm text-muted-foreground">
             {description}
           </Dialog.Description>
+          {children && <div className="mt-3">{children}</div>}
           <div className="ui-confirm-actions mt-6 flex justify-end gap-2">
             <Dialog.Close asChild>
               <Button ref={cancelRef} variant="outline" disabled={pending}>

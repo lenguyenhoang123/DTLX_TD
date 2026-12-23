@@ -92,7 +92,7 @@ export function YardDetailDialog({ booking, onClose }: { booking: YardBookingVie
                     </span>
                   </td>
                   <td className="text-right tabular-nums">
-                    <span className={(p.student_debt ?? 0) > 0 ? 'font-medium text-amber-700' : ''}>
+                    <span className={(p.student_debt ?? 0) > 0 ? 'font-medium text-warning' : ''}>
                       {fmtMoney(p.student_debt)}
                     </span>
                   </td>
@@ -148,7 +148,7 @@ export function YardDetailDialog({ booking, onClose }: { booking: YardBookingVie
                     </span>
                   </td>
                   <td className="text-right tabular-nums">
-                    <span className={totals.stuDebt > 0 ? 'text-amber-700' : ''}>
+                    <span className={totals.stuDebt > 0 ? 'text-warning' : ''}>
                       {fmtMoney(totals.stuDebt)}
                     </span>
                   </td>
@@ -165,6 +165,9 @@ export function YardDetailDialog({ booking, onClose }: { booking: YardBookingVie
         </div>
       </div>
       <PaymentFormDialog
+        // Đổi học viên/chế độ là đổi phiếu: không giữ số tiền và ảnh
+        // của lần trước (dialog luôn được mount).
+        key={`${payingPart?.p.participant_id ?? 'none'}-${payingPart?.mode ?? ''}`}
         open={!!payingPart}
         onClose={() => setPayingPart(null)}
         title={

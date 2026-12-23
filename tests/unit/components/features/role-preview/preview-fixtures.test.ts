@@ -21,6 +21,11 @@ import {
 } from '@/components/features/role-preview/role-preview-model';
 
 describe('DEV mock presentation data', () => {
+  it('hiện cấp duyệt cao nhất theo mô hình', () => {
+    const section = { title: 'Duyệt chi', columns: ['Ngày', 'Khoản chi', 'Đơn vị', 'Số tiền', 'Cấp duyệt', 'Trạng thái'] };
+    expect(fixtureRows(section, 'DIRECTOR', 'SCHOOL_ATTACHED')[1]['4']).toBe('Hiệu trưởng');
+    expect(fixtureRows(section, 'DIRECTOR', 'INDEPENDENT')[1]['4']).toBe('Chủ sở hữu');
+  });
   it.each(PREVIEW_ROLES)('populates each table in %s', (role) => {
     for (const page of previewGroups(role).flatMap((g) => g.pages)) {
       if (page.id === 'workspace') continue;

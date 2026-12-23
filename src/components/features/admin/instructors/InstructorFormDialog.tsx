@@ -9,6 +9,7 @@ import { applyServerValidation } from '@/lib/api-validation';
 import { toApiError } from '@/lib/api-error';
 import { getErrorMessage } from '@/utils/error';
 import { queryClient } from '@/lib/query-client';
+import { useIfMatchHeader } from '@/lib/if-match';
 import { useAuthStore } from '@/stores/auth';
 import { getListInstructorsQueryKey, getGetInstructorQueryKey, useCreateInstructor, useUpdateInstructor } from '@/api/endpoints/instructors/instructors';
 import { useListVehicles } from '@/api/endpoints/vehicles/vehicles';
@@ -45,7 +46,7 @@ function VehiclePicker({
         <Input
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          placeholder="uuid (để trống = không phân công)"
+          placeholder="Mã định danh tài khoản (để trống nếu chưa phân công)"
         />
       </Field>
     );
@@ -74,7 +75,8 @@ export function InstructorFormDialog({
   const isNew = instructor === 'new';
   const editing = isNew ? null : instructor;
   const create = useCreateInstructor();
-  const update = useUpdateInstructor();
+  const ifMatch = useIfMatchHeader('instructors', editing?.id, editing?.version, onClose);
+  const update = useUpdateInstructor({ request: { headers: ifMatch.header } });
   const pending = create.isPending || update.isPending;
   const {
     register,
@@ -246,7 +248,7 @@ export function InstructorFormDialog({
           Có Zalo
         </label>
         {errors.root?.message && (
-          <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-destructive">
+          <p role="alert" className="rounded-md bg-destructive-soft p-3 text-sm text-destructive">
             {errors.root.message}
           </p>
         )}

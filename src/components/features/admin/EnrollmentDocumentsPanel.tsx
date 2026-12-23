@@ -17,7 +17,7 @@ import { queryClient } from '@/lib/query-client';
 import { getErrorMessage } from '@/utils/error';
 import { StatusBadge } from './common';
 import { fmtDate } from './format';
-import { ALLOWED_DOC_EXT, validateUploadFile, prepareDocumentFile, MAX_DOC_SIZE } from './upload';
+import { ALLOWED_DOC_EXT, MAX_DOC_SIZE_MB, validateAndPrepareDocumentFile, validateUploadFile } from './upload';
 
 import { DOC_TYPES, type DocType } from './enrollments/document-types';
 
@@ -195,19 +195,14 @@ export function EnrollmentDocumentsPanel({ enrollment }: { enrollment: Enrollmen
       for (let i = 0; i < files.length; i++) {
         const f = files[i];
         setUploadProgress({ docType, current: i + 1, total: files.length });
-        let prepared: File | null;
-        try {
-          prepared = await prepareDocumentFile(f);
-        } catch {
-          prepared = null;
-        }
-        if (!prepared || prepared.size > MAX_DOC_SIZE) {
-          toast.error(`${f.name}: Không đọc được tệp hoặc dung lượng vượt quá 100 MB.`);
+        const result = await validateAndPrepareDocumentFile(f).catch(() => null);
+        if (!result || !result.ok) {
+          toast.error(`${f.name}: ${result?.error ?? 'Không đọc được tệp.'}`);
           continue;
         }
         await upload.mutateAsync({
           id: enrollmentId,
-          data: { file: prepared, doc_type: docType },
+          data: { file: result.file, doc_type: docType },
         });
         uploadedCount++;
       }
@@ -240,8 +235,8 @@ export function EnrollmentDocumentsPanel({ enrollment }: { enrollment: Enrollmen
     <div className="space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-muted-foreground">
-          Tính “đã nộp” khi có <b>tệp tải lên</b> hoặc tích <b>bản giấy</b> (tối đa 100 MB/tệp, chọn
-          được nhiều tệp)
+          Tính “đã nộp” khi có <b>tệp tải lên</b> hoặc tích <b>bản giấy</b> (tối đa{' '}
+          {MAX_DOC_SIZE_MB} MB/tệp, chọn được nhiều tệp)
           {rules?.rules_configured ? ' — đã áp dụng quy tắc bắt buộc theo hạng.' : '.'}
         </p>
         {permissions.has('enrollment:read') && (
@@ -274,7 +269,7 @@ export function EnrollmentDocumentsPanel({ enrollment }: { enrollment: Enrollmen
         </p>
       )}
       {rules?.rules_configured && (rules.missing_required?.length ?? 0) > 0 && (
-        <p role="alert" className="rounded-md bg-amber-50 p-2 text-sm text-amber-800">
+        <p role="alert" className="rounded-md bg-warning-soft p-2 text-sm text-warning">
           Thiếu giấy tờ bắt buộc:{' '}
           {(rules.missing_required ?? []).map((k) => DOC_LABELS.get(k) ?? k).join(', ')}
         </p>
@@ -306,9 +301,7 @@ export function EnrollmentDocumentsPanel({ enrollment }: { enrollment: Enrollmen
                 ? uploadProgress.total > 1
                   ? `Đang tải ${uploadProgress.current}/${uploadProgress.total}…`
                   : 'Đang tải…'
-                : hasFile
-                  ? 'Thêm'
-                  : 'Tải lên';
+                : 'Tải ảnh/tệp';
               return (
                 <tr key={key}>
                   <td className="w-[210px] whitespace-nowrap px-3.5 py-2.5 align-middle font-medium">
@@ -328,7 +321,7 @@ export function EnrollmentDocumentsPanel({ enrollment }: { enrollment: Enrollmen
                         return (
                           <span
                             key={item.file_key || idx}
-                            className="inline-flex h-[30px] max-w-[220px] items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50/90 pl-2.5 pr-1 text-xs font-medium text-emerald-900"
+                            className="inline-flex h-[30px] max-w-[220px] items-center gap-1 rounded-md border border-success/30 bg-success-soft/90 pl-2.5 pr-1 text-xs font-medium text-success"
                           >
                             {permissions.has('enrollment:read') ? (
                               <button
@@ -338,7 +331,7 @@ export function EnrollmentDocumentsPanel({ enrollment }: { enrollment: Enrollmen
                                 disabled={!!downloading}
                                 onClick={() => void onView(key, item.file_key)}
                               >
-                                <Eye className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
+                                <Eye className="h-3.5 w-3.5 shrink-0 text-primary" />
                                 <span className="max-w-[132px] truncate">
                                   {viewBusy ? 'Đang mở…' : displayTitle}
                                 </span>
@@ -347,13 +340,13 @@ export function EnrollmentDocumentsPanel({ enrollment }: { enrollment: Enrollmen
                               <span className="max-w-[132px] truncate">{displayTitle}</span>
                             )}
                             <span
-                              className="mx-0.5 h-3.5 w-px shrink-0 bg-emerald-200"
+                              className="mx-0.5 h-3.5 w-px shrink-0 bg-primary-soft"
                               aria-hidden="true"
                             />
                             {permissions.has('enrollment:read') && (
                               <button
                                 type="button"
-                                className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-emerald-700 transition-colors hover:bg-emerald-200/70 disabled:opacity-50"
+                                className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-primary transition-colors hover:bg-primary-soft/70 disabled:opacity-50"
                                 title={'Tải về ' + displayTitle}
                                 aria-label={'Tải về ' + displayTitle}
                                 disabled={!!downloading || dlBusy}
@@ -365,7 +358,7 @@ export function EnrollmentDocumentsPanel({ enrollment }: { enrollment: Enrollmen
                             {canUpload && (
                               <button
                                 type="button"
-                                className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-emerald-700/80 transition-colors hover:bg-red-100 hover:text-red-700 disabled:opacity-50"
+                                className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-primary/80 transition-colors hover:bg-destructive-soft hover:text-destructive disabled:opacity-50"
                                 title={'Xóa tệp ' + displayTitle}
                                 aria-label={'Xóa tệp ' + displayTitle}
                                 disabled={!!deletingKey || upload.isPending}
@@ -385,7 +378,7 @@ export function EnrollmentDocumentsPanel({ enrollment }: { enrollment: Enrollmen
                         >
                           <button
                             type="button"
-                            className="inline-flex items-center gap-1.5 px-2.5 text-xs font-medium text-slate-700 transition-colors hover:bg-emerald-50 hover:text-emerald-800 disabled:opacity-50"
+                            className="inline-flex items-center gap-1.5 px-2.5 text-xs font-medium text-slate-700 transition-colors hover:bg-primary-soft hover:text-primary-dark disabled:opacity-50"
                             disabled={upload.isPending || !!uploadProgress}
                             onClick={() => triggerUpload(key, 'file')}
                           >
@@ -399,13 +392,14 @@ export function EnrollmentDocumentsPanel({ enrollment }: { enrollment: Enrollmen
                           <span className="w-px bg-slate-200" aria-hidden="true" />
                           <button
                             type="button"
-                            className="inline-flex w-[30px] items-center justify-center text-slate-500 transition-colors hover:bg-emerald-50 hover:text-emerald-800 disabled:opacity-50"
+                            className="inline-flex items-center gap-1.5 px-2.5 text-xs font-medium text-slate-700 transition-colors hover:bg-primary-soft hover:text-primary-dark disabled:opacity-50"
                             title={'Chụp ảnh ' + label}
                             aria-label={'Chụp ảnh ' + label}
                             disabled={upload.isPending || !!uploadProgress}
                             onClick={() => triggerUpload(key, 'camera')}
                           >
-                            <Camera className="h-3.5 w-3.5" />
+                            <Camera className="h-3.5 w-3.5 shrink-0" />
+                            <span className="whitespace-nowrap">Chụp trực tiếp</span>
                           </button>
                         </div>
                       ) : (
@@ -417,12 +411,12 @@ export function EnrollmentDocumentsPanel({ enrollment }: { enrollment: Enrollmen
                     <label className="inline-flex cursor-pointer items-center gap-2 whitespace-nowrap text-xs font-medium select-none">
                       <input
                         type="checkbox"
-                        className="h-4 w-4 shrink-0 rounded border-slate-300 accent-emerald-700"
+                        className="h-4 w-4 shrink-0 rounded border-slate-300 accent-primary"
                         checked={hasPaper}
                         disabled={!canWrite || mark.isPending}
                         onChange={() => togglePaper(key, hasPaper)}
                       />
-                      <span className={hasPaper ? 'font-semibold text-emerald-800' : 'text-muted-foreground'}>
+                      <span className={hasPaper ? 'font-semibold text-success' : 'text-muted-foreground'}>
                         {hasPaper ? 'Đã nộp' : 'Chưa nộp'}
                       </span>
                     </label>

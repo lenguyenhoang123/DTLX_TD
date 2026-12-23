@@ -49,7 +49,7 @@ export default function AllocationPage() {
       ) : course.isPending ? (
         <Loading label="Đang tải khoá..." />
       ) : course.isError || !course.data?.data ? (
-        <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-destructive">
+        <p role="alert" className="rounded-md bg-destructive-soft p-3 text-sm text-destructive">
           {getErrorMessage(course.error)}
         </p>
       ) : (
@@ -57,7 +57,7 @@ export default function AllocationPage() {
         <div className="rounded-lg border bg-card p-4 sm:p-5">
           <QuotaTab course={course.data.data} />
         </div>
-         <AllocationInstructors course={course.data.data} />
+         <AllocationInstructors />
         </>
       )}
     </section>

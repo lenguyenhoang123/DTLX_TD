@@ -62,7 +62,7 @@ export default function TasksPage({ schoolPath }: { schoolPath?: (page: string) 
 
   const unitOptions = (units.data?.data ?? []).map((u) => ({ id: u.id, label: u.name }));
   const userOptions = (users.data?.data ?? [])
-    .map((u) => ({ id: u.id ?? '', label: `${u.full_name ?? u.username} — ${u.role ?? ''}` }))
+    .map((u) => ({ id: u.id ?? '', label: u.full_name ?? u.username ?? '' }))
     .filter((o) => o.id);
   const resolutionOptions = (resolutions.data?.data ?? [])
     .filter((r) => r.status !== 'DONE' && r.status !== 'CANCELLED')
@@ -162,7 +162,7 @@ export default function TasksPage({ schoolPath }: { schoolPath?: (page: string) 
         <div>
           <h1 className="text-2xl font-semibold">{schoolPath ? 'Ban Giám hiệu' : 'Giao việc'}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {schoolPath ? 'Việc chờ ký, duyệt; giao việc cho Trung tâm Đào tạo lái xe và theo dõi kết quả.' : 'Công việc được giao cho đơn vị/người phụ trách: tạo, theo dõi tiến độ và ghi nhận hoàn thành (CN-B06).'}
+            {schoolPath ? 'Việc chờ ký, duyệt; giao việc cho Trung tâm Đào tạo lái xe và theo dõi kết quả.' : 'Công việc được giao cho đơn vị/người phụ trách: tạo, theo dõi tiến độ và ghi nhận hoàn thành.'}
           </p>
         </div>
         <Can permission="task:manage">

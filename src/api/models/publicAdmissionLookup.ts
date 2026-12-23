@@ -20,6 +20,7 @@ import type { AdmissionHistoryEntry } from './admissionHistoryEntry';
 
 export interface PublicAdmissionLookup {
   code: string;
+  readonly version?: number;
   status: PublicAdmissionLookupStatus;
   status_label: string;
   full_name: string;

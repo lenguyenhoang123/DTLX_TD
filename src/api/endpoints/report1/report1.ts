@@ -37,6 +37,8 @@ import type {
   CourseResponse,
   ForbiddenResponse,
   NotFoundResponse,
+  PreconditionRequiredResponse,
+  Report1ExportDataBody,
   Report1PreviewResponse,
   UnauthorizedResponse
 } from '../../models';
@@ -231,7 +233,7 @@ export const approveReport1 = (
   
 
 
-export const getApproveReport1MutationOptions = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse,
+export const getApproveReport1MutationOptions = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approveReport1>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof approveReport1>>, TError,{id: string}, TContext> => {
 
@@ -258,12 +260,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type ApproveReport1MutationResult = NonNullable<Awaited<ReturnType<typeof approveReport1>>>
     
-    export type ApproveReport1MutationError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse
+    export type ApproveReport1MutationError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Duyệt Báo cáo 1
  */
-export const useApproveReport1 = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse,
+export const useApproveReport1 = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approveReport1>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof approveReport1>>,
@@ -297,7 +299,7 @@ export const fileReport1 = (
   
 
 
-export const getFileReport1MutationOptions = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse,
+export const getFileReport1MutationOptions = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof fileReport1>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof fileReport1>>, TError,{id: string}, TContext> => {
 
@@ -324,12 +326,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type FileReport1MutationResult = NonNullable<Awaited<ReturnType<typeof fileReport1>>>
     
-    export type FileReport1MutationError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse
+    export type FileReport1MutationError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Ghi nhận Báo cáo 1 đã gửi Sở
  */
-export const useFileReport1 = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse,
+export const useFileReport1 = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof fileReport1>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof fileReport1>>,
@@ -343,11 +345,12 @@ export const useFileReport1 = <TError = UnauthorizedResponse | ForbiddenResponse
       return useMutation(mutationOptions, queryClient);
     }
     /**
- * CSV roster + sổ phân công (giáo viên/xe) + trạng thái hồ
-sơ. KHÔNG phải mẫu 01/02/03 chính thức của Sở — chỉ dữ liệu
-chuẩn bị báo cáo nội bộ. _Trạng thái: đã triển khai (BC-02)._
+ * Danh sách gồm số căn cước đầy đủ. Cần report:read, course:read và ít nhất một trong
+enrollment:write, report:approve, data:export cùng phạm vi khóa hợp lệ.
+Ghi nhật ký REPORT1_EXPORT trước khi trả dữ liệu. Dữ liệu chuẩn bị cho
+mẫu 01/02/03 của Sở.
 
- * @summary Xuất CSV dữ liệu Báo cáo 1 (nội bộ)
+ * @summary Xuất CSV dữ liệu Báo cáo 1 để lập hồ sơ gửi Sở
  */
 export const exportReport1 = (
     id: string,
@@ -419,7 +422,7 @@ export function useExportReport1<TData = Awaited<ReturnType<typeof exportReport1
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Xuất CSV dữ liệu Báo cáo 1 (nội bộ)
+ * @summary Xuất CSV dữ liệu Báo cáo 1 để lập hồ sơ gửi Sở
  */
 
 export function useExportReport1<TData = Awaited<ReturnType<typeof exportReport1>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
@@ -439,3 +442,70 @@ export function useExportReport1<TData = Awaited<ReturnType<typeof exportReport1
 
 
 
+/**
+ * Cùng điều kiện quyền và nhật ký với bản xuất CSV. Số căn cước đầy đủ chỉ xuất hiện trong bản xuất.
+ * @summary Lấy dữ liệu Báo cáo 1 để sao chép hoặc in
+ */
+export const report1ExportData = (
+    id: string,
+    report1ExportDataBody: Report1ExportDataBody,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<Report1PreviewResponse>(
+      {url: `/api/v1/courses/${id}/report1/export-data`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: report1ExportDataBody, signal
+    },
+      options);
+    }
+  
+
+
+export const getReport1ExportDataMutationOptions = <TError = ForbiddenResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof report1ExportData>>, TError,{id: string;data: Report1ExportDataBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof report1ExportData>>, TError,{id: string;data: Report1ExportDataBody}, TContext> => {
+
+const mutationKey = ['report1ExportData'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof report1ExportData>>, {id: string;data: Report1ExportDataBody}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  report1ExportData(id,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type Report1ExportDataMutationResult = NonNullable<Awaited<ReturnType<typeof report1ExportData>>>
+    export type Report1ExportDataMutationBody = Report1ExportDataBody
+    export type Report1ExportDataMutationError = ForbiddenResponse
+
+    /**
+ * @summary Lấy dữ liệu Báo cáo 1 để sao chép hoặc in
+ */
+export const useReport1ExportData = <TError = ForbiddenResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof report1ExportData>>, TError,{id: string;data: Report1ExportDataBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof report1ExportData>>,
+        TError,
+        {id: string;data: Report1ExportDataBody},
+        TContext
+      > => {
+
+      const mutationOptions = getReport1ExportDataMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    

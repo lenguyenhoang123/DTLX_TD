@@ -15,10 +15,8 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
  */
 
 /**
- * Tổng hợp nguồn lực một NĐT (BC-01 §5). `quota_points` theo
-công thức phân bổ hiện hành; `practice_instructors_valid`
-là metric mới theo [D] (GV thực hành hợp lệ) chuẩn bị cho
-BC-02 — không thay công thức chính thức.
+ * Nguồn lực nhà đầu tư. Điểm lưu lượng dùng hệ số theo hạng giáo viên
+thực hành đủ điều kiện trên xe có giấy phép còn hạn.
 
  */
 export interface InvestorOverview {
@@ -34,7 +32,8 @@ export interface InvestorOverview {
   instructors_total?: number;
   instructors_active?: number;
   practice_instructors_valid?: number;
-  quota_points?: number;
+  /** @nullable */
+  quota_points?: number | null;
   alerts_expiring_vehicles?: number;
   alerts_expiring_certs?: number;
 }

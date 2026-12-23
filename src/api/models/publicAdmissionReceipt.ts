@@ -19,6 +19,7 @@ import type { EligibilityEvaluation } from './eligibilityEvaluation';
 
 export interface PublicAdmissionReceipt {
   id: string;
+  readonly version?: number;
   code: string;
   status: PublicAdmissionReceiptStatus;
   status_label: string;

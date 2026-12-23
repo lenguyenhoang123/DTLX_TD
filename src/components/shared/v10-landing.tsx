@@ -4,11 +4,12 @@ import { Link } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { appRoutes } from '@/configs/app-routes';
 import { appConfig } from '@/configs/base';
+import type { ApiPublicAdmissionCatalog } from '@/api/admissions';
+import { intakeStatus, mapApiCoursesToIntakes } from '@/components/features/admissions/admissions-domain';
 import {
   CENTER_INFO,
   LAC_INFO,
   TS_COSO,
-  TS_DOT,
   TS_HOCPHI,
 } from '@/configs/center-info';
 
@@ -17,24 +18,24 @@ import {
 // muted #5A6676 / line #DDE3EB / bg #F3F6FA / lacb #0033CC / gold #F6C343
 
 export const v10Card =
-  'rounded-xl border border-[#DDE3EB] bg-white p-4 shadow-[0_1px_2px_rgba(15,42,71,0.04)]';
+  'rounded-xl border border-border bg-white p-4 shadow-[0_1px_2px_rgba(15,42,71,0.04)]';
 export const v10Btn =
-  'inline-block cursor-pointer rounded-lg border border-[#DDE3EB] bg-white px-3.5 py-2 text-sm font-medium text-[#14202E] no-underline hover:border-[#B9C4D2]';
+  'inline-block cursor-pointer rounded-lg border border-border bg-white px-3.5 py-2 text-sm font-medium text-foreground no-underline hover:border-primary/35';
 export const v10BtnPri = cn(
   v10Btn,
-  'border-[#1565C0] bg-[#1565C0] text-white hover:bg-[#0D47A1]',
+  'border-primary bg-primary text-white hover:bg-primary-dark',
 );
-export const v10Field = 'flex flex-col gap-1 text-[12.5px] text-[#5A6676]';
+export const v10Field = 'flex flex-col gap-1 text-[12.5px] text-muted-foreground';
 export const v10Input =
-  'w-full rounded-lg border border-[#C9D2DE] bg-white px-2.5 py-2 text-sm text-[#14202E] focus:border-[#1565C0] focus:outline-none focus:ring-2 focus:ring-[#1565C0]/25';
-export const v10Req = <span className="text-[#A3271A]">*</span>;
+  'w-full rounded-lg border border-border bg-white px-2.5 py-2 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25';
+export const v10Req = <span className="text-destructive">*</span>;
 
 export const V10_PILL: Record<string, string> = {
-  blue: 'bg-[#E8F1FC] text-[#1565C0] border-[#C9DCF6]',
-  ok: 'bg-[#E3F4E8] text-[#17703A] border-[#BFE0C9]',
-  warn: 'bg-[#FFF2DF] text-[#8A4B08] border-[#F1D3A6]',
-  bad: 'bg-[#FCE7E3] text-[#A3271A] border-[#EBC3BC]',
-  gray: 'bg-[#EEF1F5] text-[#5A6676] border-[#DDE3EB]',
+  blue: 'bg-primary-soft text-primary border-primary/25',
+  ok: 'bg-success-soft text-success border-success/30',
+  warn: 'bg-warning-soft text-warning border-warning/30',
+  bad: 'bg-destructive-soft text-destructive border-destructive/30',
+  gray: 'bg-muted text-muted-foreground border-border',
 };
 export const v10Pill = (tone: keyof typeof V10_PILL = 'gray') =>
   cn(
@@ -66,25 +67,11 @@ export const vnDate = (iso: string) => {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
   return m ? `${m[3]}/${m[2]}/${m[1]}` : iso;
 };
-export const todayIso = () => new Date().toISOString().slice(0, 10);
 
 // ============ Banner .lacb (2 chế độ: landing đầy đủ / compact) ============
 
-export type V10BannerRow = {
-  hangLbl: string;
-  code: string;
-  cs: string;
-  kg: string;
-  old?: boolean;
-};
 export type V10BannerFee = { hang: string; phi: number | null };
 
-const DEFAULT_ROWS: V10BannerRow[] = TS_DOT.map((x) => ({
-  hangLbl: x.hangLbl,
-  code: x.ten,
-  cs: TS_COSO.find((c) => c.id === x.coso)?.nhan ?? x.coso,
-  kg: x.kg,
-}));
 const DEFAULT_FEES: V10BannerFee[] = TS_HOCPHI.map((f) => ({ ...f }));
 
 export function LacPhotos() {
@@ -131,7 +118,8 @@ export function V10LacBanner({
   side,
   bg = 'san',
   pos = 'center 60%',
-  rows = DEFAULT_ROWS,
+  catalog,
+  catalogError = false,
   fees = DEFAULT_FEES,
 }: {
   /** compact = banner của trang nộp hồ sơ / tra cứu (không CTA, link nav) */
@@ -140,16 +128,15 @@ export function V10LacBanner({
   side: ReactNode | 'photos';
   bg?: 'san' | 'xe' | 'daxe' | 'tuyensinh' | 'hoitruong';
   pos?: string;
-  rows?: V10BannerRow[];
+  catalog?: ApiPublicAdmissionCatalog;
+  catalogError?: boolean;
   fees?: V10BannerFee[];
 }) {
-  const today = todayIso();
-  const show = compact ? rows.filter((x) => x.kg >= today).slice(0, 3) : rows;
-  const display = show.length ? show : rows.slice(-2);
+  const courses = mapApiCoursesToIntakes(catalog?.courses);
   const tels = TS_COSO.map((c) => c.dt.split('·')[0].trim());
   return (
     <div
-      className="relative bg-[#0033CC] bg-cover text-white"
+      className="relative bg-primary-dark bg-cover text-white"
       style={{
         backgroundImage: `url(${landingImg(bg)})`,
         backgroundPosition: pos,
@@ -161,7 +148,7 @@ export function V10LacBanner({
         <div className="mx-auto flex max-w-[1180px] flex-wrap items-center gap-3.5 px-5 py-3.5">
           <BannerLogo className="h-[62px] w-[62px] rounded-full bg-white object-cover p-0.5 shadow-[0_2px_10px_rgba(0,0,0,0.25)]" />
           <div>
-            <div className="text-xs font-bold uppercase tracking-[0.08em] text-[#F6C343]">
+            <div className="text-xs font-bold uppercase tracking-[0.08em] text-primary-soft">
               Trường Cao đẳng Long An
             </div>
             <div className="text-lg font-bold leading-[1.2]">
@@ -191,41 +178,51 @@ export function V10LacBanner({
           )}
         >
           <div>
-            <span className="inline-block rounded-md bg-[#F6C343] px-3 py-[5px] text-[12.5px] font-extrabold uppercase tracking-[0.06em] text-[#7A1A00]">
+            <span className="inline-block rounded-md bg-primary-soft px-3 py-[5px] text-[12.5px] font-extrabold uppercase tracking-[0.06em] text-primary-dark">
               Thông báo tuyển sinh
             </span>
             <h1 className="mb-1.5 mt-3 text-[38px] font-extrabold leading-[1.15] tracking-[-0.01em] [text-shadow:0_2px_12px_rgba(0,0,0,0.25)] max-[600px]:text-[28px]">
-              Học lái xe ô tô <em className="not-italic text-[#FFD34D]">hạng B, C1</em>
+              Học lái xe ô tô <em className="not-italic text-primary-soft">hạng B, C1</em>
               {!compact && (
                 <>
                   <br />
-                  nâng hạng D · mô tô A1
+                  nâng hạng D · mô tô A1, A
                 </>
               )}
             </h1>
-            <p className="mb-4 font-serif text-[19px] italic text-[#E8F0FF] max-[600px]:text-base">
+            <p className="mb-4 font-serif text-[19px] italic text-primary-soft max-[600px]:text-base">
               {LAC_INFO.slogan}
             </p>
-            <div className="flex max-w-[560px] flex-col gap-2">
-              {display.map((x) => {
-                const old = x.old ?? x.kg < today;
+            <div className="flex max-h-56 max-w-[560px] flex-col gap-2 overflow-y-auto">
+              {!catalog && (catalogError ? (
+                <p role="alert">Không tải được danh sách khoá tuyển sinh.</p>
+              ) : (
+                <div role="status" className="min-h-20 rounded-[10px] border border-white/30 bg-white/10 p-3">
+                  Đang tải khoá tuyển sinh…
+                </div>
+              ))}
+              {catalog && courses.length === 0 && <p>Hiện chưa có khoá tuyển sinh.</p>}
+              {courses.map((x) => {
+                const status = intakeStatus(x);
+                const program = catalog?.classes?.find((item) => item.code === x.licenseClass);
+                const campus = catalog?.campuses?.find((item) => item.code === x.campus);
                 return (
                   <div
-                    key={x.code}
+                    key={x.id ?? x.code}
                     className={cn(
-                      'grid grid-cols-[auto_1fr_auto] items-center gap-2.5 rounded-[10px] bg-white/[.96] px-3 py-2 text-[13.5px] text-[#14202E] shadow-[0_4px_14px_rgba(0,0,0,0.15)]',
-                      old && 'opacity-75',
+                      'grid shrink-0 grid-cols-[auto_1fr_auto] items-center gap-2.5 rounded-[10px] bg-white/[.96] px-3 py-2 text-[13.5px] text-foreground shadow-[0_4px_14px_rgba(0,0,0,0.15)] max-sm:grid-cols-[auto_1fr]',
+                      status && 'opacity-75',
                     )}
                   >
-                    <span className="whitespace-nowrap rounded-md bg-[#0033CC] px-[9px] py-[3px] text-[12.5px] font-bold text-white">
-                      {x.hangLbl}
+                    <span className="whitespace-nowrap rounded-md bg-primary-dark px-[9px] py-[3px] text-[12.5px] font-bold text-white">
+                      {program?.short_label || x.licenseClass}
                     </span>
                     <span>
-                      Khoá <b>{x.code}</b> · {x.cs}
+                      Khoá <b>{x.code}</b> · {campus?.short_name || x.campus || 'Trung tâm'}
                     </span>
-                    <span className="whitespace-nowrap font-bold text-[#E31E24]">
-                      {old ? 'Đã KG ' : 'KG '}
-                      {vnDate(x.kg)}
+                    <span className="font-bold text-primary-dark max-sm:col-start-2">
+                      {status || (x.openingDate ? 'Khai giảng' : 'Đang nhận hồ sơ')}
+                      {x.openingDate && ` ${vnDate(x.openingDate)}`}
                     </span>
                   </div>
                 );
@@ -236,12 +233,12 @@ export function V10LacBanner({
                 {fees.map((f) => (
                   <div
                     key={f.hang}
-                    className="rounded-xl border-l-[5px] border-l-[#E31E24] bg-white px-3.5 py-2 text-[#14202E]"
+                    className="rounded-xl border-l-[5px] border-l-primary bg-white px-3.5 py-2 text-foreground"
                   >
-                    <small className="block text-xs text-[#5A6676]">
+                    <small className="block text-xs text-muted-foreground">
                       Học phí hạng {f.hang}
                     </small>
-                    <b className="text-[21px] text-[#E31E24]">
+                    <b className="text-[21px] text-primary-dark">
                       {f.phi ? `${f.phi.toLocaleString('vi-VN')}đ` : 'Liên hệ'}
                     </b>
                   </div>
@@ -252,19 +249,19 @@ export function V10LacBanner({
               <div className="mt-[18px] flex flex-wrap gap-2.5">
                 <Link
                   to={appRoutes.admissions}
-                  className="rounded-[10px] bg-[#E31E24] px-[18px] py-3 text-[15px] font-bold text-white no-underline shadow-[0_6px_18px_rgba(227,30,36,0.4)] hover:bg-[#C3151B]"
+                  className="rounded-[10px] bg-primary px-[18px] py-3 text-[15px] font-bold text-white no-underline shadow-[0_6px_18px_rgba(227,30,36,0.4)] hover:bg-primary-dark"
                 >
                   Nộp hồ sơ online
                 </Link>
                 <Link
                   to={appRoutes.admissionsLookup}
-                  className="rounded-[10px] bg-white px-[18px] py-3 text-[15px] font-bold text-[#0033CC] no-underline"
+                  className="rounded-[10px] bg-white px-[18px] py-3 text-[15px] font-bold text-primary-dark no-underline"
                 >
                   Tra cứu hồ sơ
                 </Link>
               </div>
             )}
-            <div className="mt-2.5 text-[12.5px] text-[#DCE6FF]">
+            <div className="mt-2.5 text-[12.5px] text-primary-soft">
               Có hợp đồng đào tạo, không phát sinh chi phí · Văn phòng nhận hồ sơ hằng ngày
               · Phòng tuyển sinh {LAC_INFO.tsDt}
             </div>
@@ -283,7 +280,7 @@ export function V10LacBanner({
 export function V10StepHead({ n, children }: { n: number; children: ReactNode }) {
   return (
     <h2 className="flex items-center gap-2 text-base font-semibold">
-      <span className="grid h-6 w-6 flex-none place-items-center rounded-full bg-[#1565C0] text-[12.5px] font-bold text-white">
+      <span className="grid h-6 w-6 flex-none place-items-center rounded-full bg-primary text-[12.5px] font-bold text-white">
         {n}
       </span>
       {children}
@@ -305,20 +302,20 @@ export function V10Steps({
           className={cn(
             'relative py-1.5 pl-[34px] text-[13.5px]',
             done
-              ? 'text-[#14202E]'
+              ? 'text-foreground'
               : i === nowIdx
-                ? 'font-bold text-[#1565C0]'
-                : 'text-[#5A6676]',
+                ? 'font-bold text-primary'
+                : 'text-muted-foreground',
           )}
         >
           <span
             className={cn(
               'absolute left-0 top-1 grid h-6 w-6 place-items-center rounded-full text-xs',
               done
-                ? 'bg-[#17703A] text-white'
+                ? 'bg-success text-white'
                 : i === nowIdx
-                  ? 'bg-[#1565C0] text-white'
-                  : 'bg-[#EEF1F5]',
+                  ? 'bg-primary text-white'
+                  : 'bg-muted',
             )}
           >
             {done ? '✓' : i + 1}
@@ -332,7 +329,7 @@ export function V10Steps({
 
 export function V10Footer() {
   return (
-    <footer className="flex flex-wrap gap-[18px] bg-[#0F2A47] px-[22px] py-3.5 text-[12.5px] text-[#B9C7D8]">
+    <footer className="flex flex-wrap gap-[18px] bg-[#0F2A47] px-[22px] py-3.5 text-[12.5px] text-primary-soft">
       <span>
         Thiết kế: <b className="text-white">Thầy Thành CN</b> ·{' '}
         <a href="tel:0916668839" className="text-white">

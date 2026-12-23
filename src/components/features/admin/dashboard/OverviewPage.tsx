@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { AlertTriangle, ArrowRight, CalendarDays, Wallet, Workflow } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Loading } from '@/components/shared/Feedback';
-import { canAccessUserPage } from '@/auth/permissions';
+import { isAggregateOnlyRole, roleScopeKind } from '@/auth/permissions';
 import { useAuthStore } from '@/stores/auth';
 import { useDashboardMe } from '@/api/endpoints/dashboard/dashboard';
 import { MetricCard as StatCard } from '@/components/features/admin/MetricCard';
@@ -10,56 +10,19 @@ import { PipelineOverview } from '@/components/features/admin/PipelineOverview';
 import { WORKFLOW_STEP_LABELS } from '@/lib/workflow-steps';
 import { fmtMoney } from '@/components/features/admin/format';
 import { panel } from '@/components/features/admin/finance/finance-panel';
-
-interface AnyDashboard {
-  resources?: {
-    investors_total?: number;
-    investors_active?: number;
-    vehicles_total?: number;
-    vehicles_active?: number;
-    vehicles_expiring?: number;
-    instructors_total?: number;
-    instructors_active?: number;
-    instructor_certs_expiring?: number;
-  };
-  training?: {
-    courses_total?: number;
-    courses_active?: number;
-    students_total?: number;
-    enrollments_total?: number;
-    by_workflow_step?: Record<string, number>;
-    dossier_incomplete?: number;
-    health_check_expired?: number;
-  };
-  // InvestorDashboard
-  vehicles?: { vehicles_total?: number; vehicles_active?: number; vehicles_expiring?: number };
-  students?: number;
-  enrollments?: number;
-  submissions?: number;
-  submissions_expected?: number;
-  submissions_paid?: number;
-  submissions_outstanding?: number;
-  // TeacherDashboard
-  assigned_students?: number;
-  upcoming_sessions_7d?: number;
-  by_workflow_step?: Record<string, number>;
-  // StudentDashboard
-  step_min?: number;
-  step_max?: number;
-  candidates?: number;
-  fee_amount?: number;
-  fee_paid?: number;
-  fee_debt?: number;
-}
+import { LiveCenterFlowOverview } from './CenterFlowOverview';
 
 /** Trang Tổng quan — aggregate qua dashboard endpoints, không tải
  * dữ liệu thô về tính; lỗi API → panel lỗi, không số liệu giả. */
 
-export function OverviewPage({ path }: { path: (p: string) => string }) {
+export function OverviewPage({ path, pageAccessible }: {
+  path: (p: string) => string;
+  pageAccessible: (p: string) => boolean;
+}) {
   const user = useAuthStore((s) => s.user);
   const perms = useAuthStore((s) => s.permissions);
   const query = useDashboardMe();
-  const d = (query.data?.data ?? {}) as AnyDashboard;
+  const d = query.data?.data;
   if (query.isPending) return <Loading />;
   if (query.isError)
     return (
@@ -70,8 +33,38 @@ export function OverviewPage({ path }: { path: (p: string) => string }) {
         </Button>
       </div>
     );
-  const res = d.resources;
-  const t = d.training;
+  const res = d && 'resources' in d ? d.resources : undefined;
+  const t = d && 'training' in d ? d.training : undefined;
+  const flow = d && 'flow' in d ? d.flow : undefined;
+  const counts = t?.by_workflow_step ?? (d && 'by_workflow_step' in d ? d.by_workflow_step : undefined);
+  // CN-B03 — tài khoản nội bộ có khối lưu lượng: bố cục theo HTML mẫu.
+  const aggregate = isAggregateOnlyRole(user?.role);
+  if (flow || (!aggregate && !roleScopeKind(user?.role)))
+    return (
+      <div className="space-y-5">
+        {flow ? <LiveCenterFlowOverview
+          flow={flow}
+          vehiclesTotal={res?.vehicles_total}
+          instructorsActive={res?.instructors_active}
+          canAlerts={pageAccessible('alerts') && perms.has('alert:read')}
+          canStudentAlerts={!aggregate && perms.has('student:read')}
+          canAllocation={pageAccessible('allocation')}
+          path={path}
+        /> : (
+          <section className={panel}>
+            <h1 className="text-2xl font-semibold">Tổng quan trung tâm</h1>
+            <p className="mt-2 text-sm text-muted-foreground">Chưa có dữ liệu nguồn lực và lưu lượng.</p>
+          </section>
+        )}
+        {t?.by_workflow_step && (
+          <PipelineOverview
+            title="Tiến độ ghi danh theo 9 bước quy trình"
+            labels={WORKFLOW_STEP_LABELS}
+            counts={t.by_workflow_step}
+          />
+        )}
+      </div>
+    );
   return (
     <div className="space-y-5">
       <header className="ops-command-hero">
@@ -138,30 +131,30 @@ export function OverviewPage({ path }: { path: (p: string) => string }) {
               />
             </>
           )}
-          {d.vehicles && (
+          {d && 'vehicles' in d && d.vehicles && (
             <StatCard
               label="Xe của nhóm"
               value={d.vehicles.vehicles_total ?? '—'}
               hint={`${d.vehicles.vehicles_active ?? 0} hoạt động`}
             />
           )}
-          {d.students != null && <StatCard label="Học viên nhóm" value={d.students} />}
-          {d.enrollments != null && <StatCard label="Lượt ghi danh" value={d.enrollments} />}
-          {d.submissions != null && (
+          {d && 'students' in d && d.students != null && <StatCard label="Học viên nhóm" value={d.students} />}
+          {d && 'enrollments' in d && d.enrollments != null && <StatCard label="Lượt ghi danh" value={d.enrollments} />}
+          {d && 'submissions' in d && d.submissions != null && (
             <StatCard
               label="Phiếu nộp"
               value={d.submissions}
               hint={`còn nợ ${fmtMoney(d.submissions_outstanding)}`}
             />
           )}
-          {d.assigned_students != null && (
+          {d && 'assigned_students' in d && d.assigned_students != null && (
             <StatCard label="HV phụ trách" value={d.assigned_students} />
           )}
-          {d.upcoming_sessions_7d != null && (
+          {d && 'upcoming_sessions_7d' in d && d.upcoming_sessions_7d != null && (
             <StatCard label="Buổi dạy 7 ngày tới" value={d.upcoming_sessions_7d} />
           )}
-          {d.candidates != null && <StatCard label="Lượt thi" value={d.candidates} />}
-          {d.fee_amount != null && (
+          {d && 'candidates' in d && d.candidates != null && <StatCard label="Lượt thi" value={d.candidates} />}
+          {d && 'fee_amount' in d && d.fee_amount != null && (
             <StatCard
               label="Lệ phí"
               value={`${fmtMoney(d.fee_paid)} / ${fmtMoney(d.fee_amount)}`}
@@ -171,25 +164,25 @@ export function OverviewPage({ path }: { path: (p: string) => string }) {
           )}
         </div>
       </div>
-      {(t?.by_workflow_step || d.by_workflow_step) && (
+      {counts && (
         <PipelineOverview
           title="Tiến độ ghi danh theo 9 bước quy trình"
           labels={WORKFLOW_STEP_LABELS}
-          counts={t?.by_workflow_step ?? d.by_workflow_step}
+          counts={counts}
         />
       )}
       <div className="ops-quick-pills">
-        {canAccessUserPage(user, 'alerts', perms) && <Link className="ops-quick-pill" to={path('alerts')}>
+        {pageAccessible('alerts') && <Link className="ops-quick-pill" to={path('alerts')}>
           <AlertTriangle size={16} />
           Cảnh báo hồ sơ
           <ArrowRight size={14} className="opacity-60" />
         </Link>}
-        {canAccessUserPage(user, 'finance', perms) && <Link className="ops-quick-pill" to={path('finance')}>
+        {pageAccessible('finance') && <Link className="ops-quick-pill" to={path('finance')}>
           <Wallet size={16} />
           Tổng quan tài chính
           <ArrowRight size={14} className="opacity-60" />
         </Link>}
-        {canAccessUserPage(user, 'workflow', perms) && <Link className="ops-quick-pill" to={path('workflow')}>
+        {pageAccessible('workflow') && <Link className="ops-quick-pill" to={path('workflow')}>
           <Workflow size={16} />
           Quy trình khoá học
           <ArrowRight size={14} className="opacity-60" />

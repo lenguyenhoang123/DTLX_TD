@@ -21,6 +21,7 @@ import { PhonePortal, PortalBanner, PortalCard } from '@/components/features/adm
 import { ScopedStudents } from '@/components/features/admin/PortalScopedLists';
 import { Tile, Section, ScheduleRows, DocRows } from '@/components/features/admin/portals/portal-components';
 import { daysUntil } from '@/components/features/admin/portals/portal-format';
+import { useVehicleExpiryWarnDays } from '@/hooks/use-vehicle-expiry-warn-days';
 import { TeacherYardSection } from '@/components/features/admin/portals/teacher/TeacherYardSection';
 import { TeacherStudentRow } from '@/components/features/admin/portals/teacher/TeacherStudentRow';
 
@@ -67,11 +68,12 @@ export function MyTeachingPage() {
   }, [enrollments.data, docs.data, yardBookingsForCourses.data]);
   const v = dash?.vehicle;
   const exam = dash?.upcoming_exam;
+  const { days: permitWarnDays } = useVehicleExpiryWarnDays();
   const permitDays = daysUntil(v?.permit_expires_at);
   const vehicleWarning =
     permitDays !== null && permitDays < 0
       ? 'Giấy phép tập lái đã hết hạn'
-      : permitDays !== null && permitDays <= 30
+      : permitDays !== null && permitDays <= permitWarnDays
         ? `Giấy phép tập lái còn ${permitDays} ngày`
         : null;
 
@@ -132,7 +134,7 @@ export function MyTeachingPage() {
       </div>
 
       {vehicleWarning && (
-        <p role="alert" className="rounded-md border border-amber-300 bg-amber-50 p-2.5 text-sm text-amber-900">
+        <p role="alert" className="rounded-md border border-warning/30 bg-warning-soft p-2.5 text-sm text-warning">
           Xe {v?.plate_number}: {vehicleWarning} — báo quản lý trước khi dạy đường trường.
         </p>
       )}

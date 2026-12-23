@@ -119,11 +119,11 @@ function LoginForm({
         kết thúc bài thi.
       </p>
       {error && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}
-      <Button type="submit" className="w-full bg-teal-700 hover:bg-teal-800">
+      <Button type="submit" className="w-full bg-primary hover:bg-primary-dark">
         Vào học
       </Button>
       <Button type="button" variant="outline" className="w-full" onClick={onCancel}>

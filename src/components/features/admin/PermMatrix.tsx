@@ -196,7 +196,7 @@ export function MenuBtn({ items, label = 'Thao tác khác' }: { items: MenuItem[
                   it.onClick();
                 }}
                 className={`flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-slate-50 disabled:opacity-50 ${
-                  it.danger ? 'text-red-600' : ''
+                  it.danger ? 'text-destructive' : ''
                 }`}
               >
                 {it.icon}
@@ -233,7 +233,7 @@ function moduleSort(a: string, b: string) {
 
 function ringOf(mark: MatrixEntry['mark']) {
   if (mark === 'grant') return 'rounded ring-2 ring-blue-600/70 ring-offset-1';
-  if (mark === 'revoke') return 'rounded ring-2 ring-red-500/70 ring-offset-1';
+  if (mark === 'revoke') return 'rounded ring-2 ring-destructive/70 ring-offset-1';
   return '';
 }
 
@@ -379,7 +379,7 @@ export function PermMatrix({
               <span className="inline-block h-3 w-3 rounded ring-2 ring-blue-600/70" /> Đã cấp
             </span>
             <span className="inline-flex items-center gap-1">
-              <span className="inline-block h-3 w-3 rounded ring-2 ring-red-500/70" /> Đã thu hồi
+              <span className="inline-block h-3 w-3 rounded ring-2 ring-destructive/70" /> Đã thu hồi
             </span>
             <span className="inline-flex items-center gap-1">
               <span className="inline-block h-1.5 w-1.5 rounded-full bg-slate-400" /> Kế thừa
@@ -418,7 +418,7 @@ export function PermMatrix({
                     {r.cells.map((e, i) => (
                       <td
                         key={i}
-                        className={`px-2 py-2.5 text-center ${e?.pending ? 'bg-amber-50/70' : ''}`}
+                        className={`px-2 py-2.5 text-center ${e?.pending ? 'bg-warning-soft/70' : ''}`}
                       >
                         <CheckCell e={e} onToggle={onToggle} />
                       </td>
@@ -456,7 +456,7 @@ export function PermMatrix({
                             <label
                               key={e.code}
                               className={`flex items-center gap-2 text-sm ${
-                                e.pending ? 'rounded bg-amber-50/70 px-1' : ''
+                                e.pending ? 'rounded bg-warning-soft/70 px-1' : ''
                               } ${e.locked || e.disabled ? 'cursor-not-allowed' : 'cursor-pointer'}`}
                               title={e.locked ? (e.lockText ?? 'Không thể chỉnh sửa') : undefined}
                             >
@@ -494,7 +494,7 @@ export function PermMatrix({
                   {[...r.cells.filter(Boolean), ...r.specs].map((e) => (
                     <div
                       key={e!.code}
-                      className={`flex items-center gap-3 px-4 py-2 ${e!.pending ? 'bg-amber-50/70' : ''}`}
+                      className={`flex items-center gap-3 px-4 py-2 ${e!.pending ? 'bg-warning-soft/70' : ''}`}
                     >
                       <CheckCell e={e} onToggle={onToggle} />
                       <span className="min-w-0 flex-1 truncate text-sm">

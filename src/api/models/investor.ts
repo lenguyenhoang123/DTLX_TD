@@ -15,6 +15,8 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
  */
 
 export interface Investor {
+  /** Số phiên bản của dòng (trigger audit tăng khi nội dung đổi). */
+  readonly version?: number;
   id?: string;
   code?: string;
   full_name?: string;
@@ -43,6 +45,9 @@ export interface Investor {
   vehicles_permit_expired?: number;
   /** Số giáo viên đang dạy (list-only). */
   instructors_active?: number;
-  /** Điểm lưu lượng theo công thức hiện hành (list-only). */
-  quota_points?: number;
+  /**
+   * Điểm lưu lượng theo hạng giáo viên. Null khi có hạng thiếu hệ số.
+   * @nullable
+   */
+  quota_points?: number | null;
 }

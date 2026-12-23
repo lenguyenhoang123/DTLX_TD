@@ -19,6 +19,8 @@ import type { CourseReport1Status } from './courseReport1Status';
 import type { CourseStatus } from './courseStatus';
 
 export interface Course {
+  /** Số phiên bản của dòng (trigger audit tăng khi nội dung đổi). */
+  readonly version?: number;
   id?: string;
   code?: string;
   name?: string;

@@ -14,7 +14,7 @@ export const VOUCHER_STATUS: Record<string, { label: string; tone: 'good' | 'war
   PENDING: { label: 'Chờ duyệt', tone: 'warn' },
   APPROVED: { label: 'Đã duyệt', tone: 'good' },
   PAID: { label: 'Đã thu/chi', tone: 'good' },
-  REJECTED: { label: 'Từ chối', tone: 'bad' },
+  REJECTED: { label: 'Không duyệt', tone: 'bad' },
   CANCELLED: { label: 'Đã huỷ', tone: 'muted' },
 };
 

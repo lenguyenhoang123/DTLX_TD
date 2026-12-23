@@ -159,7 +159,7 @@ export default function ComponentShowcase() {
             },
             {
               id: 'role-preview',
-              label: 'Role Preview',
+              label: 'Xem theo vai trò',
               to: appRoutes.rolePreview,
               icon: ArrowLeft,
             },
@@ -168,7 +168,7 @@ export default function ComponentShowcase() {
       ]}
       home={appRoutes.componentShowcase}
       title="Component Showcase"
-      group="DEV"
+      group="Bản xem thử"
       preview
     >
       <div className="ui-showcase">
@@ -178,10 +178,10 @@ export default function ComponentShowcase() {
             <h1>Component Showcase</h1>
             <p>
               Thử trực tiếp thiết kế và trạng thái component. Dữ liệu minh họa chỉ tồn tại trong
-              trang DEV, không gửi API hoặc lưu hồ sơ thật.
+              các ví dụ minh họa, không lưu vào hồ sơ nghiệp vụ.
             </p>
           </div>
-          <Badge tone="info">DEV only</Badge>
+          <Badge tone="info">Bản xem thử</Badge>
         </header>
         <Section
           title="Bảng dữ liệu"
@@ -392,7 +392,7 @@ export default function ComponentShowcase() {
         </div>
         <Section
           title="Action & Interaction V3"
-          description="Thử xác nhận hành động rủi ro và chặn đóng khi đang xử lý (chỉ dữ liệu DEV)."
+          description="Thử xác nhận thao tác trên dữ liệu minh họa."
         >
           <div className="ui-showcase-row">
             <Button variant="success" onClick={() => toast.success('Minh họa duyệt thành công')}>
@@ -421,7 +421,7 @@ export default function ComponentShowcase() {
         </Section>
         <Section
           title="Server Table"
-          description="Cùng giao diện cho bảng gọi API thật. Ở đây chỉ dùng dữ liệu cục bộ."
+          description="Bảng sử dụng dữ liệu minh họa."
         >
           <Switch
             label="Mô phỏng trạng thái đang tải"
@@ -487,7 +487,7 @@ export default function ComponentShowcase() {
         </Section>
         <p className="text-sm text-muted-foreground">
           <Link className="font-semibold text-primary" to={appRoutes.rolePreview}>
-            Quay lại Role Preview
+            Quay lại trang xem theo vai trò
           </Link>{' '}
           · Không sử dụng dữ liệu thật.
         </p>

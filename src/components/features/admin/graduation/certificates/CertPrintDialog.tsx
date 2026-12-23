@@ -1,3 +1,4 @@
+import { maskStudentIdentity } from '@/lib/mask-student-identity';
 import { useState } from 'react';
 import { Printer } from 'lucide-react';
 import { toast } from 'sonner';
@@ -57,7 +58,7 @@ export function CertPrintDialog({ cert, onClose }: { cert: CertificateView | nul
             <DetailRow label="Học viên">
               {d?.student_code} · {d?.full_name}
             </DetailRow>
-            <DetailRow label="CCCD">{d?.cccd_number || '—'}</DetailRow>
+            <DetailRow label="CCCD">{maskStudentIdentity(d?.cccd_number)}</DetailRow>
             <DetailRow label="Hạng">{d?.license_class || '—'}</DetailRow>
             <DetailRow label="Đã tốt nghiệp">{d?.graduated ? 'Có' : 'Chưa'}</DetailRow>
             <DetailRow label="Bước">
@@ -101,7 +102,7 @@ export function CertPrintDialog({ cert, onClose }: { cert: CertificateView | nul
             </div>
           )}
           {!d?.graduated && (
-            <p className="text-sm text-amber-700">
+            <p className="text-sm text-warning">
               Học viên chưa đạt tốt nghiệp — không thể cấp số chứng chỉ.
             </p>
           )}

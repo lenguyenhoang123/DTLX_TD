@@ -51,10 +51,12 @@ import type {
   LookupOnlineAdmission200,
   LookupOnlineAdmissionParams,
   NotFoundResponse,
+  PreconditionRequiredResponse,
   ReviewAdmissionRequest,
   ReviewOnlineAdmission200,
   SetCampusTrainingClass200,
   SetCampusTrainingClassRequest,
+  StudentIdentityResponse,
   SubmitOnlineAdmission201,
   SubmitOnlineAdmissionBody,
   SupplementOnlineAdmission200,
@@ -65,7 +67,8 @@ import type {
   UpsertAdmissionCampusRequest,
   UpsertTrainingClass200,
   UpsertTrainingClassRequest,
-  ValidationErrorResponse
+  ValidationErrorResponse,
+  VersionConflictResponse
 } from '../../models';
 
 import { customInstance } from '../../mutator/custom-instance';
@@ -597,7 +600,7 @@ export const upsertAdmissionCampus = (
   
 
 
-export const getUpsertAdmissionCampusMutationOptions = <TError = UnauthorizedResponse | ForbiddenResponse | ValidationErrorResponse,
+export const getUpsertAdmissionCampusMutationOptions = <TError = UnauthorizedResponse | ForbiddenResponse | VersionConflictResponse | ValidationErrorResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof upsertAdmissionCampus>>, TError,{code: string;data: UpsertAdmissionCampusRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof upsertAdmissionCampus>>, TError,{code: string;data: UpsertAdmissionCampusRequest}, TContext> => {
 
@@ -624,12 +627,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type UpsertAdmissionCampusMutationResult = NonNullable<Awaited<ReturnType<typeof upsertAdmissionCampus>>>
     export type UpsertAdmissionCampusMutationBody = UpsertAdmissionCampusRequest
-    export type UpsertAdmissionCampusMutationError = UnauthorizedResponse | ForbiddenResponse | ValidationErrorResponse
+    export type UpsertAdmissionCampusMutationError = UnauthorizedResponse | ForbiddenResponse | VersionConflictResponse | ValidationErrorResponse | PreconditionRequiredResponse
 
     /**
  * @summary Tạo mới hoặc cập nhật thông tin cơ sở / điểm ghi danh tuyển sinh
  */
-export const useUpsertAdmissionCampus = <TError = UnauthorizedResponse | ForbiddenResponse | ValidationErrorResponse,
+export const useUpsertAdmissionCampus = <TError = UnauthorizedResponse | ForbiddenResponse | VersionConflictResponse | ValidationErrorResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof upsertAdmissionCampus>>, TError,{code: string;data: UpsertAdmissionCampusRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof upsertAdmissionCampus>>,
@@ -659,7 +662,7 @@ export const deleteAdmissionCampus = (
   
 
 
-export const getDeleteAdmissionCampusMutationOptions = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse,
+export const getDeleteAdmissionCampusMutationOptions = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdmissionCampus>>, TError,{code: string}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof deleteAdmissionCampus>>, TError,{code: string}, TContext> => {
 
@@ -686,12 +689,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type DeleteAdmissionCampusMutationResult = NonNullable<Awaited<ReturnType<typeof deleteAdmissionCampus>>>
     
-    export type DeleteAdmissionCampusMutationError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse
+    export type DeleteAdmissionCampusMutationError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Xoá hẳn một cơ sở / điểm ghi danh tuyển sinh
  */
-export const useDeleteAdmissionCampus = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse,
+export const useDeleteAdmissionCampus = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdmissionCampus>>, TError,{code: string}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof deleteAdmissionCampus>>,
@@ -725,7 +728,7 @@ export const setCampusTrainingClass = (
   
 
 
-export const getSetCampusTrainingClassMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ValidationErrorResponse,
+export const getSetCampusTrainingClassMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | ValidationErrorResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setCampusTrainingClass>>, TError,{code: string;classCode: string;data: SetCampusTrainingClassRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof setCampusTrainingClass>>, TError,{code: string;classCode: string;data: SetCampusTrainingClassRequest}, TContext> => {
 
@@ -752,12 +755,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type SetCampusTrainingClassMutationResult = NonNullable<Awaited<ReturnType<typeof setCampusTrainingClass>>>
     export type SetCampusTrainingClassMutationBody = SetCampusTrainingClassRequest
-    export type SetCampusTrainingClassMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ValidationErrorResponse
+    export type SetCampusTrainingClassMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | ValidationErrorResponse | PreconditionRequiredResponse
 
     /**
  * @summary Bật hoặc tắt một hạng đào tạo mở tuyển sinh trực tuyến tại cơ sở cụ thể
  */
-export const useSetCampusTrainingClass = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ValidationErrorResponse,
+export const useSetCampusTrainingClass = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | ValidationErrorResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setCampusTrainingClass>>, TError,{code: string;classCode: string;data: SetCampusTrainingClassRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof setCampusTrainingClass>>,
@@ -884,7 +887,7 @@ export const upsertTrainingClass = (
   
 
 
-export const getUpsertTrainingClassMutationOptions = <TError = UnauthorizedResponse | ForbiddenResponse | ValidationErrorResponse,
+export const getUpsertTrainingClassMutationOptions = <TError = UnauthorizedResponse | ForbiddenResponse | VersionConflictResponse | ValidationErrorResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof upsertTrainingClass>>, TError,{code: string;data: UpsertTrainingClassRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof upsertTrainingClass>>, TError,{code: string;data: UpsertTrainingClassRequest}, TContext> => {
 
@@ -911,12 +914,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type UpsertTrainingClassMutationResult = NonNullable<Awaited<ReturnType<typeof upsertTrainingClass>>>
     export type UpsertTrainingClassMutationBody = UpsertTrainingClassRequest
-    export type UpsertTrainingClassMutationError = UnauthorizedResponse | ForbiddenResponse | ValidationErrorResponse
+    export type UpsertTrainingClassMutationError = UnauthorizedResponse | ForbiddenResponse | VersionConflictResponse | ValidationErrorResponse | PreconditionRequiredResponse
 
     /**
  * @summary Tạo mới hoặc cập nhật cấu hình hạng đào tạo (TuoiHV, ThamNien, KmLXAT, mô tả thẻ UI, mở online)
  */
-export const useUpsertTrainingClass = <TError = UnauthorizedResponse | ForbiddenResponse | ValidationErrorResponse,
+export const useUpsertTrainingClass = <TError = UnauthorizedResponse | ForbiddenResponse | VersionConflictResponse | ValidationErrorResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof upsertTrainingClass>>, TError,{code: string;data: UpsertTrainingClassRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof upsertTrainingClass>>,
@@ -1212,6 +1215,69 @@ export function useGetOnlineAdmission<TData = Awaited<ReturnType<typeof getOnlin
 
 
 /**
+ * Kiểm tra quyền đọc, quyền xử lý và phạm vi cơ sở theo mô hình hiện hành. Máy chủ ghi nhật ký trước khi trả số đầy đủ.
+ * @summary Xem đầy đủ số căn cước và số điện thoại trên hồ sơ tuyển sinh
+ */
+export const revealAdmissionIdentity = (
+    id: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<StudentIdentityResponse>(
+      {url: `/api/v1/admissions/${id}/identity-view`, method: 'POST', signal
+    },
+      options);
+    }
+  
+
+
+export const getRevealAdmissionIdentityMutationOptions = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revealAdmissionIdentity>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof revealAdmissionIdentity>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['revealAdmissionIdentity'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof revealAdmissionIdentity>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  revealAdmissionIdentity(id,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RevealAdmissionIdentityMutationResult = NonNullable<Awaited<ReturnType<typeof revealAdmissionIdentity>>>
+    
+    export type RevealAdmissionIdentityMutationError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+
+    /**
+ * @summary Xem đầy đủ số căn cước và số điện thoại trên hồ sơ tuyển sinh
+ */
+export const useRevealAdmissionIdentity = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revealAdmissionIdentity>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof revealAdmissionIdentity>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+
+      const mutationOptions = getRevealAdmissionIdentityMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
  * Quyền `student:read`. Truyền `view=1` để lấy URL xem inline (chấp nhận cả bí danh `anh`, `cccdT`, `cccdS`, `suckhoe`, `don`).
  * @summary Lấy presigned URL xem trực tiếp hoặc tải tệp giấy tờ tuyển sinh
  */
@@ -1339,7 +1405,7 @@ export const reviewOnlineAdmission = (
   
 
 
-export const getReviewOnlineAdmissionMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | ValidationErrorResponse,
+export const getReviewOnlineAdmissionMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | ValidationErrorResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewOnlineAdmission>>, TError,{id: string;data: ReviewAdmissionRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof reviewOnlineAdmission>>, TError,{id: string;data: ReviewAdmissionRequest}, TContext> => {
 
@@ -1366,12 +1432,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type ReviewOnlineAdmissionMutationResult = NonNullable<Awaited<ReturnType<typeof reviewOnlineAdmission>>>
     export type ReviewOnlineAdmissionMutationBody = ReviewAdmissionRequest
-    export type ReviewOnlineAdmissionMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | ValidationErrorResponse
+    export type ReviewOnlineAdmissionMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | ValidationErrorResponse | PreconditionRequiredResponse
 
     /**
  * @summary Thẩm định hồ sơ tuyển sinh theo 5 hành động (Đang xem xét / Yêu cầu bổ sung / Đã duyệt / Tiếp nhận vào khóa / Từ chối)
  */
-export const useReviewOnlineAdmission = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | ValidationErrorResponse,
+export const useReviewOnlineAdmission = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | ValidationErrorResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewOnlineAdmission>>, TError,{id: string;data: ReviewAdmissionRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof reviewOnlineAdmission>>,

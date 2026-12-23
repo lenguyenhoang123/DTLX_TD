@@ -111,9 +111,8 @@ export function LegalFaqForm({ initial, onSave, pending, canManage }: FormProps)
         });
       }}
     >
-      <p className="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-        Chủ đề giới hạn 7 mã cố định (theo đặc tả). "Đã xác nhận" đánh dấu nội dung đã kiểm
-        chứng pháp lý; nội dung chưa xác nhận chỉ mang tính tham khảo.
+      <p className="rounded-md border border-warning/30 bg-warning-soft p-3 text-xs text-warning">
+        Có 7 chủ đề để chọn. Mục “Đã xác nhận” đã được kiểm chứng pháp lý.
       </p>
       {topics.map((t, ti) => (
         <div key={ti} className="space-y-2 rounded-md border p-3">

@@ -112,7 +112,7 @@ export function ReconcilePage() {
                     {l.key === 'practice_yard' ? fmtMoney(l.third_leg) : '—'}
                   </td>
                   <td className="p-2 text-right">
-                    <span className={(l.outstanding ?? 0) !== 0 ? 'font-medium text-amber-700' : ''}>
+                    <span className={(l.outstanding ?? 0) !== 0 ? 'font-medium text-warning' : ''}>
                       {fmtMoney(l.outstanding)}
                     </span>
                   </td>
@@ -159,7 +159,7 @@ export function ReconcilePage() {
                       <td className="p-1">{x.session_code}</td>
                       <td className="p-1 text-right">{fmtMoney(x.fee_paid)}</td>
                       <td className="p-1 text-right">{fmtMoney(x.tx_sum)}</td>
-                      <td className="p-1 text-right font-medium text-amber-700">
+                      <td className="p-1 text-right font-medium text-warning">
                         {fmtMoney(x.mismatch)}
                       </td>
                     </tr>

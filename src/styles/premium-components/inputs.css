@@ -8,37 +8,37 @@
     box-shadow 160ms cubic-bezier(0.22, 1, 0.36, 1),
     border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
     background-color 160ms cubic-bezier(0.22, 1, 0.36, 1);
-  color: hsl(var(--foreground));
+  color: var(--foreground);
 }
 
 .ui-input,
 .ops-shell textarea,
 .ops-record-dialog textarea {
-  border: 1px solid #c4d5cd;
-  border-top-color: #b1c4bb;
+  border: 1px solid var(--line);
+  border-top-color: var(--brand);
   background-color: #ffffff;
   box-shadow:
-    inset 0 1px 2px rgba(10, 31, 24, 0.045),
-    0 1px 2px rgba(10, 31, 24, 0.02);
+    inset 0 1px 2px color-mix(in srgb, var(--ink) 4.5%, transparent),
+    0 1px 2px color-mix(in srgb, var(--ink) 2%, transparent);
 }
 
 .ui-input:not(:disabled):hover,
 .ops-shell textarea:not(:disabled):hover,
 .ops-record-dialog textarea:not(:disabled):hover {
-  border-color: #77ab97;
+  border-color: var(--brand);
 }
 
 .ui-input:focus,
 .ops-shell textarea:focus,
 .ops-record-dialog textarea:focus {
-  border-color: #187b5e;
+  border-color: var(--brand-d);
   outline: none;
   box-shadow:
-    0 0 0 3.5px rgba(24, 123, 94, 0.15),
-    0 3px 10px -2px rgba(24, 123, 94, 0.15);
+    0 0 0 3.5px color-mix(in srgb, var(--ink) 15%, transparent),
+    0 3px 10px -2px color-mix(in srgb, var(--ink) 15%, transparent);
 }
 
-/* Custom Select Shell with Floating Emerald Actuator Badge */
+/* Custom Select Shell with Floating Accent Actuator Badge */
 .ui-select-shell {
   position: relative;
   min-width: 0;
@@ -47,13 +47,13 @@
 .ui-select-shell .ui-select {
   appearance: none;
   cursor: pointer;
-  border: 1px solid #c4d5cd;
-  border-bottom-color: #b0c4bb;
+  border: 1px solid var(--line);
+  border-bottom-color: var(--brand);
   background-color: #ffffff;
-  background-image: linear-gradient(180deg, #ffffff 0%, #f7faf8 100%);
+  background-image: linear-gradient(180deg, #ffffff 0%, var(--bg) 100%);
   box-shadow:
     inset 0 1px 0 #ffffff,
-    0 1px 2px rgba(10, 31, 24, 0.05);
+    0 1px 2px color-mix(in srgb, var(--ink) 5%, transparent);
 }
 
 .ui-select-chevron,
@@ -63,9 +63,9 @@
   border-radius: 6px;
   display: inline-grid;
   place-items: center;
-  background: #eaf3ee;
-  border: 1px solid #cfe2d8;
-  color: #14634d;
+  background: var(--brand-l);
+  border: 1px solid var(--line);
+  color: var(--brand-d);
   flex: none;
   transition:
     background-color 150ms ease,
@@ -83,40 +83,40 @@
 }
 
 .ui-select-shell:not([data-disabled='true']):hover .ui-select {
-  border-color: #218366;
-  background-image: linear-gradient(180deg, #ffffff 0%, #eef7f2 100%);
+  border-color: var(--brand);
+  background-image: linear-gradient(180deg, #ffffff 0%, var(--bg) 100%);
 }
 
 .ui-select-shell:not([data-disabled='true']):hover .ui-select-chevron,
 .ui-select-shell:focus-within .ui-select-chevron,
 .ui-select-trigger:not(:disabled):hover .ui-select-chevron-inline {
-  background: #14634d;
-  border-color: #0d4b39;
+  background: var(--brand-d);
+  border-color: var(--brand-d);
   color: #ffffff;
 }
 
 .ui-select-shell:focus-within .ui-select {
-  border-color: #187b5e;
+  border-color: var(--brand-d);
   outline: none;
   box-shadow:
-    0 0 0 3.5px rgba(24, 123, 94, 0.15),
-    0 3px 10px -2px rgba(24, 123, 94, 0.14);
+    0 0 0 3.5px color-mix(in srgb, var(--ink) 15%, transparent),
+    0 3px 10px -2px color-mix(in srgb, var(--ink) 14%, transparent);
 }
 
 /* Active Filter Glow State on Select & SearchSelect */
 .ui-select-shell[data-active='true'] .ui-select,
 .ui-select-trigger[data-active='true'] {
-  border-color: #228467;
-  background-image: linear-gradient(180deg, #f3fbf6 0%, #e4f4ec 100%);
-  color: #0b4735;
+  border-color: var(--brand);
+  background-image: linear-gradient(180deg, var(--bg) 0%, var(--brand-l) 100%);
+  color: var(--ink);
   font-weight: 600;
 }
 
 .ui-select-shell[data-active='true'] .ui-select-chevron,
 .ui-select-trigger[data-active='true'] .ui-select-chevron-inline {
-  background: #14634d;
-  border-color: #0d4b39;
-  color: #d8f8b4;
+  background: var(--brand-d);
+  border-color: var(--brand-d);
+  color: var(--brand-l);
 }
 
 /* Standalone native <select> fallback (not wrapped in .ui-select-shell) */
@@ -124,12 +124,12 @@
 .ops-shell select:not(.ui-select),
 .ops-record-dialog select:not(.ui-select) {
   appearance: none;
-  border: 1px solid #c4d5cd;
-  border-bottom-color: #b0c4bb;
+  border: 1px solid var(--line);
+  border-bottom-color: var(--brand);
   background-color: #ffffff;
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' fill='none' stroke='%2314634d' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 3.5 3.5L11 6'/%3E%3C/svg%3E"),
-    linear-gradient(180deg, #ffffff 0%, #f7faf8 100%);
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' fill='none' stroke='%231565c0' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 3.5 3.5L11 6'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, var(--card) 0%, var(--bg) 100%);
   background-position:
     right 10px center,
     0 0;
@@ -137,7 +137,7 @@
   padding-right: 34px;
   box-shadow:
     inset 0 1px 0 #ffffff,
-    0 1px 2px rgba(10, 31, 24, 0.05);
+    0 1px 2px color-mix(in srgb, var(--ink) 5%, transparent);
 }
 
 .ui-select[multiple],
@@ -155,26 +155,26 @@
 .ui-input[aria-invalid='true'],
 .ui-select[aria-invalid='true'],
 .ui-field[data-invalid='true'] :where(input, select, textarea) {
-  border-color: #cf3832;
+  border-color: var(--bad-l);
 }
 
 .ui-input[aria-invalid='true']:focus,
 .ui-select[aria-invalid='true']:focus {
-  box-shadow: 0 0 0 3.5px rgba(207, 56, 50, 0.15);
+  box-shadow: 0 0 0 3.5px color-mix(in srgb, var(--bad) 15%, transparent);
 }
 
 .ui-input:disabled,
 .ui-select:disabled {
   cursor: not-allowed;
-  background: #edf2ef;
+  background: var(--brand-l);
   background-image: none;
-  color: hsl(var(--muted-foreground));
+  color: var(--muted-foreground);
   box-shadow: none;
 }
 
 .ui-input[type='date'] {
   min-width: 0;
-  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-family: var(--font-sans);
   font-size: 12.5px;
 }
 
@@ -187,12 +187,12 @@
   display: block;
   font-size: 13px;
   font-weight: 650;
-  color: #173027;
+  color: var(--ink);
 }
 
 .ui-required,
 .ui-field-error {
-  color: #bf322c;
+  color: var(--bad);
 }
 
 .ui-field-error {

@@ -3,8 +3,8 @@ import { Download, Eye, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
-import { Field, Input, Select } from '@/components/shared/Field';
-import { FormDialog } from '@/components/shared/FormDialog';
+import { Select } from '@/components/shared/Field';
+import { FinanceRejectionDialog } from '../FinanceRejectionDialog';
 import { ServerTable, type ServerColumn } from '@/components/shared/ServerTable';
 import { Can } from '@/auth/PermissionGuard';
 import { hasPermission } from '@/auth/permissions';
@@ -40,7 +40,6 @@ export function InvoicesPage() {
   const [paying, setPaying] = useState<InvoiceView | null>(null);
   const [rejecting, setRejecting] = useState<InvoiceView | null>(null);
   const [approving, setApproving] = useState<InvoiceView | null>(null);
-  const [rejectReason, setRejectReason] = useState('');
   const approve = useApproveInvoice();
   const reject = useRejectInvoice();
   const pay = usePayInvoice();
@@ -93,7 +92,7 @@ export function InvoicesPage() {
       header: 'Còn phải chi',
       cell: (r) => (
         <span
-          className={`whitespace-nowrap ${(r.outstanding ?? 0) > 0 ? 'font-medium text-amber-700' : ''}`}
+          className={`whitespace-nowrap ${(r.outstanding ?? 0) > 0 ? 'font-medium text-warning' : ''}`}
         >
           {fmtMoney(r.outstanding)}
         </span>
@@ -133,11 +132,10 @@ export function InvoicesPage() {
               size="sm"
               disabled={approve.isPending || reject.isPending}
               onClick={() => {
-                setRejectReason('');
                 setRejecting(r);
               }}
             >
-              Từ chối
+              Không duyệt
             </Button>
           )}
           {r.can_pay && (
@@ -248,6 +246,8 @@ export function InvoicesPage() {
       {creating && <InvoiceCreateDialog onClose={() => setCreating(false)} />}
       {detail && <InvoiceDetailDialog invoice={detail} onClose={() => setDetail(null)} />}
       <PaymentFormDialog
+        // Dialog luôn mount: đổi hoá đơn phải xoá số tiền/ảnh của lần trước.
+        key={paying?.id ?? 'none'}
         open={!!paying}
         onClose={() => setPaying(null)}
         title={`Ghi thực chi — còn phải chi ${fmtMoney(paying?.outstanding)}`}
@@ -290,46 +290,19 @@ export function InvoicesPage() {
           }
         }}
       />
-      <FormDialog
-        open={!!rejecting}
-        onOpenChange={(o) => !o && setRejecting(null)}
-        pending={reject.isPending}
-        title="Từ chối hóa đơn"
-      >
-        <Field label="Lý do từ chối">
-          <Input
-            value={rejectReason}
-            maxLength={300}
-            onChange={(e) => setRejectReason(e.target.value)}
-          />
-        </Field>
-        <div className="mt-4 flex justify-end gap-2">
-          <Button variant="outline" disabled={reject.isPending} onClick={() => setRejecting(null)}>
-            Đóng
-          </Button>
-          <Button
-            variant="destructive"
-            loading={reject.isPending}
-            onClick={async () => {
-              if (!rejecting?.id) return;
-              try {
-                await reject.mutateAsync({
-                  id: rejecting.id,
-                  data: { reason: rejectReason || undefined },
-                });
-                toast.success('Đã từ chối hóa đơn');
-                void queryClient.invalidateQueries({ queryKey: getListInvoicesQueryKey() });
-                setRejecting(null);
-                setRejectReason('');
-              } catch (err) {
-                toast.error(getErrorMessage(err));
-              }
-            }}
-          >
-            Từ chối
-          </Button>
-        </div>
-      </FormDialog>
+      {rejecting?.id && (
+        <FinanceRejectionDialog
+          title="Không duyệt hóa đơn"
+          pending={reject.isPending}
+          onClose={() => setRejecting(null)}
+          onReject={async (reason) => {
+            await reject.mutateAsync({ id: rejecting.id!, data: { reason } });
+            toast.success('Đã ghi nhận không duyệt hóa đơn');
+            void queryClient.invalidateQueries({ queryKey: getListInvoicesQueryKey() });
+            setRejecting(null);
+          }}
+        />
+      )}
     </div>
   );
 }

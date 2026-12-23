@@ -20,10 +20,11 @@ import { QuotaTab } from '@/components/features/admin/courses/quota/QuotaTab';
 import { Report1Tab } from '@/components/features/admin/courses/report1/Report1Tab';
 import { ProgressTab } from '@/components/features/admin/courses/progress/ProgressTab';
 import { ImportsTab } from '@/components/features/admin/courses/imports/ImportsTab';
+import { RecordHistoryTab } from '@/components/features/admin/operations/audit/RecordHistoryTab';
 
 export function CourseDetail({ courseId }: { courseId: string }) {
   const q = useGetCourse(courseId);
-  const [tab, setTab] = useState<'info' | 'plan' | 'quota' | 'report1' | 'progress' | 'imports'>(
+  const [tab, setTab] = useState<'info' | 'plan' | 'quota' | 'report1' | 'progress' | 'imports' | 'audit'>(
     'info',
   );
   const [ruleOpen, setRuleOpen] = useState(false);
@@ -50,6 +51,7 @@ export function CourseDetail({ courseId }: { courseId: string }) {
     ['report1', 'Báo cáo 1', hasPermission(permissions, 'report:read')],
     ['progress', 'Tiến độ', true],
     ['imports', 'Import kết quả', hasPermission(permissions, 'data:import')],
+    ['audit', 'Lịch sử', true],
   ];
   return (
     <div>
@@ -154,7 +156,7 @@ export function CourseDetail({ courseId }: { courseId: string }) {
             )}
           </DetailRow>
           <h3 className="mb-2 mt-4 text-sm font-semibold">
-            Định mức snapshot (read-only — đóng băng lúc tạo)
+            Định mức tại thời điểm tạo khoá
           </h3>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {SNAPSHOT_FIELDS.map(([key, label]) => (
@@ -165,8 +167,7 @@ export function CourseDetail({ courseId }: { courseId: string }) {
             ))}
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
-            Giá trị 0 ≠ không áp dụng; “Chưa cấu hình” = trường không có trong snapshot — thiếu
-            định mức không đồng nghĩa đã đạt yêu cầu.
+            Giá trị 0 là định mức đã khai báo. Mục “Chưa cấu hình” chưa có định mức để đối chiếu.
           </p>
         </div>
       )}
@@ -175,6 +176,7 @@ export function CourseDetail({ courseId }: { courseId: string }) {
       {tab === 'report1' && <Report1Tab course={c} />}
       {tab === 'progress' && <ProgressTab course={c} />}
       {tab === 'imports' && <ImportsTab course={c} />}
+      {tab === 'audit' && <RecordHistoryTab entityType="courses" entityId={courseId} />}
       {ruleOpen && (
         <RuleVersionDetailDialog
           open={ruleOpen}

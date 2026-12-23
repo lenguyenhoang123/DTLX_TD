@@ -17,6 +17,8 @@ import type { LegalTimeline200DataItemsItem } from '@/api/models';
 import { queryClient } from '@/lib/query-client';
 import { hasPermission } from '@/auth/permissions';
 import { useAuthStore } from '@/stores/auth';
+import { fmtDateTime } from '@/components/features/admin/format';
+import { openDownload } from '@/components/features/admin/documents/document-helpers';
 import { StatusBadge } from '@/components/features/admin/common';
 import { panel } from '@/components/features/admin/settings/settings-meta';
 
@@ -109,9 +111,21 @@ export function LegalTimelinePanel() {
                     </td>
                     <td className="px-3 py-2.5">
                       <p>{it.label}</p>
-                      {it.basis ? (
-                        <p className="mt-0.5 text-xs text-muted-foreground">{it.basis}</p>
-                      ) : null}
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        {it.has_file === false ? it.document_title : (
+                          <button
+                            className="font-medium hover:underline"
+                            title="Tải văn bản"
+                            onClick={() => openDownload(it.document_id)}
+                          >
+                            {it.document_title}
+                          </button>
+                        )}
+                        {it.doc_no ? ` — ${it.doc_no}` : ''}
+                        {it.basis ? ` · căn cứ: ${it.basis}` : ''}
+                        {it.owner ? ` · phụ trách: ${it.owner}` : ''}
+                        {it.updated_at ? ` · cập nhật ${fmtDateTime(it.updated_at)}` : ''}
+                      </p>
                     </td>
                     <td className="whitespace-nowrap px-3 py-2.5">
                       {past ? (

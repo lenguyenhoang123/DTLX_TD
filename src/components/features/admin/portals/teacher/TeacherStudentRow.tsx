@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Download, Printer, Upload } from 'lucide-react';
+import { Download, Printer, Upload, Camera } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/shared/Field';
@@ -12,7 +12,7 @@ import { useGetEnrollmentProgress, useUploadEnrollmentDocument, downloadEnrollme
 import { useExamHistory } from '@/api/endpoints/examination/examination';
 import { certPreview } from '@/api/endpoints/report2/report2';
 import { downloadStudentCardPng, printPages, studentCardPageHtml } from '@/lib/print';
-import { MAX_DOC_SIZE, prepareDocumentFile, validateUploadFile } from '@/components/features/admin/upload';
+import { ALLOWED_DOC_EXT, validateAndPrepareDocumentFile } from '@/components/features/admin/upload';
 import { hasPermission } from '@/auth/permissions';
 import type { CertPrintView, Enrollment, ProgressView } from '@/api/models';
 import { fmtMoney } from '@/components/features/admin/format';
@@ -83,18 +83,13 @@ export function TeacherStudentRow({
 
   const onPickFile = async (file: File | null) => {
     if (!file || !e.id) return;
-    const vErr = validateUploadFile(file.name, file.size);
-    if (vErr) {
-      toast.error(vErr);
-      return;
-    }
-    const prepared = await prepareDocumentFile(file);
-    if (!prepared || prepared.size > MAX_DOC_SIZE) {
-      toast.error('Không đọc được tệp hoặc dung lượng vượt quá 100 MB.');
+    const result = await validateAndPrepareDocumentFile(file);
+    if (!result.ok) {
+      toast.error(result.error);
       return;
     }
     upload.mutate(
-      { id: e.id, data: { file: prepared, doc_type: docType } },
+      { id: e.id, data: { file: result.file, doc_type: docType } },
       {
         onSuccess: () => {
           toast.success('Đã tải giấy tờ lên');
@@ -162,7 +157,7 @@ export function TeacherStudentRow({
                 </span>
               )}
               {totalFeeDebt > 0 && (
-                <span className="font-medium text-amber-800">
+                <span className="font-medium text-warning">
                   Còn nợ lệ phí thi: {fmtMoney(totalFeeDebt)}
                 </span>
               )}
@@ -196,7 +191,21 @@ export function TeacherStudentRow({
                 </Select>
                 <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm">
                   <Upload className="h-4 w-4" />
-                  {upload.isPending ? 'Đang tải…' : 'Chụp/tải ảnh'}
+                  {upload.isPending ? 'Đang tải…' : 'Tải ảnh/tệp'}
+                  <input
+                    type="file"
+                    accept={ALLOWED_DOC_EXT.map((ext) => `.${ext}`).join(',')}
+                    className="sr-only"
+                    disabled={upload.isPending}
+                    onChange={(ev) => {
+                      void onPickFile(ev.target.files?.[0] ?? null);
+                      ev.target.value = '';
+                    }}
+                  />
+                </label>
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm">
+                  <Camera className="h-4 w-4" />
+                  Chụp trực tiếp
                   <input
                     type="file"
                     accept="image/*"

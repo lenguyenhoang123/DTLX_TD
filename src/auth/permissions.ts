@@ -69,6 +69,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'quota:lock',
     'student:read',
     'student:manage',
+    'admission:read',
     'enrollment:read',
     'enrollment:write',
     'schedule:read',
@@ -119,6 +120,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'quota:lock',
     'student:read',
     'student:manage',
+    'admission:read',
     'enrollment:read',
     'enrollment:write',
     'schedule:read',
@@ -150,6 +152,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'setting:read',
     'student:read',
     'student:manage',
+    'admission:read',
     'enrollment:read',
     'enrollment:write',
     'exam:read',
@@ -170,6 +173,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'resolution:read',
     'task:read',
     'task:update',
+    'schedule:read',
   ],
   [UserRole.ACCOUNTANT]: [
     'investor:read',
@@ -197,6 +201,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
   [UserRole.ADMIN_STAFF]: [
     'setting:read',
     'student:read',
+    'admission:read',
     'enrollment:read',
     'exam:read',
     'document:read',
@@ -206,6 +211,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'org:read',
     'task:read',
     'task:update',
+    'schedule:read',
   ],
   [UserRole.TECHNICIAN]: [
     'setting:read',
@@ -337,7 +343,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'resolution:read',
   ],
   // Hiệu trưởng — cấp trường, đọc toàn bộ + ký báo cáo gửi Sở;
-  // CN-G03 (V5.6): finance:approve là tầng duyệt giữa SCHOOL_ATTACHED.
+  // finance:approve của Hiệu trưởng là cấp duyệt cao nhất của bản trường.
   [UserRole.PRINCIPAL]: [
     'user:read',
     'setting:read',
@@ -348,6 +354,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'course:read',
     'quota:read',
     'student:read',
+    'admission:read',
     'enrollment:read',
     'schedule:read',
     'exam:read',
@@ -383,8 +390,10 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'course:read',
     'quota:read',
     'student:read',
+    'admission:read',
     'enrollment:read',
     'schedule:read',
+    'schedule:edit',
     'exam:read',
     'document:read',
     'legal:read',
@@ -396,6 +405,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'resolution:read',
     'task:read',
     'task:update',
+    'yard:read',
   ],
   [UserRole.ACADEMIC_DEPARTMENT]: [
     'setting:read',
@@ -416,6 +426,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'legal:milestone',
     'legal:ready',
     'report:read',
+    'audit:read',
     'alert:read',
     'quality:read',
     'dashboard:read',
@@ -450,6 +461,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'student:read',
     'admission:read',
     'admission:write',
+    'report:read',
     'submission:read',
     'document:read',
     'document:write',
@@ -487,6 +499,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'resolution:read',
     'task:read',
     'task:update',
+    'yard:read',
   ],
 };
 
@@ -514,7 +527,7 @@ export const BOARD_EXTRA_PERMISSIONS: readonly string[] = [
   'board:finance_detail', // xem chi tiết sổ thu chi row-level
   'board:salary_view', // xem lương từng nhân viên
   'board:debt_view', // xem công nợ từng đối tác
-  'board:approve_large', // duyệt khoản chi lớn — tầng cao nhất SCHOOL_ATTACHED (CN-G03)
+  'board:approve_large', // mã cũ, giữ để đọc quyền đã lưu
   'board:report_download', // tải báo cáo
 ];
 
@@ -549,7 +562,9 @@ export const PERMISSION_LABELS: Readonly<Record<string, string>> = {
   'enrollment:read': 'Xem danh sách ghi danh',
   'enrollment:write': 'Ghi danh & cập nhật tiến độ',
   'schedule:read': 'Xem lịch Cabin & DAT',
+  'schedule:edit': 'Sửa buổi học theo phạm vi cơ sở',
   'schedule:manage': 'Xếp lịch Cabin & DAT',
+  'yard:read': 'Xem lịch tập sân sát hạch',
   'yard:book': 'Đăng ký giờ tập sân',
   'yard:collect': 'Ghi nhận thu hộ tiền tập sân',
   'yard:remit': 'Khai báo nộp tiền tập sân',
@@ -580,7 +595,7 @@ export const PERMISSION_LABELS: Readonly<Record<string, string>> = {
   'board:finance_detail': 'Xem chi tiết sổ thu chi',
   'board:salary_view': 'Xem lương từng nhân viên',
   'board:debt_view': 'Xem công nợ từng đối tác',
-  'board:approve_large': 'Duyệt khoản chi lớn vượt hạn mức Hiệu trưởng',
+  'board:approve_large': 'Quyền duyệt chi cũ đã ngừng dùng',
   'board:report_download': 'Tải xuất tệp báo cáo',
   // V5.5 CN-I02 — quản trị phân quyền (quyền nhạy cảm, khóa tự cấp).
   'rbac:read': 'Xem ma trận vai trò & phân quyền',
@@ -618,28 +633,43 @@ export function resolvePermissions(
   const known = catalogPermissionCodes();
   const knownSet = known ? new Set(known) : KNOWN_PERMISSIONS;
   for (const p of extra ?? []) if (knownSet.has(p)) perms.add(p);
+  // Phó Hiệu trưởng không duyệt chi, kể cả khi được cấp thêm quyền.
+  if (role === 'VICE_PRINCIPAL') {
+    perms.delete('finance:approve');
+    perms.delete('owner:approve_large');
+  }
+  if (isReadOnlyRole(role)) {
+    const readPermissions = new Set([
+      'finance:hub', 'board:finance_detail', 'board:salary_view', 'board:debt_view',
+      'owner:finance_detail', 'owner:salary_view', 'owner:debt_view', 'data:export',
+    ]);
+    for (const perm of perms) {
+      if (perm === 'alert:read' || !(perm.endsWith(':read') || readPermissions.has(perm)
+        || (perm === 'resolution:manage' && role === 'BOARD_CHAIRMAN'))) perms.delete(perm);
+    }
+  }
   return perms;
 }
 
 export const ROLE_LABELS: Record<UserRole, string> = {
   [UserRole.SYSTEM_ADMIN]: 'Quản trị hệ thống',
   [UserRole.OWNER]: 'Chủ sở hữu trung tâm',
-  [UserRole.DIRECTOR]: 'Giám đốc trung tâm',
-  [UserRole.TRAINING_DIRECTOR]: 'Phó Giám đốc đào tạo',
-  [UserRole.DOCUMENT_STAFF]: 'Bộ phận hồ sơ',
-  [UserRole.ACCOUNTANT]: 'Kế toán – CSKH',
-  [UserRole.ADMIN_STAFF]: 'Hỗ trợ hành chính',
-  [UserRole.TECHNICIAN]: 'Kỹ thuật – quản lý xe',
-  [UserRole.TEACHER_LEADER]: 'Tổ trưởng giáo viên',
-  [UserRole.INVESTOR]: 'Nhà đầu tư',
+  [UserRole.DIRECTOR]: 'Giám đốc Trung tâm ĐTLX',
+  [UserRole.TRAINING_DIRECTOR]: 'Phó Giám đốc Trung tâm',
+  [UserRole.DOCUMENT_STAFF]: 'Bộ phận hồ sơ – đào tạo',
+  [UserRole.ACCOUNTANT]: 'Phòng Kế hoạch – Tài chính',
+  [UserRole.ADMIN_STAFF]: 'Hỗ trợ hành chính – CSKH',
+  [UserRole.TECHNICIAN]: 'Quản lý xe tập lái',
+  [UserRole.TEACHER_LEADER]: 'Bộ phận giáo viên',
+  [UserRole.INVESTOR]: 'Đối tác xe hợp đồng',
   [UserRole.TEACHER]: 'Giáo viên',
   [UserRole.STUDENT]: 'Học viên',
   [UserRole.BOARD_CHAIRMAN]: 'Chủ tịch Hội đồng trường',
   [UserRole.BOARD_MEMBER]: 'Thành viên Hội đồng trường',
   [UserRole.PRINCIPAL]: 'Hiệu trưởng',
-  [UserRole.VICE_PRINCIPAL]: 'Phó Hiệu trưởng',
+  [UserRole.VICE_PRINCIPAL]: 'Phó Hiệu trưởng phụ trách đào tạo lái xe',
   [UserRole.ACADEMIC_DEPARTMENT]: 'Phòng Đào tạo',
-  [UserRole.INSPECTION_STAFF]: 'Phòng Thanh tra – Khảo thí – BĐCL',
+  [UserRole.INSPECTION_STAFF]: 'Phòng Thanh tra, Khảo thí và BĐCL',
   [UserRole.ADMISSIONS_STAFF]: 'Bộ phận tuyển sinh',
   [UserRole.EXAM_STAFF]: 'Bộ phận thi và sát hạch',
 };
@@ -654,7 +684,7 @@ export const PAGE_PERMISSIONS: Record<string, readonly string[]> = {
   // Trang render danh sách khóa + stats — truy vấn cần course:read
   // (enrollment:read một mình để Select rỗng + query lỗi ngầm).
   workflow: ['course:read'],
-  alerts: ['alert:read'],
+  alerts: ['alert:read', 'student:read'],
   investors: ['investor:read'],
   vehicles: ['vehicle:read'],
   maintenance: ['vehicle:read'],
@@ -666,7 +696,7 @@ export const PAGE_PERMISSIONS: Record<string, readonly string[]> = {
   // chỉ mở tab báo cáo bên trong, không đủ để tải trang).
   report1: ['course:read'],
   students: ['student:read'],
-  'online-admissions': ['student:read', 'admission:read'],
+  'online-admissions': ['admission:read'],
   submissions: ['finance:read', 'submission:read'],
   violations: ['student:read'],
   cabins: ['schedule:read'],
@@ -678,7 +708,7 @@ export const PAGE_PERMISSIONS: Record<string, readonly string[]> = {
   certificates: ['exam:read'],
   exams: ['exam:read'],
   candidates: ['exam:read'],
-  'yard-bookings': ['finance:read', 'yard:book'],
+  'yard-bookings': ['finance:read', 'yard:book', 'yard:read'],
   finance: ['finance:read'],
   vouchers: ['finance:read'],
   payroll: ['finance:read'],
@@ -761,7 +791,7 @@ const ROUTE_DEFS: Record<string, RouteMirrorDef> = {
   'my-teaching': { perms: ['schedule:read'], scopes: ['instructor'] },
   'my-learning': { perms: ['enrollment:read'], scopes: ['student'] },
   workflow: { perms: ['course:read'] },
-  alerts: { perms: ['alert:read'], scopes: ['', SCOPE_AGG] },
+  alerts: { perms: ['alert:read', 'student:read'], aggPerms: ['alert:read'], scopes: ['', SCOPE_AGG] },
   violations: { perms: ['student:read'] },
   courses: { perms: ['course:read'] },
   report1: { perms: ['course:read'] },
@@ -803,12 +833,12 @@ const ROUTE_DEFS: Record<string, RouteMirrorDef> = {
   },
   expenses: {
     perms: ['finance:read'],
-    aggPerms: ['owner:finance_detail', 'owner:approve_large', 'board:finance_detail', 'board:approve_large'],
+    aggPerms: ['owner:finance_detail', 'owner:approve_large', 'board:finance_detail'],
     scopes: ['', SCOPE_AGG, 'investor'],
   },
   vouchers: {
     perms: ['finance:read'],
-    aggPerms: ['owner:finance_detail', 'owner:approve_large', 'board:finance_detail', 'board:approve_large'],
+    aggPerms: ['owner:finance_detail', 'owner:approve_large', 'board:finance_detail'],
     scopes: ['', SCOPE_AGG],
     constraints: ['finance_hub'],
   },
@@ -821,10 +851,11 @@ const ROUTE_DEFS: Record<string, RouteMirrorDef> = {
   budgets: { perms: ['finance:read'], scopes: ['', SCOPE_AGG], constraints: ['finance_hub'] },
   'finance-reports': { perms: ['finance:read'], scopes: ['', SCOPE_AGG], constraints: ['finance_hub'] },
   'yard-bookings': {
-    perms: ['finance:read', 'yard:book'],
+    perms: ['finance:read', 'yard:book', 'yard:read'],
     aggPerms: ['owner:finance_detail', 'board:finance_detail'],
     scopes: ['', SCOPE_AGG],
   },
+  'online-admissions': { perms: ['admission:read'], scopes: [''] },
   'candidate-report': { perms: ['report:read'], scopes: ['', SCOPE_AGG] },
   'data-hub': { perms: ['data:import'] },
   audit: { perms: ['audit:read'] },
@@ -836,6 +867,7 @@ const ROUTE_DEFS: Record<string, RouteMirrorDef> = {
   accounts: { perms: ['user:read'] },
   'org-units': { perms: ['org:read'], scopes: ['', SCOPE_AGG] },
   resolutions: { perms: ['resolution:read'], scopes: ['', SCOPE_AGG] },
+  'school-council': { perms: ['resolution:read'], scopes: ['', SCOPE_AGG] },
   tasks: { perms: ['task:read', 'task:update'] },
   governance: { perms: ['dashboard:read', 'resolution:read', 'task:read'], scopes: ['', SCOPE_AGG] },
 };
@@ -867,6 +899,7 @@ export function routeAccessibleForRole(
   routeId: string,
 ): boolean {
   if (!role) return false;
+  if (routeId === 'alerts' && isReadOnlyRole(role)) return false;
   const def = ROUTE_DEFS[routeId];
   if (!def) return false;
   const scopeKind = roleScopeKind(role);
@@ -930,6 +963,10 @@ export function isAggregateOnlyRole(role: string | undefined | null): boolean {
   const def = catalogRoleDef(role);
   if (def) return def.aggregate_only === true;
   return !!role && AGGREGATE_ONLY_FALLBACK.has(role);
+}
+
+export function isReadOnlyRole(role: string | undefined | null): boolean {
+  return role === 'BOARD_CHAIRMAN' || role === 'BOARD_MEMBER' || role === 'COMPANY_DIRECTOR';
 }
 
 /** Role gắn entity (DataScope kind "investor"/"instructor"/
@@ -1059,9 +1096,21 @@ export function isPageAccessibleForRole(
   );
 }
 
-export function defaultHomePathForRole(role: string | undefined): string {
-  const home = defaultAdminPage(role);
+export function defaultHomePathForRole(role: string | undefined, model: HtmlMenuModel = 'SCHOOL_ATTACHED'): string {
+  const home = model === 'INDEPENDENT' || role === UserRole.OWNER
+    ? defaultAdminPage(role)
+    : schoolHomeForRole(role);
   return `/${home}`;
+}
+
+function schoolHomeForRole(role: string | undefined): string {
+  if (!role || !Object.hasOwn(ROLE_PERMISSIONS, role)) return 'workspace';
+  const perms = resolvePermissions(role as UserRole, []);
+  for (const id of htmlMenuForRole(role, 'SCHOOL_ATTACHED') ?? []) {
+    const route = HTML_PAGES[id].routes.find((page) => routeAccessibleForRole(role, perms, page));
+    if (route) return route;
+  }
+  return 'workspace';
 }
 
 /**
@@ -1088,13 +1137,13 @@ export const ROLE_ADDITIONAL_PAGES: Readonly<Record<UserRole, readonly string[]>
   STUDENT: [],
   // V5.1 SCHOOL_ATTACHED — menu chính đi từ HTML_MENUS; đây là các
   // trang mở rộng thêm ngoài menu V4 cho đúng phạm vi quyền.
-  BOARD_CHAIRMAN: ['my-center', 'alerts', 'documents', 'org-units', 'resolutions', 'governance'],
-  BOARD_MEMBER: ['my-center', 'alerts', 'documents', 'org-units', 'resolutions', 'governance'],
+  BOARD_CHAIRMAN: ['my-center', 'documents', 'org-units', 'resolutions', 'governance'],
+  BOARD_MEMBER: ['my-center', 'documents', 'org-units', 'resolutions', 'governance'],
   PRINCIPAL: ['quality', 'evaluations', 'report2', 'org-units', 'resolutions', 'tasks', 'governance'],
   VICE_PRINCIPAL: ['quality', 'regulations', 'org-units', 'resolutions', 'tasks', 'governance'],
   ACADEMIC_DEPARTMENT: ['quality', 'evaluations', 'report2', 'org-units', 'resolutions', 'tasks', 'governance'],
   INSPECTION_STAFF: ['quality', 'report2', 'org-units', 'resolutions', 'tasks', 'governance'],
-  ADMISSIONS_STAFF: ['regulations', 'documents', 'violations', 'org-units', 'resolutions', 'tasks', 'governance'],
+  ADMISSIONS_STAFF: ['regulations', 'documents', 'alerts', 'org-units', 'resolutions', 'tasks', 'governance'],
   EXAM_STAFF: ['regulations', 'documents', 'report2', 'org-units', 'resolutions', 'tasks', 'governance'],
 };
 
@@ -1127,6 +1176,7 @@ export function canAccessUserPage(
 ): boolean {
   const role = user?.role;
   if (!role) return false;
+  if (page === 'school-council' && model !== 'SCHOOL_ATTACHED') return false;
   // Phase 2 — BE single source of truth: `accessible_routes` là đáp
   // án duy nhất cho chính session hiện tại (role + deployment model
   // phải khớp meta — menu model khác nhau giữa hai loại tổ chức).
@@ -1151,24 +1201,29 @@ export function canAccessUserPage(
   const scoped = isEntityScopedRole(role);
   if (scoped && !user?.linked_entity_id) return false;
   if (page === 'workspace') return true;
+  // Ưu tiên quyền BE đã resolve. Demo dùng mirror khi chưa có quyền hiệu lực.
+  const perms =
+    effectivePerms ?? resolvePermissions(role as UserRole, user?.extra_permissions);
+  // Các trang này dùng cùng route guard như catalog của BE, kể cả link mở trực tiếp.
+  if (page === 'school-council') {
+    return !!htmlMenuForRole(role, model)?.includes('school-council') &&
+      routeAccessibleForRole(role, perms, page);
+  }
+  if (page === 'online-admissions') {
+    return model === 'SCHOOL_ATTACHED' &&
+      !!htmlMenuForRole(role, model)?.includes('school-admissions') &&
+      routeAccessibleForRole(role, perms, page);
+  }
+  if (page === 'candidate-report') {
+    return routeAccessibleForRole(role, perms, page);
+  }
   // Existing authorized business deep links are retained; the new school NAV
   // does not itself grant permission. Independent routes retain the old policy.
   const menu = [...(htmlMenuForRole(role, model) ?? []), ...(htmlMenuForRole(role, 'INDEPENDENT') ?? [])];
   const primary = menu.some((id) => (HTML_PAGES[id].routes as readonly string[]).includes(page));
   if (!primary && !ROLE_ADDITIONAL_PAGES[role as UserRole].includes(page)) return false;
   if (!Object.hasOwn(PAGE_PERMISSIONS, page) && page !== 'overview') return false;
-  // effectivePerms = bộ quyền BE đã resolve (default + overrides +
-  // extras) từ auth store — khi có, nó là nguồn duy nhất đánh giá
-  // trang. Không có (demo/offline) thì fallback mirror cục bộ.
-  const perms =
-    effectivePerms ?? resolvePermissions(role as UserRole, user?.extra_permissions);
   if (model === 'SCHOOL_ATTACHED' && role === 'BOARD_MEMBER' && ['allocation', 'budgets'].includes(page)) return false;
-  if (page === 'online-admissions') {
-    if (scoped || isAggregateOnlyRole(role)) return false;
-    // Backend assertAdmissionAccess requires admission:read in school deployments,
-    // not merely student:read. Independent deployments retain the legacy rule.
-    if (model === 'SCHOOL_ATTACHED' && !perms.has('admission:read')) return false;
-  }
   return isPageAccessibleForRole(role, perms, page);
 }
 

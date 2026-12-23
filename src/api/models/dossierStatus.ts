@@ -16,6 +16,8 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 import type { DossierItemStatus } from './dossierItemStatus';
 
 export interface DossierStatus {
+  /** Số phiên bản của dòng (trigger audit tăng khi nội dung đổi). */
+  readonly version?: number;
   enrollment_id?: string;
   /** false = chưa cấu hình documents.rules — không suy diễn
 quy tắc mặc định; `missing_required` rỗng.

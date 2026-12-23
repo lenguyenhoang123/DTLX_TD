@@ -238,7 +238,7 @@ export function QualityDashboardPage() {
               </div>
 
               {!!r.data_limitations?.length && (
-                <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                <div className="rounded-md border border-warning/30 bg-warning-soft p-3 text-sm text-warning">
                   <p className="font-medium">Hạn chế dữ liệu</p>
                   <ul className="mt-1 list-disc pl-5">
                     {r.data_limitations.map((l, i) => (
@@ -280,7 +280,7 @@ export function QualityDashboardPage() {
                         {(r.instructors ?? []).map((i) => (
                           <tr
                             key={i.instructor_id}
-                            className={i.below_target === true ? 'bg-red-50' : undefined}
+                            className={i.below_target === true ? 'bg-destructive-soft' : undefined}
                           >
                             <td>{(i.instructor_id && instructorCodeMap.get(i.instructor_id)) ?? i.instructor_id?.slice(0, 8)}</td>
                             <td>{i.instructor_name}</td>
@@ -295,7 +295,7 @@ export function QualityDashboardPage() {
                             </td>
                             <td>
                               {i.below_target === true ? (
-                                <span className="rounded bg-red-100 px-1.5 py-0.5 text-xs font-medium text-red-800">
+                                <span className="rounded bg-destructive-soft px-1.5 py-0.5 text-xs font-medium text-destructive">
                                   Dưới chỉ tiêu
                                 </span>
                               ) : (
@@ -337,8 +337,7 @@ export function QualityDashboardPage() {
               </h2>
               <QualityPartTable rows={r.by_part ?? []} />
               <p className="text-xs text-muted-foreground">
-                Mã phần thi động theo rule snapshot — không hardcode LT/SH/DT. Mẫu số tỷ lệ đạt
-                = lượt Đạt + Không đạt; Vắng / Chưa thi / Miễn / Bảo lưu loại khỏi mẫu số.
+                Các phần thi hiển thị theo quy định áp dụng. Tỷ lệ đạt tính trên các lượt có kết quả Đạt hoặc Không đạt.
               </p>
             </>
           )}

@@ -250,7 +250,7 @@ export function SchoolOrgReference({ units, pending, error, onSelect, afterDiagr
       </div>
       <p className="school-org-note">
         TH: thực hiện · PD: phê duyệt, ký · PH: phối hợp · GS: giám sát. Đây là phân công theo quy
-        trình tham chiếu, quyền và nhân sự thực tế quản lý theo API.
+        trình minh họa tổ chức và phân công trách nhiệm.
       </p>
       <h2>Nhân sự chủ chốt</h2>
       <div className="school-org-people">

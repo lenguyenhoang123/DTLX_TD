@@ -1,5 +1,6 @@
+import { FinanceRejectionDetails } from '../FinanceRejectionDetails';
 import { useRef } from 'react';
-import { Paperclip } from 'lucide-react';
+import { Camera, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { FormDialog } from '@/components/shared/FormDialog';
@@ -11,9 +12,19 @@ import { getListInvoicesQueryKey, useGetInvoice, useInvoiceFileUrl, useUploadInv
 import type { InvoiceView } from '@/api/models';
 import { DetailRow } from '@/components/features/admin/common';
 import { fmtDate, fmtMoney, PAYMENT_METHODS } from '@/components/features/admin/format';
-import { MAX_DOC_SIZE, prepareDocumentFile, validateUploadFile } from '@/components/features/admin/upload';
+import { validateAndPrepareDocumentFile } from '@/components/features/admin/upload';
 import { INVOICE_KINDS, PAYERS, approvalBadge, tierBadge } from '@/components/features/admin/finance/invoices/invoice-meta';
 import { detailsOf } from '@/components/features/admin/finance/billing-shared';
+import { HistoryDisclosure } from '@/components/features/admin/operations/audit/HistoryDisclosure';
+
+const APPROVAL_ROLE_LABELS: Readonly<Record<string, string>> = {
+  OWNER: 'Chủ sở hữu',
+  DIRECTOR: 'Giám đốc trung tâm',
+  BOARD_CHAIRMAN: 'Chủ tịch Hội đồng trường',
+  COMPANY_DIRECTOR: 'Giám đốc công ty',
+  PRINCIPAL: 'Hiệu trưởng',
+  VICE_PRINCIPAL: 'Phó Hiệu trưởng phụ trách đào tạo lái xe',
+};
 
 export function InvoiceDetailDialog({
   invoice: selected,
@@ -32,7 +43,25 @@ export function InvoiceDetailDialog({
   const fileUrl = useInvoiceFileUrl(invoice?.id ?? '', { query: { enabled: !!invoice?.id && !!fileKey } });
   const upload = useUploadInvoiceFile();
   const fileRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
   const canWrite = hasPermission(useAuthStore((s) => s.permissions), 'finance:write');
+  const onPickFile = async (f: File | null) => {
+    if (!f || !invoice?.id) return;
+    const result = await validateAndPrepareDocumentFile(f);
+    if (!result.ok) {
+      toast.error(result.error);
+      return;
+    }
+    try {
+      await upload.mutateAsync({ id: invoice.id, data: { file: result.file } });
+      toast.success('Đã tải chứng từ');
+      void queryClient.invalidateQueries({ queryKey: getListInvoicesQueryKey() });
+      void detail.refetch();
+      void fileUrl.refetch();
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    }
+  };
   return (
     <FormDialog
       open={!!selected}
@@ -66,12 +95,12 @@ export function InvoiceDetailDialog({
             <DetailRow label="Số tiền">{fmtMoney(invoice.amount)}</DetailRow>
             <DetailRow label="Đã thực chi">{fmtMoney(invoice.paid_amount)}</DetailRow>
             <DetailRow label="Còn phải chi">
-              <span className={(invoice.outstanding ?? 0) > 0 ? 'font-semibold text-amber-700' : ''}>
+              <span className={(invoice.outstanding ?? 0) > 0 ? 'font-semibold text-warning' : ''}>
                 {fmtMoney(invoice.outstanding)}
               </span>
             </DetailRow>
-            {d.reject_reason != null && (
-              <DetailRow label="Lý do từ chối">{String(d.reject_reason)}</DetailRow>
+            {invoice.approval_status === 'REJECTED' && (
+              <div className="col-span-2"><FinanceRejectionDetails transaction={invoice} /></div>
             )}
             <DetailRow label="Chứng từ">
               {fileKey ? (
@@ -93,38 +122,33 @@ export function InvoiceDetailDialog({
             </DetailRow>
           </div>
           {canWrite && (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <input
                 ref={fileRef}
                 type="file"
                 accept="image/*,.pdf"
                 className="hidden"
-                onChange={async (e) => {
-                  const f = e.target.files?.[0];
-                  if (!f || !invoice.id) return;
-                  const vErr = validateUploadFile(f.name, f.size);
-                  if (vErr) {
-                    toast.error(vErr);
-                    return;
-                  }
-                  const prepared = await prepareDocumentFile(f);
-                  if (!prepared || prepared.size > MAX_DOC_SIZE) {
-                    toast.error('Không đọc được tệp hoặc dung lượng vượt quá 100 MB.');
-                    return;
-                  }
-                  try {
-                    await upload.mutateAsync({ id: invoice.id, data: { file: prepared } });
-                    toast.success('Đã tải chứng từ');
-                    void queryClient.invalidateQueries({ queryKey: getListInvoicesQueryKey() });
-                    void detail.refetch();
-                    void fileUrl.refetch();
-                  } catch (err) {
-                    toast.error(getErrorMessage(err));
-                  }
+                onChange={(e) => {
+                  void onPickFile(e.target.files?.[0] ?? null);
+                  e.target.value = '';
+                }}
+              />
+              <input
+                ref={cameraRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="hidden"
+                onChange={(e) => {
+                  void onPickFile(e.target.files?.[0] ?? null);
+                  e.target.value = '';
                 }}
               />
               <Button variant="outline" onClick={() => fileRef.current?.click()}>
-                <Paperclip size={14} /> {fileKey ? 'Thay chứng từ' : 'Tải chứng từ'}
+                <Upload size={14} /> {fileKey ? 'Thay chứng từ' : 'Tải ảnh/tệp'}
+              </Button>
+              <Button variant="outline" onClick={() => cameraRef.current?.click()}>
+                <Camera size={14} /> Chụp trực tiếp
               </Button>
             </div>
           )}
@@ -145,8 +169,10 @@ export function InvoiceDetailDialog({
                   {approvals.map((a, i) => (
                     <tr key={i} className="border-b last:border-none">
                       <td className="p-1">{fmtDate(a.at)}</td>
-                      <td className="p-1">{a.tier === 'OWNER' ? 'Chủ sở hữu' : 'Giám đốc'}</td>
-                      <td className="p-1">{a.role ?? '—'}</td>
+                      <td className="p-1">
+                        {a.tier === 'BOARD_CHAIRMAN' ? 'Cấp duyệt cũ' : APPROVAL_ROLE_LABELS[a.tier ?? ''] ?? '—'}
+                      </td>
+                      <td className="p-1">{APPROVAL_ROLE_LABELS[a.role ?? ''] ?? '—'}</td>
                       <td className="p-1">
                         {a.action === 'APPROVED' ? 'Đã duyệt' : 'Đã từ chối'}
                       </td>
@@ -190,6 +216,7 @@ export function InvoiceDetailDialog({
               </p>
             )}
           </div>
+          <HistoryDisclosure entityType="financial_transactions" entityId={invoice.id} />
         </div>
       )}
     </FormDialog>

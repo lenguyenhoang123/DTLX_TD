@@ -18,6 +18,8 @@ import type { ExamSessionStatus } from './examSessionStatus';
 import type { ExamSessionMeta } from './examSessionMeta';
 
 export interface ExamSession {
+  /** Số phiên bản của dòng (trigger audit tăng khi nội dung đổi). */
+  readonly version?: number;
   id?: string;
   session_type?: ExamSessionType;
   code?: string;

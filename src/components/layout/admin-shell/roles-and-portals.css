@@ -1,110 +1,3 @@
-/* ---------- Demo Role Picker (Executive Launchpad) ---------- */
-.ops-role-launchpad {
-  min-height: 100dvh;
-  background-color: #f1f5f3;
-  background-image:
-    radial-gradient(ellipse 80% 340px at 50% 0%, rgba(20, 99, 77, 0.11), transparent 72%),
-    radial-gradient(rgba(15, 42, 33, 0.055) 1px, transparent 1px);
-  background-size:
-    100% 100%,
-    24px 24px;
-  padding: clamp(24px, 4vw, 52px) clamp(16px, 3vw, 40px);
-  font-family: var(--font-sans, 'Be Vietnam Pro', system-ui, sans-serif);
-  color: #0f241d;
-}
-
-.ops-role-launchpad-inner {
-  max-width: 1120px;
-  margin: 0 auto;
-  display: grid;
-  gap: 24px;
-}
-
-.ops-role-launchpad-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 255px), 1fr));
-  gap: 14px;
-}
-
-.ops-role-card {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 16px 17px;
-  border-radius: 11px;
-  background: #ffffff;
-  border: 1px solid #c5d5cd;
-  border-left: 3.5px solid #14634d;
-  text-align: left;
-  box-shadow: 0 2px 8px rgba(10, 31, 24, 0.04);
-  transition:
-    transform 170ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 170ms ease,
-    box-shadow 170ms ease;
-}
-
-.ops-role-card:hover {
-  transform: translateY(-3px);
-  border-color: #1f8a6c;
-  box-shadow: 0 14px 30px -10px rgba(10, 42, 33, 0.14);
-}
-
-.ops-role-card-icon {
-  width: 43px;
-  height: 43px;
-  border-radius: 9px;
-  display: grid;
-  place-items: center;
-  background: linear-gradient(135deg, #e7f4ed, #d3eae0);
-  color: #14634d;
-  border: 1px solid #c2ded1;
-  flex: none;
-  transition:
-    background 170ms ease,
-    color 170ms ease;
-}
-
-.ops-role-card:hover .ops-role-card-icon {
-  background: linear-gradient(135deg, #0d2b22, #17634d);
-  color: #c8f09c;
-  border-color: #17634d;
-}
-
-.ops-role-card-body {
-  flex: 1;
-  min-width: 0;
-}
-
-.ops-role-card-body strong {
-  display: block;
-  font-family: var(--font-display, 'Plus Jakarta Sans', sans-serif);
-  font-size: 14.5px;
-  font-weight: 750;
-  color: #0f241d;
-}
-
-.ops-role-card-body small {
-  display: block;
-  margin-top: 2px;
-  font-family: var(--font-mono, 'JetBrains Mono', monospace);
-  font-size: 10.5px;
-  color: #5e786d;
-}
-
-.ops-role-card-arrow {
-  color: #88a397;
-  flex: none;
-  transition:
-    transform 170ms ease,
-    color 170ms ease;
-}
-
-.ops-role-card:hover .ops-role-card-arrow {
-  transform: translateX(3px);
-  color: #14634d;
-}
-
 /* ---------- Role Directory, Workflows & Mobile Portals ---------- */
 .ops-directory-heading {
   padding: 6px 0 4px;
@@ -120,7 +13,7 @@
 }
 
 .ops-directory-counter strong {
-  font-family: var(--font-display, 'Plus Jakarta Sans', sans-serif);
+  font-family: var(--font-sans);
   font-size: 44px;
   line-height: 1;
   font-weight: 800;
@@ -174,15 +67,15 @@
 .ops-view-switch {
   display: flex;
   gap: 4px;
-  background: #e6eee9;
+  background: #e6eaee;
   padding: 4px;
   border-radius: 10px;
-  border: 1px solid #d5e2db;
+  border: 1px solid #d5dbe2;
 }
 
 .ops-view-switch button {
   border-radius: 7px;
-  color: #4f665c;
+  color: #4f5a66;
   font-size: 12.5px;
   font-weight: 650;
   padding: 7px 14px;
@@ -195,7 +88,7 @@
 .ops-view-switch button[aria-pressed='true'] {
   background: #ffffff;
   color: var(--ops-ink);
-  box-shadow: 0 1px 4px rgba(12, 38, 30, 0.1);
+  box-shadow: 0 1px 4px rgba(12, 24, 38, 0.1);
 }
 
 .ops-role-directory {
@@ -231,7 +124,7 @@
   overflow: hidden;
   background: var(--ops-surface);
   box-shadow:
-    inset 0 2px 0 #14634d,
+    inset 0 2px 0 #143963,
     var(--ops-shadow);
 }
 
@@ -250,7 +143,7 @@
 }
 
 .ops-role-row:hover {
-  background: #f3f9f5;
+  background: #f3f6f9;
 }
 
 .ops-role-row:focus-visible {
@@ -262,9 +155,9 @@
   place-items: center;
   width: 44px;
   height: 44px;
-  background: linear-gradient(135deg, #eaf4ee, #d8ebe1);
+  background: linear-gradient(135deg, #eaeff4, #d8e1eb);
   color: var(--ops-accent);
-  border: 1px solid #c9e1d4;
+  border: 1px solid #c9d4e1;
   border-radius: 11px;
   flex: none;
 }
@@ -282,20 +175,20 @@
 }
 
 .ops-role-row .ops-role-code {
-  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-family: var(--font-sans);
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.04em;
-  color: #5b7569;
+  color: #5b6775;
   overflow-wrap: break-word;
 }
 
 .ops-role-status {
-  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-family: var(--font-sans);
   font-size: 11px;
   font-weight: 600;
   color: var(--ops-accent);
-  background: #eaf3ee;
+  background: #eaeef3;
   padding: 3px 9px;
   border-radius: 999px;
   white-space: nowrap;
@@ -303,8 +196,8 @@
 }
 
 .ops-role-status[data-pending='true'] {
-  color: #8b5c14;
-  background: #fff3dc;
+  color: var(--warn);
+  background: var(--warn-l);
 }
 
 .ops-role-arrow {
@@ -339,7 +232,7 @@
   background: var(--ops-surface);
   overflow: hidden;
   box-shadow:
-    inset 0 2px 0 #14634d,
+    inset 0 2px 0 #143963,
     var(--ops-shadow);
 }
 
@@ -354,7 +247,7 @@
 }
 
 .ops-workflow-step:hover {
-  background: #f6faf8;
+  background: var(--bg);
 }
 
 .ops-workflow-step:last-child {
@@ -366,12 +259,12 @@
   place-items: center;
   width: 38px;
   height: 38px;
-  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-family: var(--font-sans);
   font-size: 12px;
   font-weight: 700;
   color: var(--ops-accent);
-  background: linear-gradient(135deg, #eaf4ee, #d7ebe0);
-  border: 1px solid #c6e0d2;
+  background: linear-gradient(135deg, #eaeff4, #d7e0eb);
+  border: 1px solid #c6d2e0;
   border-radius: 10px;
   font-variant-numeric: tabular-nums;
 }
@@ -407,16 +300,16 @@
   border-radius: 12px;
   padding: 24px 26px;
   background:
-    radial-gradient(ellipse 75% 100% at 95% 0%, rgba(200, 240, 156, 0.2), transparent 65%),
-    linear-gradient(135deg, #091d17 0%, #133b2f 100%);
-  border: 1px solid rgba(200, 240, 156, 0.2);
+    radial-gradient(ellipse 75% 100% at 95% 0%, rgba(156, 195, 240, 0.2), transparent 65%),
+    linear-gradient(135deg, #09121d 0%, #13263b 100%);
+  border: 1px solid rgba(156, 195, 240, 0.2);
   border-left: 4px solid var(--ops-lime);
   color: #ffffff;
-  box-shadow: 0 14px 32px -12px rgba(8, 25, 21, 0.32);
+  box-shadow: 0 14px 32px -12px rgba(8, 16, 25, 0.32);
 }
 
 .ops-portal-banner p {
-  color: #bdd6cb;
+  color: #bdc9d6;
   font-size: 13px;
 }
 
@@ -433,7 +326,7 @@
   border: 1px solid var(--ops-line);
   background: var(--ops-surface);
   box-shadow:
-    inset 0 2px 0 #14634d,
+    inset 0 2px 0 #143963,
     var(--ops-shadow);
   min-width: 0;
 }
@@ -450,12 +343,12 @@
 
 /* Preview Helpers & Split Panels */
 .ops-preview-table {
-  border: 1px solid #c3d4cc;
+  border: 1px solid #c3cbd4;
   border-radius: 12px;
   background: var(--ops-surface);
   overflow: hidden;
   box-shadow:
-    inset 0 2px 0 #14634d,
+    inset 0 2px 0 #143963,
     var(--ops-shadow);
 }
 
@@ -477,10 +370,10 @@
   align-items: flex-start;
   gap: 10px;
   padding: 11px 14px;
-  background: #edf3f0;
-  color: #3f594e;
-  border: 1px solid #c7d6cf;
-  border-left: 3.5px solid #14634d;
+  background: #edf0f3;
+  color: #3f4b59;
+  border: 1px solid #c7ced6;
+  border-left: 3.5px solid #143963;
   border-radius: 9px;
   font-size: 13px;
   line-height: 1.5;
@@ -492,9 +385,9 @@
 }
 
 .ops-preview-note[data-blocked='true'] {
-  background: #fffcf4;
-  border-color: #ebd9b4;
-  color: #7d591f;
+  background: var(--warn-l);
+  border-color: color-mix(in srgb, var(--warn) 30%, transparent);
+  color: var(--warn);
 }
 
 .ops-preview-note strong {
@@ -507,7 +400,7 @@
 }
 
 .ops-preview-hero {
-  background: linear-gradient(135deg, #081915, #13392e);
+  background: linear-gradient(135deg, #081019, #132539);
   color: #ffffff;
   padding: clamp(22px, 3vw, 38px);
   border-radius: 18px;
@@ -528,7 +421,7 @@
 }
 
 .ops-preview-hero p {
-  color: #d2e4dc;
+  color: #d2dae4;
   max-width: 540px;
   line-height: 1.6;
   margin-top: 8px;
@@ -547,7 +440,7 @@
 }
 
 .ops-preview-summary strong {
-  font-family: var(--font-display, 'Plus Jakarta Sans', sans-serif);
+  font-family: var(--font-sans);
   font-size: 34px;
   display: block;
   line-height: 1;
@@ -558,7 +451,7 @@
 
 .ops-preview-summary span {
   display: block;
-  color: #d2e4dc;
+  color: #d2dae4;
   font-size: 12px;
   margin-top: 8px;
 }
@@ -727,7 +620,7 @@
 
 .ops-filter-count {
   font-size: 11px;
-  background: #e6f1eb;
+  background: #e6ebf1;
   color: var(--ops-accent);
   padding: 1px 6px;
   border-radius: 999px;
@@ -795,8 +688,8 @@
     to bottom,
     transparent 0,
     transparent 39px,
-    #e8efe9 39px,
-    #e8efe9 40px
+    #e8ebef 39px,
+    #e8ebef 40px
   );
   color: var(--ops-muted);
 }
@@ -816,7 +709,7 @@
   height: 36px;
   flex: none;
   border-radius: 50%;
-  background: #e4f0e9;
+  background: #e4eaf0;
   color: var(--ops-accent);
   font-size: 12.5px;
   font-weight: 700;
@@ -858,7 +751,7 @@
 
 .ops-shell :focus-visible,
 .ops-record-dialog :focus-visible {
-  outline: 2px solid #1f8a6c;
+  outline: 2px solid #1f518a;
   outline-offset: 2px;
 }
 

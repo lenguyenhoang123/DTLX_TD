@@ -9,7 +9,7 @@ import { useAuthStore } from '@/stores/auth';
 import { downloadInstructorDocument, getGetInstructorQueryKey, useUpdateInstructor, useUploadInstructorDocument } from '@/api/endpoints/instructors/instructors';
 import type { DocEntry, Instructor } from '@/api/models';
 import { fmtDateTime } from '@/components/features/admin/format';
-import { DocumentsPanel } from '@/components/features/admin/DocumentsPanel';
+import { DocumentsPanel, INSTRUCTOR_DOC_SLOTS } from '@/components/features/admin/DocumentsPanel';
 import { EntityPhoto } from '@/components/features/admin/EntityPhoto';
 
 export function InstructorPhoto({
@@ -31,9 +31,7 @@ export function InstructorPhoto({
       canUpload={canUpload}
       uploading={upload.isPending}
       resolveViewUrl={async () => {
-        const res = await downloadInstructorDocument(instructorId, 'photo', {
-          params: { view: 'inline' },
-        });
+        const res = await downloadInstructorDocument(instructorId, 'photo', { view: 'inline' });
         return res.data?.url;
       }}
       onUpload={(file) => {
@@ -71,6 +69,7 @@ export function InstructorDocuments({
   return (
     <DocumentsPanel
       documents={documents}
+      slots={INSTRUCTOR_DOC_SLOTS}
       canUpload={canUpload}
       canDownload
       uploading={upload.isPending}
@@ -84,7 +83,7 @@ export function InstructorDocuments({
               void queryClient.invalidateQueries({
                 queryKey: getGetInstructorQueryKey(instructorId),
               });
-              toast.success(`Đã tải lên giấy tờ "${docType}"`);
+              toast.success(`Đã tải lên giấy tờ "${INSTRUCTOR_DOC_SLOTS.find((s) => s.type === docType)?.label ?? docType}"`);
             },
             onError: (err) => toast.error(getErrorMessage(err)),
           },
@@ -168,7 +167,7 @@ export function ChecklistTab({ instructor }: { instructor: Instructor }) {
         <label key={key} className="flex items-center gap-2 text-sm">
           <input
             type="checkbox"
-            className="h-4 w-4 accent-emerald-700"
+            className="h-4 w-4 accent-primary"
             checked={!!value[key]}
             disabled={!canManage || update.isPending}
             onChange={(e) => setValue((v) => ({ ...v, [key]: e.target.checked }))}

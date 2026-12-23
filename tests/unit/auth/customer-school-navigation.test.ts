@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { HTML_PAGES, htmlMenuForRole, permittedHtmlNavigation } from '@/configs/html-fidelity';
 import { canAccessUserPage, unavailableHtmlPage, resolvePermissions } from '@/auth/permissions';
 import { previewGroups } from '@/components/features/role-preview/role-preview-model';
-import { referenceLabels, schoolRoles } from './customer-school-reference';
+import { expectedMenu, referenceLabels, schoolRoles } from './customer-school-reference';
 
 const normalize = (value: string) => value.normalize('NFC').replace(/[–—]/g, '-').replace(/oá/g, 'óa').replace(/oà/g, 'òa').trim().toLocaleLowerCase('vi');
 
 describe('BQA school navigation and authorization boundaries', () => {
   for (const fixture of schoolRoles) {
     it('preserves ordered school navigation and preview for ' + fixture.role, () => {
-      const expected = fixture.menu.map((id) => normalize(referenceLabels[id]));
+      const expected = expectedMenu(fixture).map((id) => normalize(referenceLabels[id]));
       const menu = (htmlMenuForRole(fixture.role, 'SCHOOL_ATTACHED') ?? []).map((id) => normalize(HTML_PAGES[id].label));
       const preview = previewGroups(fixture.role, 'SCHOOL_ATTACHED').flatMap((group) => group.pages).map((p) => normalize(p.label));
       expect(menu).toEqual(expected);
@@ -40,7 +40,10 @@ describe('BQA school navigation and authorization boundaries', () => {
     const admissions = { role: 'ADMISSIONS_STAFF' };
     expect(canAccessUserPage(admissions, 'online-admissions', new Set(['student:read']), 'SCHOOL_ATTACHED')).toBe(false);
     expect(canAccessUserPage(admissions, 'online-admissions', new Set(['admission:read']), 'SCHOOL_ATTACHED')).toBe(true);
-    expect(canAccessUserPage({ role: 'DOCUMENT_STAFF' }, 'online-admissions', undefined, 'SCHOOL_ATTACHED')).toBe(false);
+    const documents = { role: 'DOCUMENT_STAFF' };
+    // §4 (line 588) includes online admissions for the dossier team.
+    expect(canAccessUserPage(documents, 'online-admissions', undefined, 'SCHOOL_ATTACHED')).toBe(true);
+    expect(canAccessUserPage(documents, 'online-admissions', new Set(['student:read']), 'SCHOOL_ATTACHED')).toBe(false);
     const role = 'ADMISSIONS_STAFF';
     const perms = resolvePermissions(role, []);
     expect(perms.has('student:manage')).toBe(false);

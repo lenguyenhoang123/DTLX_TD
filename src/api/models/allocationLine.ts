@@ -13,22 +13,20 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 
  * OpenAPI spec version: 1.0.0
  */
+import type { QuotaClassPoints } from './quotaClassPoints';
 
 export interface AllocationLine {
   investor_id?: string;
   code?: string;
   full_name?: string;
-  /** Số GV ACTIVE, loại PRACTICE/BOTH, chứng chỉ còn hạn, gắn
-xe còn hạn GP tập lái của NĐT đó, hạng xe phù hợp khóa.
- */
+  /** Tổng hệ số theo hạng của giáo viên thực hành đủ điều kiện. */
   points?: number;
   /**
-   * Hệ số lưu lượng theo hạng từ `quota.config`; null khi
-chưa cấu hình — KHÔNG hiển thị giả lập hệ số 1.
-
+   * Hệ số của dòng khi tất cả giáo viên cùng một hạng.
    * @nullable
    */
   coefficient?: number | null;
+  points_by_class?: QuotaClassPoints[];
   valid_instructors?: number;
   /** Phần lẻ khóa trước (carryover_quota, 2 số lẻ). */
   prev_remainder?: number;
@@ -39,6 +37,6 @@ chưa cấu hình — KHÔNG hiển thị giả lập hệ số 1.
   next_remainder?: number;
   /** Chỉ có trong kết quả đã chốt. */
   submitted_slots?: number;
-  /** Giá trị điểm quy đổi = points × coefficient (G1 pending). */
+  /** Cùng giá trị với points. */
   points_value?: number;
 }

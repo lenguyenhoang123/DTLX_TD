@@ -21,8 +21,7 @@ export interface ConfirmQuotaRequest {
   expected_total_points?: number;
   /** Tùy chọn — preview_hash từ response preview (sha256 của
 toàn bộ input phân bổ). Lệch khi chốt → 409 CONFLICT.
-Mạnh hơn expected_total_points: bắt được trường hợp điểm
-từng NĐT đổi nhưng tổng giữ nguyên.
+Thay đổi khi hạng giáo viên hoặc cấu hình hệ số đổi, kể cả khi tổng điểm giữ nguyên.
  */
   preview_hash?: string;
 }

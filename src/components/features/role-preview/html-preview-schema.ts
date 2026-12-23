@@ -31,6 +31,11 @@ const form = (title: string, labels: readonly (string | Field)[], submit = 'Lưu
 const dates = (labels: string[]) => labels.map((label) => field(label, 'date'));
 const choice = (label: string, options: string[]) => field(label, 'select', options);
 const feeItems = ['Học phí', 'Tạm ứng thuế TNDN', 'Hồ sơ', 'Nhập liệu', 'Viết', 'Hình'];
+export const recordResolutionForm = form('Ghi nghị quyết', [
+  'Số nghị quyết', field('Ngày ban hành', 'date'), 'Tiêu đề', 'Nội dung', 'Đơn vị thực hiện',
+  'Người phụ trách', field('Thời hạn', 'date'),
+]);
+
 export const submissionForm = form(
   'Lập phiếu nộp hồ sơ',
   [
@@ -305,7 +310,7 @@ export const HTML_SCREEN_SCHEMA: Partial<Record<HtmlPage, ScreenSchema>> = {
   maintenance: {
     filters: ['Tìm biển số', 'Hạng', 'Nhà đầu tư', 'Trạng thái bảo dưỡng'],
     sections: [
-      table('Bảo dưỡng phương tiện', [
+      table('Bảo dưỡng xe', [
         'Biển số',
         'Hạng',
         'Km hiện tại',
@@ -666,7 +671,7 @@ export const HTML_SCREEN_SCHEMA: Partial<Record<HtmlPage, ScreenSchema>> = {
       ]),
       form(
         'Hạn mức duyệt chi',
-        ['Từ mức này cần Giám đốc duyệt', 'Từ mức này cần Chủ tịch HĐQT duyệt'].map((l) =>
+        ['Hạn mức của Giám đốc', 'Hạn mức của cấp duyệt cao nhất'].map((l) =>
           field(l, 'number'),
         ),
       ),
@@ -690,6 +695,8 @@ Object.assign(HTML_SCREEN_SCHEMA, {
   'school-board-finance': {},
   'school-finance-overview': {},
   'school-candidate-report': {},
-  'school-admissions': {},
+  'school-admissions': {
+    sections: [table('Hồ sơ online', ['Mã hồ sơ', 'Họ và tên', 'Hạng đào tạo', 'Tình trạng'])],
+  },
   'school-legal': {},
 } satisfies Partial<Record<HtmlPage, ScreenSchema>>);

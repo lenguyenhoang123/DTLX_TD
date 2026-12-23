@@ -207,8 +207,7 @@ export function YardCreateDialog({ onClose }: { onClose: () => void }) {
       </div>
       {form.exam_session_id && (
         <p className="mt-2 text-xs text-muted-foreground">
-          Gắn kỳ sát hạch: chỉ thí sinh của kỳ là HV của GV đã chọn được đăng ký
-          (HDSD §16.1).
+          Khi liên kết kỳ sát hạch, chỉ đăng ký được thí sinh thuộc kỳ thi và do giáo viên đã chọn phụ trách.
         </p>
       )}
       {form.course_id && (

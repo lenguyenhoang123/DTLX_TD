@@ -1,9 +1,10 @@
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { FormDialog } from '@/components/shared/FormDialog';
 import { hasPermission } from '@/auth/permissions';
 import { getErrorMessage } from '@/utils/error';
 import { useAuthStore } from '@/stores/auth';
-import { useGetSubmission } from '@/api/endpoints/finance/finance';
+import { submissionProofUrl, useGetSubmission } from '@/api/endpoints/finance/finance';
 import type { SubmissionView } from '@/api/models';
 import { DetailRow } from '@/components/features/admin/common';
 import { fmtDate, fmtDateTime, fmtMoney, PAYMENT_METHODS } from '@/components/features/admin/format';
@@ -11,6 +12,7 @@ import { printPages } from '@/lib/print';
 import { submissionBadge, type SubmissionExt } from '@/components/features/admin/finance/submissions/submission-meta';
 import { detailsOf } from '@/components/features/admin/finance/billing-shared';
 import { submissionReceiptHtml } from '@/components/features/admin/finance/submissions/submission-print';
+import { HistoryDisclosure } from '@/components/features/admin/operations/audit/HistoryDisclosure';
 
 export function SubmissionDetailDialog({
   submission,
@@ -31,6 +33,33 @@ export function SubmissionDetailDialog({
   const outstanding = view?.outstanding ?? 0;
   const overpaid = view?.overpaid_amount ?? 0;
   const refunded = view?.refunded_amount ?? 0;
+  // Mở chứng từ qua URL ngắn hạn do máy chủ ký; key phải thuộc phiếu này.
+  const openProof = async (key: string) => {
+    if (!view?.id) return;
+    try {
+      const res = await submissionProofUrl(view.id, { key });
+      const url = res.data?.url;
+      if (!url) {
+        toast.error('Không mở được chứng từ.');
+        return;
+      }
+      window.open(url, '_blank', 'noopener');
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    }
+  };
+  const proofCell = (key?: string) =>
+    key ? (
+      <button
+        type="button"
+        className="text-primary underline"
+        onClick={() => void openProof(key)}
+      >
+        Xem chứng từ
+      </button>
+    ) : (
+      '—'
+    );
   return (
     <FormDialog
       open={!!submission}
@@ -54,7 +83,7 @@ export function SubmissionDetailDialog({
             <DetailRow label="Tổng phải thu">{fmtMoney(view.amount)}</DetailRow>
             <DetailRow label="Đã thu ròng">{fmtMoney(view.paid_amount)}</DetailRow>
             <DetailRow label="Còn nợ">
-              <span className={outstanding > 0 ? 'font-semibold text-amber-700' : ''}>
+              <span className={outstanding > 0 ? 'font-semibold text-warning' : ''}>
                 {fmtMoney(outstanding)}
               </span>
             </DetailRow>
@@ -111,6 +140,7 @@ export function SubmissionDetailDialog({
                     <th className="p-1">Phương thức</th>
                     <th className="p-1">Tham chiếu</th>
                     <th className="p-1">Người nộp</th>
+                    <th className="p-1">Chứng từ</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -121,6 +151,7 @@ export function SubmissionDetailDialog({
                       <td className="p-1">{PAYMENT_METHODS[p.payment_method ?? ''] ?? '—'}</td>
                       <td className="p-1">{p.reference ?? '—'}</td>
                       <td className="p-1">{p.paid_by ?? '—'}</td>
+                      <td className="p-1">{proofCell(p.proof_key)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -142,6 +173,7 @@ export function SubmissionDetailDialog({
                     <th className="p-1">Phương thức</th>
                     <th className="p-1">Tham chiếu</th>
                     <th className="p-1">Người nhận</th>
+                    <th className="p-1">Chứng từ</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -152,6 +184,7 @@ export function SubmissionDetailDialog({
                       <td className="p-1">{PAYMENT_METHODS[p.payment_method ?? ''] ?? '—'}</td>
                       <td className="p-1">{p.reference ?? '—'}</td>
                       <td className="p-1">{p.paid_by ?? '—'}</td>
+                      <td className="p-1">{proofCell(p.proof_key)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -159,6 +192,10 @@ export function SubmissionDetailDialog({
               </div>
             </div>
           )}
+          <HistoryDisclosure
+            entityType="financial_transactions"
+            entityId={view.id}
+          />
           <div className="flex justify-end gap-2">
             {/* ORM-064 — in phiếu nộp (bản in nội bộ; phôi phiếu thu
                 chính thức chờ khách hàng cung cấp). */}

@@ -17,6 +17,8 @@ import type { SettingKey } from './settingKey';
 
 export interface SettingKeyInfo {
   key?: SettingKey;
+  /** 0 = chưa cấu hình; ngược lại là version của dòng settings. */
+  version?: number;
   description?: string;
   /** true = đã có giá trị trong bảng settings. */
   configured?: boolean;
