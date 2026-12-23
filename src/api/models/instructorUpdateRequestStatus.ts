@@ -20,5 +20,6 @@ export type InstructorUpdateRequestStatus = typeof InstructorUpdateRequestStatus
 // eslint-disable-next-line @typescript-eslint/no-redeclare
 export const InstructorUpdateRequestStatus = {
   ACTIVE: 'ACTIVE',
+  PAUSED: 'PAUSED',
   INACTIVE: 'INACTIVE',
 } as const;

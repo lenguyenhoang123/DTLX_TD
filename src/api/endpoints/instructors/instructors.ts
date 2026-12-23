@@ -42,6 +42,8 @@ import type {
   InstructorListResponse,
   InstructorResponse,
   InstructorUpdateRequest,
+  ListInstructorVehicleOptions200,
+  ListInstructorVehicleOptionsParams,
   ListInstructorsParams,
   NotFoundResponse,
   PreconditionRequiredResponse,
@@ -685,6 +687,93 @@ export function useDownloadInstructorDocument<TData = Awaited<ReturnType<typeof 
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getDownloadInstructorDocumentQueryOptions(id,docType,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export const listInstructorVehicleOptions = (
+    params?: ListInstructorVehicleOptionsParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<ListInstructorVehicleOptions200>(
+      {url: `/api/v1/instructors/vehicle-options`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+  
+
+
+
+export const getListInstructorVehicleOptionsQueryKey = (params?: ListInstructorVehicleOptionsParams,) => {
+    return [
+    `/api/v1/instructors/vehicle-options`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getListInstructorVehicleOptionsQueryOptions = <TData = Awaited<ReturnType<typeof listInstructorVehicleOptions>>, TError = unknown>(params?: ListInstructorVehicleOptionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInstructorVehicleOptions>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListInstructorVehicleOptionsQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listInstructorVehicleOptions>>> = ({ signal }) => listInstructorVehicleOptions(params, requestOptions, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listInstructorVehicleOptions>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListInstructorVehicleOptionsQueryResult = NonNullable<Awaited<ReturnType<typeof listInstructorVehicleOptions>>>
+export type ListInstructorVehicleOptionsQueryError = unknown
+
+
+export function useListInstructorVehicleOptions<TData = Awaited<ReturnType<typeof listInstructorVehicleOptions>>, TError = unknown>(
+ params: undefined |  ListInstructorVehicleOptionsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInstructorVehicleOptions>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listInstructorVehicleOptions>>,
+          TError,
+          Awaited<ReturnType<typeof listInstructorVehicleOptions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListInstructorVehicleOptions<TData = Awaited<ReturnType<typeof listInstructorVehicleOptions>>, TError = unknown>(
+ params?: ListInstructorVehicleOptionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInstructorVehicleOptions>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listInstructorVehicleOptions>>,
+          TError,
+          Awaited<ReturnType<typeof listInstructorVehicleOptions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListInstructorVehicleOptions<TData = Awaited<ReturnType<typeof listInstructorVehicleOptions>>, TError = unknown>(
+ params?: ListInstructorVehicleOptionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInstructorVehicleOptions>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListInstructorVehicleOptions<TData = Awaited<ReturnType<typeof listInstructorVehicleOptions>>, TError = unknown>(
+ params?: ListInstructorVehicleOptionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInstructorVehicleOptions>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListInstructorVehicleOptionsQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

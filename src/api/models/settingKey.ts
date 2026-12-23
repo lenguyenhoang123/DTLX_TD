@@ -30,5 +30,6 @@ export const SettingKey = {
   qualitytargets: 'quality.targets',
   ekycroadmap: 'ekyc.roadmap',
   orgmodel: 'org.model',
+  vehiclemaintenance: 'vehicle.maintenance',
   legalfaq: 'legal.faq',
 } as const;

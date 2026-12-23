@@ -17,6 +17,11 @@ import type { Vehicle } from './vehicle';
 import type { PageMeta } from './pageMeta';
 
 export interface VehicleListResponse {
+  /**
+   * @minItems 5
+   * @maxItems 5
+   */
+  inspection_counts?: number[];
   data?: Vehicle[];
   meta?: PageMeta;
 }
