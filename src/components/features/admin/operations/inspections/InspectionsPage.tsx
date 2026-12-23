@@ -7,6 +7,7 @@ import { ServerTable, type ServerColumn } from '@/components/shared/ServerTable'
 import { CopyTableButton } from '@/components/shared/CopyTableButton';
 import { Can } from '@/auth/PermissionGuard';
 import { useServerList } from '@/hooks/use-server-list';
+import { useVehicleExpiryWarnDays } from '@/hooks/use-vehicle-expiry-warn-days';
 import { fetchAllFiltered } from '@/lib/fetch-all';
 import { listVehicles, useListVehicles } from '@/api/endpoints/vehicles/vehicles';
 import type { ListVehiclesParams, Vehicle } from '@/api/models';
@@ -15,7 +16,31 @@ import { fmtDate } from '@/components/features/admin/format';
 import { INSPECTION_STEPS, stepLabel } from '@/components/features/admin/operations/inspections/inspection-meta';
 import { TransitionDialog } from '@/components/features/admin/operations/inspections/TransitionDialog';
 
+/** Lựa chọn lọc hạn giấy tờ: ngưỡng Cài đặt + 30/60/90, bỏ trùng, tăng dần. */
+export function docsExpiringDayOptions(warnDays: number): number[] {
+  return [...new Set([warnDays, 30, 60, 90])].sort((a, b) => a - b);
+}
+
 export function InspectionsPage() {
+  const { days, ready } = useVehicleExpiryWarnDays();
+  if (!ready) {
+    return (
+      <section className="space-y-4">
+        <header className="ops-page-heading">
+          <div>
+            <h1 className="text-2xl font-semibold">Xét xe – giấy phép tập lái</h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Đang tải ngưỡng cảnh báo giấy tờ xe…
+            </p>
+          </div>
+        </header>
+      </section>
+    );
+  }
+  return <InspectionsList warnDays={days} />;
+}
+
+function InspectionsList({ warnDays }: { warnDays: number }) {
   const list = useServerList<{
     inspection_step?: number;
     status?: string;
@@ -24,9 +49,11 @@ export function InspectionsPage() {
   }>({
     sort: 'inspection_step',
     // ORM-023 ([D] §7.2) — xét xe mặc định gom xe có giấy tờ hết /
-    // sắp hết hạn trong 30 ngày; toggle sang "Mọi xe" nếu cần.
-    filters: { docs_expiring_days: 30 },
+    // sắp hết hạn trong ngưỡng cảnh báo hạn giấy tờ xe (alerts.config,
+    // L12); toggle sang "Mọi xe" nếu cần.
+    filters: { docs_expiring_days: warnDays },
   });
+  const docsDayOptions = useMemo(() => docsExpiringDayOptions(warnDays), [warnDays]);
   const [transition, setTransition] = useState<Vehicle | null>(null);
 
   const params = useMemo(
@@ -90,7 +117,7 @@ export function InspectionsPage() {
     <section className="space-y-4">
       <header className="ops-page-heading">
         <div>
-          <h1 className="text-2xl font-semibold">Xét xe hằng tháng</h1>
+          <h1 className="text-2xl font-semibold">Xét xe – giấy phép tập lái</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Theo dõi và cập nhật tiến độ xét giấy tờ xe theo quy trình 5 bước.
           </p>
@@ -147,8 +174,8 @@ export function InspectionsPage() {
         searchPlaceholder="Tìm biển số / số GP / IMEI..."
         toolbar={
           <>
-            {/* ORM-023 — mặc định 30 ngày theo [D] §7.2; có thể đổi
-                sang "Mọi xe" hoặc khoảng khác. */}
+            {/* ORM-023 — mặc định theo ngưỡng alerts.config (L12); có
+                thể đổi sang "Mọi xe" hoặc khoảng khác. */}
             <Select
               aria-label="Hạn giấy tờ"
               className="w-auto"
@@ -164,9 +191,11 @@ export function InspectionsPage() {
                 )
               }
             >
-              <option value="30">Hết/sắp hết hạn ≤30 ngày</option>
-              <option value="60">Hết/sắp hết hạn ≤60 ngày</option>
-              <option value="90">Hết/sắp hết hạn ≤90 ngày</option>
+              {docsDayOptions.map((d) => (
+                <option key={d} value={d}>
+                  Hết/sắp hết hạn ≤{d} ngày
+                </option>
+              ))}
               <option value="">Mọi xe (không lọc hạn)</option>
             </Select>
             <Select

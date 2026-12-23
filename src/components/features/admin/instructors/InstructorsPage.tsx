@@ -82,7 +82,7 @@ export function InstructorAvatar({
         aria-hidden
         className={cn(
           'absolute -bottom-px -right-px h-2.5 w-2.5 rounded-full border-2 border-white',
-          active ? 'bg-emerald-500' : 'bg-slate-400',
+          active ? 'bg-success' : 'bg-slate-400',
         )}
       />
     </span>

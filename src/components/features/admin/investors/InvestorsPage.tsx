@@ -51,7 +51,7 @@ export default function InvestorsPage() {
         id: 'vehicles_exp',
         header: 'Xe hết hạn',
         cell: (i) => (
-          <span className={(i.vehicles_permit_expired ?? 0) > 0 ? 'font-semibold text-red-700' : ''}>
+          <span className={(i.vehicles_permit_expired ?? 0) > 0 ? 'font-semibold text-destructive' : ''}>
             {i.vehicles_permit_expired ?? 0}
           </span>
         ),
@@ -64,7 +64,7 @@ export default function InvestorsPage() {
       {
         id: 'points',
         header: 'Điểm lưu lượng',
-        cell: (i) => i.quota_points ?? 0,
+        cell: (i) => i.quota_points?.toLocaleString('vi-VN') ?? '—',
       },
       {
         id: 'carry',

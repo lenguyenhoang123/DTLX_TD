@@ -74,7 +74,7 @@ export function DossierChecklist({ vehicle }: { vehicle: Vehicle }) {
               checked={done}
               disabled={!canManage || pending}
               onChange={(e) => void save({ ...checklist, [item]: e.target.checked })}
-              className="h-4 w-4 accent-emerald-700"
+              className="h-4 w-4 accent-primary"
               aria-label={item}
             />
             <span className={done ? 'text-slate-500 line-through' : ''}>{item}</span>

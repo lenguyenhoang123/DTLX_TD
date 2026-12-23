@@ -10,6 +10,7 @@ import type { AuditLogEntry } from '@/api/models';
 import { cn } from '@/lib/utils';
 import { DetailRow, StatusBadge } from '@/components/features/admin/common';
 import { fmtDateTime } from '@/components/features/admin/format';
+import { maskStudentIdentity } from '@/lib/mask-student-identity';
 
 function PayloadDialog({
   entry,
@@ -18,6 +19,7 @@ function PayloadDialog({
   entry: AuditLogEntry | null;
   onClose: () => void;
 }) {
+  const identityLog = entry?.entity_type === 'students' || entry?.entity_type === 'online_admissions';
   return (
     <FormDialog
       open={!!entry}
@@ -31,9 +33,9 @@ function PayloadDialog({
           {entry?.actor_name ?? '—'}{' '}
           <span className="text-xs text-muted-foreground">({entry?.actor_id ?? '—'})</span>
         </DetailRow>
-        <DetailRow label="Entity">{entry?.entity_id ?? '—'}</DetailRow>
+        <DetailRow label="Mã đối tượng">{entry?.entity_id ?? '—'}</DetailRow>
         <DetailRow label="IP">{entry?.ip_address ?? '—'}</DetailRow>
-        <DetailRow label="User-Agent">
+        <DetailRow label="Trình duyệt hoặc ứng dụng">
           <span className="break-all text-xs">{entry?.user_agent || '—'}</span>
         </DetailRow>
         <pre
@@ -41,7 +43,11 @@ function PayloadDialog({
             'max-h-72 overflow-auto rounded-md border bg-muted/40 p-3 text-xs',
           )}
         >
-          {entry?.payload ? JSON.stringify(entry.payload, null, 2) : '—'}
+          {entry?.payload ? JSON.stringify(entry.payload, (key, value: unknown) => (
+            identityLog && typeof value === 'string' && ['cccd_number', 'phone', 'student_phone'].includes(key)
+              ? maskStudentIdentity(value)
+              : value
+          ), 2) : '—'}
         </pre>
       </div>
     </FormDialog>
@@ -110,7 +116,7 @@ export function AuditLogPage() {
         header: 'Thao tác',
         cell: (a) => (
           <Button variant="outline" size="sm" onClick={() => setDetail(a)}>
-            <Search size={14} /> Payload
+            <Search size={14} /> Chi tiết
           </Button>
         ),
       },

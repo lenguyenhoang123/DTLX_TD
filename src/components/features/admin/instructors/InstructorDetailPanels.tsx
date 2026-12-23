@@ -168,7 +168,7 @@ export function ChecklistTab({ instructor }: { instructor: Instructor }) {
         <label key={key} className="flex items-center gap-2 text-sm">
           <input
             type="checkbox"
-            className="h-4 w-4 accent-emerald-700"
+            className="h-4 w-4 accent-primary"
             checked={!!value[key]}
             disabled={!canManage || update.isPending}
             onChange={(e) => setValue((v) => ({ ...v, [key]: e.target.checked }))}

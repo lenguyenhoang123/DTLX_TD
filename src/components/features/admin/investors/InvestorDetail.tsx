@@ -60,7 +60,7 @@ export function InvestorDetail({ investor: selected }: { investor: Investor }) {
           <DetailRow label="Ngày tham gia">{fmtDate(investor.joined_at)}</DetailRow>
           <DetailRow label="Phần lẻ chuyển khoá sau">
             {investor.carryover_quota ?? 0}
-            <span className="ml-2 text-xs text-muted-foreground">(read-only)</span>
+            <span className="ml-2 text-xs text-muted-foreground">(chỉ xem)</span>
           </DetailRow>
           <DetailRow label="Trạng thái">
             {investor.is_active ? (

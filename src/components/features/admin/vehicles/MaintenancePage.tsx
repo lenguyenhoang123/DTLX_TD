@@ -115,9 +115,9 @@ export default function MaintenancePage() {
             <span
               className={
                 v.remaining_km < 0
-                  ? 'font-semibold text-red-700'
+                  ? 'font-semibold text-destructive'
                   : v.remaining_km <= v.warn_km
-                    ? 'font-semibold text-amber-700'
+                    ? 'font-semibold text-warning'
                     : ''
               }
             >
@@ -159,7 +159,7 @@ export default function MaintenancePage() {
     <section>
       <header className="ops-page-heading">
         <div>
-          <h1 className="text-2xl font-semibold">Bảo dưỡng phương tiện</h1>
+          <h1 className="text-2xl font-semibold">Bảo dưỡng xe</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Theo dõi số km, chu kỳ và lịch sử bảo dưỡng của đội xe —
             trạng thái đến hạn do hệ thống tính.

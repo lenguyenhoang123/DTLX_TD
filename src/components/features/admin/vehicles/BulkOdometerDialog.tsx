@@ -181,7 +181,7 @@ export function BulkOdometerDialog({
             {results.map((r) => (
               <p
                 key={r.vehicle_id}
-                className={r.ok ? 'text-emerald-700' : 'text-destructive'}
+                className={r.ok ? 'text-success' : 'text-destructive'}
               >
                 {r.plate_number || r.vehicle_id}:{' '}
                 {r.ok ? 'thành công' : `lỗi — ${r.error}`}
