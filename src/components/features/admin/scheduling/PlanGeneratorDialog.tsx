@@ -253,7 +253,7 @@ export function PlanGeneratorDialog({
           <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium select-none">
             <input
               type="checkbox"
-              className="h-4 w-4 rounded border-slate-300 accent-emerald-700"
+              className="h-4 w-4 rounded border-slate-300 accent-primary"
               checked={form.skip_sunday}
               disabled={pending || confirm.isPending}
               onChange={(e) => set('skip_sunday', e.target.checked)}

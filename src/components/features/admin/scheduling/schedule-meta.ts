@@ -1,4 +1,25 @@
-import type { Enrollment, CourseProgramSnapshot } from '@/api/models';
+import { ScheduleScheduleType, type Enrollment, type CourseProgramSnapshot, type Schedule } from '@/api/models';
+
+// CN-D03 — 8 loại buổi của thời khoá biểu, theo thứ tự trong đặc tả.
+export const SCHEDULE_TYPE_LABELS: Record<ScheduleScheduleType, string> = {
+  THEORY: 'Lý thuyết',
+  PRACTICE_YARD: 'Thực hành sa hình',
+  DAT: 'Đường trường',
+  MOTORBIKE_YARD: 'Mô tô trong hình',
+  CABIN: 'Cabin',
+  REVIEW: 'Ôn tập',
+  GRADUATION_TEST: 'Kiểm tra tốt nghiệp',
+  OTHER: 'Khác',
+};
+
+export const SCHEDULE_TYPES = Object.values(ScheduleScheduleType);
+
+// Giờ tập sân (đặt sân có thu phí) cũng lưu là PRACTICE_YARD, đánh dấu
+// bằng meta.yard; tách riêng để không lẫn với buổi sa hình thường.
+export function scheduleTypeLabel(s: Pick<Schedule, 'schedule_type' | 'meta'>) {
+  if (s.schedule_type === 'PRACTICE_YARD' && s.meta && 'yard' in s.meta) return 'Giờ tập sân';
+  return (s.schedule_type && SCHEDULE_TYPE_LABELS[s.schedule_type]) || s.schedule_type || 'Khác';
+}
 
 export const panel = 'rounded-lg border bg-card p-4 sm:p-5';
 

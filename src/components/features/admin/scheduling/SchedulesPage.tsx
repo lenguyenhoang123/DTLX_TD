@@ -35,6 +35,7 @@ export default function SchedulesPage({ type }: { type: 'CABIN' | 'DAT' }) {
   const title = type === 'CABIN' ? 'Lịch Cabin' : 'Lịch DAT';
   const permissions = useAuthStore((s) => s.permissions);
   const canManage = useScheduleManagement();
+  const canEdit = useScheduleManagement('edit');
   const list = useServerList<Filters>({ perPage: 20 });
   const params = {
     page: list.page,
@@ -222,10 +223,8 @@ export default function SchedulesPage({ type }: { type: 'CABIN' | 'DAT' }) {
           <Button variant="ghost" size="icon" className="ops-row-action" onClick={() => setViewing(s)} title="Xem HV" aria-label="Xem HV">
             <Eye size={15} />
           </Button>
-          {canManage && <>
-            <Button variant="ghost" size="icon" className="ops-row-action" onClick={() => setEditing(s)} title="Sửa lịch" aria-label="Sửa lịch"><Pencil size={15} /></Button>
-            <Button variant="ghost" size="icon" className="ops-row-action" onClick={() => setDeleting(s)} title="Huỷ lịch" aria-label="Huỷ lịch"><Trash2 size={15} /></Button>
-          </>}
+          {canEdit && <Button variant="ghost" size="icon" className="ops-row-action" onClick={() => setEditing(s)} title="Sửa lịch" aria-label="Sửa lịch"><Pencil size={15} /></Button>}
+          {canManage && <Button variant="ghost" size="icon" className="ops-row-action" onClick={() => setDeleting(s)} title="Huỷ lịch" aria-label="Huỷ lịch"><Trash2 size={15} /></Button>}
         </div>
       ),
     },
@@ -384,7 +383,7 @@ export default function SchedulesPage({ type }: { type: 'CABIN' | 'DAT' }) {
 
       {genOpen && canManage && <PlanGeneratorDialog type={type} open onOpenChange={setGenOpen} />}
       {viewing && <ParticipantsDialog key={viewing.id} schedule={viewing} onClose={() => setViewing(null)} />}
-      {editing && canManage && <ScheduleEditorDialog type={type} schedule={editing} onClose={() => setEditing(null)} />}
+      {editing && (editing === 'new' ? canManage : canEdit) && <ScheduleEditorDialog type={type} schedule={editing} onClose={() => setEditing(null)} />}
       {editingMeta && canManage && (
         <FormDialog
           open={!!editingMeta}
