@@ -62,7 +62,7 @@ export const VEHICLE_ALERT_LABELS: Record<string, string> = {
 export const STUDENT_ALERT_LABELS: Record<string, string> = {
   health_check_expired: 'Giấy khám SK hết hạn',
   dossier_incomplete: 'Hồ sơ chưa đủ',
-  c08_violations: 'Vi phạm C08',
+  c08_violations: 'Vi phạm',
   ekyc_unverified: 'Chưa xác thực định danh',
   progress_below_standard: 'Tiến độ chưa đạt',
   cccd_address_changed: 'CCCD đổi địa chỉ',

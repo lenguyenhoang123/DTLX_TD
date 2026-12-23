@@ -132,7 +132,7 @@ export const ROLE_WORKSPACES: Readonly<Record<UserRole, RoleWorkspace>> = {
       ),
       step('report1', 'Chuẩn bị Báo cáo 1', 'Danh sách và kế hoạch chuyển người có quyền duyệt.'),
       step(
-        'violations',
+        'alerts',
         'Đối chiếu dữ liệu C08',
         'Cảnh báo được xử lý trước khi đăng ký sát hạch.',
       ),

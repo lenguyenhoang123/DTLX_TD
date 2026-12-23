@@ -30,7 +30,7 @@ export const HTML_PAGES = {
   hdqt: { label: 'Tổng quan HĐQT', routes: ['my-center'], source: '1327–1341' },
   overview: { label: 'Tổng quan', routes: ['overview'], source: '363–378' },
   workflow: { label: 'Quy trình khoá học', routes: ['workflow'], source: '1123–1134' },
-  alerts: { label: 'Cảnh báo hồ sơ', routes: ['alerts', 'violations'], source: '1135–1147' },
+  alerts: { label: 'Cảnh báo hồ sơ', routes: ['alerts'], source: '1135–1147' },
   courses: { label: 'Khoá học – báo cáo 1', routes: ['courses', 'report1'], source: '1203–1224' },
   students: { label: 'Học viên', routes: ['students'], source: '1148–1200' },
   certificates: {

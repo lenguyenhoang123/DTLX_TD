@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Eye } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tabs } from '@/components/ui/premium-controls';
@@ -12,17 +13,24 @@ import { StatusBadge } from '@/components/features/admin/common';
 import { StudentViolationDetail } from '@/components/features/admin/operations/violations/StudentViolationDetail';
 import { C08ImportCard } from '@/components/features/admin/operations/violations/C08ImportCard';
 
-export function ViolationsPage() {
-  const list = useServerList({ sort: 'created_at' });
+export function useViolations(enabled: boolean) {
+  const [params] = useSearchParams();
+  const page = Number(params.get('page'));
+  const list = useServerList({
+    sort: params.get('sort') === 'code' ? 'code' : 'created_at',
+    order: params.get('order') === 'desc' ? 'desc' : 'asc',
+    initialSearch: params.get('search') ?? '',
+    initialPage: Number.isSafeInteger(page) && page > 0 ? page : 1,
+    filters: { cccd_last4: params.get('cccd_last4') || undefined },
+  });
+  const q = useListStudents({ ...list.params, has_violations: true }, { query: { enabled } });
+  return { list, q };
+}
+
+export function ViolationsPage({ list, q }: ReturnType<typeof useViolations>) {
   const [detailId, setDetailId] = useState('');
   const [tab, setTab] = useState<'list' | 'import'>('list');
   const canImport = hasPermission(useAuthStore((s) => s.permissions), 'data:import');
-
-  const params = useMemo(
-    () => ({ ...list.params, has_violations: true, per_page: list.perPage }),
-    [list.params, list.perPage],
-  );
-  const q = useListStudents(params);
 
   const columns: ServerColumn<Student>[] = useMemo(
     () => [
@@ -71,7 +79,7 @@ export function ViolationsPage() {
     <section className="space-y-4">
       <header className="ops-page-heading">
         <div>
-          <h1 className="text-2xl font-semibold">Danh sách vi phạm</h1>
+          <h2 className="text-lg font-semibold">Học viên vi phạm</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Theo dõi học viên có ghi nhận vi phạm giao thông (C08). Thông tin dùng để cảnh báo và kiểm tra trước khi dự sát hạch.
           </p>

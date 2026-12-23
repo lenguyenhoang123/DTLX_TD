@@ -55,6 +55,16 @@ function LegacyRolePreviewRedirect() {
   );
 }
 
+export function violationsLocation({ search, hash }: Pick<Location, 'search' | 'hash'>) {
+  const params = new URLSearchParams(search);
+  params.set('group', 'c08_violations');
+  return { pathname: adminPagePath('alerts'), search: params.toString(), hash };
+}
+
+function ViolationsRedirect() {
+  return <Navigate replace to={violationsLocation(useLocation())} />;
+}
+
 export function AppRoutes() {
   return (
     <BrowserRouter>
@@ -110,7 +120,7 @@ export function AppRoutes() {
           <Route element={<AuthGuard />}>
             <Route path={appRoutes.changePassword} element={<ChangePasswordPage />} />
             {[...WORKSPACE_PAGE_SLUGS].map((slug) => (
-              <Route key={slug} path={`/${slug}`} element={<TrainingAdmin pageSlug={slug} />} />
+              <Route key={slug} path={`/${slug}`} element={slug === 'violations' ? <ViolationsRedirect /> : <TrainingAdmin pageSlug={slug} />} />
             ))}
           </Route>
 

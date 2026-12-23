@@ -1,4 +1,6 @@
 import ImportDataButton from './ImportDataDialog';
+import { ViolationsPage, useViolations } from './operations/violations/ViolationsPage';
+import { useSearchParams } from 'react-router-dom';
 import { useState } from 'react';
 import { AlertTriangle, ArrowRight, CircleCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -14,7 +16,7 @@ import type { Alerts200 } from '@/api/models';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useListCourses } from '@/api/endpoints/courses/courses';
 import { workflowStepLabel } from '@/lib/workflow-steps';
-import { hasPermission } from '@/auth/permissions';
+import { hasPermission, isAggregateOnlyRole } from '@/auth/permissions';
 import { useAuthStore } from '@/stores/auth';
 import type { AlertItem, InstructorAlert, MaintenanceAlert, VehicleAlert } from '@/api/models';
 import { detailLabel, MISSING_FIELD_LABELS, STUDENT_ALERT_LABELS, VEHICLE_ALERT_LABELS } from '@/components/features/admin/alerts-labels';
@@ -135,7 +137,26 @@ function InstructorAlertRow({ alert }: { alert: InstructorAlert }) {
  * chỉ nhận counts, không có danh sách PII.
  */
 export default function AlertsPage() {
-  const [tab, setTab] = useState<'resources' | 'students' | 'governance'>('resources');
+  const perms = useAuthStore((s) => s.permissions);
+  const role = useAuthStore((s) => s.user?.role);
+  const canList = perms.has('student:read') && !isAggregateOnlyRole(role);
+  const violations = useViolations(canList);
+  if (!perms.has('alert:read')) return canList ? (
+    <section className="space-y-4">
+      <h1>Cảnh báo hồ sơ</h1>
+      <h2>Vi phạm ({violations.q.data?.meta?.total ?? '…'})</h2>
+      <ViolationsPage {...violations} />
+    </section>
+  ) : null;
+  return <AlertsWithGroups violations={canList ? violations : undefined} />;
+}
+
+type AlertProps = { violations?: ReturnType<typeof useViolations> };
+const C08 = 'c08_violations';
+
+function AlertsWithGroups({ violations }: AlertProps) {
+  const [params] = useSearchParams();
+  const [tab, setTab] = useState<'resources' | 'students' | 'governance'>(params.get('group') === C08 ? 'students' : 'resources');
   const query = useGetResourceAlerts();
   const studentQuery = useListStudentAlerts();
   // V5.5 CN-B06 §15 — tab cảnh báo quản trị chỉ mở khi có quyền đọc
@@ -158,9 +179,8 @@ export default function AlertsPage() {
     instructors !== undefined ||
     maintenance !== undefined;
   const total = Object.values(counts).reduce((a, b) => a + (b ?? 0), 0);
-  const studentTotal = Object.values(studentQuery.data?.data?.summary ?? {}).reduce(
-    (a, b) => a + (b ?? 0),
-    0,
+  const studentTotal = Object.entries(studentQuery.data?.data?.summary ?? {}).reduce(
+    (a, [key, n]) => a + ((violations && key === C08 ? violations.q.data?.meta?.total : n) ?? 0), 0,
   );
 
   return (
@@ -172,7 +192,7 @@ export default function AlertsPage() {
             Theo dõi hạn giấy tờ phương tiện, chứng chỉ giáo viên và cảnh báo hồ sơ/tiến độ học viên cần xử lý.
           </p>
         </div>
-        <ImportDataButton kind="c08" label="Nhập danh sách vi phạm" />
+        {!violations && <ImportDataButton kind="c08" label="Nhập danh sách vi phạm" />}
       </header>
 
       <Tabs
@@ -294,7 +314,7 @@ export default function AlertsPage() {
         </>
       )}
 
-      {tab === 'students' && <StudentAlertsSection />}
+      {tab === 'students' && <StudentAlertsSection violations={violations} />}
       {tab === 'governance' && canGov && <GovernanceAlertsSection query={govQuery} />}
     </section>
   );
@@ -400,9 +420,10 @@ const SEVERITY_LABELS: Record<string, [string, 'bad' | 'warn']> = {
 };
 
 /** GET /api/v1/alerts/students — cảnh báo học viên (§14 + exam-state BC-05.3). */
-function StudentAlertsSection() {
+function StudentAlertsSection({ violations }: AlertProps) {
+  const [params] = useSearchParams();
   const query = useListStudentAlerts();
-  const [activeGroup, setActiveGroup] = useState<string>('all');
+  const [activeGroup, setActiveGroup] = useState<string>(params.get('group') ?? 'all');
   const canReadCourse = hasPermission(
     useAuthStore((s) => s.permissions),
     'course:read',
@@ -417,12 +438,10 @@ function StudentAlertsSection() {
   const data = query.data?.data;
   const summary = data?.summary ?? {};
   const groups = data?.groups ?? {};
-  const groupKeys = Object.keys(summary);
-  const activeGroupWithItems = groupKeys.filter((k) => (groups[k]?.length ?? 0) > 0);
-  const shownKeys =
-    activeGroup === 'all' || !activeGroupWithItems.includes(activeGroup)
-      ? activeGroupWithItems
-      : [activeGroup];
+  const keyTabs = ['health_check_expired', C08, 'cccd_address_changed', 'exam_absent', 'retention_expired'];
+  const groupKeys = [...new Set([...keyTabs, ...Object.keys(summary)])];
+  const countFor = (key: string) => key === C08 && violations ? violations.q.data?.meta?.total : summary[key] ?? 0;
+  const shownKeys = activeGroup === 'all' ? groupKeys : [activeGroup];
   return (
     <section className="space-y-4">
       {query.isPending && <Loading label="Đang tải cảnh báo học viên..." />}
@@ -431,6 +450,7 @@ function StudentAlertsSection() {
           {getErrorMessage(query.error)}
         </div>
       )}
+      {activeGroup === C08 && violations && !data && <ViolationsPage {...violations} />}
       {data && (
         <>
           {!groupKeys.length ? (
@@ -441,7 +461,7 @@ function StudentAlertsSection() {
             <>
               <div className="ops-metric-grid">
                 {groupKeys.map((key) => {
-                  const count = summary[key] ?? 0;
+                  const count = countFor(key) ?? 0;
                   return (
                     <MetricCard
                       key={key}
@@ -453,21 +473,26 @@ function StudentAlertsSection() {
                   );
                 })}
               </div>
-              {activeGroupWithItems.length > 1 && (
+              {groupKeys.length > 1 && (
                 <Tabs
                   label="Nhóm cảnh báo học viên"
-                  value={activeGroupWithItems.includes(activeGroup) ? activeGroup : 'all'}
+                  value={groupKeys.includes(activeGroup) ? activeGroup : 'all'}
                   onChange={setActiveGroup}
                   items={[
                     { value: 'all', label: 'Tất cả nhóm' },
-                    ...activeGroupWithItems.map((key) => ({
+                    ...groupKeys.map((key) => ({
                       value: key,
-                      label: `${STUDENT_GROUP_LABELS[key] ?? key} (${groups[key]?.length ?? 0})`,
+                      label: `${STUDENT_GROUP_LABELS[key] ?? key} (${countFor(key) ?? '…'})`,
                     })),
                   ]}
                 />
               )}
+              {activeGroup === C08 && violations && <ViolationsPage {...violations} />}
+              {activeGroup !== 'all' && !(activeGroup === C08 && violations) && !groups[activeGroup]?.length && <EmptyState title="Không có cảnh báo trong nhóm này" />}
               {shownKeys.map((key) => {
+                if (key === C08 && violations) {
+                  return activeGroup === 'all' ? <Button key={key} variant="outline" onClick={() => setActiveGroup(C08)}>Vi phạm ({countFor(C08) ?? '…'})</Button> : null;
+                }
                 const items = groups[key] ?? [];
                 if (!items.length) return null;
                 return (

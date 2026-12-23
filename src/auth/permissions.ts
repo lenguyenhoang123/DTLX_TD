@@ -684,7 +684,7 @@ export const PAGE_PERMISSIONS: Record<string, readonly string[]> = {
   // Trang render danh sách khóa + stats — truy vấn cần course:read
   // (enrollment:read một mình để Select rỗng + query lỗi ngầm).
   workflow: ['course:read'],
-  alerts: ['alert:read'],
+  alerts: ['alert:read', 'student:read'],
   investors: ['investor:read'],
   vehicles: ['vehicle:read'],
   maintenance: ['vehicle:read'],
@@ -791,7 +791,7 @@ const ROUTE_DEFS: Record<string, RouteMirrorDef> = {
   'my-teaching': { perms: ['schedule:read'], scopes: ['instructor'] },
   'my-learning': { perms: ['enrollment:read'], scopes: ['student'] },
   workflow: { perms: ['course:read'] },
-  alerts: { perms: ['alert:read'], scopes: ['', SCOPE_AGG] },
+  alerts: { perms: ['alert:read', 'student:read'], aggPerms: ['alert:read'], scopes: ['', SCOPE_AGG] },
   violations: { perms: ['student:read'] },
   courses: { perms: ['course:read'] },
   report1: { perms: ['course:read'] },
@@ -1143,7 +1143,7 @@ export const ROLE_ADDITIONAL_PAGES: Readonly<Record<UserRole, readonly string[]>
   VICE_PRINCIPAL: ['quality', 'regulations', 'org-units', 'resolutions', 'tasks', 'governance'],
   ACADEMIC_DEPARTMENT: ['quality', 'evaluations', 'report2', 'org-units', 'resolutions', 'tasks', 'governance'],
   INSPECTION_STAFF: ['quality', 'report2', 'org-units', 'resolutions', 'tasks', 'governance'],
-  ADMISSIONS_STAFF: ['regulations', 'documents', 'violations', 'org-units', 'resolutions', 'tasks', 'governance'],
+  ADMISSIONS_STAFF: ['regulations', 'documents', 'alerts', 'org-units', 'resolutions', 'tasks', 'governance'],
   EXAM_STAFF: ['regulations', 'documents', 'report2', 'org-units', 'resolutions', 'tasks', 'governance'],
 };
 

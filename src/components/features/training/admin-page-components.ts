@@ -19,9 +19,6 @@ export const AuditLogPage = lazy(() =>
 export const InspectionsPage = lazy(() =>
   import('@/components/features/admin/operations/inspections/InspectionsPage').then((m) => ({ default: m.InspectionsPage })),
 );
-export const ViolationsPage = lazy(() =>
-  import('@/components/features/admin/operations/violations/ViolationsPage').then((m) => ({ default: m.ViolationsPage })),
-);
 export const ExamSessionsPage = lazy(() =>
   import('@/components/features/admin/examination/ExamSessionsPage').then((m) => ({
     default: m.ExamSessionsPage,
