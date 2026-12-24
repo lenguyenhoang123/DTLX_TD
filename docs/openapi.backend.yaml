@@ -827,7 +827,7 @@ paths:
           required: true
           schema:
             type: string
-            enum: [students, enrollments, instructors, vehicles, courses, investors, exam_sessions, financial_transactions]
+            enum: [students, enrollments, instructors, vehicles, courses, investors, exam_sessions, financial_transactions, settings, org_units, org_unit_members, resolutions, governance_tasks, rule_versions]
         - name: entity_id
           in: path
           required: true
@@ -11426,7 +11426,7 @@ paths:
                     type: array
                     items:
                       type: object
-                      required: [code, name, kind, display_order, is_active, member_count, created_at, updated_at, id]
+                      required: [code, name, kind, display_order, is_active, member_count, created_at, updated_at, id, version]
                       properties:
                         code:
                           type: string
@@ -11460,7 +11460,7 @@ paths:
                           type: array
                           items:
                             type: object
-                            required: [org_unit_id, user_id, raci, is_active, created_at, updated_at, id]
+                            required: [org_unit_id, user_id, raci, is_active, created_at, updated_at, id, version]
                             properties:
                               org_unit_id:
                                 type: string
@@ -11496,6 +11496,9 @@ paths:
                                 type: string
                                 format: uuid
                                 nullable: true
+                              version:
+                                type: integer
+                                format: int64
                               id:
                                 type: string
                                 format: uuid
@@ -11513,6 +11516,9 @@ paths:
                           type: string
                           format: uuid
                           nullable: true
+                        version:
+                          type: integer
+                          format: int64
                         id:
                           type: string
                           format: uuid
@@ -11569,7 +11575,7 @@ paths:
                   data:
                     type: object
                     nullable: true
-                    required: [code, name, kind, display_order, is_active, member_count, created_at, updated_at, id]
+                    required: [code, name, kind, display_order, is_active, member_count, created_at, updated_at, id, version]
                     properties:
                       code:
                         type: string
@@ -11603,7 +11609,7 @@ paths:
                         type: array
                         items:
                           type: object
-                          required: [org_unit_id, user_id, raci, is_active, created_at, updated_at, id]
+                          required: [org_unit_id, user_id, raci, is_active, created_at, updated_at, id, version]
                           properties:
                             org_unit_id:
                               type: string
@@ -11639,6 +11645,9 @@ paths:
                               type: string
                               format: uuid
                               nullable: true
+                            version:
+                              type: integer
+                              format: int64
                             id:
                               type: string
                               format: uuid
@@ -11656,6 +11665,9 @@ paths:
                         type: string
                         format: uuid
                         nullable: true
+                      version:
+                        type: integer
+                        format: int64
                       id:
                         type: string
                         format: uuid
@@ -11684,7 +11696,7 @@ paths:
                   data:
                     type: object
                     nullable: true
-                    required: [code, name, kind, display_order, is_active, member_count, created_at, updated_at, id]
+                    required: [code, name, kind, display_order, is_active, member_count, created_at, updated_at, id, version]
                     properties:
                       code:
                         type: string
@@ -11718,7 +11730,7 @@ paths:
                         type: array
                         items:
                           type: object
-                          required: [org_unit_id, user_id, raci, is_active, created_at, updated_at, id]
+                          required: [org_unit_id, user_id, raci, is_active, created_at, updated_at, id, version]
                           properties:
                             org_unit_id:
                               type: string
@@ -11754,6 +11766,9 @@ paths:
                               type: string
                               format: uuid
                               nullable: true
+                            version:
+                              type: integer
+                              format: int64
                             id:
                               type: string
                               format: uuid
@@ -11771,6 +11786,9 @@ paths:
                         type: string
                         format: uuid
                         nullable: true
+                      version:
+                        type: integer
+                        format: int64
                       id:
                         type: string
                         format: uuid
@@ -11836,7 +11854,7 @@ paths:
                   data:
                     type: object
                     nullable: true
-                    required: [code, name, kind, display_order, is_active, member_count, created_at, updated_at, id]
+                    required: [code, name, kind, display_order, is_active, member_count, created_at, updated_at, id, version]
                     properties:
                       code:
                         type: string
@@ -11870,7 +11888,7 @@ paths:
                         type: array
                         items:
                           type: object
-                          required: [org_unit_id, user_id, raci, is_active, created_at, updated_at, id]
+                          required: [org_unit_id, user_id, raci, is_active, created_at, updated_at, id, version]
                           properties:
                             org_unit_id:
                               type: string
@@ -11906,6 +11924,9 @@ paths:
                               type: string
                               format: uuid
                               nullable: true
+                            version:
+                              type: integer
+                              format: int64
                             id:
                               type: string
                               format: uuid
@@ -11923,6 +11944,9 @@ paths:
                         type: string
                         format: uuid
                         nullable: true
+                      version:
+                        type: integer
+                        format: int64
                       id:
                         type: string
                         format: uuid
@@ -12001,7 +12025,7 @@ paths:
                   data:
                     type: object
                     nullable: true
-                    required: [org_unit_id, user_id, raci, is_active, created_at, updated_at, id]
+                    required: [org_unit_id, user_id, raci, is_active, created_at, updated_at, id, version]
                     properties:
                       org_unit_id:
                         type: string
@@ -12037,6 +12061,9 @@ paths:
                         type: string
                         format: uuid
                         nullable: true
+                      version:
+                        type: integer
+                        format: int64
                       id:
                         type: string
                         format: uuid
@@ -12096,7 +12123,7 @@ paths:
                   data:
                     type: object
                     nullable: true
-                    required: [org_unit_id, user_id, raci, is_active, created_at, updated_at, id]
+                    required: [org_unit_id, user_id, raci, is_active, created_at, updated_at, id, version]
                     properties:
                       org_unit_id:
                         type: string
@@ -12132,6 +12159,9 @@ paths:
                         type: string
                         format: uuid
                         nullable: true
+                      version:
+                        type: integer
+                        format: int64
                       id:
                         type: string
                         format: uuid

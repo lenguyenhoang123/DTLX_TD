@@ -520,7 +520,7 @@ export function useListAuditLogs<TData = Awaited<ReturnType<typeof listAuditLogs
  * @summary Lịch sử của một hồ sơ (ai mở được hồ sơ thì xem được)
  */
 export const listRecordAuditLogs = (
-    entityType: 'students' | 'enrollments' | 'instructors' | 'vehicles' | 'courses' | 'investors' | 'exam_sessions' | 'financial_transactions',
+    entityType: 'students' | 'enrollments' | 'instructors' | 'vehicles' | 'courses' | 'investors' | 'exam_sessions' | 'financial_transactions' | 'settings' | 'org_units' | 'org_unit_members' | 'resolutions' | 'governance_tasks' | 'rule_versions',
     entityId: string,
     params?: ListRecordAuditLogsParams,
  options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
@@ -537,7 +537,7 @@ export const listRecordAuditLogs = (
 
 
 
-export const getListRecordAuditLogsQueryKey = (entityType?: 'students' | 'enrollments' | 'instructors' | 'vehicles' | 'courses' | 'investors' | 'exam_sessions' | 'financial_transactions',
+export const getListRecordAuditLogsQueryKey = (entityType?: 'students' | 'enrollments' | 'instructors' | 'vehicles' | 'courses' | 'investors' | 'exam_sessions' | 'financial_transactions' | 'settings' | 'org_units' | 'org_unit_members' | 'resolutions' | 'governance_tasks' | 'rule_versions',
     entityId?: string,
     params?: ListRecordAuditLogsParams,) => {
     return [
@@ -546,7 +546,7 @@ export const getListRecordAuditLogsQueryKey = (entityType?: 'students' | 'enroll
     }
 
     
-export const getListRecordAuditLogsQueryOptions = <TData = Awaited<ReturnType<typeof listRecordAuditLogs>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(entityType: 'students' | 'enrollments' | 'instructors' | 'vehicles' | 'courses' | 'investors' | 'exam_sessions' | 'financial_transactions',
+export const getListRecordAuditLogsQueryOptions = <TData = Awaited<ReturnType<typeof listRecordAuditLogs>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(entityType: 'students' | 'enrollments' | 'instructors' | 'vehicles' | 'courses' | 'investors' | 'exam_sessions' | 'financial_transactions' | 'settings' | 'org_units' | 'org_unit_members' | 'resolutions' | 'governance_tasks' | 'rule_versions',
     entityId: string,
     params?: ListRecordAuditLogsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecordAuditLogs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
 ) => {
@@ -571,7 +571,7 @@ export type ListRecordAuditLogsQueryError = ValidationErrorResponse | Unauthoriz
 
 
 export function useListRecordAuditLogs<TData = Awaited<ReturnType<typeof listRecordAuditLogs>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
- entityType: 'students' | 'enrollments' | 'instructors' | 'vehicles' | 'courses' | 'investors' | 'exam_sessions' | 'financial_transactions',
+ entityType: 'students' | 'enrollments' | 'instructors' | 'vehicles' | 'courses' | 'investors' | 'exam_sessions' | 'financial_transactions' | 'settings' | 'org_units' | 'org_unit_members' | 'resolutions' | 'governance_tasks' | 'rule_versions',
     entityId: string,
     params: undefined |  ListRecordAuditLogsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecordAuditLogs>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -583,7 +583,7 @@ export function useListRecordAuditLogs<TData = Awaited<ReturnType<typeof listRec
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useListRecordAuditLogs<TData = Awaited<ReturnType<typeof listRecordAuditLogs>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
- entityType: 'students' | 'enrollments' | 'instructors' | 'vehicles' | 'courses' | 'investors' | 'exam_sessions' | 'financial_transactions',
+ entityType: 'students' | 'enrollments' | 'instructors' | 'vehicles' | 'courses' | 'investors' | 'exam_sessions' | 'financial_transactions' | 'settings' | 'org_units' | 'org_unit_members' | 'resolutions' | 'governance_tasks' | 'rule_versions',
     entityId: string,
     params?: ListRecordAuditLogsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecordAuditLogs>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -595,7 +595,7 @@ export function useListRecordAuditLogs<TData = Awaited<ReturnType<typeof listRec
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useListRecordAuditLogs<TData = Awaited<ReturnType<typeof listRecordAuditLogs>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
- entityType: 'students' | 'enrollments' | 'instructors' | 'vehicles' | 'courses' | 'investors' | 'exam_sessions' | 'financial_transactions',
+ entityType: 'students' | 'enrollments' | 'instructors' | 'vehicles' | 'courses' | 'investors' | 'exam_sessions' | 'financial_transactions' | 'settings' | 'org_units' | 'org_unit_members' | 'resolutions' | 'governance_tasks' | 'rule_versions',
     entityId: string,
     params?: ListRecordAuditLogsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecordAuditLogs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
@@ -605,7 +605,7 @@ export function useListRecordAuditLogs<TData = Awaited<ReturnType<typeof listRec
  */
 
 export function useListRecordAuditLogs<TData = Awaited<ReturnType<typeof listRecordAuditLogs>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
- entityType: 'students' | 'enrollments' | 'instructors' | 'vehicles' | 'courses' | 'investors' | 'exam_sessions' | 'financial_transactions',
+ entityType: 'students' | 'enrollments' | 'instructors' | 'vehicles' | 'courses' | 'investors' | 'exam_sessions' | 'financial_transactions' | 'settings' | 'org_units' | 'org_unit_members' | 'resolutions' | 'governance_tasks' | 'rule_versions',
     entityId: string,
     params?: ListRecordAuditLogsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecordAuditLogs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient 
