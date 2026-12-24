@@ -13,12 +13,31 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 
  * OpenAPI spec version: 1.0.0
  */
+import type { PeriodFinanceReport200DataReceivablesByInvestorItem } from './periodFinanceReport200DataReceivablesByInvestorItem';
+import type { PeriodPassThrough } from './periodPassThrough';
+import type { PeriodFinanceReport200DataActivity } from './periodFinanceReport200DataActivity';
 import type { PeriodFinanceReport200DataPeriodsItem } from './periodFinanceReport200DataPeriodsItem';
 
 /**
  * @nullable
  */
 export type PeriodFinanceReport200Data = {
+  /** Net cash movement through the end of the preceding Vietnam calendar year. */
+  cash_opening: number;
+  /** Net cash movement through the end of the reported Vietnam calendar year. */
+  cash_closing: number;
+  receivable_debtor_count: number;
+  /**
+   * Null when the caller lacks permission to view debt details.
+   * @nullable
+   */
+  receivables_by_investor: PeriodFinanceReport200DataReceivablesByInvestorItem[] | null;
+  pass_through_items: PeriodPassThrough[];
+  /**
+   * Current training and capacity snapshot and latest confirmed exam pass rate.
+   * @nullable
+   */
+  activity: PeriodFinanceReport200DataActivity;
   year: number;
   compare_year: number;
   granularity: string;
@@ -34,6 +53,7 @@ export type PeriodFinanceReport200Data = {
   receivable_debt: number;
   payable_unpaid: number;
   pending_approval_sum: number;
+  pending_approval_count: number;
   compare_revenue: number;
   compare_expense: number;
   compare_net: number;

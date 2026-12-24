@@ -25,6 +25,13 @@ export type ListVouchers200DataItem = {
   outstanding: number;
   required_tier?: string;
   tier_configured: boolean;
+  investor_id?: string;
+  investor_code?: string;
+  investor_name?: string;
+  course_id?: string;
+  course_code?: string;
+  approved_by_name?: string;
+  approved_at?: string;
   can_approve: boolean;
   can_reject: boolean;
   can_pay: boolean;

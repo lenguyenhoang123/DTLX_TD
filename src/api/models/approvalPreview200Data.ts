@@ -21,6 +21,11 @@ import type { ApprovalPreview200DataTiersItem } from './approvalPreview200DataTi
 export type ApprovalPreview200Data = {
   org_model: string;
   tiers: ApprovalPreview200DataTiersItem[];
+  /**
+   * Khoản chi kế toán lập tới mức này không phải chờ duyệt. Null nghĩa là mọi khoản đều chờ duyệt.
+   * @nullable
+   */
+  accountant_limit?: number | null;
   amount: number;
   required_tier?: string;
   configured: boolean;

@@ -13,10 +13,12 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 
  * OpenAPI spec version: 1.0.0
  */
-import type { FinancialTransaction } from './financialTransaction';
+import type { TransactionListRow } from './transactionListRow';
 import type { PageMeta } from './pageMeta';
+import type { TransactionListResponseTotals } from './transactionListResponseTotals';
 
 export interface TransactionListResponse {
-  data?: FinancialTransaction[];
+  data?: TransactionListRow[];
   meta?: PageMeta;
+  totals?: TransactionListResponseTotals;
 }
