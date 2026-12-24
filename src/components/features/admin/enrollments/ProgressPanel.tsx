@@ -173,7 +173,7 @@ export function ProgressPanel({ enrollment }: { enrollment: Enrollment }) {
                 ))}
               </div>
               <p className="text-xs text-muted-foreground">
-                Giờ/km nhập tay cộng vào dữ liệu import — lưu lại thay thế lần nhập trước.
+                Giờ, km nhập tay được cộng vào dữ liệu nhập từ tệp. Lần lưu sau thay cho lần nhập tay trước.
               </p>
               <div className="flex justify-end gap-2">
                 <Button variant="outline" onClick={() => setManual(null)}>
@@ -191,9 +191,3 @@ export function ProgressPanel({ enrollment }: { enrollment: Enrollment }) {
   );
 }
 
-// ---------- Enrollment documents (hồ sơ giấy tờ) ----------
-
-// ---------- Student detail ----------
-
-// ---------- Enrollment exam history (ORM-057/058/062 — [D] §11.3
-// thẻ Tốt nghiệp + thẻ Sát hạch + tiền thi lại) ----------

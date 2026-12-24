@@ -1,7 +1,6 @@
 import { maskStudentIdentity } from '@/lib/mask-student-identity';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useOrgModel } from '@/auth/org-meta';
 import { EnrollmentRecordDrawer } from '@/components/features/admin/enrollments/EnrollmentRecordDrawer';
 import { parseWorkflowFilter } from '@/lib/business-workflow';
 import { BarChart3, FileText, Pencil, Printer, Trash2 } from 'lucide-react';
@@ -20,9 +19,7 @@ import { useServerList } from '@/hooks/use-server-list';
 import { getErrorMessage } from '@/utils/error';
 import { queryClient } from '@/lib/query-client';
 import { useAuthStore } from '@/stores/auth';
-import { useGetStudent, useListStudents } from '@/api/endpoints/students/students';
-import { useQueries } from '@tanstack/react-query';
-import { getGetStudentQueryOptions } from '@/api/endpoints/students/students';
+import { useGetStudent } from '@/api/endpoints/students/students';
 import { useDeleteEnrollment, useListEnrollments } from '@/api/endpoints/enrollments/enrollments';
 import { downloadEnrollmentsExcel } from '@/api/student-exports';
 import { StudentExportMenu } from '@/components/shared/StudentExportMenu';
@@ -31,8 +28,10 @@ import { useListInvestors } from '@/api/endpoints/investors/investors';
 import { useGetSetting } from '@/api/endpoints/settings/settings';
 import { applicationFormHtml, commitmentFormHtml, printPages, trainingContractHtml, type IntakePrintData } from '@/lib/print';
 import { useListInstructors } from '@/api/endpoints/instructors/instructors';
-import type { DocEntry, Enrollment, Progress } from '@/api/models';
-import { fmtDate } from '@/components/features/admin/format';
+import type { Enrollment } from '@/api/models';
+import { StatusBadge } from '@/components/features/admin/common';
+import { ContactInfo } from './ContactInfo';
+import { useEnrollmentListDetails } from './use-enrollment-list-details';
 import { WORKFLOW_STEP_LABELS as WORKFLOW_STEPS } from '@/lib/workflow-steps';
 import { EnrollmentDocumentsPanel } from '@/components/features/admin/EnrollmentDocumentsPanel';
 import { stepLabel } from '@/components/features/admin/students/student-shared';
@@ -40,7 +39,6 @@ import { ProgressPanel } from '@/components/features/admin/enrollments/ProgressP
 import { EnrollmentEditDialog } from '@/components/features/admin/enrollments/EnrollmentEditDialog';
 
 export function EnrollmentsTab() {
-  const school = useOrgModel() === 'SCHOOL_ATTACHED';
   const [record, setRecord] = useState<Enrollment | null>(null);
   // ORM-073 — deep-link từ Quy trình khóa học: ?course_id&workflow_step
   // pre-fill bộ lọc (bấm số HV từng bước → danh sách tương ứng).
@@ -66,13 +64,7 @@ export function EnrollmentsTab() {
   const perms = useAuthStore((s) => s.permissions);
   const canReadStudents = hasPermission(perms, 'student:read');
   const query = useListEnrollments(params);
-  const visibleIds = school && canReadStudents ? [...new Set((query.data?.data ?? []).flatMap(e=>e.student_id ? [e.student_id] : []))] : [];
-  const visibleStudents = useQueries({queries:visibleIds.map(id=>getGetStudentQueryOptions(id,{query:{staleTime:60_000,retry:false}}))});
-  const visibleById = new Map(visibleIds.map((id,i)=>[id,visibleStudents[i].data?.data]));
-  const students = useListStudents(
-    { per_page: 100 },
-    { query: { enabled: !school && canReadStudents } },
-  );
+  const details = useEnrollmentListDetails(query.data?.data ?? [], perms);
   const courses = useListCourses(
     { per_page: 100 },
     { query: { enabled: hasPermission(perms, 'course:read') } },
@@ -106,59 +98,62 @@ export function EnrollmentsTab() {
   const canWrite = hasPermission(permissions, 'enrollment:write') &&
     !isEntityScopedRole(role) && !isAggregateOnlyRole(role);
 
-  const studentName = (id?: string) => canReadStudents ? (school ? visibleById.get(id ?? '')?.full_name : (students.data?.data ?? []).find((s) => s.id === id)?.full_name) ?? '—' : '—';
   const courseLabel = useMemo(
     () => (id?: string) =>
       (courses.data?.data ?? []).find((c) => c.id === id)?.code ?? '—',
     [courses.data],
-  );
-  const investorLabel = useMemo(
-    () => (id?: string | null) =>
-      id ? ((investors.data?.data ?? []).find((i) => i.id === id)?.code ?? '—') : '—',
-    [investors.data],
   );
 
   const columns: ServerColumn<Enrollment>[] = [
       {
         id: 'student',
         header: 'Học viên',
-        cell: (e) => school && e.id ? <button type="button" className="font-medium text-left hover:underline" onClick={()=>setRecord(e)}>{studentName(e.student_id)}{visibleById.get(e.student_id ?? '')?.code && <small className="block text-muted-foreground">{visibleById.get(e.student_id ?? '')?.code}</small>}</button> : <span className="font-medium">{studentName(e.student_id)}</span>,
-      },
-      { id: 'course', header: 'Khoá', cell: (e) => e.course_code || courseLabel(e.course_id) },
-      { id: 'investor', header: school ? 'Nhà đầu tư' : 'NĐT', cell: (e) => investorLabel(e.investor_id) },
-      {
-        id: 'step',
-        header: 'Bước',
-        sortKey: 'workflow_step',
-        cell: (e) => stepLabel(e.workflow_step),
-      },
-      { id: 'health', header: 'Khám SK', cell: (e) => fmtDate(e.health_check_date) },
-      {
-        // ORM-052 — cột tiến độ LT/DAT ngay trên danh sách (HDSD
-        // §11.2); đọc từ enrollment.progress JSONB.
-        id: 'progress',
-        header: 'Tiến độ',
         cell: (e) => {
-          const p = e.progress as Progress | undefined;
-          const th = p?.theory?.hours ?? 0;
-          const km = p?.dat?.km ?? 0;
-          if (!th && !km)
-            return <span className="text-xs text-muted-foreground">—</span>;
+          const d = details.get(e.id ?? '');
           return (
-            <span className="text-xs">
-              LT {th}h · DAT {km}km
-            </span>
+            <button type="button" className="text-left hover:underline" onClick={() => setRecord(e)}>
+              <b>{d?.student?.full_name ?? '—'}</b>
+              <small className="block text-muted-foreground">
+                {[d?.student?.code, d?.course?.license_class].filter(Boolean).join(' · ')}
+              </small>
+            </button>
           );
         },
       },
+      { id: 'course', header: 'Khoá', cell: (e) => e.course_name || e.course_code || '—' },
+      { id: 'investor', header: 'Nhà đầu tư', cell: (e) => details.get(e.id ?? '')?.investor?.full_name ?? details.get(e.id ?? '')?.investor?.code ?? '—' },
+      { id: 'contact', header: 'Đầu mối', cell: (e) => <ContactInfo contact={details.get(e.id ?? '')?.contact} /> },
+      { id: 'step', header: 'Bước', sortKey: 'workflow_step', cell: (e) => stepLabel(e.workflow_step) },
+      { id: 'theory', header: 'LT trực tuyến', cell: (e) => <span className="whitespace-nowrap">{details.get(e.id ?? '')?.theory ?? '—'}</span> },
+      { id: 'dat', header: 'DAT (km)', cell: (e) => <span className="whitespace-nowrap">{details.get(e.id ?? '')?.dat ?? '—'}</span> },
       {
-        id: 'docs',
-        header: 'Giấy tờ',
+        id: 'graduation',
+        header: 'Tốt nghiệp',
         cell: (e) => {
-          const docs = (e.documents ?? {}) as Record<string, DocEntry | undefined>;
-          const present = Object.values(docs).filter((d) => d?.file_key || d?.has_paper).length;
-          return `${present} mục`;
+          const result = details.get(e.id ?? '')?.graduation;
+          return result ? <StatusBadge label={result === 'PASS' ? 'Đạt' : result === 'ABSENT' ? 'Vắng' : 'Chưa đạt'} tone={result === 'PASS' ? 'good' : 'bad'} /> : '—';
         },
+      },
+      {
+        id: 'remaining',
+        header: 'Còn phải thi',
+        cell: (e) => {
+          const text = details.get(e.id ?? '')?.remaining ?? '—';
+          return text === 'Đã đạt' ? <StatusBadge label={text} tone="good" /> : text;
+        },
+      },
+      {
+        id: 'alerts',
+        header: 'Cảnh báo',
+        cell: (e) => {
+          const count = details.get(e.id ?? '')?.alerts;
+          return count ? <StatusBadge label={String(count)} tone="warn" /> : count === 0 ? '' : '—';
+        },
+      },
+      {
+        id: 'record',
+        header: 'Hồ sơ',
+        cell: (e) => <Button variant="outline" size="sm" className="px-2" disabled={!e.id} onClick={() => setRecord(e)}>Hồ sơ</Button>,
       },
       {
         id: 'actions',
@@ -215,7 +210,8 @@ export function EnrollmentsTab() {
       <ServerTable
         data={query.data?.data}
         meta={query.data?.meta}
-        columns={school ? columns.flatMap(c=>c.id==='progress' ? [{id:'theory',header:'LT trực tuyến',cell:(e:Enrollment)=>{const h=(e.progress as Progress|undefined)?.theory?.hours;return h==null?'—':h+' giờ';}},{id:'dat',header:'DAT',cell:(e:Enrollment)=>{const km=(e.progress as Progress|undefined)?.dat?.km;return km==null?'—':km+' km';}}] : [c]) : columns}
+        columns={columns}
+        preferenceKey="enrollments-summary"
         rowKey={(e) => e.id ?? ''}
         isPending={query.isPending}
         isError={query.isError}
@@ -223,8 +219,8 @@ export function EnrollmentsTab() {
         onRetry={() => query.refetch()}
         searchInput={list.searchInput}
         onSearchInput={list.setSearchInput}
-        hideSearch={!school || !canReadStudents}
-        searchPlaceholder={school ? 'Tìm tên, mã, 4 số cuối CCCD' : 'Tìm tên, mã học viên'}
+        hideSearch={!canReadStudents}
+        searchPlaceholder="Tìm tên, mã, 4 số cuối CCCD"
         sort={list.sort}
         order={list.order}
         onToggleSort={list.toggleSort}
@@ -308,7 +304,8 @@ export function EnrollmentsTab() {
         }
       />
       <p className="text-xs text-muted-foreground">
-        Bước quy trình được cập nhật tự động theo tiến trình nghiệp vụ (Báo cáo 1, xét tốt nghiệp và sát hạch).
+        Giờ học trực tuyến lấy từ tệp tổng hợp của phần mềm học trực tuyến; km, giờ ban đêm, giờ số tự động lấy từ dữ liệu
+        DAT. Bước quy trình tự cập nhật theo Báo cáo 1, tốt nghiệp và sát hạch.
       </p>
 
       {record && <EnrollmentRecordDrawer key={record.id} enrollmentId={record.id??null} studentId={record.student_id} onClose={()=>setRecord(null)} />}
@@ -344,7 +341,7 @@ export function EnrollmentsTab() {
         {printFor && (() => {
           const st =
             printStudentQ.data?.data ??
-            (school ? visibleById.get(printFor.student_id ?? '') : (students.data?.data ?? []).find((x) => x.id === printFor.student_id));
+            details.get(printFor.id ?? '')?.student;
           const co = (courses.data?.data ?? []).find((c) => c.id === printFor.course_id);
           const centerVal = (centerSetting.data?.data?.value ?? {}) as Record<string, string>;
           const pData: IntakePrintData = {
@@ -440,4 +437,3 @@ export function EnrollmentsTab() {
   );
 }
 
-// ---------- Main page ----------

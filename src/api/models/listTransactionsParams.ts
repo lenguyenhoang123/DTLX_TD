@@ -16,6 +16,8 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 import type { PageParamParameter } from './pageParamParameter';
 import type { PerPageParamParameter } from './perPageParamParameter';
 import type { SearchParamParameter } from './searchParamParameter';
+import type { ListTransactionsPaymentStatus } from './listTransactionsPaymentStatus';
+import type { ListTransactionsMoneyGroup } from './listTransactionsMoneyGroup';
 import type { ListTransactionsTxType } from './listTransactionsTxType';
 import type { ListTransactionsDirection } from './listTransactionsDirection';
 import type { ListTransactionsPaymentMethod } from './listTransactionsPaymentMethod';
@@ -38,6 +40,20 @@ per_page?: PerPageParamParameter;
  * Từ khóa tìm kiếm.
  */
 search?: SearchParamParameter;
+payment_status?: ListTransactionsPaymentStatus;
+/**
+ * @minimum 1
+ * @maximum 9998
+ */
+year?: number;
+/**
+ * Chỉ dùng khi có năm.
+ * @minimum 1
+ * @maximum 12
+ */
+month?: number;
+money_group?: ListTransactionsMoneyGroup;
+category?: string;
 tx_type?: ListTransactionsTxType;
 direction?: ListTransactionsDirection;
 status?: string;

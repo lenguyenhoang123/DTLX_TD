@@ -60,10 +60,12 @@ export function FinanceMonthlyChart({
   year,
   years,
   onYearChange,
+  showTable = true,
 }: {
   months?: FinanceSummaryMonthlyItem[];
   year: number;
   years?: number[];
+  showTable?: boolean;
   onYearChange?: (year: number) => void;
 }) {
   const data = Array.from({ length: 12 }, (_, i) => {
@@ -172,6 +174,7 @@ export function FinanceMonthlyChart({
           );
         })}
       </svg>
+      {showTable && (
       <details className="mt-2">
         <summary className="cursor-pointer text-xs text-muted-foreground">
           Xem bảng số liệu
@@ -201,6 +204,7 @@ export function FinanceMonthlyChart({
           </table>
         </div>
       </details>
+      )}
     </div>
   );
 }
@@ -214,3 +218,4 @@ export function vnYear(): number {
     }).format(new Date()),
   );
 }
+

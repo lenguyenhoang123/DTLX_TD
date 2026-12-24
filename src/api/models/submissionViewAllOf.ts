@@ -13,8 +13,12 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 
  * OpenAPI spec version: 1.0.0
  */
+import type { SubmissionViewAllOfStudentsItem } from './submissionViewAllOfStudentsItem';
 
 export type SubmissionViewAllOf = {
+  submission_no?: string;
+  has_outside_account?: boolean;
+  students?: SubmissionViewAllOfStudentsItem[];
   investor_code?: string;
   investor_name?: string;
   /** thực thu = sum(details.payments[].amount) */

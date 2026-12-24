@@ -76,7 +76,7 @@ export function EditDialog({
       onOpenChange={onOpenChange}
       pending={update.isPending}
       title={`Chỉnh sửa — ${doc?.title ?? ''}`}
-      description="PATCH theo field — trường để trống giữ nguyên giá trị cũ."
+      description="Sửa thông tin tài liệu rồi bấm Lưu thay đổi."
     >
       <div className="space-y-3 p-1">
         <Field label="Tên tài liệu" required>

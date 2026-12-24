@@ -1,3 +1,5 @@
+import { SubmissionTotals } from './SubmissionTotals';
+import { SubmissionPaymentDialog } from './SubmissionPaymentDialog';
 import { useState } from 'react';
 import { Download, Eye, Plus } from 'lucide-react';
 import { toast } from 'sonner';
@@ -46,7 +48,10 @@ export function SubmissionsPage() {
   const canWrite = hasPermission(useAuthStore((s) => s.permissions), 'finance:write');
   const canExport = hasPermission(useAuthStore((s) => s.permissions), 'data:export');
 
+  const totals = query.isError ? undefined : query.data?.totals;
+
   const columns: ServerColumn<SubmissionView>[] = [
+    { id: 'submission_no', header: 'Số phiếu', cell: r => <strong>{r.submission_no || '—'}</strong> },
     {
       id: 'created',
       header: 'Ngày lập',
@@ -85,7 +90,7 @@ export function SubmissionsPage() {
         );
       },
     },
-    { id: 'status', header: 'Trạng thái', cell: (r) => submissionBadge(r.approval_status) },
+    { id: 'status', header: 'Trạng thái', cell: (r) => <div>{submissionBadge(r.approval_status)}{r.has_outside_account && <span className="block text-xs text-destructive">Ngoài tài khoản TT</span>}</div> },
     {
       id: 'actions',
       header: 'Thao tác',
@@ -154,6 +159,7 @@ export function SubmissionsPage() {
           </Can>
         </div>
       </div>
+      <SubmissionTotals totals={totals} />
       <ServerTable
         data={query.data?.data ?? []}
         meta={query.data?.meta}
@@ -165,7 +171,7 @@ export function SubmissionsPage() {
         onRetry={() => query.refetch()}
         searchInput={list.searchInput}
         onSearchInput={list.setSearchInput}
-        searchPlaceholder="Tìm theo mã NĐT, khóa..."
+        searchPlaceholder="Tìm theo số phiếu, mã nhà đầu tư, khóa…"
         toolbar={
           <>
             <Select
@@ -228,13 +234,13 @@ export function SubmissionsPage() {
         />
       )}
       {paying && (
-        <PaymentFormDialog
+        <SubmissionPaymentDialog
           open={!!paying}
           onClose={() => setPaying(null)}
           title={`Ghi nhận thanh toán — còn nợ ${fmtMoney(paying?.outstanding)}`}
           hint="Ghi nhiều lần tới hết số phải thu; tích chọn 'Cho phép thu vượt' nếu NĐT chuyển dư."
           showAllowOverpay
-          showProof
+
           defaultAmount={paying.outstanding && paying.outstanding > 0 ? paying.outstanding : undefined}
           onSubmit={async (v, proof) => {
             if (!paying?.id) return;

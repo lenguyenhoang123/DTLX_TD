@@ -46,6 +46,8 @@ import type {
   CreateVoucherBody,
   CreateYardBookingRequest,
   DownloadUrlResponse,
+  EditLedgerVoucher200,
+  EditLedgerVoucherBody,
   EligibleEnrollmentListResponse,
   ExportInvoicesParams,
   ExportPaymentsParams,
@@ -563,7 +565,7 @@ export const paySubmission = (
   
 
 
-export const getPaySubmissionMutationOptions = <TError = ForbiddenResponse | ConflictResponse | PreconditionRequiredResponse,
+export const getPaySubmissionMutationOptions = <TError = void | ForbiddenResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof paySubmission>>, TError,{id: string;data: PaymentRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof paySubmission>>, TError,{id: string;data: PaymentRequest}, TContext> => {
 
@@ -590,12 +592,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type PaySubmissionMutationResult = NonNullable<Awaited<ReturnType<typeof paySubmission>>>
     export type PaySubmissionMutationBody = PaymentRequest
-    export type PaySubmissionMutationError = ForbiddenResponse | ConflictResponse | PreconditionRequiredResponse
+    export type PaySubmissionMutationError = void | ForbiddenResponse | ConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Ghi nhận thu tiền vào phiếu (idempotent theo reference)
  */
-export const usePaySubmission = <TError = ForbiddenResponse | ConflictResponse | PreconditionRequiredResponse,
+export const usePaySubmission = <TError = void | ForbiddenResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof paySubmission>>, TError,{id: string;data: PaymentRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof paySubmission>>,
@@ -846,7 +848,7 @@ export const useCancelSubmission = <TError = ForbiddenResponse | ConflictRespons
       return useMutation(mutationOptions, queryClient);
     }
     /**
- * @summary Sổ cái financial_transactions (read-only, scoped)
+ * @summary Danh sách giao dịch sổ thu chi
  */
 export const listTransactions = (
     params?: ListTransactionsParams,
@@ -918,7 +920,7 @@ export function useListTransactions<TData = Awaited<ReturnType<typeof listTransa
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Sổ cái financial_transactions (read-only, scoped)
+ * @summary Danh sách giao dịch sổ thu chi
  */
 
 export function useListTransactions<TData = Awaited<ReturnType<typeof listTransactions>>, TError = ForbiddenResponse>(
@@ -1031,6 +1033,70 @@ export function useGetTransaction<TData = Awaited<ReturnType<typeof getTransacti
 
 
 /**
+ * @summary Sửa khoản thu chi vận hành chưa thanh toán
+ */
+export const editLedgerVoucher = (
+    id: string,
+    editLedgerVoucherBody: EditLedgerVoucherBody,
+ options?: SecondParameter<typeof customInstance>,) => {
+      
+      
+      return customInstance<EditLedgerVoucher200>(
+      {url: `/api/v1/finance/transactions/${id}`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: editLedgerVoucherBody
+    },
+      options);
+    }
+  
+
+
+export const getEditLedgerVoucherMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof editLedgerVoucher>>, TError,{id: string;data: EditLedgerVoucherBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof editLedgerVoucher>>, TError,{id: string;data: EditLedgerVoucherBody}, TContext> => {
+
+const mutationKey = ['editLedgerVoucher'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof editLedgerVoucher>>, {id: string;data: EditLedgerVoucherBody}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  editLedgerVoucher(id,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EditLedgerVoucherMutationResult = NonNullable<Awaited<ReturnType<typeof editLedgerVoucher>>>
+    export type EditLedgerVoucherMutationBody = EditLedgerVoucherBody
+    export type EditLedgerVoucherMutationError = void
+
+    /**
+ * @summary Sửa khoản thu chi vận hành chưa thanh toán
+ */
+export const useEditLedgerVoucher = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof editLedgerVoucher>>, TError,{id: string;data: EditLedgerVoucherBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof editLedgerVoucher>>,
+        TError,
+        {id: string;data: EditLedgerVoucherBody},
+        TContext
+      > => {
+
+      const mutationOptions = getEditLedgerVoucherMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
  * @summary Đối soát fee_paid vs SUM(EXAM_FEE ledger) theo thí sinh
  */
 export const reconcileExamFees = (
@@ -4444,7 +4510,7 @@ export const useApproveVoucher = <TError = BadRequestResponse | UnauthorizedResp
       return useMutation(mutationOptions, queryClient);
     }
     /**
- * @summary POST /api/v1/finance/vouchers/{id}/payments
+ * @summary Ghi nhận thu hoặc chi theo phiếu vận hành
  */
 export const payVoucher = (
     id: string,
@@ -4493,7 +4559,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PayVoucherMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
- * @summary POST /api/v1/finance/vouchers/{id}/payments
+ * @summary Ghi nhận thu hoặc chi theo phiếu vận hành
  */
 export const usePayVoucher = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof payVoucher>>, TError,{id: string;data: PayVoucherBody}, TContext>, request?: SecondParameter<typeof customInstance>}

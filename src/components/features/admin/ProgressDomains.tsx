@@ -19,15 +19,40 @@ export function DomainStateBadge({ state }: { state?: string }) {
 function actualOf(d: DomainStatus): string {
   if (d.actual_km) return `${d.actual_km} km`;
   const parts: string[] = [];
-  if (d.actual_hours) parts.push(`${d.actual_hours}h`);
+  if (d.actual_hours) parts.push(`${d.actual_hours} giờ`);
   return parts.length ? parts.join(' ') : '0';
 }
 
 function requiredOf(d: DomainStatus): string {
   const parts: string[] = [];
-  if (d.required_hours) parts.push(`${d.required_hours}h`);
+  if (d.required_hours) parts.push(`${d.required_hours} giờ`);
   if (d.required_km) parts.push(`${d.required_km} km`);
   return parts.length ? parts.join(' + ') : '—';
+}
+
+/** Phần trăm đạt so với yêu cầu, tối đa 100; null khi không có mức yêu cầu. */
+export function domainPercent(d: DomainStatus): number | null {
+  const required = d.required_km || d.required_hours;
+  if (!required) return null;
+  const actual = (d.required_km ? d.actual_km : d.actual_hours) ?? 0;
+  return Math.min(100, Math.round((actual / required) * 100));
+}
+
+function DomainBar({ status, label }: { status: DomainStatus; label: string }) {
+  const percent = domainPercent(status);
+  if (percent === null) return null;
+  return (
+    <div
+      className="mt-1 h-1.5 w-full min-w-24 overflow-hidden rounded-full bg-muted"
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={percent}
+    >
+      <div className={cn('h-full rounded-full', percent >= 100 ? 'bg-success' : 'bg-primary')} style={{ width: `${percent}%` }} />
+    </div>
+  );
 }
 
 /** Bảng 5 chỉ số tiến độ — dùng trong dialog HV + tab tiến độ khoá. */
@@ -53,7 +78,7 @@ export function DomainsTable({ domains }: { domains?: ProgressViewDomains }) {
           const d = domains[k];
           const missing =
             d.missing_km || d.missing_hours
-              ? [d.missing_hours ? `${d.missing_hours}h` : '', d.missing_km ? `${d.missing_km} km` : '']
+              ? [d.missing_hours ? `${d.missing_hours} giờ` : '', d.missing_km ? `${d.missing_km} km` : '']
                   .filter(Boolean)
                   .join(' + ')
               : '—';
@@ -61,7 +86,10 @@ export function DomainsTable({ domains }: { domains?: ProgressViewDomains }) {
             <tr key={k} className="border-b last:border-none">
               <td className="p-2 font-medium">{domainLabel(k)}</td>
               <td className="p-2">{d.state === 'config_missing' ? '—' : requiredOf(d)}</td>
-              <td className="p-2">{d.state === 'config_missing' ? '—' : actualOf(d)}</td>
+              <td className="p-2">
+                {d.state === 'config_missing' ? '—' : actualOf(d)}
+                {d.state !== 'config_missing' && d.state !== 'not_applicable' && <DomainBar status={d} label={domainLabel(k)} />}
+              </td>
               <td className="p-2">{d.state === 'config_missing' ? '—' : missing}</td>
               <td className="p-2">
                 <DomainStateBadge state={d.state} />

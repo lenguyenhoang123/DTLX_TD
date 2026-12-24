@@ -5974,6 +5974,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SubmissionResponse'
+        '400':
+          description: Không được gửi tài khoản nhận khi nộp bằng tiền mặt.
         '403':
           $ref: '#/components/responses/Forbidden'
         '409':
@@ -6078,11 +6080,27 @@ paths:
       x-permissions: [finance:read]
       x-permission-mode: any
       x-scope: linked-entity
-      summary: Sổ cái financial_transactions (read-only, scoped)
+      summary: Danh sách giao dịch sổ thu chi
       parameters:
         - $ref: '#/components/parameters/PageParam'
         - $ref: '#/components/parameters/PerPageParam'
         - $ref: '#/components/parameters/SearchParam'
+        - name: payment_status
+          in: query
+          schema: {type: string, enum: [PAID, PARTIAL, UNPAID, PENDING_APPROVAL]}
+        - name: year
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 9998}
+        - name: month
+          in: query
+          description: Chỉ dùng khi có năm.
+          schema: {type: integer, minimum: 1, maximum: 12}
+        - name: money_group
+          in: query
+          schema: {type: string, enum: [REVENUE, EXPENSE, PASS_THROUGH_IN, PASS_THROUGH_OUT]}
+        - name: category
+          in: query
+          schema: {type: string}
         - name: tx_type
           in: query
           schema:
@@ -6149,6 +6167,46 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+
+    patch:
+      operationId: editLedgerVoucher
+      x-permissions: [finance:write]
+      x-permission-mode: any
+      x-scope: linked-entity
+      tags: [finance]
+      summary: Sửa khoản thu chi vận hành chưa thanh toán
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+        - {name: If-Match, in: header, required: true, schema: {type: string}}
+        - {name: X-Change-Reason, in: header, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                investor_id: {type: string, description: Chuỗi rỗng để bỏ liên kết}
+                course_id: {type: string, description: Chuỗi rỗng để bỏ liên kết}
+                category: {type: string, maxLength: 100}
+                counterparty: {type: string, maxLength: 150}
+                description: {type: string, maxLength: 500}
+                amount: {type: integer, format: int64, minimum: 1}
+      responses:
+        '200':
+          description: Khoản thu chi đã cập nhật.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TransactionListRow'
+        '400': {description: Dữ liệu không hợp lệ.}
+        '403': {description: Thiếu quyền sửa.}
+        '404': {description: Không tìm thấy trong phạm vi.}
+        '409': {description: Phiếu đã thanh toán hoặc phiên bản không hợp lệ.}
+        '428': {description: Thiếu lý do sửa.}
 
   /api/v1/finance/exam-fees/reconcile:
     get:
@@ -8284,6 +8342,34 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
+  /api/v1/courses/{id}/dossier-status:
+    get:
+      tags: [enrollments]
+      operationId: getCourseDossierStatus
+      x-permissions: [enrollment:read]
+      x-permission-mode: any
+      x-scope: linked-entity
+      summary: Tình trạng giấy tờ của mọi học viên trong khoá
+      description: |
+        Cùng quy tắc với dossier-status của từng ghi danh, tính một lượt cho
+        cả khoá trong phạm vi người xem. Tài khoản chỉ xem tổng hợp nhận 403.
+      parameters:
+        - $ref: '#/components/parameters/IdParam'
+      responses:
+        '200':
+          description: Tình trạng giấy tờ theo ghi danh.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CourseDossierStatus'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
   /api/v1/courses/{id}/dossiers/download:
     get:
       tags: [courses]
@@ -8860,6 +8946,11 @@ paths:
                               type: integer
                               format: int64
                               nullable: true
+                      accountant_limit:
+                        type: integer
+                        format: int64
+                        nullable: true
+                        description: Khoản chi kế toán lập tới mức này không phải chờ duyệt. Null nghĩa là mọi khoản đều chờ duyệt.
                       amount:
                         type: integer
                         format: int64
@@ -9536,8 +9627,66 @@ paths:
                   data:
                     type: object
                     nullable: true
-                    required: [year, compare_year, granularity, operating_revenue, operating_expense, operating_net, pass_through_in, pass_through_out, pass_through_held, cash_in_total, cash_out_total, cash_balance, receivable_debt, payable_unpaid, pending_approval_sum, compare_revenue, compare_expense, compare_net, periods]
+                    required: [year, compare_year, granularity, operating_revenue, operating_expense, operating_net, pass_through_in, pass_through_out, pass_through_held, cash_in_total, cash_out_total, cash_balance, receivable_debt, payable_unpaid, pending_approval_sum, pending_approval_count, compare_revenue, compare_expense, compare_net, periods, cash_opening, cash_closing, receivable_debtor_count, receivables_by_investor, pass_through_items, activity]
                     properties:
+                      cash_opening:
+                        type: integer
+                        format: int64
+                        description: Net cash movement through the end of the preceding Vietnam calendar year.
+                      cash_closing:
+                        type: integer
+                        format: int64
+                        description: Net cash movement through the end of the reported Vietnam calendar year.
+                      receivable_debtor_count:
+                        type: integer
+                        format: int64
+                      receivables_by_investor:
+                        type: array
+                        nullable: true
+                        description: Null when the caller lacks permission to view debt details.
+                        items:
+                          type: object
+                          required: [investor_id, investor_code, full_name, amount]
+                          properties:
+                            investor_id:
+                              type: string
+                              format: uuid
+                              nullable: true
+                            investor_code:
+                              type: string
+                            full_name:
+                              type: string
+                            amount:
+                              type: integer
+                              format: int64
+                      pass_through_items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/PeriodPassThrough'
+                      activity:
+                        type: object
+                        nullable: true
+                        description: Current training and capacity snapshot and latest confirmed exam pass rate.
+                        required: [students_in_training, waiting_exam, retake, latest_pass_rate, flow_used, flow_allowed]
+                        properties:
+                          students_in_training:
+                            type: integer
+                            format: int64
+                          waiting_exam:
+                            type: integer
+                            format: int64
+                          retake:
+                            type: integer
+                            format: int64
+                          latest_pass_rate:
+                            type: number
+                            nullable: true
+                          flow_used:
+                            type: number
+                            nullable: true
+                          flow_allowed:
+                            type: number
+                            nullable: true
                       year:
                         type: integer
                       compare_year:
@@ -9580,6 +9729,9 @@ paths:
                       pending_approval_sum:
                         type: integer
                         format: int64
+                      pending_approval_count:
+                        type: integer
+                        format: int64
                       compare_revenue:
                         type: integer
                         format: int64
@@ -9593,10 +9745,26 @@ paths:
                         type: array
                         items:
                           type: object
-                          required: [label, revenue, expense, net_operating, pass_through_in, pass_through_out, compare_revenue, compare_expense, compare_net]
+                          required: [label, revenue, expense, net_operating, pass_through_in, pass_through_out, compare_revenue, compare_expense, compare_net, pass_through_items]
                           properties:
+                            pass_through_items:
+                              type: array
+                              items:
+                                $ref: '#/components/schemas/PeriodPassThrough'
                             label:
                               type: string
+                            revenue_by_category:
+                              type: object
+                              nullable: true
+                              additionalProperties:
+                                type: integer
+                                format: int64
+                            expense_by_category:
+                              type: object
+                              nullable: true
+                              additionalProperties:
+                                type: integer
+                                format: int64
                             revenue:
                               type: integer
                               format: int64
@@ -9646,6 +9814,7 @@ paths:
               type: object
               required: [amount]
               properties:
+                center_account: {type: boolean, nullable: true, deprecated: true, description: Truong nay chi co tac dung khi ghi nhan nop tien.}
                 amount:
                   type: integer
                   format: int64
@@ -9767,6 +9936,10 @@ paths:
       x-permission-mode: any
       x-scope: linked-entity
       parameters:
+        - name: for_approval
+          in: query
+          description: Chỉ trả phiếu chi chờ duyệt hoặc đã có quyết định duyệt.
+          schema: {type: boolean}
         - name: approvable
           in: query
           required: false
@@ -9837,6 +10010,13 @@ paths:
                           type: string
                         tier_configured:
                           type: boolean
+                        investor_id: {type: string, format: uuid}
+                        investor_code: {type: string}
+                        investor_name: {type: string}
+                        course_id: {type: string, format: uuid}
+                        course_code: {type: string}
+                        approved_by_name: {type: string}
+                        approved_at: {type: string, format: date-time}
                         can_approve:
                           type: boolean
                         can_reject:
@@ -9937,6 +10117,12 @@ paths:
                 description:
                   type: string
                   maxLength: 500
+                investor_id: {type: string, format: uuid}
+                course_id: {type: string, format: uuid}
+                collected:
+                  type: boolean
+                  default: true
+                  description: Với phiếu thu, đặt false để lập phiếu chưa thu tiền.
                 pay_immediately:
                   type: boolean
       responses:
@@ -10134,7 +10320,7 @@ paths:
       x-genswagger: auto
       tags: [finance]
       operationId: payVoucher
-      summary: 'POST /api/v1/finance/vouchers/{id}/payments'
+      summary: Ghi nhận thu hoặc chi theo phiếu vận hành
       x-permissions: [finance:write]
       x-permission-mode: any
       x-scope: linked-entity
@@ -16992,6 +17178,22 @@ components:
               request_id: 3fa85f64-5717-4562-b3fc-2c963f66afa6
 
   schemas:
+    PeriodPassThrough:
+      type: object
+      required: [kind, collected, remitted, held]
+      properties:
+        kind:
+          type: string
+          enum: [EXAM, RETAKE, GRADUATION, YARD, TAX, OTHER]
+        collected:
+          type: integer
+          format: int64
+        remitted:
+          type: integer
+          format: int64
+        held:
+          type: integer
+          format: int64
     # ---------------- Common ----------------
     HealthResponse:
       type: object
@@ -18513,6 +18715,11 @@ components:
         status:
           type: string
           enum: [OPEN, CLOSED]
+        enrolled_total:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Số ghi danh của khoá, cùng cách đếm với thống kê khoá. Chỉ có trong danh sách khoá.
         created_at:
           type: string
           format: date-time
@@ -18747,6 +18954,11 @@ components:
         submitted_slots:
           type: integer
           description: Chỉ có trong kết quả đã chốt.
+        training_students:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Số học viên đang đào tạo của nhà đầu tư ở mọi khoá (ghi danh bước 3 đến 8), tính lúc đọc. Tài khoản nhà đầu tư chỉ thấy số của mình.
         points_value:
           type: number
           description: Cùng giá trị với points.
@@ -18885,6 +19097,11 @@ components:
         points_value:
           type: number
           description: Điểm lưu lượng tại thời điểm chốt.
+        training_students:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Số học viên đang đào tạo của nhà đầu tư ở mọi khoá (ghi danh bước 3 đến 8), tính lúc đọc. Tài khoản nhà đầu tư chỉ thấy số của mình.
         created_at:
           type: string
           format: date-time
@@ -18940,6 +19157,14 @@ components:
           type: string
           format: date
           nullable: true
+        address:
+          type: string
+          nullable: true
+          description: Nơi cư trú. Chỉ có trong bản xuất đã ghi nhật ký (export-data).
+        existing_license_class:
+          type: string
+          nullable: true
+          description: Hạng giấy phép lái xe đã có.
         missing:
           type: array
           items:
@@ -19073,6 +19298,11 @@ components:
         vehicle_plate:
           type: string
           nullable: true
+        cert_expires_at:
+          type: string
+          format: date
+          nullable: true
+          description: Hạn giấy chứng nhận giáo viên.
         assigned_count:
           type: integer
           description: Số HV của khóa GV này phụ trách.
@@ -19313,6 +19543,26 @@ components:
           type: array
           items:
             type: string
+
+    CourseDossierStatus:
+      type: object
+      required: [rules_configured, items]
+      properties:
+        rules_configured:
+          type: boolean
+          description: false = chưa cấu hình giấy tờ bắt buộc; khi đó missing luôn rỗng.
+        items:
+          type: array
+          items:
+            type: object
+            required: [enrollment_id, has_files, missing]
+            properties:
+              enrollment_id: { type: string, format: uuid }
+              has_files: { type: boolean, description: Có ít nhất một tệp để tải. }
+              missing:
+                type: array
+                items: { type: string }
+                description: Tên giấy tờ bắt buộc còn thiếu.
 
     DossierStatusResponse:
       type: object
@@ -20267,6 +20517,28 @@ components:
               $ref: '#/components/schemas/ExamSessionType'
             eligibility:
               $ref: '#/components/schemas/EligibilityResult'
+            session_code: { type: string, description: Mã kỳ thi. Chỉ có trong lịch sử thi. }
+            exam_date: { type: string, format: date, description: Ngày thi của kỳ. Chỉ có trong lịch sử thi. }
+            outlook:
+              $ref: '#/components/schemas/ExamOutlook'
+
+    ExamOutlook:
+      type: object
+      description: >-
+        Phần còn phải thi và hạn bảo lưu. Chỉ có ở lần sát hạch mới nhất trong
+        lịch sử thi, cùng phép tính với danh sách thi lại.
+      required: [parts_remaining, retained_until, retained_expired]
+      properties:
+        parts_remaining:
+          type: array
+          items: { type: string }
+        retained_until:
+          type: object
+          additionalProperties: { type: string, format: date }
+          description: Mã phần đang bảo lưu → ngày cuối còn hiệu lực.
+        retained_expired:
+          type: array
+          items: { type: string }
 
     AddExamCandidateRequest:
       type: object
@@ -20516,6 +20788,12 @@ components:
         report2_sent: { type: boolean }
         graduated: { type: boolean }
         workflow_step: { type: integer }
+        score_theory: { type: number, nullable: true, description: 'Điểm của lần đạt tốt nghiệp mới nhất, cùng lần dùng để cấp chứng chỉ. Phần chưa có điểm là null.' }
+        score_simulation: { type: number, nullable: true }
+        score_yard: { type: number, nullable: true }
+        score_road: { type: number, nullable: true }
+        score_chu_chi: { type: number, nullable: true }
+        graduation_exam_date: { type: string, format: date, nullable: true, description: Ngày kiểm tra của lần đạt đó. }
 
     IssueCertificateRequest:
       type: object
@@ -20616,9 +20894,39 @@ components:
         data:
           type: array
           items:
-            $ref: '#/components/schemas/FinancialTransaction'
+            $ref: '#/components/schemas/TransactionListRow'
         meta:
           $ref: '#/components/schemas/PageMeta'
+        totals:
+          type: object
+          required: [revenue, expense, net, pass_through_in, pass_through_out]
+          properties:
+            revenue: {type: integer, format: int64}
+            expense: {type: integer, format: int64}
+            net: {type: integer, format: int64}
+            pass_through_in: {type: integer, format: int64}
+            pass_through_out: {type: integer, format: int64}
+
+    TransactionListRow:
+      allOf:
+        - $ref: '#/components/schemas/FinancialTransaction'
+        - type: object
+          required: [money_group, category, counterparty, description, payment_status, has_proof, can_settle, can_edit]
+          properties:
+            investor_id: {type: string, format: uuid}
+            investor_code: {type: string}
+            investor_name: {type: string}
+            course_id: {type: string, format: uuid}
+            course_code: {type: string}
+            money_group: {type: string, enum: [REVENUE, EXPENSE, PASS_THROUGH_IN, PASS_THROUGH_OUT]}
+            category: {type: string}
+            counterparty: {type: string}
+            description: {type: string}
+            payment_status: {type: string, enum: [PAID, PARTIAL, UNPAID, PENDING_APPROVAL, ""]}
+            can_settle: {type: boolean}
+            can_edit: {type: boolean}
+            edit_page: {type: string}
+            has_proof: {type: boolean}
 
     Report2PreviewResponse:
       type: object
@@ -20664,6 +20972,7 @@ components:
     PaymentEntry:
       type: object
       properties:
+        center_account: {type: boolean, nullable: true}
         amount: {type: integer, format: int64}
         payment_method:
           type: string
@@ -20740,6 +21049,16 @@ components:
         - $ref: '#/components/schemas/FinancialTransaction'
         - type: object
           properties:
+            submission_no: {type: string}
+            has_outside_account: {type: boolean}
+            students:
+              type: array
+              items:
+                type: object
+                required: [enrollment_id, full_name]
+                properties:
+                  enrollment_id: {type: string, format: uuid}
+                  full_name: {type: string}
             investor_code: {type: string}
             investor_name: {type: string}
             paid_amount:
@@ -20816,6 +21135,7 @@ components:
       type: object
       required: [amount]
       properties:
+        center_account: {type: boolean, nullable: true, description: Xác nhận tài khoản trung tâm hoặc tài khoản khác. Để trống với tiền mặt.}
         amount: {type: integer, format: int64, minimum: 1}
         payment_method:
           type: string
@@ -21536,6 +21856,15 @@ components:
     SubmissionListResponse:
       type: object
       properties:
+        totals:
+          type: object
+          required: [count, amount, paid_amount, outstanding, outside_account_count]
+          properties:
+            count: {type: integer, format: int64}
+            amount: {type: integer, format: int64}
+            paid_amount: {type: integer, format: int64}
+            outstanding: {type: integer, format: int64}
+            outside_account_count: {type: integer, format: int64}
         data:
           type: array
           items:
@@ -21741,6 +22070,10 @@ components:
         subject:
           type: string
           description: Môn học / nội dung liên quan
+        file_name:
+          type: string
+          readOnly: true
+          description: Tên tệp gốc lúc tải lên, máy chủ tự ghi. Tài liệu cũ không có.
         license_class:
           type: string
           description: Hạng đào tạo áp dụng (nếu có)
@@ -22412,6 +22745,7 @@ components:
         intake_code: { type: string }
         course_code: { type: string }
         course_name: { type: string }
+        course_start_date: { type: string, format: date, nullable: true, description: 'Ngày khai giảng của khoá đã xếp; null khi chưa xếp khoá hoặc khoá chưa có ngày.' }
         existing_license_class: { type: string, nullable: true }
         existing_license_no: { type: string, nullable: true }
         existing_license_issued_at: { type: string, format: date, nullable: true }
@@ -22500,7 +22834,8 @@ components:
     AdmissionSummaryCounts:
       type: object
       required: [total, pending, reviewing, need_supplement,
-                 supplemented, approved, enrolled, rejected, overdue]
+                 supplemented, approved, enrolled, rejected, overdue,
+                 new_7_days]
       properties:
         total: { type: integer, format: int64 }
         pending: { type: integer, format: int64 }
@@ -22511,6 +22846,7 @@ components:
         enrolled: { type: integer, format: int64 }
         rejected: { type: integer, format: int64 }
         overdue: { type: integer, format: int64 }
+        new_7_days: { type: integer, format: int64, description: 'Số hồ sơ nộp trong 7 ngày qua, cùng phạm vi cơ sở với các số tổng khác.' }
 
     AdmissionListPayload:
       type: object

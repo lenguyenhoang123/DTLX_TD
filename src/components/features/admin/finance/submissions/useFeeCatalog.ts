@@ -1,8 +1,10 @@
 import { useMemo } from 'react';
+import { useAuthStore } from '@/stores/auth';
 import { useGetSetting } from '@/api/endpoints/settings/settings';
 
-export function useFeeCatalog() {
-  const q = useGetSetting('fees.schedule');
+export function useFeeCatalog(enabled = true) {
+  const canRead = useAuthStore(s => s.permissions.has('setting:read'));
+  const q = useGetSetting('fees.schedule', { query: { enabled: enabled && canRead } });
   return useMemo(() => {
     const value = q.data?.data?.value;
     if (!value || typeof value !== 'object' || Array.isArray(value)) return [];

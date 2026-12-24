@@ -5,7 +5,8 @@ import { getGetEnrollmentProgressQueryOptions } from '@/api/endpoints/enrollment
 import { getExamHistoryQueryOptions } from '@/api/endpoints/examination/examination';
 import { useListStudentAlerts } from '@/api/endpoints/alerts/alerts';
 import { getGetInvestorQueryOptions } from '@/api/endpoints/investors/investors';
-import { partLabel } from '../examination/exam-meta';
+import { remainingText } from '../enrollments/exam-outlook';
+import { ratio } from '../enrollments/use-enrollment-list-details';
 import { stepLabel } from './student-shared';
 
 const resultLabels: Record<string, string> = {
@@ -52,23 +53,18 @@ export function useStudentListDetails(students: readonly Student[], permissions:
     const record = records[index];
     const view = progressById.get(record?.id ?? '');
     const theory = view?.domains?.theory;
-    const km = view?.domains?.dat_km?.actual_km;
+    const dat = view?.domains?.dat_km;
     const history = canReadExams ? (examsById.get(record?.id ?? '') ?? []) : [];
     const graduation = history.find((row) => row.session_type === 'GRADUATION');
-    const official = history.find((row) => row.session_type === 'OFFICIAL_EXAM');
-    const parts = (official?.exam_parts ?? '').split(',').map((part) => part.trim()).filter(Boolean);
-    const remaining = parts.filter((part) => official?.scores?.[part]?.result !== 'PASS');
     const alertCount = alertCounts ? (alertCounts[id] ?? 0) : undefined;
     return [id, {
       course: record?.course_code ?? record?.course_name ?? '—',
       investor: record?.investor_id ? (investorNames.get(record.investor_id) ?? '—') : '—',
       step: record?.workflow_step ? stepLabel(record.workflow_step) : '—',
-      theory: theory?.actual_hours == null && theory?.required_hours == null
-        ? '—' : `${theory?.actual_hours ?? '—'} / ${theory?.required_hours ?? '—'} giờ`,
-      dat: km == null ? '—' : `${km} km`,
+      theory: ratio(theory?.actual_hours, theory?.required_hours, ' giờ'),
+      dat: ratio(dat?.actual_km, dat?.required_km, ' km'),
       graduation: resultLabels[graduation?.result_status ?? ''] ?? '—',
-      remaining: official?.result_status === 'PASS'
-        ? 'Đã đạt' : remaining.length ? remaining.map(partLabel).join(', ') : '—',
+      remaining: remainingText(history),
       alerts: alertCount == null ? '—' : alertCount ? `${alertCount} cảnh báo` : 'Không có',
     }] as const;
   }));

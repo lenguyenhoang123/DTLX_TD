@@ -13,10 +13,12 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 
  * OpenAPI spec version: 1.0.0
  */
+import type { SubmissionListResponseTotals } from './submissionListResponseTotals';
 import type { SubmissionView } from './submissionView';
 import type { PageMeta } from './pageMeta';
 
 export interface SubmissionListResponse {
+  totals?: SubmissionListResponseTotals;
   data?: SubmissionView[];
   meta?: PageMeta;
 }

@@ -15,6 +15,7 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
  */
 import type { ExamSessionType } from './examSessionType';
 import type { EligibilityResult } from './eligibilityResult';
+import type { ExamOutlook } from './examOutlook';
 
 export type ExamCandidateViewAllOf = {
   student_code?: string;
@@ -29,4 +30,9 @@ export type ExamCandidateViewAllOf = {
   investor_name?: string;
   session_type?: ExamSessionType;
   eligibility?: EligibilityResult;
+  /** Mã kỳ thi. Chỉ có trong lịch sử thi. */
+  session_code?: string;
+  /** Ngày thi của kỳ. Chỉ có trong lịch sử thi. */
+  exam_date?: string;
+  outlook?: ExamOutlook;
 };

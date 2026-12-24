@@ -28,6 +28,11 @@ export interface Report1Instructor {
   status?: string;
   /** @nullable */
   vehicle_plate?: string | null;
+  /**
+   * Hạn giấy chứng nhận giáo viên.
+   * @nullable
+   */
+  cert_expires_at?: string | null;
   /** Số HV của khóa GV này phụ trách. */
   assigned_count?: number;
   /** Số HV của khóa GV này làm đầu mối. */

@@ -44,11 +44,6 @@ export const Report2Page = lazy(() =>
     default: m.Report2Page,
   })),
 );
-export const WorkflowPage = lazy(() =>
-  import('@/components/features/admin/WorkflowPage').then((m) => ({
-    default: m.WorkflowPage,
-  })),
-);
 export const InvoicesPage = lazy(() =>
   import('@/components/features/admin/finance/invoices/InvoicesPage').then((m) => ({
     default: m.InvoicesPage,
