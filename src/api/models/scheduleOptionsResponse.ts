@@ -13,12 +13,8 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 
  * OpenAPI spec version: 1.0.0
  */
+import type { ScheduleOptions } from './scheduleOptions';
 
-export type PlanDraftKind = typeof PlanDraftKind[keyof typeof PlanDraftKind];
-
-
-// eslint-disable-next-line @typescript-eslint/no-redeclare
-export const PlanDraftKind = {
-  CABIN: 'CABIN',
-  DAT: 'DAT',
-} as const;
+export interface ScheduleOptionsResponse {
+  data?: ScheduleOptions;
+}

@@ -13,9 +13,8 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 
  * OpenAPI spec version: 1.0.0
  */
+import type { SchedulePlan } from './schedulePlan';
 
-export interface PlanExclusion {
-  enrollment_id?: string;
-  student_code?: string;
-  reason?: string;
+export interface SchedulePlanResponse {
+  data?: SchedulePlan;
 }

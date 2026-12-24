@@ -38,7 +38,7 @@ export const HTML_PAGES = {
     routes: ['certificates', 'report2'],
     source: '1447–1474',
   },
-  cabins: { label: 'Thời khoá biểu', routes: ['cabins', 'dat'], source: '1498–1545' },
+  cabins: { label: 'Thời khoá biểu', routes: ['timetable', 'cabins', 'dat'], source: '1498–1545' },
   exams: {
     label: 'Kỳ sát hạch',
     routes: ['exams', 'candidates', 'graduation', 'graduation-sessions', 'graduation-results'],

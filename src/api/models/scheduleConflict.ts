@@ -15,9 +15,16 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
  */
 import type { ScheduleConflictResource } from './scheduleConflictResource';
 
+/**
+ * Phần tử của error.details.conflicts khi lưu buổi học bị 409.
+ */
 export interface ScheduleConflict {
   resource?: ScheduleConflictResource;
   resource_id?: string;
   schedule_id?: string;
   start_at?: string;
+  end_at?: string;
+  schedule_type?: string;
+  /** Buổi đang lưu bị trùng. */
+  item_start_at?: string;
 }

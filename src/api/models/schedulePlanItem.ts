@@ -14,22 +14,23 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
  * OpenAPI spec version: 1.0.0
  */
 
-/**
- * Tham số vận hành do caller truyền — giá trị chính thức chờ
-gate G2, không hardcode.
-
- */
-export interface PlanParams {
-  start_date: string;
-  /** Thời lượng 1 ca (giờ). */
-  session_hours: number;
-  /** Sức chứa mỗi ca (HV). */
-  capacity: number;
-  sessions_per_day: number;
-  day_start_hour?: number;
-  day_end_hour: number;
-  /** Đầu mối fallback cho HV chưa phân công GV. */
-  instructor_id?: string;
-  /** Bỏ qua Chủ nhật khi sinh lịch tự động (HDSD §14). */
-  skip_sunday?: boolean;
+export interface SchedulePlanItem {
+  seq: number;
+  student_name: string;
+  birth_year?: number;
+  /** Số căn cước che bớt. */
+  cccd_masked?: string;
+  course_name: string;
+  investor_name?: string;
+  instructor_name?: string;
+  /** Đầu mối nộp hồ sơ. */
+  lead_name?: string;
+  lead_phone?: string;
+  lead_has_zalo: boolean;
+  from_date: string;
+  to_date: string;
+  shift?: string;
+  cabin_no?: number;
+  dat_km: number;
+  dat_done: boolean;
 }

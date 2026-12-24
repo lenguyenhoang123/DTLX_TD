@@ -13,8 +13,11 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 
  * OpenAPI spec version: 1.0.0
  */
-import type { PlanEntry } from './planEntry';
 
-export interface ConfirmPlanRequest {
-  entries: PlanEntry[];
-}
+export type ScheduleOptionsInstructorsItem = {
+  id: string;
+  full_name: string;
+  status: string;
+  vehicle_id?: string;
+  vehicle_plate?: string;
+};

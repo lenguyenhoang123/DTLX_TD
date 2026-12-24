@@ -13,7 +13,20 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 
  * OpenAPI spec version: 1.0.0
  */
-import type { PlanParams } from './planParams';
-import type { DatPlanRequestAllOf } from './datPlanRequestAllOf';
+import type { DatPlanRequestSortBy } from './datPlanRequestSortBy';
 
-export type DatPlanRequest = PlanParams & DatPlanRequestAllOf & Required<Pick<PlanParams & DatPlanRequestAllOf, 'days_per_student'>>;
+export interface DatPlanRequest {
+  license_class: string;
+  start_date: string;
+  /** Xe có thiết bị DAT đang hoạt động. */
+  vehicle_id: string;
+  /** Xe số tự động cho hạng B số sàn. */
+  auto_vehicle_id?: string;
+  /**
+   * @minimum 1
+   * @maximum 7
+   */
+  days_per_student: number;
+  sort_by: DatPlanRequestSortBy;
+  course_ids?: string[];
+}

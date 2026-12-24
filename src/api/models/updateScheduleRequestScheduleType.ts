@@ -13,19 +13,18 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 
  * OpenAPI spec version: 1.0.0
  */
-import type { PlanEntryScheduleType } from './planEntryScheduleType';
-import type { ScheduleConflict } from './scheduleConflict';
 
-export interface PlanEntry {
-  schedule_type?: PlanEntryScheduleType;
-  /** @nullable */
-  instructor_id?: string | null;
-  /** @nullable */
-  vehicle_id?: string | null;
-  start_at?: string;
-  /** @nullable */
-  end_at?: string | null;
-  enrollment_ids?: string[];
-  /** Xung đột với lịch hiện có (preview warning). */
-  conflicts?: ScheduleConflict[];
-}
+export type UpdateScheduleRequestScheduleType = typeof UpdateScheduleRequestScheduleType[keyof typeof UpdateScheduleRequestScheduleType];
+
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const UpdateScheduleRequestScheduleType = {
+  THEORY: 'THEORY',
+  PRACTICE_YARD: 'PRACTICE_YARD',
+  DAT: 'DAT',
+  MOTORBIKE_YARD: 'MOTORBIKE_YARD',
+  CABIN: 'CABIN',
+  REVIEW: 'REVIEW',
+  GRADUATION_TEST: 'GRADUATION_TEST',
+  OTHER: 'OTHER',
+} as const;

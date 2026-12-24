@@ -14,13 +14,13 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
  * OpenAPI spec version: 1.0.0
  */
 
-export type DatPlanRequestAllOf = {
-  /** Số ngày chạy DAT cho mỗi HV. */
-  days_per_student?: number;
-  /** Rỗng = auto-pick xe đủ điều kiện. */
-  vehicle_ids?: string[];
-  /** Nhóm/lọc theo nhà đầu tư. */
-  investor_id?: string;
-  /** Chọn HV cụ thể (rỗng = toàn khóa). */
-  enrollment_ids?: string[];
-};
+export type DatPlanRequestSortBy = typeof DatPlanRequestSortBy[keyof typeof DatPlanRequestSortBy];
+
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const DatPlanRequestSortBy = {
+  LEAD: 'LEAD',
+  INVESTOR: 'INVESTOR',
+  INSTRUCTOR: 'INSTRUCTOR',
+  COURSE: 'COURSE',
+} as const;
