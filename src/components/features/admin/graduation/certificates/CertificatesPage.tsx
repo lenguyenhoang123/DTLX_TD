@@ -15,7 +15,7 @@ import { useAuthStore } from '@/stores/auth';
 import { getErrorMessage } from '@/utils/error';
 import { StatusBadge } from '@/components/features/admin/common';
 import { useListCertificates } from '@/api/endpoints/report2/report2';
-import { useListEnrollments } from '@/api/endpoints/enrollments/enrollments';
+import { useGetCourseDossierStatus, useListEnrollments } from '@/api/endpoints/enrollments/enrollments';
 import { downloadCourseDossiersZip } from '@/api/v4-extensions';
 import type { GplxIssuanceInfo } from '@/types/gplx';
 import { fmtDate } from '@/components/features/admin/format';
@@ -29,6 +29,7 @@ import { CardPreviewStrip } from '@/components/features/admin/graduation/certifi
 import { DossierDialog } from '@/components/features/admin/graduation/certificates/DossierDialog';
 import { GplxIssuanceDialog } from './GplxIssuanceDialog';
 import { GPLX_STATUS_META } from './gplx-status';
+import { certScores, graduatedIds, saveDossierZip } from './certificate-rows';
 
 export function CertificatesPage() {
   const { courseId, picker, courses } = useCoursePicker();
@@ -43,6 +44,10 @@ export function CertificatesPage() {
     { course_id: courseId, per_page: 200 },
     { query: { enabled: !!courseId && tab === 'gplx' } },
   );
+  const dossierQ = useGetCourseDossierStatus(courseId, {
+    query: { enabled: !!courseId && tab === 'dossier' },
+  });
+  const [savingId, setSavingId] = useState('');
   const [viewing, setViewing] = useState<CertificateView | null>(null);
   const [batch, setBatch] = useState<CertificateView[]>([]);
   const [cardBatch, setCardBatch] = useState<CertificateView[]>([]);
@@ -61,11 +66,21 @@ export function CertificatesPage() {
     hasPermission(permissions, 'enrollment:write') &&
     !isEntityScopedRole(user?.role) && !isAggregateOnlyRole(user?.role);
 
-  useEffect(() => {
-    setSelected(new Set());
-  }, [courseId, tab]);
-
   const rows = useMemo(() => q.data?.data ?? [], [q.data?.data]);
+  // Mỗi lần đổi khoá, tab hoặc bộ lọc: tab chứng chỉ chọn sẵn người đạt.
+  // Tải lại nền thì giữ lựa chọn của người dùng.
+  const listKey = `${courseId}|${tab}|${issued}`;
+  const [selectedFor, setSelectedFor] = useState('');
+  const ready = !courseId || q.isSuccess;
+  useEffect(() => {
+    if (!ready || selectedFor === listKey) return;
+    setSelectedFor(listKey);
+    setSelected(tab === 'certs' ? graduatedIds(rows) : new Set());
+  }, [ready, selectedFor, listKey, tab, rows]);
+  const dossierById = useMemo(
+    () => new Map((dossierQ.data?.data?.items ?? []).map((line) => [line.enrollment_id, line])),
+    [dossierQ.data],
+  );
   const gplxMap = useMemo(() => {
     const m = new Map<string, GplxIssuanceInfo>();
     for (const e of enrollmentsQ.data?.data ?? []) {
@@ -95,6 +110,38 @@ export function CertificatesPage() {
       setZippingCourse(false);
     }
   };
+  const onSaveDossier = async (cert: CertificateView) => {
+    if (savingId) return;
+    setSavingId(cert.enrollment_id ?? '');
+    try {
+      await saveDossierZip(cert);
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setSavingId('');
+    }
+  };
+  const dossierCell = (c: CertificateView) => {
+    if (dossierQ.isPending) return <span className="text-muted-foreground">Đang kiểm tra…</span>;
+    const line = dossierById.get(c.enrollment_id ?? '');
+    if (dossierQ.isError || !line) return <span className="text-muted-foreground">Không kiểm tra được</span>;
+    if (!dossierQ.data?.data?.rules_configured)
+      return <span className="text-muted-foreground">Chưa cấu hình giấy tờ bắt buộc</span>;
+    return line.missing.length ? (
+      <div>
+        <StatusBadge label={`Thiếu ${line.missing.length}`} tone="warn" />
+        <div className="mt-1 text-xs text-muted-foreground">{line.missing.join(', ')}</div>
+      </div>
+    ) : (
+      <StatusBadge label="Đủ giấy tờ" tone="good" />
+    );
+  };
+  const columns =
+    tab === 'dossier'
+      ? ['Học viên', 'Giấy tờ', 'Đã TN', '']
+      : tab === 'certs'
+        ? ['Chọn', 'Học viên', 'Lý thuyết', 'Mô phỏng', 'Sa hình', 'Đường trường', 'Ngày kiểm tra', 'Số chứng chỉ', 'Báo cáo 2', '']
+        : ['Chọn', 'Học viên', 'Số chứng chỉ', 'Đã TN', 'Báo cáo 2', 'Bước', ''];
   const selectable = (c: CertificateView) =>
     tab === 'certs' ? !!c.graduated : tab === 'cards';
   const selectedCerts = rows.filter(
@@ -290,15 +337,7 @@ export function CertificatesPage() {
             <table className="w-full text-left text-sm">
               <thead className="bg-muted">
                 <tr>
-                  {[
-                    ...(tab !== 'dossier' ? ['Chọn'] : []),
-                    'Học viên',
-                    'Số chứng chỉ',
-                    'Đã TN',
-                    'BC2 gửi',
-                    'Bước',
-                    '',
-                  ].map((c) => (
+                  {columns.map((c) => (
                     <th key={c} className="whitespace-nowrap p-3">
                       {c === 'Chọn' ? (
                         <input
@@ -342,31 +381,58 @@ export function CertificatesPage() {
                       </td>
                     )}
                     <td className="p-3">
-                      <p className="font-medium">{c.student_code}</p>
-                      <p className="text-xs text-muted-foreground">{c.full_name}</p>
+                      <p className="font-medium">{c.full_name}</p>
+                      <p className="text-xs text-muted-foreground">{c.student_code}</p>
                     </td>
-                    <td className="p-3 font-mono">{c.cert_no || '—'}</td>
-                    <td className="p-3">
+                    {tab === 'dossier' && <td className="p-3">{dossierCell(c)}</td>}
+                    {tab === 'certs' && (
+                      <>
+                        {certScores(c).map((value, index) => (
+                          <td key={index} className="whitespace-nowrap p-3">{value}</td>
+                        ))}
+                        <td className="whitespace-nowrap p-3">
+                          {c.graduation_exam_date
+                            ? fmtDate(c.graduation_exam_date)
+                            : c.graduated ? '—' : <span className="text-muted-foreground">Chưa đạt</span>}
+                        </td>
+                      </>
+                    )}
+                    {tab !== 'dossier' && (
+                      <td className="p-3 font-mono">
+                        {c.cert_no || <span className="font-sans text-muted-foreground">{c.graduated ? 'Cấp khi in' : '—'}</span>}
+                      </td>
+                    )}
+                    {tab !== 'certs' && <td className="p-3">
                       <StatusBadge
                         label={c.graduated ? 'Đã TN' : 'Chưa'}
                         tone={c.graduated ? 'good' : 'muted'}
                       />
-                    </td>
-                    <td className="p-3">
+                    </td>}
+                    {tab !== 'dossier' && <td className="p-3">
                       <StatusBadge
                         label={c.report2_sent ? 'Đã gửi' : 'Chưa'}
-                        tone={c.report2_sent ? 'warn' : 'muted'}
+                        tone={c.report2_sent ? 'good' : 'muted'}
                       />
-                    </td>
-                    <td className="p-3 text-xs">
+                    </td>}
+                    {tab === 'cards' && <td className="p-3 text-xs">
                       {c.workflow_step} · {STEP_LABELS[c.workflow_step ?? 0] ?? ''}
-                    </td>
+                    </td>}
                     <td className="p-3 text-right">
                       {tab === 'dossier' ? (
-                        <Button variant="outline" onClick={() => setDossierFor(c)}>
-                          <Download size={14} />
-                          Hồ sơ
-                        </Button>
+                        <div className="flex justify-end gap-2">
+                          <Button variant="outline" onClick={() => setDossierFor(c)}>
+                            <Eye size={14} />
+                            Xem hồ sơ
+                          </Button>
+                          <Button
+                            variant="outline"
+                            disabled={!!savingId || dossierById.get(c.enrollment_id ?? '')?.has_files === false}
+                            onClick={() => void onSaveDossier(c)}
+                          >
+                            <Download size={14} />
+                            {savingId && savingId === c.enrollment_id ? 'Đang tải...' : 'Tải về'}
+                          </Button>
+                        </div>
                       ) : (
                         <Button
                           variant="outline"
@@ -381,7 +447,7 @@ export function CertificatesPage() {
                 ))}
                 {!rows.length && (
                   <tr>
-                    <td colSpan={7} className="p-6 text-center text-muted-foreground">
+                    <td colSpan={columns.length} className="p-6 text-center text-muted-foreground">
                       Không có học viên phù hợp.
                     </td>
                   </tr>
