@@ -46,8 +46,12 @@ export type WorkSummary200Data = {
   urgent_alerts: number | null;
   /** @nullable */
   vehicles_permit_expiring: number | null;
-  report1_to_sign_courses: WorkSummary200DataReport1ToSignCoursesItem[];
-  report1_due_courses: WorkSummary200DataReport1DueCoursesItem[];
-  open_tasks_by_unit: WorkSummary200DataOpenTasksByUnitItem[];
-  instructors_off_with_students: WorkSummary200DataInstructorsOffWithStudentsItem[];
+  /** @nullable */
+  report1_to_sign_courses: WorkSummary200DataReport1ToSignCoursesItem[] | null;
+  /** @nullable */
+  report1_due_courses: WorkSummary200DataReport1DueCoursesItem[] | null;
+  /** @nullable */
+  open_tasks_by_unit: WorkSummary200DataOpenTasksByUnitItem[] | null;
+  /** @nullable */
+  instructors_off_with_students: WorkSummary200DataInstructorsOffWithStudentsItem[] | null;
 } | null;
