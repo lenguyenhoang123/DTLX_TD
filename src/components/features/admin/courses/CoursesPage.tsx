@@ -16,10 +16,10 @@ import { useSummary } from '@/api/endpoints/reports/reports';
 import type { Course } from '@/api/models';
 import { StatusBadge } from '@/components/features/admin/common';
 import { fmtDate } from '@/components/features/admin/format';
-import { REPORT1_LABELS } from '@/components/features/admin/courses/course-meta';
+import { courseStage, planLines, report1State, REPORT1_LEAD_DAYS } from '@/components/features/admin/courses/course-progress';
 import { useTrainingClassOptions } from '@/components/features/admin/courses/useLicenseClasses';
 import { CourseFormDialog } from '@/components/features/admin/courses/CourseFormDialog';
-import { CourseDetail } from '@/components/features/admin/courses/CourseDetail';
+import { CourseDetail, type CourseTab } from '@/components/features/admin/courses/CourseDetail';
 import { PassRateByCourse } from '@/components/features/admin/reports/candidates/PassRateByCourse';
 import { useAuthStore } from '@/stores/auth';
 import { hasPermission } from '@/auth/permissions';
@@ -53,91 +53,113 @@ export default function CoursesPage({ mode = 'courses' }: { mode?: 'courses' | '
     return map;
   }, [classOptions]);
   const [form, setForm] = useState<Course | 'new' | null>(null);
-  const [viewingId, setViewingId] = useState<string | null>(null);
-  useDeepLinkParam('course', setViewingId);
+  const [viewing, setViewing] = useState<{ id: string; tab: CourseTab } | null>(null);
+  const defaultTab: CourseTab = mode === 'report1' ? 'report1' : 'info';
+  useDeepLinkParam('course', (id) => setViewing(id ? { id, tab: defaultTab } : null));
   const [deleting, setDeleting] = useState<Course | null>(null);
   const del = useDeleteCourse();
   const perms = useAuthStore((s) => s.permissions);
   const canReport = hasPermission(perms, 'report:read');
   const summary = useSummary(undefined, { query: { enabled: canReport } });
 
-  const columns: ServerColumn<Course>[] = useMemo(
-    () => [
+  const columns: ServerColumn<Course>[] = useMemo(() => {
+    const open = (c: Course, tab: CourseTab) => c.id && setViewing({ id: c.id, tab });
+    return [
       {
         id: 'code',
-        header: 'Mã khoá',
+        header: 'Khoá',
         sortKey: 'code',
-        cell: (c) => <span className="font-semibold text-slate-800">{c.code}</span>,
-      },
-      { id: 'name', header: 'Tên khoá', sortKey: 'name', cell: (c) => c.name || '—' },
-      {
-        id: 'campus',
-        header: 'Cơ sở',
-        sortKey: 'campus_code',
-        cell: (c) =>
-          c.campus_code ? (
-            <span className="inline-flex items-center rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
-              {campusByCode.get(c.campus_code.toUpperCase()) ?? c.campus_code}
-            </span>
-          ) : (
-            <span className="text-xs text-muted-foreground">Mọi cơ sở</span>
-          ),
+        cell: (c) => (
+          <div>
+            <b>{c.name || c.code}</b>
+            {c.name && c.name !== c.code && <div className="text-xs text-muted-foreground">{c.code}</div>}
+          </div>
+        ),
       },
       {
         id: 'class',
-        header: 'Hạng đào tạo',
+        header: 'Hạng',
         sortKey: 'license_class',
-        cell: (c) =>
-          c.license_class
-            ? classLabelByCode.get(c.license_class.toUpperCase()) ?? c.license_class
-            : '—',
+        cell: (c) => (
+          <div>
+            {c.license_class
+              ? classLabelByCode.get(c.license_class.toUpperCase()) ?? c.license_class
+              : '—'}
+            <div className="text-xs text-muted-foreground">
+              {c.campus_code
+                ? campusByCode.get(c.campus_code.toUpperCase()) ?? c.campus_code
+                : 'Mọi cơ sở'}
+            </div>
+          </div>
+        ),
       },
       {
         id: 'dates',
-        header: 'Khai giảng → Bế giảng',
+        header: 'Khai giảng – bế giảng',
         cell: (c) => (
           <span className="whitespace-nowrap">
-            {fmtDate(c.start_date)} → {fmtDate(c.end_date)}
+            {fmtDate(c.start_date)} –<br />
+            {fmtDate(c.end_date)}
           </span>
         ),
       },
       {
         id: 'target',
-        header: 'Chỉ tiêu',
+        header: 'Học viên',
         sortKey: 'target_students',
-        cell: (c) => c.target_students ?? '—',
+        cell: (c) => (
+          <div>
+            <span className="whitespace-nowrap font-medium">
+              {c.enrolled_total ?? '—'} / {c.target_students ?? '—'}
+            </span>
+            <div className="text-xs text-muted-foreground">
+              {c.quota_locked ? 'Đã chốt lưu lượng' : 'Chưa chốt lưu lượng'}
+            </div>
+          </div>
+        ),
+      },
+      {
+        id: 'plan',
+        header: 'Kế hoạch đào tạo',
+        cell: (c) => {
+          const lines = planLines(c.training_plan?.stages);
+          return lines.length ? (
+            <div className="whitespace-nowrap text-xs leading-5">
+              {lines.map((line) => <div key={line}>{line}</div>)}
+            </div>
+          ) : (
+            <StatusBadge label="Chưa lập" tone="warn" />
+          );
+        },
       },
       {
         id: 'report1',
         header: 'Báo cáo 1',
-        cell: (c) =>
-          c.report1_status ? (
-            <StatusBadge
-              label={REPORT1_LABELS[c.report1_status]?.label ?? c.report1_status}
-              tone={REPORT1_LABELS[c.report1_status]?.tone ?? 'muted'}
-            />
-          ) : (
-            '—'
-          ),
+        cell: (c) => {
+          const { note, ...badge } = report1State(c);
+          return (
+            <div>
+              <StatusBadge {...badge} />
+              {note && <div className="mt-1 text-xs text-muted-foreground">{note}</div>}
+            </div>
+          );
+        },
       },
+      { id: 'status', header: 'Trạng thái', cell: (c) => <StatusBadge {...courseStage(c)} /> },
       {
-        id: 'quota',
-        header: 'Lưu lượng',
-        cell: (c) =>
-          c.quota_locked ? (
-            <StatusBadge label="Đã chốt" tone="good" />
-          ) : (
-            <span className="text-muted-foreground">Chưa chốt</span>
-          ),
-      },
-      {
-        id: 'status',
-        header: 'Trạng thái',
+        id: 'course-tabs',
+        header: 'Mở',
         cell: (c) => (
-          <StatusBadge
-            label={c.status === 'CLOSED' ? 'Đã đóng' : 'Đang mở'}
-            tone={c.status === 'CLOSED' ? 'muted' : 'good'}
-          />
+          <div className="flex flex-col items-stretch gap-1">
+            <Button variant="outline" size="sm" className="px-2" disabled={!c.id} onClick={() => open(c, 'plan')}>
+              Kế hoạch
+            </Button>
+            {canReport && (
+              <Button variant="outline" size="sm" className="px-2" disabled={!c.id} onClick={() => open(c, 'report1')}>
+                Báo cáo 1
+              </Button>
+            )}
+          </div>
         ),
       },
       {
@@ -150,7 +172,7 @@ export default function CoursesPage({ mode = 'courses' }: { mode?: 'courses' | '
               className="ops-row-action"
               title="Chi tiết"
               aria-label="Chi tiết"
-              onClick={() => c.id && setViewingId(c.id)}
+              onClick={() => open(c, defaultTab)}
             >
               <Eye className="h-4 w-4" />
             </Button>
@@ -177,21 +199,20 @@ export default function CoursesPage({ mode = 'courses' }: { mode?: 'courses' | '
           </div>
         ),
       },
-    ],
-    [campusByCode, classLabelByCode],
-  );
+    ];
+  }, [campusByCode, classLabelByCode, canReport, defaultTab]);
 
   return (
     <section>
       <header className="ops-page-heading">
         <div>
           <h1 className="text-2xl font-semibold">
-            {mode === 'report1' ? 'Quản lý Báo cáo 1' : 'Khoá học'}
+            {mode === 'report1' ? 'Báo cáo 1' : 'Khoá học – báo cáo 1'}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {mode === 'report1'
-              ? 'Chọn khoá học để rà soát danh sách học viên, lập và nộp Báo cáo 1 cho cơ quan quản lý.'
-              : 'Kế hoạch đào tạo, phân bổ lưu lượng và Báo cáo 1 theo khoá.'}
+              ? `Rà soát danh sách học viên, lập và in Báo cáo 1. Gửi Sở Xây dựng trước khai giảng ${REPORT1_LEAD_DAYS} ngày.`
+              : `Kế hoạch đào tạo lý thuyết, sa hình, đường trường, tốt nghiệp; xuất Báo cáo 1 gửi Sở Xây dựng trước khai giảng ${REPORT1_LEAD_DAYS} ngày.`}
           </p>
         </div>
         {mode !== 'report1' && (
@@ -297,6 +318,11 @@ export default function CoursesPage({ mode = 'courses' }: { mode?: 'courses' | '
         }
       />
 
+      <p className="mt-3 text-xs text-muted-foreground">
+        Báo cáo 1 lập theo mẫu báo cáo đăng ký khoá đào tạo (Mẫu số 1, 2 Phụ lục II, VBHN 27/VBHN-BXD). Đối chiếu mẫu
+        hiện hành trước khi gửi.
+      </p>
+
       {canReport && summary.data?.data ? (
         <div className="mt-4">
           <PassRateByCourse
@@ -309,12 +335,12 @@ export default function CoursesPage({ mode = 'courses' }: { mode?: 'courses' | '
       {form !== null && <CourseFormDialog course={form} onClose={() => setForm(null)} />}
 
       <FormDialog
-        open={!!viewingId}
-        onOpenChange={(open) => !open && setViewingId(null)}
+        open={!!viewing}
+        onOpenChange={(open) => !open && setViewing(null)}
         title="Chi tiết khoá học"
         className="max-w-5xl"
       >
-        {viewingId && <CourseDetail courseId={viewingId} />}
+        {viewing && <CourseDetail courseId={viewing.id} initialTab={viewing.tab} />}
       </FormDialog>
 
       <ConfirmDialog
