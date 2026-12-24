@@ -11,6 +11,7 @@ import { publicTrainingCards } from '@/configs/center-info';
 import { useLogin } from '@/hooks/use-auth';
 import { toApiError, validationDetails, normalizeFieldName } from '@/lib/api-error';
 import { useAuthStore } from '@/stores/auth';
+import { canPreviewAdmin } from '@/configs/app-routes';
 import {
   V10LacBanner,
   V10Footer,
@@ -83,6 +84,7 @@ function WheelIcon() {
 
 function LoginCardInner() {
   const login = useLogin();
+  const canPreview = canPreviewAdmin(!!appConfig.apiBaseUrl, appConfig.adminDemo);
   const endReason = useAuthStore((s) => s.sessionEndReason);
   const notice = endReason ? SESSION_NOTICES[endReason] : undefined;
   const {
@@ -176,19 +178,26 @@ function LoginCardInner() {
           {login.isPending ? 'Đang xác thực...' : 'Đăng nhập'}
         </button>
       </form>
-      <div className="mb-0.5 mt-3.5 flex items-center gap-2.5 text-[12.5px] text-muted-foreground">
-        <span className="h-px flex-1 bg-border" />
-        hoặc
-        <span className="h-px flex-1 bg-border" />
-      </div>
-      <Link
-        to="/demo"
-        className="flex w-full items-center justify-center rounded-lg border border-border bg-white px-3 py-2 text-sm font-semibold text-foreground hover:bg-muted"
-      >
-        Xem thử không cần đăng nhập
-      </Link>
+      {canPreview && (
+        <>
+          <div className="mb-0.5 mt-3.5 flex items-center gap-2.5 text-[12.5px] text-muted-foreground">
+            <span className="h-px flex-1 bg-border" />
+            hoặc
+            <span className="h-px flex-1 bg-border" />
+          </div>
+          <Link
+            to="/demo"
+            className="flex w-full items-center justify-center rounded-lg border border-border bg-white px-3 py-2 text-sm font-semibold text-foreground hover:bg-muted"
+          >
+            Xem thử không cần đăng nhập
+          </Link>
+          <p className="mt-3 text-[12.5px] text-muted-foreground">
+            Bản dùng thử: dữ liệu là minh hoạ, lưu trong trình duyệt của bạn.
+          </p>
+        </>
+      )}
       <p className="mt-3 text-[12.5px] text-muted-foreground">
-        Bản dùng thử: dữ liệu là minh hoạ, lưu trong trình duyệt của bạn. Tài khoản do quản trị hệ thống cấp. Quên mật khẩu: liên hệ quản trị để đặt lại.
+        Tài khoản do quản trị hệ thống cấp. Quên mật khẩu: liên hệ quản trị để đặt lại.
       </p>
     </>
   );
