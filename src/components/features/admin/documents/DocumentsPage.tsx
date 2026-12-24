@@ -13,7 +13,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useDeleteDocument, useListDocuments } from '@/api/endpoints/documents/documents';
 import type { Document } from '@/api/models';
 import { fmtDateTime, CATEGORY_LABELS } from '@/components/features/admin/format';
-import { UPLOAD_CATEGORIES, LICENSE_CLASSES, fmtSize, openDownload } from '@/components/features/admin/documents/document-helpers';
+import { UPLOAD_CATEGORIES, LICENSE_CLASSES, documentFileName, fmtSize, openDownload } from '@/components/features/admin/documents/document-helpers';
 import { useCourseOptions } from '@/components/features/admin/documents/useCourseOptions';
 import { UploadDialog } from '@/components/features/admin/documents/UploadDialog';
 import { EditDialog } from '@/components/features/admin/documents/EditDialog';
@@ -43,16 +43,32 @@ export function DocumentsPage() {
       id: 'title',
       header: 'Tên tài liệu',
       sortKey: 'title',
-      cell: (d) => (
-        <button className="text-left font-medium hover:underline" onClick={() => setViewing(d)}>
-          {d.title}
-        </button>
-      ),
+      cell: (d) => {
+        const fileName = documentFileName(d.meta);
+        return (
+          <div className="min-w-0">
+            <button className="break-words text-left font-medium hover:underline" onClick={() => setViewing(d)}>
+              {d.title}
+            </button>
+            {fileName && (
+              <p className="mt-0.5 break-all text-xs text-muted-foreground">{fileName}</p>
+            )}
+          </div>
+        );
+      },
     },
     {
       id: 'cat',
       header: 'Loại',
       cell: (d) => CATEGORY_LABELS[d.category ?? ''] ?? d.category,
+    },
+    {
+      id: 'subject',
+      header: 'Môn',
+      cell: (d) => {
+        const subject = d.meta?.subject?.trim() ? d.meta?.subject : undefined;
+        return <span className="break-words">{subject ?? '—'}</span>;
+      },
     },
     { id: 'course', header: 'Khóa học', cell: (d) => d.course_code ?? 'Dùng chung' },
     { id: 'cls', header: 'Hạng', cell: (d) => d.meta?.license_class ?? '—' },
@@ -97,6 +113,15 @@ export function DocumentsPage() {
 
   return (
     <div className="space-y-3">
+      <header className="ops-page-heading">
+        <div>
+          <h1>Giáo án, tài liệu đào tạo</h1>
+          <p>
+            Giáo án theo từng khoá, giáo trình các môn, mẫu biểu. Tải lên một lần, giáo viên tải
+            về theo khoá mình dạy.
+          </p>
+        </div>
+      </header>
       <div className="flex flex-wrap items-end gap-3">
         <Field label="Loại tài liệu" className="w-44">
           <Select
@@ -185,7 +210,7 @@ export function DocumentsPage() {
         confirmLabel="Xóa tài liệu"
         tone="destructive"
         pending={del.isPending}
-        description={`Tài liệu "${deleting?.title}" sẽ bị xoá mềm — file vật lý giữ nguyên theo chính sách lưu trữ.`}
+        description={`Tài liệu "${deleting?.title}" sẽ bị xoá khỏi danh sách và không còn tải xuống được nữa. Bản lưu của hệ thống vẫn được giữ để đối chiếu khi cần.`}
         onConfirm={async () => {
           try {
             if (!deleting?.id || del.isPending || !canWrite) return;
