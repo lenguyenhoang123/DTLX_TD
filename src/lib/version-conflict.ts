@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import type { SettingKey } from '@/api/models/settingKey';
 
 /**
  * Thông báo xung đột phiên bản (409 VERSION_CONFLICT): người khác vừa sửa
@@ -14,6 +15,7 @@ export interface VersionConflictInfo {
   entityType?: string;
   entityId?: string;
   entityLabel?: string;
+  settingKey?: SettingKey;
 }
 
 let sequence = 0;
@@ -41,13 +43,14 @@ export function notifyVersionConflict(
     entityType: details?.entityType,
     entityId: details?.entityId,
     entityLabel: details?.entityLabel,
+    settingKey: details?.settingKey,
   });
   if (!current) showNext();
 }
 
 /** Đóng thông báo đang hiện; thông báo kế tiếp (nếu có) hiện tiếp. */
-export function dismissVersionConflict(): void {
-  if (!current) return;
+export function dismissVersionConflict(id?: number): void {
+  if (!current || (id !== undefined && current.id !== id)) return;
   showNext();
 }
 
@@ -70,15 +73,28 @@ export function useVersionConflict(): VersionConflictInfo | null {
   return useSyncExternalStore(subscribeVersionConflict, getVersionConflict, () => null);
 }
 
-let reloadEpoch = 0;
+let lastReloadEpoch = 0;
+let broadcastReloadEpoch = 0;
+const targetedReloadEpochs = new Map<string, number>();
 const reloadListeners = new Set<() => void>();
 
 /**
- * Báo cho các biểu mẫu đang mở rằng người dùng đã bấm Tải lại ở hộp xung
- * đột: dữ liệu sẽ được tải lại, biểu mẫu chờ version mới thay vì giữ bản cũ.
+ * Báo cho biểu mẫu sau khi Tải lại thành công. Key cũng nhận diện mục Cài đặt
+ * đang mở ở chế độ tạo mới, khi biểu mẫu chưa biết ID của bản ghi.
  */
-export function notifyVersionConflictReload(): void {
-  reloadEpoch += 1;
+export function notifyVersionConflictReload(
+  entityType?: string,
+  entityId?: string,
+  settingKey?: SettingKey,
+): void {
+  const epoch = ++lastReloadEpoch;
+  if (entityType && entityId) {
+    targetedReloadEpochs.set(`${entityType}:${entityId}`, epoch);
+  }
+  if (settingKey) targetedReloadEpochs.set(`setting:${settingKey}`, epoch);
+  if (!settingKey && (!entityType || !entityId)) {
+    broadcastReloadEpoch = epoch;
+  }
   reloadListeners.forEach((listener) => listener());
 }
 
@@ -89,14 +105,27 @@ export function subscribeVersionConflictReload(listener: () => void): () => void
   };
 }
 
-export function versionConflictReloadEpoch(): number {
-  return reloadEpoch;
+export function versionConflictReloadEpoch(
+  entityType?: string,
+  entityId?: string,
+  settingKey?: SettingKey,
+): number {
+  if (!entityType && !entityId && !settingKey) return lastReloadEpoch;
+  return Math.max(
+    broadcastReloadEpoch,
+    targetedReloadEpochs.get(`${entityType}:${entityId}`) ?? 0,
+    settingKey ? targetedReloadEpochs.get(`setting:${settingKey}`) ?? 0 : 0,
+  );
 }
 
-export function useVersionConflictReloadEpoch(): number {
+export function useVersionConflictReloadEpoch(
+  entityType?: string,
+  entityId?: string,
+  settingKey?: SettingKey,
+): number {
   return useSyncExternalStore(
     subscribeVersionConflictReload,
-    versionConflictReloadEpoch,
+    () => versionConflictReloadEpoch(entityType, entityId, settingKey),
     () => 0,
   );
 }
