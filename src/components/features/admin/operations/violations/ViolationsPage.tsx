@@ -28,7 +28,7 @@ export function useViolations(enabled: boolean) {
   return { list, q };
 }
 
-export function ViolationsPage({ list, q }: ReturnType<typeof useViolations>) {
+export function ViolationsPage({ list, q, showImportButton = true }: ReturnType<typeof useViolations> & { showImportButton?: boolean }) {
   const [detailId, setDetailId] = useState('');
   const [tab, setTab] = useState<'list' | 'import'>('list');
   const canImport = hasPermission(useAuthStore((s) => s.permissions), 'data:import');
@@ -85,7 +85,7 @@ export function ViolationsPage({ list, q }: ReturnType<typeof useViolations>) {
             Theo dõi học viên có ghi nhận vi phạm giao thông (C08). Thông tin dùng để cảnh báo và kiểm tra trước khi dự sát hạch.
           </p>
         </div>
-        <ImportDataButton kind="c08" label="Nhập danh sách vi phạm" />
+        {showImportButton && <ImportDataButton kind="c08" label="Nhập danh sách vi phạm" />}
       </header>
       {canImport && (
         <Tabs

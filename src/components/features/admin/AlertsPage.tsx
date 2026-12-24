@@ -156,6 +156,10 @@ export default function AlertsPage() {
 type AlertProps = { violations?: ReturnType<typeof useViolations> };
 const C08 = 'c08_violations';
 
+export function alertTabLabel(label: string, hasData: boolean, count: number): string {
+  return hasData ? `${label} (${count})` : label;
+}
+
 function AlertsWithGroups({ violations }: AlertProps) {
   const [params] = useSearchParams();
   const [tab, setTab] = useState<'resources' | 'students' | 'governance'>(params.get('tab') === 'resources' ? 'resources' : 'students');
@@ -200,10 +204,10 @@ function AlertsWithGroups({ violations }: AlertProps) {
         value={tab}
         onChange={setTab}
         items={[
-          { value: 'students', label: `Học viên (${studentTotal})` },
-          { value: 'resources', label: `Phương tiện & Giáo viên (${total})` },
+          { value: 'students', label: alertTabLabel('Học viên', studentQuery.data?.data != null, studentTotal) },
+          { value: 'resources', label: alertTabLabel('Phương tiện & Giáo viên', data != null, total) },
           ...(canGov
-            ? [{ value: 'governance' as const, label: `Quản trị (${govTotal})` }]
+            ? [{ value: 'governance' as const, label: alertTabLabel('Quản trị', govQuery.data?.data != null, govTotal) }]
             : []),
         ]}
       />
@@ -477,7 +481,7 @@ function StudentAlertsSection({ violations }: AlertProps) {
           </div>
         </>
       )}
-      {kind === C08 && violations ? <ViolationsPage {...violations} /> : data && (rows.length ? (
+      {kind === C08 && violations ? <ViolationsPage {...violations} showImportButton={false} /> : data && (rows.length ? (
         <div className="ops-data-table">
           <div className="ops-table-scroll">
             <table>
