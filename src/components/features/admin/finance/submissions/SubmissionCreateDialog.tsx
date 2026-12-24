@@ -1,4 +1,4 @@
-import { feeLabel, slipItems, slipOptions } from './submission-display';
+import { feeLabel, remapSlipItems, slipOptions } from './submission-display';
 import { useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { toast } from 'sonner';
@@ -56,7 +56,7 @@ export function SubmissionCreateDialog({
   );
   const courses = useListCourses(
     { per_page: 100 },
-    { query: { enabled: allowed && permissions.has('course:read') && !scopedCourses } },
+    { query: { enabled: allowed && permissions.has('course:read') } },
   );
   const courseOptions =
     scopedCourses ?? (courses.data?.data ?? []).flatMap((c) =>
@@ -171,16 +171,14 @@ export function SubmissionCreateDialog({
           <Field label="Khóa học" required>
             <Select
               value={form.course_id}
+              disabled={courses.isLoading}
               onChange={(e) => {
                 const course_id = e.target.value;
                 setForm((f) => ({
                   ...f,
                   course_id,
                   enrollment_ids: new Set(),
-                  // Điền sẵn biểu phí của hạng; khoản tự thêm thì giữ nguyên.
-                  fee_items: f.fee_items.every((x) => x.fee_code.startsWith('PHIEU_'))
-                    ? slipItems(fees, classOf(course_id))
-                    : f.fee_items,
+                  fee_items: remapSlipItems(f.fee_items, fees, classOf(course_id)),
                 }));
                 setSnapshot(null);
               }}
