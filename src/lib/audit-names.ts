@@ -197,6 +197,9 @@ export const AUDIT_ACTION_NAMES: Record<string, string> = {
   PRACTICE_YARD_CREATE: 'Lập buổi tập sân',
   PRACTICE_YARD_COLLECT: 'Thu phí tập sân',
   PRACTICE_YARD_PROOF: 'Tải chứng từ tập sân lên',
+  PRACTICE_YARD_CONFIRM: 'Xác nhận lượt tập sân',
+  PRACTICE_YARD_RECEIVE: 'Nhận phí tập sân từ giáo viên',
+  PRACTICE_YARD_VENUE_PAY: 'Nộp phí tập sân cho nơi sát hạch',
   PRACTICE_YARD_REMIT: 'Nộp lại phí tập sân',
   PRACTICE_YARD_REMIT_RESOLVE: 'Xử lý khoản nộp phí tập sân',
   // Văn bản, cài đặt, quản trị
@@ -462,6 +465,7 @@ export const AUDIT_VALUE_NAMES: Record<string, Record<string, string>> = {
     EXAM_FEE: 'Lệ phí sát hạch',
     GRADUATION_FEE: 'Lệ phí xét tốt nghiệp',
     EXAM_FEE_REMIT: 'Nộp lệ phí cơ quan',
+    YARD_FEE_REMIT: 'Nộp phí tập sân cho nơi sát hạch',
     VEHICLE_INVOICE: 'Hoá đơn xe',
     PRACTICE_FEE: 'Phí tập sân',
     EXPENSE: 'Chi vận hành',

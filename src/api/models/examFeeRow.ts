@@ -13,6 +13,7 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 
  * OpenAPI spec version: 1.0.0
  */
+import type { ExamFeeRowFeeKind } from './examFeeRowFeeKind';
 
 export interface ExamFeeRow {
   candidate_id?: string;
@@ -22,4 +23,17 @@ export interface ExamFeeRow {
   fee_amount?: number;
   fee_paid?: number;
   debt?: number;
+  readonly version?: number;
+  /** @nullable */
+  sbd?: string | null;
+  /** @nullable */
+  exam_parts?: string | null;
+  /** Lệ phí tốt nghiệp, sát hạch lần đầu, thi lại, hoặc thi lại sau khi vắng. */
+  fee_kind?: ExamFeeRowFeeKind;
+  /** @nullable */
+  instructor_id?: string | null;
+  instructor_name?: string;
+  /** @nullable */
+  investor_id?: string | null;
+  investor_name?: string;
 }

@@ -25,6 +25,7 @@ source?: string;
 search?: SearchParamParameter;
 result_status?: string;
 session_type?: string;
+not_ready?: string;
 course_id?: string;
 investor_id?: string;
 student_id?: string;

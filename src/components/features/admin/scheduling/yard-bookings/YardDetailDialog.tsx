@@ -8,7 +8,7 @@ import { useAuthStore } from '@/stores/auth';
 import { getListYardBookingsQueryKey, uploadYardProof, useCollectYardFee, useGetYardBooking, useRemitYardFee } from '@/api/endpoints/finance/finance';
 import type { YardBookingView, YardParticipantView } from '@/api/models';
 import { fmtDate, fmtMoney } from '@/components/features/admin/format';
-import { SHIFTS } from '@/components/features/admin/scheduling/yard-bookings/yard-meta';
+import { yardTime } from '@/components/features/admin/scheduling/yard-bookings/yard-meta';
 import { PaymentFormDialog } from '@/components/features/admin/finance/payments/PaymentFormDialog';
 
 export function YardDetailDialog({ booking, onClose }: { booking: YardBookingView | null; onClose: () => void }) {
@@ -54,7 +54,7 @@ export function YardDetailDialog({ booking, onClose }: { booking: YardBookingVie
       open={!!booking}
       onOpenChange={(o) => !o && onClose()}
       title={`Tập sân ${view?.course_code ?? ''} — ${fmtDate(view?.start_at)}`}
-      description={`${SHIFTS[view?.shift ?? ''] ?? view?.shift ?? ''} · ${view?.hours ?? 0}h · GV ${view?.instructor_name ?? ''} · đơn giá ${fmtMoney(view?.unit_price)}/giờ`}
+      description={`${view ? yardTime(view) : ''} · ${view?.hours ?? 0} giờ · Giáo viên ${view?.instructor_name ?? ''} · đơn giá ${fmtMoney(view?.unit_price)}/giờ`}
       className="max-w-4xl"
     >
       <p className="mb-3 text-xs text-muted-foreground">

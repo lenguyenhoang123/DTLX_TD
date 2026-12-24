@@ -14,6 +14,9 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
  * OpenAPI spec version: 1.0.0
  */
 
+/**
+ * Khung giờ theo giờ bắt đầu; SANG và CHIEU giữ cho dữ liệu cũ.
+ */
 export type CreateYardBookingRequestShift = typeof CreateYardBookingRequestShift[keyof typeof CreateYardBookingRequestShift];
 
 
@@ -21,4 +24,10 @@ export type CreateYardBookingRequestShift = typeof CreateYardBookingRequestShift
 export const CreateYardBookingRequestShift = {
   SANG: 'SANG',
   CHIEU: 'CHIEU',
+  '07:00': '07:00',
+  '08:00': '08:00',
+  '09:00': '09:00',
+  '13:30': '13:30',
+  '14:30': '14:30',
+  '15:30': '15:30',
 } as const;

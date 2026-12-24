@@ -17,8 +17,11 @@ import { fmtDate } from '@/components/features/admin/format';
 import { exportExamCandidates, useConfirmExamResultsImport, useConfirmExamSession, useConfirmSbdImport, useExamSessionStats, useListExamCandidates, useListExamRetakes, usePreviewExamResultsImport, usePreviewSbdImport, useRemoveExamCandidate } from '@/api/endpoints/examination/examination';
 import { useExamSessionFees } from '@/api/endpoints/exam-fees/exam-fees';
 import type { ExamCandidateView, ExamFeeRemitView, ExamSession } from '@/api/models';
-import { panel, SESSION_STATUS, SESSION_TONE, RESULT_LABELS, RESULT_TONE, ELIGIBILITY_LABELS, ELIGIBILITY_TONE, partLabel, parseParts, sessionTabs, candidateColumns, candidateWarnings, resultOverview } from '@/components/features/admin/examination/exam-meta';
-import type { SessionTabKey } from '@/components/features/admin/examination/exam-meta';
+import { panel, SESSION_STATUS, SESSION_TONE, RESULT_LABELS, RESULT_TONE, ELIGIBILITY_LABELS, ELIGIBILITY_TONE, partLabel, parseParts, sessionTabs, candidateColumns, candidateWarnings, filterCandidates, resultOverview } from '@/components/features/admin/examination/exam-meta';
+import type { CandidateFilter, SessionTabKey } from '@/components/features/admin/examination/exam-meta';
+import { SessionFees } from '@/components/features/admin/examination/SessionFees';
+import { SessionRetakes } from '@/components/features/admin/examination/SessionRetakes';
+import { Field, Input, Select } from '@/components/shared/Field';
 import { ResultDialog } from '@/components/features/admin/examination/ResultDialog';
 import { SessionImportCard } from '@/components/features/admin/examination/SessionImportCard';
 import { AddCandidateDialog } from '@/components/features/admin/examination/AddCandidateDialog';
@@ -59,7 +62,7 @@ export function SessionDetail({ session: sourceSession }: { session: ExamSession
   const [remitView, setRemitView] = useState<ExamFeeRemitView | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
-  const [feeDebtOnly, setFeeDebtOnly] = useState(false);
+  const [filter, setFilter] = useState<CandidateFilter>({ text: '', owner: '', debtOnly: false });
   const fees = useExamSessionFees(session.id ?? '', {
     query: { enabled: tab === 'fees' },
   });
@@ -155,7 +158,11 @@ export function SessionDetail({ session: sourceSession }: { session: ExamSession
   };
 
   const s = stats.data?.data;
-  const overview = resultOverview(candidates.data?.data ?? []);
+  const allCandidates = candidates.data?.data ?? [];
+  const shownCandidates = filterCandidates(allCandidates, filter);
+  const owners = (key: 'instructor_name' | 'investor_name') =>
+    [...new Set(allCandidates.map((c) => c[key]).filter((name): name is string => !!name))].sort((a, b) => a.localeCompare(b, 'vi'));
+  const overview = resultOverview(allCandidates);
   const sbdPreview = usePreviewSbdImport();
   const sbdConfirm = useConfirmSbdImport();
   const resPreview = usePreviewExamResultsImport();
@@ -385,6 +392,24 @@ export function SessionDetail({ session: sourceSession }: { session: ExamSession
               )}
             </div>
           )}
+          <div className="grid gap-3 p-3 sm:grid-cols-3">
+            <Field label="Tìm tên, mã, số báo danh">
+              <Input aria-label="Tìm thí sinh" value={filter.text} onChange={(e) => setFilter({ ...filter, text: e.target.value })} />
+            </Field>
+            <Field label="Giáo viên / nhà đầu tư">
+              <Select aria-label="Giáo viên / nhà đầu tư" value={filter.owner} onChange={(e) => setFilter({ ...filter, owner: e.target.value })}>
+                <option value="">Tất cả</option>
+                <optgroup label="Nhà đầu tư">{owners('investor_name').map((name) => <option key={name} value={name}>{name}</option>)}</optgroup>
+                <optgroup label="Giáo viên">{owners('instructor_name').map((name) => <option key={name} value={name}>{name}</option>)}</optgroup>
+              </Select>
+            </Field>
+            <Field label="Lệ phí">
+              <Select aria-label="Lệ phí" value={filter.debtOnly ? 'debt' : ''} onChange={(e) => setFilter({ ...filter, debtOnly: e.target.value === 'debt' })}>
+                <option value="">Tất cả</option>
+                <option value="debt">Chưa đóng đủ</option>
+              </Select>
+            </Field>
+          </div>
           <div className="ops-table-scroll">
             <table>
               <thead>
@@ -397,7 +422,7 @@ export function SessionDetail({ session: sourceSession }: { session: ExamSession
                 </tr>
               </thead>
               <tbody>
-                {(candidates.data?.data ?? []).map((c) => {
+                {shownCandidates.map((c) => {
                   const warnings = candidateWarnings(c, { official: !isGrad });
                   return (
                     <tr key={c.id}>
@@ -407,7 +432,7 @@ export function SessionDetail({ session: sourceSession }: { session: ExamSession
                         </td>
                       )}
                       <td>
-                        <p className="font-semibold text-foreground">{c.student_code}</p>
+                        <p className="whitespace-nowrap font-semibold text-foreground">{c.student_code}</p>
                         <p className="text-xs text-muted-foreground">{c.full_name}</p>
                       </td>
                       <td className="text-xs font-medium">{c.course_code ?? '—'}</td>
@@ -499,13 +524,13 @@ export function SessionDetail({ session: sourceSession }: { session: ExamSession
                     </tr>
                   );
                 })}
-                {!candidates.data?.data?.length && (
+                {!shownCandidates.length && (
                   <tr>
                     <td
                       colSpan={candidateColumns(isGrad).length}
                       className="p-6 text-center text-muted-foreground"
                     >
-                      {candidates.isPending ? 'Đang tải...' : 'Chưa có danh sách.'}
+                      {candidates.isPending ? 'Đang tải...' : allCandidates.length ? 'Không có thí sinh khớp bộ lọc.' : 'Chưa có danh sách.'}
                     </td>
                   </tr>
                 )}
@@ -516,86 +541,12 @@ export function SessionDetail({ session: sourceSession }: { session: ExamSession
       )}
 
       {!isGrad && tab === 'retakes' && (
-        <div className="ops-data-table">
-          <div className="ops-table-toolbar">
-            <div>
-              <h3 className="font-display text-sm font-bold">Thi lại &amp; bảo lưu</h3>
-              <p className="text-xs text-muted-foreground">
-                Thời hạn bảo lưu tính theo cấu hình của trung tâm. Thí sinh vắng thi phải dự thi lại toàn bộ
-                các phần đã đăng ký.
-              </p>
-            </div>
-            <CopyTableButton
-              label="Sao chép danh sách thi lại"
-              scope="filtered"
-              headers={['Học viên', 'Trạng thái', 'Phần phải thi lại', 'Còn bảo lưu', 'Hết bảo lưu', 'Lệ phí dự kiến']}
-              rows={() =>
-                (retakes.data?.data ?? []).map((r) => [
-                  `${r.student_code ?? ''} ${r.full_name ?? ''}`.trim(),
-                  r.absent ? 'Vắng thi' : 'Không đạt',
-                  (r.parts_to_retake ?? []).map(partLabel).join(', '),
-                  (r.retained_valid ?? []).map(partLabel).join(', '),
-                  (r.retained_expired ?? []).map(partLabel).join(', '),
-                  r.fee_estimate != null
-                    ? `${r.fee_estimate.toLocaleString('vi-VN')}đ`
-                    : 'Chưa cấu hình phí',
-                ])
-              }
-            />
-          </div>
-          <div className="ops-table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  {['Học viên', 'Trạng thái', 'Phần phải thi lại', 'Còn bảo lưu', 'Hết bảo lưu', 'Lệ phí dự kiến'].map(
-                    (c) => (
-                      <th key={c}>{c}</th>
-                    ),
-                  )}
-                </tr>
-              </thead>
-              <tbody>
-                {(retakes.data?.data ?? []).map((r) => (
-                  <tr key={r.candidate_id}>
-                    <td className="font-medium">
-                      {r.student_code} {r.full_name}
-                    </td>
-                    <td>
-                      <StatusBadge
-                        label={r.absent ? 'Vắng thi' : 'Không đạt'}
-                        tone={r.absent ? 'warn' : 'bad'}
-                      />
-                    </td>
-                    <td className="text-xs">
-                      {(r.parts_to_retake ?? []).map(partLabel).join(', ') || '—'}
-                    </td>
-                    <td className="text-xs font-medium text-success">
-                      {(r.retained_valid ?? []).map(partLabel).join(', ') || '—'}
-                    </td>
-                    <td className="text-xs font-medium text-destructive">
-                      {(r.retained_expired ?? []).map(partLabel).join(', ') || '—'}
-                    </td>
-                    <td className="font-mono text-xs">
-                      {/* ORM-101 — lệ phí thi lại tính theo Cài đặt (fees.schedule); null = chưa cấu hình. */}
-                      {r.fee_estimate != null ? (
-                        `${r.fee_estimate.toLocaleString('vi-VN')}đ`
-                      ) : (
-                        <span className="font-sans text-muted-foreground">Chưa cấu hình phí</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-                {!retakes.data?.data?.length && (
-                  <tr>
-                    <td colSpan={6} className="p-6 text-center text-muted-foreground">
-                      Không có thí sinh thi lại.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <SessionRetakes
+          session={session}
+          rows={retakes.data?.data ?? []}
+          pending={retakes.isPending}
+          canManage={hasPermission(permissions, 'exam:manage')}
+        />
       )}
 
       {tab === 'history' && session.id && (
@@ -654,100 +605,21 @@ export function SessionDetail({ session: sourceSession }: { session: ExamSession
               </div>
             )}
           </div>
-          <div className="ops-data-table">
-            <div className="ops-table-toolbar">
-              {/* ORM-098 (HDSD §16) — lọc "Chưa đóng" chỉ hiện HV còn nợ phí. */}
-              <label className="ui-check-label">
-                <input
-                  type="checkbox"
-                  className="ui-checkbox"
-                  checked={feeDebtOnly}
-                  onChange={(e) => setFeeDebtOnly(e.target.checked)}
-                />
-                <span>Chỉ hiện chưa đóng</span>
-              </label>
-              <CopyTableButton
-                label="Sao chép danh sách chưa đóng"
-                scope="filtered"
-                headers={['Học viên', 'Phải thu', 'Đã thu', 'Còn nợ']}
-                rows={() =>
-                  (fees.data?.data?.candidates ?? [])
-                    .filter((f) => (f.debt ?? 0) > 0)
-                    .map((f) => [
-                      `${f.student_code ?? ''} ${f.full_name ?? ''}`.trim(),
-                      f.fee_amount ?? 0,
-                      f.fee_paid ?? 0,
-                      f.debt ?? 0,
-                    ])
-                }
-              />
-            </div>
-            <div className="ops-table-scroll">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Học viên</th>
-                    <th>Phải thu</th>
-                    <th>Đã thu</th>
-                    <th>Còn nợ</th>
-                    <th className="text-right">Thao tác</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(fees.data?.data?.candidates ?? [])
-                    .filter((f) => !feeDebtOnly || (f.debt ?? 0) > 0)
-                    .map((f) => (
-                      <tr key={f.candidate_id}>
-                        <td className="font-medium">
-                          {f.student_code} {f.full_name}
-                        </td>
-                        <td className="font-mono text-xs">
-                          {(f.fee_amount ?? 0).toLocaleString('vi-VN')}đ
-                        </td>
-                        <td className="font-mono text-xs">
-                          {(f.fee_paid ?? 0).toLocaleString('vi-VN')}đ
-                        </td>
-                        <td className="font-mono text-xs">
-                          {(f.debt ?? 0) > 0 ? (
-                            <span className="font-semibold text-warning">
-                              {(f.debt ?? 0).toLocaleString('vi-VN')}đ
-                            </span>
-                          ) : (
-                            '—'
-                          )}
-                        </td>
-                        <td className="text-right">
-                          {(f.debt ?? 0) > 0 && canCollectFee && (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => {
-                                const c = (candidates.data?.data ?? []).find(
-                                  (x) => x.id === f.candidate_id,
-                                );
-                                if (c) setPayFor(c);
-                              }}
-                            >
-                              Thu phí
-                            </Button>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  {!fees.isPending &&
-                    !(fees.data?.data?.candidates ?? []).filter(
-                      (f) => !feeDebtOnly || (f.debt ?? 0) > 0,
-                    ).length && (
-                      <tr>
-                        <td colSpan={5} className="p-6 text-center text-muted-foreground">
-                          {feeDebtOnly ? 'Không còn học viên nợ phí.' : 'Chưa có dữ liệu lệ phí.'}
-                        </td>
-                      </tr>
-                    )}
-                </tbody>
-              </table>
-            </div>
-          </div>
+          <SessionFees
+            rows={fees.data?.data?.candidates ?? []}
+            pending={fees.isPending}
+            canCollect={canCollectFee}
+            onPay={(row) =>
+              setPayFor({
+                id: row.candidate_id,
+                version: row.version,
+                student_code: row.student_code,
+                full_name: row.full_name,
+                fee_amount: row.fee_amount,
+                fee_paid: row.fee_paid,
+              })
+            }
+          />
         </div>
       )}
 

@@ -17,7 +17,8 @@ export function PayFeeDialog({
   candidate: ExamCandidateView | null;
   onClose: () => void;
 }) {
-  const [amount, setAmount] = useState('');
+  const debt = (candidate?.fee_amount ?? 0) - (candidate?.fee_paid ?? 0);
+  const [amount, setAmount] = useState(debt > 0 ? String(debt) : '');
   const [method, setMethod] = useState('CASH');
   const [ref, setRef] = useState('');
   const pay = usePayExamFee();
@@ -27,7 +28,6 @@ export function PayFeeDialog({
   // bị BE chặn ghi thu (exam/fees.go PayFee) → ẩn luôn nút.
   const canCollectFee =
     hasPermission(permissions, 'finance:write') && !isEntityScopedRole(user?.role);
-  const debt = (candidate?.fee_amount ?? 0) - (candidate?.fee_paid ?? 0);
 
   const submit = async () => {
     if (!candidate?.id || !amount) return;

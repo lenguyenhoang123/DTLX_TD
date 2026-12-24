@@ -75,7 +75,7 @@ const BACKEND_MESSAGE_VI: Record<string, string> = {
   'QR payload does not match the CCCD format': 'Nội dung mã QR không đúng định dạng thẻ CCCD.',
 };
 
-function translateBackendMessage(message?: string): string | undefined {
+export function translateBackendMessage(message?: string): string | undefined {
   if (!message) return undefined;
   const trimmed = message.trim();
   if (BACKEND_MESSAGE_VI[trimmed]) return BACKEND_MESSAGE_VI[trimmed];

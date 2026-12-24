@@ -30,12 +30,10 @@ function RateCell({ passed, total }: { passed: number; total: number }) {
   const p = pct(passed, total);
   if (p === null) return <span className="text-muted-foreground">—</span>;
   return (
-    <div className="flex items-center justify-end gap-1.5">
-      <span className="min-w-[44px] text-right font-semibold">
-        {p.toLocaleString('vi-VN')}%
-      </span>
+    <div className="ml-auto flex w-16 flex-col items-end gap-1">
+      <span className="font-semibold">{p.toLocaleString('vi-VN')}%</span>
       <span
-        className="hidden h-1.5 w-16 overflow-hidden rounded bg-muted sm:block"
+        className="block h-1.5 w-full overflow-hidden rounded bg-muted"
         aria-hidden="true"
       >
         <span

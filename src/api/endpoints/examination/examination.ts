@@ -34,6 +34,7 @@ import type {
 
 import type {
   AddExamCandidateRequest,
+  BadRequestResponse,
   BulkAddCandidatesRequest,
   BulkAddExamCandidates200,
   ConflictResponse,
@@ -54,6 +55,8 @@ import type {
   NotFoundResponse,
   PreconditionRequiredResponse,
   SetExamResultRequest,
+  TransferExamRetakes200,
+  TransferExamRetakesBody,
   UnauthorizedResponse,
   UpdateExamCandidateRequest,
   UpdateExamSessionRequest,
@@ -1329,6 +1332,75 @@ export function useListExamRetakes<TData = Awaited<ReturnType<typeof listExamRet
 
 
 /**
+ * Kỳ nguồn không cần chốt trước.
+Mỗi người đi qua đúng điều kiện đăng ký sát hạch. Người không đủ điều
+kiện nằm trong `skipped` kèm lý do, không chặn những người còn lại.
+
+ * @summary Đưa học viên thi lại của kỳ này sang một kỳ chưa thi
+ */
+export const transferExamRetakes = (
+    id: string,
+    transferExamRetakesBody: TransferExamRetakesBody,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<TransferExamRetakes200>(
+      {url: `/api/v1/exam-sessions/${id}/retakes/transfer`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: transferExamRetakesBody, signal
+    },
+      options);
+    }
+  
+
+
+export const getTransferExamRetakesMutationOptions = <TError = BadRequestResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof transferExamRetakes>>, TError,{id: string;data: TransferExamRetakesBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof transferExamRetakes>>, TError,{id: string;data: TransferExamRetakesBody}, TContext> => {
+
+const mutationKey = ['transferExamRetakes'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof transferExamRetakes>>, {id: string;data: TransferExamRetakesBody}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  transferExamRetakes(id,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TransferExamRetakesMutationResult = NonNullable<Awaited<ReturnType<typeof transferExamRetakes>>>
+    export type TransferExamRetakesMutationBody = TransferExamRetakesBody
+    export type TransferExamRetakesMutationError = BadRequestResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse
+
+    /**
+ * @summary Đưa học viên thi lại của kỳ này sang một kỳ chưa thi
+ */
+export const useTransferExamRetakes = <TError = BadRequestResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof transferExamRetakes>>, TError,{id: string;data: TransferExamRetakesBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof transferExamRetakes>>,
+        TError,
+        {id: string;data: TransferExamRetakesBody},
+        TContext
+      > => {
+
+      const mutationOptions = getTransferExamRetakesMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
  * _TEMPLATE NỘI BỘ — chưa có file mẫu chính thức của Sở._ Cột: student_code (mã HV **hoặc** CCCD — không đối chiếu chỉ bằng họ tên), sbd; cột tùy chọn `cccd`/`cccd_number` để đối chiếu khi thiếu/khác student_code. Chặn khi session đã CONFIRMED. Perm: `data:import`.
  * @summary Preview import số báo danh (không ghi DB)
  */

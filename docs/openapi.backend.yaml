@@ -5289,6 +5289,67 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /api/v1/exam-sessions/{id}/retakes/transfer:
+    post:
+      tags: [examination]
+      operationId: transferExamRetakes
+      x-permissions: [exam:manage]
+      x-permission-mode: any
+      x-scope: linked-entity
+      summary: Đưa học viên thi lại của kỳ này sang một kỳ chưa thi
+      description: |
+        Kỳ nguồn không cần chốt trước.
+        Mỗi người đi qua đúng điều kiện đăng ký sát hạch. Người không đủ điều
+        kiện nằm trong `skipped` kèm lý do, không chặn những người còn lại.
+      parameters:
+        - $ref: '#/components/parameters/IdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [target_session_id, enrollment_ids]
+              properties:
+                target_session_id: { type: string, format: uuid }
+                enrollment_ids:
+                  type: array
+                  minItems: 1
+                  maxItems: 200
+                  items: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Kết quả chuyển.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    required: [added, skipped]
+                    properties:
+                      added:
+                        type: array
+                        items: { type: string, format: uuid }
+                      skipped:
+                        type: array
+                        items:
+                          type: object
+                          required: [enrollment_id, reason]
+                          properties:
+                            enrollment_id: { type: string, format: uuid }
+                            student_code: { type: string }
+                            reason: { type: string }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
   /api/v1/exam-sessions/{id}/import-sbd/preview:
     post:
       tags: [examination]
@@ -6106,7 +6167,7 @@ paths:
           schema:
             type: string
             enum: [SUBMISSION, EXAM_FEE, GRADUATION_FEE,
-                   EXAM_FEE_REMIT, VEHICLE_INVOICE,
+                   EXAM_FEE_REMIT, YARD_FEE_REMIT, VEHICLE_INVOICE,
                    PRACTICE_FEE, EXPENSE, SALARY]
         - name: direction
           in: query
@@ -6750,6 +6811,99 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+
+  /api/v1/finance/practice-yard/{id}/confirm:
+    post:
+      tags: [finance]
+      operationId: confirmYardBooking
+      x-permissions: [finance:write, yard:book]
+      x-permission-mode: any
+      x-scope: linked-entity
+      summary: Xác nhận lượt tập sân (tách khỏi xác nhận tiền)
+      parameters:
+        - $ref: '#/components/parameters/IdParam'
+      responses:
+        '200':
+          description: Buổi tập sau khi xác nhận. Đã xác nhận rồi thì giữ nguyên.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/YardBookingActionResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/finance/practice-yard/{id}/receive:
+    post:
+      tags: [finance]
+      operationId: receiveYardFees
+      x-permissions: [finance:write, yard:book]
+      x-permission-mode: any
+      x-scope: linked-entity
+      summary: Trung tâm đã nhận đủ tiền của lượt từ giáo viên
+      description: Duyệt các khoản giáo viên đã khai và ghi nốt phần còn thiếu. Gọi lại thì giữ nguyên.
+      parameters:
+        - $ref: '#/components/parameters/IdParam'
+      responses:
+        '200':
+          description: Buổi tập sau khi ghi nhận.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/YardBookingActionResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/finance/practice-yard/{id}/venue-payments:
+    post:
+      tags: [finance]
+      operationId: payYardVenue
+      x-permissions: [finance:write, yard:book]
+      x-permission-mode: any
+      x-scope: linked-entity
+      summary: Trung tâm đã nộp phí của lượt cho nơi sát hạch
+      description: Tạo YARD_FEE_REMIT/OUT cho toàn bộ phần đã nhận. Giáo viên chưa nộp đủ thì 409; gọi lại thì giữ nguyên.
+      parameters:
+        - $ref: '#/components/parameters/IdParam'
+      responses:
+        '200':
+          description: Buổi tập sau khi ghi nhận.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/YardBookingActionResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/finance/practice-yard/options:
+    get:
+      tags: [finance]
+      operationId: yardBookingOptions
+      x-permissions: [finance:write, yard:book]
+      x-permission-mode: any
+      x-scope: linked-entity
+      summary: Kỳ sát hạch sắp tới và thí sinh để đăng ký giờ tập
+      responses:
+        '200':
+          description: Kỳ gần nhất chưa thi; session null khi chưa có kỳ. Giáo viên chỉ thấy học viên của mình.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/YardOptions'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
   /api/v1/finance/practice-yard/remittances/{id}/confirm:
     post:
@@ -13712,6 +13866,11 @@ paths:
           required: false
           schema:
             type: string
+        - name: not_ready
+          in: query
+          required: false
+          schema:
+            type: string
         - name: course_id
           in: query
           required: false
@@ -13810,9 +13969,169 @@ paths:
                           type: integer
                           format: int64
                           nullable: true
+                        birth_year:
+                          type: integer
+                          nullable: true
+                        theory_hours:
+                          type: number
+                          nullable: true
+                        theory_required:
+                          type: number
+                          nullable: true
+                        cabin_hours:
+                          type: number
+                          nullable: true
+                        cabin_required:
+                          type: number
+                          nullable: true
+                        dat_km:
+                          type: number
+                          nullable: true
+                        dat_km_required:
+                          type: number
+                          nullable: true
+                        graduation_result:
+                          type: string
+                        exam_attempts:
+                          type: integer
+                          format: int64
+                          nullable: true
+                        exam_absences:
+                          type: integer
+                          format: int64
+                          nullable: true
+                        outcome:
+                          type: string
+                        parts_remaining:
+                          type: array
+                          items:
+                            type: string
+                        fee_due:
+                          type: integer
+                          format: int64
+                          nullable: true
                   meta:
                     type: object
                     additionalProperties: true
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/v1/reports/candidates/exam-result-totals:
+    get:
+      x-genswagger: auto
+      tags: [reports]
+      operationId: examResultTotals
+      summary: 'GET /api/v1/reports/candidates/exam-result-totals'
+      x-permissions: [report:read]
+      x-permission-mode: any
+      x-scope: linked-entity
+      parameters:
+        - name: license_class
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: campus_code
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: source
+          in: query
+          required: false
+          schema:
+            type: string
+        - $ref: '#/components/parameters/SearchParam'
+        - name: result_status
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: session_type
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: not_ready
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: course_id
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: investor_id
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: student_id
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: session_id
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: workflow_step
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    nullable: true
+                    required: [registered, absent, taken, passed_all, by_part]
+                    properties:
+                      registered:
+                        type: integer
+                        format: int64
+                      absent:
+                        type: integer
+                        format: int64
+                      taken:
+                        type: integer
+                        format: int64
+                      passed_all:
+                        type: integer
+                        format: int64
+                      by_part:
+                        type: array
+                        items:
+                          type: object
+                          required: [part, taken, passed]
+                          properties:
+                            part:
+                              type: string
+                            taken:
+                              type: integer
+                              format: int64
+                            passed:
+                              type: integer
+                              format: int64
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -13850,6 +14169,11 @@ paths:
           schema:
             type: string
         - name: session_type
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: not_ready
           in: query
           required: false
           schema:
@@ -13942,6 +14266,10 @@ paths:
                           type: string
                         license_class:
                           type: string
+                        retained:
+                          type: array
+                          items:
+                            type: string
                   meta:
                     type: object
                     additionalProperties: true
@@ -13981,6 +14309,11 @@ paths:
           schema:
             type: string
         - name: session_type
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: not_ready
           in: query
           required: false
           schema:
@@ -14069,6 +14402,11 @@ paths:
           required: false
           schema:
             type: string
+        - name: not_ready
+          in: query
+          required: false
+          schema:
+            type: string
         - name: course_id
           in: query
           required: false
@@ -14119,7 +14457,7 @@ paths:
                     type: array
                     items:
                       type: object
-                      required: [enrollment_id, student_id, workflow_step, enrolled_at, updated_at]
+                      required: [enrollment_id, student_id, workflow_step, enrolled_at, updated_at, graduated, missing]
                       properties:
                         enrollment_id:
                           type: string
@@ -14149,9 +14487,155 @@ paths:
                         updated_at:
                           type: string
                           format: date-time
+                        contact_name:
+                          type: string
+                        contact_phone:
+                          type: string
+                        graduated:
+                          type: boolean
+                        missing:
+                          type: array
+                          items:
+                            type: object
+                            required: [domain]
+                            properties:
+                              domain:
+                                type: string
+                              hours:
+                                type: number
+                              km:
+                                type: number
                   meta:
                     type: object
                     additionalProperties: true
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/v1/reports/candidates/progress-by-course:
+    get:
+      x-genswagger: auto
+      tags: [reports]
+      operationId: progressByCourse
+      summary: 'GET /api/v1/reports/candidates/progress-by-course'
+      x-permissions: [report:read]
+      x-permission-mode: any
+      x-scope: linked-entity
+      parameters:
+        - name: license_class
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: campus_code
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: source
+          in: query
+          required: false
+          schema:
+            type: string
+        - $ref: '#/components/parameters/SearchParam'
+        - name: result_status
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: session_type
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: not_ready
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: course_id
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: investor_id
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: student_id
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: session_id
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: workflow_step
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [course_id, course_code, course_name, license_class, start_date, total, theory_done, cabin_done, dat_done, graduated, retaking, passed]
+                      properties:
+                        course_id:
+                          type: string
+                          format: uuid
+                        course_code:
+                          type: string
+                        course_name:
+                          type: string
+                        license_class:
+                          type: string
+                        start_date:
+                          type: string
+                          format: date
+                          nullable: true
+                        total:
+                          type: integer
+                          format: int64
+                        theory_done:
+                          type: integer
+                          format: int64
+                        cabin_done:
+                          type: integer
+                          format: int64
+                        dat_done:
+                          type: integer
+                          format: int64
+                        graduated:
+                          type: integer
+                          format: int64
+                        retaking:
+                          type: integer
+                          format: int64
+                        passed:
+                          type: integer
+                          format: int64
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -14188,6 +14672,11 @@ paths:
           schema:
             type: string
         - name: session_type
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: not_ready
           in: query
           required: false
           schema:
@@ -14238,7 +14727,7 @@ paths:
                   data:
                     type: object
                     nullable: true
-                    required: [total_students, total_enrollments, graduated_count, exam_registered, exam_sat, exam_absent, exam_pass, exam_fail, by_course, by_class, by_step, by_source, pass_by_course, pass_total]
+                    required: [total_students, total_enrollments, graduated_count, exam_registered, exam_sat, exam_absent, exam_pass, exam_fail, by_course, by_class, by_step, by_source, by_investor, by_age, first_attempt, online_by_status, pass_by_course, pass_total]
                     properties:
                       total_students:
                         type: integer
@@ -14304,6 +14793,58 @@ paths:
                               type: integer
                               format: int64
                       by_source:
+                        type: array
+                        items:
+                          type: object
+                          required: [key, count]
+                          properties:
+                            key:
+                              type: string
+                            label:
+                              type: string
+                            count:
+                              type: integer
+                              format: int64
+                      by_investor:
+                        type: array
+                        items:
+                          type: object
+                          required: [key, count]
+                          properties:
+                            key:
+                              type: string
+                            label:
+                              type: string
+                            count:
+                              type: integer
+                              format: int64
+                      by_age:
+                        type: array
+                        items:
+                          type: object
+                          required: [key, count]
+                          properties:
+                            key:
+                              type: string
+                            label:
+                              type: string
+                            count:
+                              type: integer
+                              format: int64
+                      first_attempt:
+                        type: array
+                        items:
+                          type: object
+                          required: [key, count]
+                          properties:
+                            key:
+                              type: string
+                            label:
+                              type: string
+                            count:
+                              type: integer
+                              format: int64
+                      online_by_status:
                         type: array
                         items:
                           type: object
@@ -20355,6 +20896,8 @@ components:
         meta:
           type: object
           description: '`course_id`, `license_classes`, `exam_date_2`, `exam_time`, `name`.'
+        total_candidates: { type: integer, format: int64, readOnly: true, description: Số thí sinh trong phạm vi người xem. Chỉ có trong danh sách kỳ. }
+        total_debt: { type: integer, format: int64, readOnly: true, description: Lệ phí còn phải thu. Chỉ có trong danh sách kỳ; vắng với tài khoản chỉ xem tổng hợp. }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
 
@@ -20679,6 +21222,17 @@ components:
         fee_amount: { type: integer, format: int64 }
         fee_paid: { type: integer, format: int64 }
         debt: { type: integer, format: int64 }
+        version: { type: integer, format: int64, readOnly: true }
+        sbd: { type: string, nullable: true }
+        exam_parts: { type: string, nullable: true }
+        fee_kind:
+          type: string
+          enum: [GRADUATION, FIRST, RETAKE, ABSENT]
+          description: Lệ phí tốt nghiệp, sát hạch lần đầu, thi lại, hoặc thi lại sau khi vắng.
+        instructor_id: { type: string, format: uuid, nullable: true }
+        instructor_name: { type: string }
+        investor_id: { type: string, format: uuid, nullable: true }
+        investor_name: { type: string }
 
     ExamFeeSummary:
       type: object
@@ -20719,7 +21273,7 @@ components:
         tx_type:
           type: string
           enum: [SUBMISSION, EXAM_FEE, GRADUATION_FEE,
-                 EXAM_FEE_REMIT, VEHICLE_INVOICE,
+                 EXAM_FEE_REMIT, YARD_FEE_REMIT, VEHICLE_INVOICE,
                  PRACTICE_FEE, EXPENSE, SALARY]
           description: |-
             GRADUATION_FEE = lệ phí xét tốt nghiệp (không dùng
@@ -20833,6 +21387,13 @@ components:
             Lệ phí thi lại dự kiến tính từ `fees.schedule` cho tổ hợp
             `parts_to_retake` (ORM-101). Vắng mặt = chưa cấu hình phí —
             KHÔNG suy ra số.
+        retained_until:
+          type: object
+          additionalProperties: { type: string, format: date }
+          description: Mã phần đang bảo lưu → ngày cuối còn hiệu lực.
+        sbd: { type: string, nullable: true }
+        instructor_name: { type: string }
+        investor_name: { type: string }
 
     ExamSessionResponse:
       type: object
@@ -21509,17 +22070,20 @@ components:
 
     CreateYardBookingRequest:
       type: object
-      required: [course_id, instructor_id, date, shift, hours, enrollment_ids]
+      required: [instructor_id, date, shift, hours, enrollment_ids]
       description: |-
         Đăng ký giờ tập sân (BC-05 §11). Đơn giá từ
         exam.config.fee_codes.yard → fees.schedule — thiếu → 409
         CONFIGURATION_REQUIRED. Đăng ký ≠ đã thanh toán.
       properties:
-        course_id: {type: string, format: uuid}
+        course_id: {type: string, format: uuid, description: Bỏ trống được khi có exam_session_id.}
         instructor_id: {type: string, format: uuid}
         vehicle_id: {type: string, format: uuid}
         date: {type: string, format: date}
-        shift: {type: string, enum: [SANG, CHIEU]}
+        shift:
+          type: string
+          enum: [SANG, CHIEU, '07:00', '08:00', '09:00', '13:30', '14:30', '15:30']
+          description: Khung giờ theo giờ bắt đầu; SANG và CHIEU giữ cho dữ liệu cũ.
         hours: {type: number, minimum: 0.5, maximum: 24}
         enrollment_ids:
           type: array
@@ -21587,6 +22151,13 @@ components:
         shift: {type: string}
         hours: {type: number}
         unit_price: {type: integer, format: int64}
+        exam_session_id: {type: string, format: uuid, nullable: true}
+        exam_session_code: {type: string}
+        confirmed_at: {type: string, format: date-time, nullable: true, description: Trung tâm xác nhận lượt; null là chờ xác nhận.}
+        venue_paid: {type: integer, format: int64, description: Đã nộp nơi sát hạch.}
+        venue_outstanding: {type: integer, format: int64, description: Đã nhận từ giáo viên nhưng chưa nộp nơi sát hạch.}
+        venue_paid_at: {type: string}
+        venue_receiver: {type: string}
         participants:
           type: array
           items:
@@ -21611,6 +22182,42 @@ components:
             remitted_declared - remitted = đang chờ kế toán
         student_debt: {type: integer, format: int64}
         instructor_debt: {type: integer, format: int64}
+        hours: {type: number, description: Tổng giờ các buổi.}
+        instructor_unpaid: {type: integer, format: int64, description: Phải thu trừ phần giáo viên đã thực nộp trung tâm.}
+        venue_paid: {type: integer, format: int64}
+        venue_outstanding: {type: integer, format: int64, description: 'Trung tâm chưa nộp nơi sát hạch. Tài khoản bị giới hạn phạm vi nhận 0.'}
+        unit_price: {type: integer, format: int64, nullable: true, description: Đơn giá mỗi giờ đang áp dụng; null khi chưa cấu hình.}
+
+    YardOptions:
+      type: object
+      required: [candidates]
+      properties:
+        session:
+          type: object
+          nullable: true
+          required: [id, code]
+          properties:
+            id: {type: string, format: uuid}
+            code: {type: string}
+            exam_date: {type: string, format: date}
+        candidates:
+          type: array
+          items:
+            type: object
+            required: [enrollment_id, course_id, full_name, student_code, instructor_id, instructor_name]
+            properties:
+              enrollment_id: {type: string, format: uuid}
+              course_id: {type: string, format: uuid}
+              full_name: {type: string}
+              student_code: {type: string}
+              instructor_id: {type: string, format: uuid}
+              instructor_name: {type: string}
+
+    YardBookingActionResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/YardBookingView'
 
     RemitExamFeeRequest:
       type: object

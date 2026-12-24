@@ -315,3 +315,62 @@ export function ruleSnapshotView(snapshot?: Record<string, unknown>): RuleSnapsh
       typeof retention.deferment_months === 'number' ? retention.deferment_months : undefined,
   };
 }
+
+/** Loại khoản lệ phí thi của một thí sinh. */
+export const FEE_KINDS: Record<string, string> = {
+  GRADUATION: 'Lệ phí tốt nghiệp',
+  FIRST: 'Lệ phí sát hạch',
+  RETAKE: 'Phí thi lại',
+  ABSENT: 'Phí thi lại sau khi vắng',
+};
+
+export interface FeeGroupRow {
+  instructor_id?: string | null;
+  instructor_name?: string;
+  investor_id?: string | null;
+  investor_name?: string;
+  debt?: number;
+}
+
+/** Gom lệ phí theo giáo viên và nhà đầu tư; người chưa gán giáo viên đứng cuối. */
+export function groupFees<T extends FeeGroupRow>(rows: readonly T[]) {
+  const groups = new Map<string, { key: string; label: string; debt: number; assigned: boolean; rows: T[] }>();
+  for (const row of rows) {
+    const key = `${row.instructor_id ?? ''}|${row.investor_id ?? ''}`;
+    let group = groups.get(key);
+    if (!group) {
+      group = {
+        key,
+        label: [row.instructor_name || 'Chưa gán giáo viên', row.investor_name].filter(Boolean).join(' · '),
+        debt: 0,
+        assigned: !!row.instructor_id,
+        rows: [],
+      };
+      groups.set(key, group);
+    }
+    group.debt += row.debt ?? 0;
+    group.rows.push(row);
+  }
+  return [...groups.values()].sort(
+    (a, b) => Number(b.assigned) - Number(a.assigned) || a.label.localeCompare(b.label, 'vi'),
+  );
+}
+
+export interface CandidateFilter {
+  text: string;
+  /** Tên giáo viên hoặc nhà đầu tư. */
+  owner: string;
+  debtOnly: boolean;
+}
+
+export function filterCandidates<
+  T extends { full_name?: string; student_code?: string; sbd?: string; instructor_name?: string; investor_name?: string; fee_amount?: number; fee_paid?: number },
+>(rows: readonly T[], { text, owner, debtOnly }: CandidateFilter): T[] {
+  const needle = text.trim().toLocaleLowerCase('vi');
+  return rows.filter(
+    (row) =>
+      (!needle || [row.full_name, row.student_code, row.sbd].some((value) => value?.toLocaleLowerCase('vi').includes(needle))) &&
+      (!owner || row.instructor_name === owner || row.investor_name === owner) &&
+      (!debtOnly || (row.fee_amount ?? 0) > (row.fee_paid ?? 0)),
+  );
+}

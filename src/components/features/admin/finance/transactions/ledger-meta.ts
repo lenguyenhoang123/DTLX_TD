@@ -60,7 +60,7 @@ export const CATEGORY_GROUPS: readonly LedgerCategoryGroup[] = [
   },
   {
     label: 'Nộp hộ',
-    options: [{ value: 'EXAM_FEE_REMIT', label: 'Nộp lệ phí cơ quan' }],
+    options: [{ value: 'EXAM_FEE_REMIT', label: 'Nộp lệ phí cơ quan' }, { value: 'YARD_FEE_REMIT', label: 'Nộp phí tập sân' }],
   },
 ];
 
