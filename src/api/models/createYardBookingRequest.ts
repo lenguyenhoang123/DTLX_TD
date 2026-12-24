@@ -21,10 +21,12 @@ exam.config.fee_codes.yard → fees.schedule — thiếu → 409
 CONFIGURATION_REQUIRED. Đăng ký ≠ đã thanh toán.
  */
 export interface CreateYardBookingRequest {
-  course_id: string;
+  /** Bỏ trống được khi có exam_session_id. */
+  course_id?: string;
   instructor_id: string;
   vehicle_id?: string;
   date: string;
+  /** Khung giờ theo giờ bắt đầu; SANG và CHIEU giữ cho dữ liệu cũ. */
   shift: CreateYardBookingRequestShift;
   /**
    * @minimum 0.5

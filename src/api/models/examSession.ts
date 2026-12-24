@@ -39,6 +39,10 @@ theo hướng dẫn — KHÔNG phải deadline chặn đăng ký).
   status?: ExamSessionStatus;
   /** `course_id`, `license_classes`, `exam_date_2`, `exam_time`, `name`. */
   meta?: ExamSessionMeta;
+  /** Số thí sinh trong phạm vi người xem. Chỉ có trong danh sách kỳ. */
+  readonly total_candidates?: number;
+  /** Lệ phí còn phải thu. Chỉ có trong danh sách kỳ; vắng với tài khoản chỉ xem tổng hợp. */
+  readonly total_debt?: number;
   created_at?: string;
   updated_at?: string;
 }

@@ -31,4 +31,5 @@ export type ExamResults200DataItem = {
   scores?: ExamResults200DataItemScores;
   course_code?: string;
   license_class?: string;
+  retained?: string[];
 };

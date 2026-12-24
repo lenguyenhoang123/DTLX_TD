@@ -31,6 +31,8 @@ import type {
 import type {
   BadRequestResponse,
   Card200,
+  ExamResultTotals200,
+  ExamResultTotalsParams,
   ExamResults200,
   ExamResultsParams,
   ExportCandidatesParams,
@@ -39,6 +41,8 @@ import type {
   ListCandidatesParams,
   NotFoundResponse,
   Progress200,
+  ProgressByCourse200,
+  ProgressByCourseParams,
   ProgressParams,
   Summary200,
   SummaryParams,
@@ -134,6 +138,99 @@ export function useListCandidates<TData = Awaited<ReturnType<typeof listCandidat
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getListCandidatesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+/**
+ * @summary GET /api/v1/reports/candidates/exam-result-totals
+ */
+export const examResultTotals = (
+    params?: ExamResultTotalsParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<ExamResultTotals200>(
+      {url: `/api/v1/reports/candidates/exam-result-totals`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+  
+
+
+
+export const getExamResultTotalsQueryKey = (params?: ExamResultTotalsParams,) => {
+    return [
+    `/api/v1/reports/candidates/exam-result-totals`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getExamResultTotalsQueryOptions = <TData = Awaited<ReturnType<typeof examResultTotals>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(params?: ExamResultTotalsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof examResultTotals>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getExamResultTotalsQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof examResultTotals>>> = ({ signal }) => examResultTotals(params, requestOptions, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof examResultTotals>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ExamResultTotalsQueryResult = NonNullable<Awaited<ReturnType<typeof examResultTotals>>>
+export type ExamResultTotalsQueryError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse
+
+
+export function useExamResultTotals<TData = Awaited<ReturnType<typeof examResultTotals>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+ params: undefined |  ExamResultTotalsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof examResultTotals>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof examResultTotals>>,
+          TError,
+          Awaited<ReturnType<typeof examResultTotals>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useExamResultTotals<TData = Awaited<ReturnType<typeof examResultTotals>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+ params?: ExamResultTotalsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof examResultTotals>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof examResultTotals>>,
+          TError,
+          Awaited<ReturnType<typeof examResultTotals>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useExamResultTotals<TData = Awaited<ReturnType<typeof examResultTotals>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+ params?: ExamResultTotalsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof examResultTotals>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary GET /api/v1/reports/candidates/exam-result-totals
+ */
+
+export function useExamResultTotals<TData = Awaited<ReturnType<typeof examResultTotals>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+ params?: ExamResultTotalsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof examResultTotals>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getExamResultTotalsQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -414,6 +511,99 @@ export function useProgress<TData = Awaited<ReturnType<typeof progress>>, TError
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getProgressQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+/**
+ * @summary GET /api/v1/reports/candidates/progress-by-course
+ */
+export const progressByCourse = (
+    params?: ProgressByCourseParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<ProgressByCourse200>(
+      {url: `/api/v1/reports/candidates/progress-by-course`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+  
+
+
+
+export const getProgressByCourseQueryKey = (params?: ProgressByCourseParams,) => {
+    return [
+    `/api/v1/reports/candidates/progress-by-course`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getProgressByCourseQueryOptions = <TData = Awaited<ReturnType<typeof progressByCourse>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(params?: ProgressByCourseParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof progressByCourse>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getProgressByCourseQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof progressByCourse>>> = ({ signal }) => progressByCourse(params, requestOptions, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof progressByCourse>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ProgressByCourseQueryResult = NonNullable<Awaited<ReturnType<typeof progressByCourse>>>
+export type ProgressByCourseQueryError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse
+
+
+export function useProgressByCourse<TData = Awaited<ReturnType<typeof progressByCourse>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+ params: undefined |  ProgressByCourseParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof progressByCourse>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof progressByCourse>>,
+          TError,
+          Awaited<ReturnType<typeof progressByCourse>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useProgressByCourse<TData = Awaited<ReturnType<typeof progressByCourse>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+ params?: ProgressByCourseParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof progressByCourse>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof progressByCourse>>,
+          TError,
+          Awaited<ReturnType<typeof progressByCourse>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useProgressByCourse<TData = Awaited<ReturnType<typeof progressByCourse>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+ params?: ProgressByCourseParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof progressByCourse>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary GET /api/v1/reports/candidates/progress-by-course
+ */
+
+export function useProgressByCourse<TData = Awaited<ReturnType<typeof progressByCourse>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+ params?: ProgressByCourseParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof progressByCourse>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getProgressByCourseQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

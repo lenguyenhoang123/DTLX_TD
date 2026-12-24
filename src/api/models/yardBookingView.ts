@@ -29,5 +29,19 @@ export interface YardBookingView {
   shift?: string;
   hours?: number;
   unit_price?: number;
+  /** @nullable */
+  exam_session_id?: string | null;
+  exam_session_code?: string;
+  /**
+   * Trung tâm xác nhận lượt; null là chờ xác nhận.
+   * @nullable
+   */
+  confirmed_at?: string | null;
+  /** Đã nộp nơi sát hạch. */
+  venue_paid?: number;
+  /** Đã nhận từ giáo viên nhưng chưa nộp nơi sát hạch. */
+  venue_outstanding?: number;
+  venue_paid_at?: string;
+  venue_receiver?: string;
   participants?: YardParticipantView[];
 }

@@ -36,4 +36,27 @@ export type ListCandidates200DataItem = {
   enrolled_at: string;
   /** @nullable */
   exam_candidates?: number | null;
+  /** @nullable */
+  birth_year?: number | null;
+  /** @nullable */
+  theory_hours?: number | null;
+  /** @nullable */
+  theory_required?: number | null;
+  /** @nullable */
+  cabin_hours?: number | null;
+  /** @nullable */
+  cabin_required?: number | null;
+  /** @nullable */
+  dat_km?: number | null;
+  /** @nullable */
+  dat_km_required?: number | null;
+  graduation_result?: string;
+  /** @nullable */
+  exam_attempts?: number | null;
+  /** @nullable */
+  exam_absences?: number | null;
+  outcome?: string;
+  parts_remaining?: string[];
+  /** @nullable */
+  fee_due?: number | null;
 };
