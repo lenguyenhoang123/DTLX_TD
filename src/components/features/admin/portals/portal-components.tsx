@@ -4,10 +4,9 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/shared/Feedback';
 import { getErrorMessage } from '@/utils/error';
 import { downloadDocument } from '@/api/endpoints/documents/documents';
-import type { Document, Schedule } from '@/api/models';
-import { CATEGORY_LABELS, fmtDateTime } from '@/components/features/admin/format';
+import type { Document } from '@/api/models';
+import { CATEGORY_LABELS } from '@/components/features/admin/format';
 import { MetricCard } from '@/components/features/admin/MetricCard';
-import { scheduleTypeLabel } from '@/components/features/admin/scheduling/schedule-meta';
 
 export function Tile({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return <MetricCard label={label} value={value} hint={sub} />;
@@ -58,30 +57,6 @@ export function SimpleTable({
   );
 }
 
-/* ================= OWNER — Tổng quan chủ sở hữu ================= */
-
-export function ScheduleRows({ items }: { items: Schedule[] }) {
-  return (
-    <SimpleTable
-      rowKey={(s: Schedule) => s.id ?? ''}
-      rows={items}
-      cols={
-        [
-          {
-            h: 'Thời gian',
-            c: (s: Schedule) => `${fmtDateTime(s.start_at)}${s.end_at ? ` → ${fmtDateTime(s.end_at)}` : ''}`,
-          },
-          {
-            h: 'Loại',
-            c: (s: Schedule) => scheduleTypeLabel(s),
-          },
-          { h: 'HV', c: (s: Schedule) => s.participants?.length ?? '—' },
-        ] as never
-      }
-    />
-  );
-}
-
 export function DocRows({ docs }: { docs: Document[] }) {
   return (
     <SimpleTable
@@ -121,6 +96,3 @@ export function DocRows({ docs }: { docs: Document[] }) {
     />
   );
 }
-
-/** Đăng ký giờ tập sân trong phạm vi GV — instructor_id = chính mình,
- * khóa lấy từ lịch dạy (GV không có course:read), HV theo scope. */

@@ -1,252 +1,167 @@
-import { useMemo, useState } from 'react';
-import { Printer } from 'lucide-react';
+import { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Tabs } from '@/components/ui/premium-controls';
-import { EmptyState, Loading } from '@/components/shared/Feedback';
+import { Loading } from '@/components/shared/Feedback';
 import { Can } from '@/auth/PermissionGuard';
 import { getErrorMessage } from '@/utils/error';
+import { fetchAllFiltered } from '@/lib/fetch-all';
 import { useAuthStore } from '@/stores/auth';
-import { useListStudents } from '@/api/endpoints/students/students';
+import { getListStudentsQueryKey, listStudents } from '@/api/endpoints/students/students';
 import { useDashboardMe } from '@/api/endpoints/dashboard/dashboard';
-import { useListSchedules } from '@/api/endpoints/schedules/schedules';
+import { getListSchedulesQueryKey, listSchedules } from '@/api/endpoints/schedules/schedules';
 import { useListDocuments } from '@/api/endpoints/documents/documents';
-import { useListEnrollments, downloadEnrollmentDocument } from '@/api/endpoints/enrollments/enrollments';
-import { useListYardBookings } from '@/api/endpoints/finance/finance';
-import { certPreview } from '@/api/endpoints/report2/report2';
+import { getListEnrollmentsQueryKey, listEnrollments } from '@/api/endpoints/enrollments/enrollments';
+import { getListYardBookingsQueryKey, yardBookingOptions } from '@/api/endpoints/finance/finance';
 import { printPages, studentCardPageHtml } from '@/lib/print';
-import type { CertPrintView, TeacherDashboard } from '@/api/models';
-import { fmtDate } from '@/components/features/admin/format';
+import type { Enrollment, TeacherDashboard, UpcomingExam, YardOptions } from '@/api/models';
+import { fmtDate, fmtMoney } from '@/components/features/admin/format';
+import { EnrollmentRecordDrawer } from '@/components/features/admin/enrollments/EnrollmentRecordDrawer';
 import { PhonePortal, PortalBanner, PortalCard } from '@/components/features/admin/PortalPresentation';
-import { ScopedStudents } from '@/components/features/admin/PortalScopedLists';
-import { Tile, Section, ScheduleRows, DocRows } from '@/components/features/admin/portals/portal-components';
-import { daysUntil } from '@/components/features/admin/portals/portal-format';
-import { useVehicleExpiryWarnDays } from '@/hooks/use-vehicle-expiry-warn-days';
-import { TeacherYardSection } from '@/components/features/admin/portals/teacher/TeacherYardSection';
-import { TeacherStudentRow } from '@/components/features/admin/portals/teacher/TeacherStudentRow';
+import { DocRows } from '@/components/features/admin/portals/portal-components';
+import { fmtExamParts } from '@/components/features/admin/portals/portal-format';
+import { PortalLine, WeekSchedule } from '@/components/features/admin/portals/portal-schedule';
+import { weekRange } from '@/components/features/admin/portals/portal-schedule-text';
+import { addDays, vnDay } from '@/components/features/admin/scheduling/schedule-meta';
+import { YardCreateDialog } from '@/components/features/admin/scheduling/yard-bookings/YardCreateDialog';
+import { daysRemaining, fmtVnDate, vnToday } from '@/components/features/admin/vehicles/vehicle-meta';
+import { TeacherStudentRow } from './TeacherStudentRow';
+import { TeacherYardSection } from './TeacherYardSection';
+import { loadStudentCard } from './student-card';
+import { studentSlots } from './teacher-slots';
+
+/** Lịch cabin, DAT lấy xa hơn tuần này để học viên nào cũng thấy lượt sắp tới. */
+const SLOT_DAYS = 60;
 
 export function MyTeachingPage() {
   const user = useAuthStore((s) => s.user);
-  const instructorId = user?.linked_entity_id ?? '';
   const me = useDashboardMe();
   const dash = me.data?.data as TeacherDashboard | undefined;
-  const today = new Date().toISOString().slice(0, 10);
-  const weekEnd = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
-  const schedules = useListSchedules({
-    per_page: 50,
-    sort: 'start_at',
-    from: today,
-    to: weekEnd,
+  const today = vnToday();
+  const until = addDays(today, SLOT_DAYS);
+  const schedules = useQuery({
+    queryKey: [...getListSchedulesQueryKey(), 'my-teaching', today],
+    queryFn: () => fetchAllFiltered((page) => listSchedules({ ...page, sort: 'start_at', from: addDays(today, -1), to: until })),
+  });
+  const enrollments = useQuery({
+    queryKey: [...getListEnrollmentsQueryKey(), 'my-teaching'],
+    queryFn: () => fetchAllFiltered((page) => listEnrollments(page)),
+  });
+  const students = useQuery({
+    queryKey: [...getListStudentsQueryKey(), 'my-teaching'],
+    queryFn: () => fetchAllFiltered((page) => listStudents(page)),
   });
   const docs = useListDocuments({ per_page: 10, sort: 'updated_at', order: 'desc' });
-  const enrollments = useListEnrollments({ per_page: 50 });
-  const students = useListStudents({ per_page: 200 });
-  const studentName = useMemo(() => {
-    const m = new Map<string, string>();
-    for (const s of students.data?.data ?? [])
-      if (s.id) m.set(s.id, `${s.code ?? ''} ${s.full_name ?? ''}`.trim());
-    return m;
-  }, [students.data]);
-  const yardBookingsForCourses = useListYardBookings({ per_page: 20 });
-  const courseLabelMap = useMemo(() => {
-    const m = new Map<string, string>();
-    for (const e of enrollments.data?.data ?? []) {
-      // Tên khoá trước (dễ đọc hơn mã), code đi kèm để phân biệt khoá trùng tên.
-      if (e.course_id && e.course_code)
-        m.set(
-          e.course_id,
-          e.course_name ? `${e.course_name} (${e.course_code})` : e.course_code,
-        );
-    }
-    for (const d of docs.data?.data ?? []) {
-      if (d.course_id && d.course_code) m.set(d.course_id, d.course_code);
-    }
-    for (const b of yardBookingsForCourses.data?.data ?? []) {
-      if (b.course_id && b.course_code) m.set(b.course_id, b.course_code);
-    }
-    return m;
-  }, [enrollments.data, docs.data, yardBookingsForCourses.data]);
-  const v = dash?.vehicle;
-  const exam = dash?.upcoming_exam;
-  const { days: permitWarnDays } = useVehicleExpiryWarnDays();
-  const permitDays = daysUntil(v?.permit_expires_at);
-  const vehicleWarning =
-    permitDays !== null && permitDays < 0
-      ? 'Giấy phép tập lái đã hết hạn'
-      : permitDays !== null && permitDays <= permitWarnDays
-        ? `Giấy phép tập lái còn ${permitDays} ngày`
-        : null;
+  const [opened, setOpened] = useState<Enrollment | null>(null);
 
-  const [batchPrinting, setBatchPrinting] = useState(false);
-  const [tab, setTab] = useState<'progress' | 'schedule' | 'students' | 'yard' | 'docs'>('progress');
-  const printAllCards = async () => {
-    const list = enrollments.data?.data ?? [];
-    if (!list.length || batchPrinting) return;
-    setBatchPrinting(true);
-    try {
-      const htmlPages: string[] = [];
-      for (const item of list) {
-        if (!item.id) continue;
-        try {
-          const pv = await certPreview(item.id);
-          let photo: string | undefined;
-          try {
-            photo = (await downloadEnrollmentDocument(item.id, 'portrait')).data?.url;
-          } catch {
-            photo = undefined;
-          }
-          if (pv.data) htmlPages.push(studentCardPageHtml(pv.data as CertPrintView, photo));
-        } catch {
-          // Bỏ qua hồ sơ lỗi lẻ
-        }
-      }
-      if (!htmlPages.length) {
-        toast.error('Không tải được dữ liệu thẻ học viên');
-        return;
-      }
-      await printPages(htmlPages.join('\n'));
-    } finally {
-      setBatchPrinting(false);
-    }
-  };
+  const names = new Map((students.data?.rows ?? []).map((s) => [s.id, s.full_name]));
+  // Bước 9 là đã đạt sát hạch, không còn phải dạy.
+  const mine = (enrollments.data?.rows ?? []).filter((e) => e.workflow_step !== 9);
+  const slots = studentSlots(schedules.data?.rows ?? [], today);
+  const week = weekRange();
+  const lessons = (schedules.data?.rows ?? []).filter((s) => {
+    const day = s.start_at ? vnDay(s.start_at) : '';
+    return !s.plan_id && !(s.meta && 'yard' in s.meta) && day >= week.from && day <= week.to;
+  });
+  const vehicle = dash?.vehicle;
+  const permitDays = daysRemaining(vehicle?.permit_expires_at);
+  const permitValid = permitDays !== null && permitDays >= 0;
 
   return (
     <PhonePortal>
-      <PortalBanner title={user?.full_name ?? user?.username ?? 'Giáo viên'} subtitle="Cổng điều hành giảng dạy" />
-
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Tile label="HV được phân công" value={String(dash?.assigned_students ?? 0)} />
-        <Tile label="Buổi dạy 7 ngày tới" value={String(dash?.upcoming_sessions_7d ?? 0)} />
-        <Tile
-          label="Xe được phân công"
-          value={v?.plate_number ?? '—'}
-          sub={
-            v
-              ? `Hạn GP tập lái ${fmtDate(v.permit_expires_at)}${vehicleWarning ? ` · ${vehicleWarning}` : ''}`
-              : 'Chưa phân công xe'
-          }
-        />
-        <Tile
-          label="Kỳ sát hạch sắp tới"
-          value={exam ? fmtDate(exam.exam_date) : '—'}
-          sub={exam ? `${exam.code ?? exam.name ?? ''}${exam.location ? ` · ${exam.location}` : ''}` : 'Chưa có lịch'}
-        />
-      </div>
-
-      {vehicleWarning && (
-        <p role="alert" className="rounded-md border border-warning/30 bg-warning-soft p-2.5 text-sm text-warning">
-          Xe {v?.plate_number}: {vehicleWarning} — báo quản lý trước khi dạy đường trường.
+      <PortalBanner
+        title={user?.full_name ?? user?.username ?? 'Giáo viên'}
+        subtitle={fmtVnDate(today)}
+        note={vehicle
+          ? `Xe ${vehicle.plate_number} · hạng ${vehicle.license_class} · giấy phép xe ${permitValid ? 'còn hạn' : 'đã hết hạn'}`
+          : me.isPending ? undefined : 'Xe —'}
+      />
+      {me.isError && <p role="alert" className="text-sm text-destructive">{getErrorMessage(me.error)}</p>}
+      {vehicle && !permitValid && (
+        <p role="alert" className="rounded-md border border-warning/30 bg-warning-soft p-3 text-sm text-warning">
+          Xe {vehicle.plate_number} đã hết hạn giấy phép xe tập lái. Không dạy trên đường cho đến khi được cấp lại.
         </p>
       )}
-
-      <Tabs
-        label="Phân hệ giảng dạy"
-        value={tab}
-        onChange={setTab}
-        items={[
-          {
-            value: 'progress',
-            label: `Tiến độ & Thẻ HV${(enrollments.data?.data ?? []).length ? ` (${(enrollments.data?.data ?? []).length})` : ''}`,
-          },
-          {
-            value: 'schedule',
-            label: `Lịch dạy sắp tới${(schedules.data?.data ?? []).length ? ` (${(schedules.data?.data ?? []).length})` : ''}`,
-          },
-          { value: 'students', label: 'Danh sách học viên' },
-          { value: 'yard', label: 'Giờ tập sân' },
-          { value: 'docs', label: 'Tài liệu đào tạo' },
-        ]}
-      />
-
-      {tab === 'progress' && (
-        <Section title="Học viên phụ trách">
-          {(enrollments.data?.data ?? []).length > 0 && (
-            <div className="flex justify-end">
-              <Can permission="exam:read">
-                <Button
-                  variant="outline"
-                  disabled={batchPrinting}
-                  onClick={() => void printAllCards()}
-                >
-                  <Printer className="h-4 w-4" />
-                  {batchPrinting
-                    ? 'Đang tạo bộ thẻ…'
-                    : `In thẻ hàng loạt (${(enrollments.data?.data ?? []).length} HV)`}
-                </Button>
-              </Can>
-            </div>
-          )}
-          {enrollments.isPending ? (
-            <Loading />
-          ) : enrollments.isError ? (
-            <p role="alert" className="text-sm text-destructive">
-              {getErrorMessage(enrollments.error)}
-            </p>
-          ) : (enrollments.data?.data ?? []).length === 0 ? (
-            <EmptyState title="Chưa có học viên phụ trách" />
-          ) : (
-            <div className="space-y-2">
-              {(enrollments.data?.data ?? []).map((e) => (
-                <TeacherStudentRow
-                  key={e.id}
-                  e={e}
-                  studentName={studentName.get(e.student_id ?? '') ?? '—'}
-                  courseLabel={
-                    e.course_code ??
-                    (e.course_id ? courseLabelMap.get(e.course_id) : undefined) ??
-                    (e.course_id ? `Khoá #${e.course_id.slice(0, 8)}` : '—')
-                  }
-                />
+      {dash?.upcoming_exam && <ExamCard exam={dash.upcoming_exam} />}
+      <TeacherYardSection />
+      <PortalCard title={`Học viên được phân công (${mine.length})`}>
+        <PrintCards enrollments={mine} />
+        {enrollments.isPending || students.isPending ? <Loading />
+          : enrollments.isError ? <p role="alert" className="text-sm text-destructive">{getErrorMessage(enrollments.error)}</p>
+          : (
+            <div>
+              {mine.map((e) => (
+                <TeacherStudentRow key={e.id} enrollment={e} name={names.get(e.student_id) ?? '—'}
+                  slot={slots.get(e.id ?? '')} onOpen={() => setOpened(e)} />
               ))}
             </div>
           )}
-        </Section>
-      )}
-
-      {tab === 'schedule' && (
-        <div className="space-y-4">
-          <Section title="Lịch dạy 7 ngày tới">
-            {schedules.isPending ? (
-              <Loading />
-            ) : schedules.isError ? (
-              <p role="alert" className="text-sm text-destructive">
-                {getErrorMessage(schedules.error)}
-              </p>
-            ) : (
-              <ScheduleRows items={schedules.data?.data ?? []} />
-            )}
-          </Section>
-          <PortalCard title="Xe tập lái và kỳ sát hạch">
-            <p className="text-sm text-muted-foreground">
-              Thông tin xe, giấy phép và danh sách dự sát hạch của học viên được đồng bộ theo phạm vi phân công của giáo viên.
-            </p>
-          </PortalCard>
-        </div>
-      )}
-
-      {tab === 'students' && (
-        <Section title="Học viên được phân công">
-          <ScopedStudents key={instructorId} scope={{ role: 'TEACHER', entityId: instructorId }} />
-        </Section>
-      )}
-
-      {tab === 'yard' && <TeacherYardSection studentName={studentName} courseLabelMap={courseLabelMap} />}
-
-      {tab === 'docs' && (
-        <Section title="Tài liệu đào tạo">
-          {docs.isPending ? (
-            <Loading />
-          ) : docs.isError ? (
-            <p role="alert" className="text-sm text-destructive">
-              {getErrorMessage(docs.error)}
-            </p>
-          ) : (
-            <DocRows docs={docs.data?.data ?? []} />
-          )}
-        </Section>
-      )}
+      </PortalCard>
+      <WeekSchedule title="Lịch dạy 7 ngày tới" items={lessons} isPending={schedules.isPending} error={schedules.error} />
+      {!!docs.data?.data?.length && <PortalCard title="Tài liệu đào tạo"><DocRows docs={docs.data.data} /></PortalCard>}
+      {opened?.id && <EnrollmentRecordDrawer key={opened.id} enrollmentId={opened.id} studentId={opened.student_id} onClose={() => setOpened(null)} />}
     </PhonePortal>
   );
 }
 
-/* ================= STUDENT — Cổng học viên ================= */
+function ExamCard({ exam }: { exam: UpcomingExam }) {
+  const client = useQueryClient();
+  const [options, setOptions] = useState<YardOptions | null>(null);
+  const [busy, setBusy] = useState(false);
+  const register = async () => {
+    setBusy(true);
+    try {
+      const { data } = await yardBookingOptions();
+      if (data?.candidates.length) setOptions(data);
+      else toast.error('Kỳ này chưa có học viên nào do bạn phụ trách.');
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <PortalCard title={`Kỳ sát hạch ${fmtDate(exam.exam_date)}`}>
+      {exam.candidates.length ? (
+        <div>
+          {exam.candidates.map((c) => (
+            <PortalLine key={c.enrollment_id} title={`${c.full_name} · SBD ${c.sbd || '—'}`}>
+              {[fmtExamParts(c.exam_parts), c.fee_due ? `còn nộp ${fmtMoney(c.fee_due)}` : 'đã nộp lệ phí'].filter(Boolean).join(' · ')}
+            </PortalLine>
+          ))}
+        </div>
+      ) : <p className="text-sm text-muted-foreground">Không có học viên dự kỳ này.</p>}
+      <Can permission="yard:book">
+        <Button className="w-full" loading={busy} onClick={() => void register()}>Đăng ký giờ tập sân cho học viên</Button>
+      </Can>
+      {options && (
+        <YardCreateDialog options={options} onClose={() => setOptions(null)}
+          onDone={() => void client.invalidateQueries({ queryKey: getListYardBookingsQueryKey() })} />
+      )}
+    </PortalCard>
+  );
+}
+
+function PrintCards({ enrollments }: { enrollments: readonly Enrollment[] }) {
+  const [busy, setBusy] = useState(false);
+  if (!enrollments.length) return null;
+  const print = async () => {
+    setBusy(true);
+    try {
+      const cards = await Promise.allSettled(enrollments.map((e) => loadStudentCard(e.id ?? '')));
+      const pages = cards.flatMap((card) => (card.status === 'fulfilled' ? [studentCardPageHtml(card.value.view, card.value.photo)] : []));
+      if (!pages.length) throw new Error('Không tải được dữ liệu thẻ học viên');
+      if (pages.length < cards.length) toast.warning(`${cards.length - pages.length} học viên chưa tải được dữ liệu thẻ`);
+      await printPages(pages.join('\n'));
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Can permission="exam:read">
+      <Button variant="outline" className="w-full" loading={busy} onClick={() => void print()}>In thẻ học viên của tôi</Button>
+    </Can>
+  );
+}

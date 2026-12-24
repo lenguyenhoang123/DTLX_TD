@@ -4677,6 +4677,13 @@ paths:
           schema:
             type: string
             format: uuid
+        - name: investor_id
+          in: query
+          description: Chỉ lấy cảnh báo học viên của một nhà đầu tư. Bỏ qua
+            với tài khoản đã gắn phạm vi riêng.
+          schema:
+            type: string
+            format: uuid
       responses:
         '200':
           description: Summary + items theo nhóm.
@@ -7456,6 +7463,35 @@ paths:
                   - $ref: '#/components/schemas/TeacherDashboardResponse'
                   - $ref: '#/components/schemas/StudentDashboardResponse'
                   - $ref: '#/components/schemas/OwnerDashboardResponse'
+
+  /api/v1/dashboard/investors/{id}:
+    get:
+      tags: [dashboard]
+      operationId: dashboardInvestor
+      x-permissions: [investor:read, finance:read]
+      x-permission-mode: all
+      x-scope: linked-entity
+      summary: Số liệu trang Nhóm của tôi của một nhà đầu tư
+      description: Nhà đầu tư chỉ xem được nhóm của mình; nhân viên trung
+        tâm có đủ quyền thì chọn nhóm bất kỳ.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Số liệu của nhóm.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestorDashboardResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
   # ---------------- BC-06: Documents ----------------
   /api/v1/documents:
@@ -20158,6 +20194,9 @@ components:
         course_name:
           type: string
           description: Tên khóa học (join — read-only).
+        license_class:
+          type: string
+          description: Hạng đào tạo của khóa (join — read-only).
         investor_id:
           type: string
           format: uuid
@@ -22455,6 +22494,8 @@ components:
       properties:
         course_id: {type: string, format: uuid}
         course_code: {type: string}
+        course_name: {type: string}
+        start_date: {type: string, format: date, nullable: true}
         investor_id: {type: string, format: uuid}
         allocated_slots: {type: integer}
         submitted_slots: {type: integer}
@@ -22477,6 +22518,36 @@ components:
         submissions_expected: {type: integer, format: int64}
         submissions_paid: {type: integer, format: int64}
         submissions_outstanding: {type: integer, format: int64}
+        upcoming_exam:
+          $ref: '#/components/schemas/UpcomingExam'
+
+    UpcomingExam:
+      type: object
+      description: Kỳ sát hạch gần nhất chưa thi xong, kèm thí sinh trong
+        phạm vi của tài khoản. Không trả khi chưa có kỳ nào.
+      required: [id, code, exam_date, candidates]
+      properties:
+        id: {type: string, format: uuid}
+        code: {type: string}
+        name: {type: string}
+        exam_date: {type: string, format: date}
+        exam_time: {type: string}
+        location: {type: string}
+        status: {type: string}
+        candidates:
+          type: array
+          items:
+            type: object
+            required: [enrollment_id, full_name, fee_due]
+            properties:
+              enrollment_id: {type: string, format: uuid}
+              full_name: {type: string}
+              sbd: {type: string, nullable: true}
+              exam_parts: {type: string, nullable: true}
+              fee_due:
+                type: integer
+                format: int64
+                description: Lệ phí sát hạch còn phải nộp.
 
     TeacherDashboard:
       type: object
@@ -22497,17 +22568,7 @@ components:
             permit_expires_at: {type: string, format: date, nullable: true}
             insurance_expires_at: {type: string, format: date, nullable: true}
         upcoming_exam:
-          # Kỳ sát hạch sắp tới có thí sinh là HV của GV (ORM-142).
-          type: object
-          nullable: true
-          properties:
-            id: {type: string, format: uuid}
-            code: {type: string}
-            name: {type: string}
-            exam_date: {type: string, format: date}
-            exam_time: {type: string}
-            location: {type: string}
-            status: {type: string}
+          $ref: '#/components/schemas/UpcomingExam'
 
     StudentDashboard:
       type: object
@@ -22519,6 +22580,14 @@ components:
         fee_amount: {type: integer, format: int64}
         fee_paid: {type: integer, format: int64}
         fee_debt: {type: integer, format: int64}
+        course_code: {type: string}
+        course_name: {type: string}
+        instructor_name: {type: string}
+        instructor_phone: {type: string}
+        center_name: {type: string}
+        center_phone: {type: string}
+        center_address: {type: string}
+        deferment_months: {type: integer}
 
     # ---- envelope wrappers ----
 

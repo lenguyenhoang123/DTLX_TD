@@ -279,6 +279,8 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     // A04 §6 (HDSD §19.2) — "HV của nhóm ở kỳ SH gần nhất";
     // sessions/candidates scope-filter theo investor_id.
     'exam:read',
+    // Cảnh báo của nhóm và cột Cảnh báo ở bảng học viên.
+    'alert:read',
   ],
   [UserRole.TEACHER]: [
     'setting:read',
@@ -302,6 +304,8 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     // xác nhận thực nhận vẫn là finance:write của kế toán.
     'yard:collect',
     'yard:remit',
+    // Cảnh báo trong hồ sơ học viên mình phụ trách.
+    'alert:read',
   ],
   [UserRole.STUDENT]: [
     'enrollment:read',

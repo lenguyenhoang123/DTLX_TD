@@ -14,15 +14,13 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
  * OpenAPI spec version: 1.0.0
  */
 
-/**
- * @nullable
- */
-export type TeacherDashboardUpcomingExam = {
-  id?: string;
-  code?: string;
-  name?: string;
-  exam_date?: string;
-  exam_time?: string;
-  location?: string;
-  status?: string;
-} | null;
+export type UpcomingExamCandidatesItem = {
+  enrollment_id: string;
+  full_name: string;
+  /** @nullable */
+  sbd?: string | null;
+  /** @nullable */
+  exam_parts?: string | null;
+  /** Lệ phí sát hạch còn phải nộp. */
+  fee_due: number;
+};
