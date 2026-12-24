@@ -3,7 +3,7 @@ export const panel = 'rounded-lg border bg-card p-4 sm:p-5';
 
 export const CANDIDATE_SOURCES: Record<string, string> = {
   CENTER: 'Nộp tại trung tâm',
-  INVESTOR: 'Qua đối tác xe',
+  INVESTOR: 'Qua nhà đầu tư',
   ONLINE: 'Đăng ký online',
 };
 

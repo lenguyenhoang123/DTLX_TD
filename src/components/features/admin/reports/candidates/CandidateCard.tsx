@@ -1,16 +1,23 @@
 import { maskStudentIdentity } from '@/lib/mask-student-identity';
+import { useQueries } from '@tanstack/react-query';
 import { Printer } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { EmptyState, Loading } from '@/components/shared/Feedback';
 import { StatusBadge } from '@/components/features/admin/common';
-import { fmtDate, fmtMoney } from '@/components/features/admin/format';
+import { DOMAIN_ORDER, domainLabel, fmtDate, fmtMoney } from '@/components/features/admin/format';
+import { latestOfficial } from '@/components/features/admin/enrollments/exam-outlook';
+import { StudentAlertsCard } from '@/components/features/admin/students/StudentAlertsCard';
+import { getGetEnrollmentProgressQueryOptions } from '@/api/endpoints/enrollments/enrollments';
+import { useExamHistory } from '@/api/endpoints/examination/examination';
+import { useAuthStore } from '@/stores/auth';
 import { workflowStepLabel } from '@/lib/workflow-steps';
 import { escapeHtml, printPages, printTableHtml } from '@/lib/print';
 import type {
   Card200Data,
   Card200DataGraduationEntriesItem,
   Card200DataOfficialEntriesItem,
+  ProgressViewDomains,
 } from '@/api/models';
 import {
   CANDIDATE_SOURCES,
@@ -54,7 +61,28 @@ function examEntryRows(
   ];
 }
 
-const EXAM_HEADERS = ['Kỳ', 'Loại', 'Ngày thi', 'SBD', 'Phần thi', 'Kết quả', 'Rule'] as const;
+const EXAM_HEADERS = ['Kỳ', 'Loại', 'Ngày thi', 'SBD', 'Phần thi', 'Kết quả', 'Quy tắc áp dụng'] as const;
+
+const UNITS: Record<string, string> = { dat_km: 'km' };
+const PROGRESS_HEADERS = ['Nội dung', 'Đạt được', 'Yêu cầu', 'Tình trạng'] as const;
+
+/** Các dòng so sánh tiến độ với định mức; nội dung không áp dụng thì bỏ. */
+function progressRows(domains?: ProgressViewDomains) {
+  return DOMAIN_ORDER.flatMap((key) => {
+    const d = domains?.[key];
+    if (!d || d.state === 'not_applicable') return [];
+    const unit = UNITS[key] ?? 'giờ';
+    const km = unit === 'km';
+    const required = km ? d.required_km : d.required_hours;
+    return [{
+      key,
+      label: domainLabel(key),
+      actual: `${((km ? d.actual_km : d.actual_hours) ?? 0).toLocaleString('vi-VN')} ${unit}`,
+      required: d.state === 'config_missing' ? 'Chưa cấu hình' : `${(required ?? 0).toLocaleString('vi-VN')} ${unit}`,
+      met: d.state === 'completed',
+    }];
+  });
+}
 
 /** Phiếu thí sinh — CN-C15 §3 mục I–VII. Fields PII/tài chính chỉ có
  * mặt khi BE cho phép (student:read / finance:read) — hiển thị thiếu
@@ -66,6 +94,14 @@ export function CandidateCardView({
   card: Card200Data | undefined;
   isPending: boolean;
 }) {
+  const enrollments = card?.training?.enrollments ?? [];
+  const progress = useQueries({
+    queries: enrollments.map((t) => getGetEnrollmentProgressQueryOptions(t.enrollment_id, { query: { retry: false } })),
+  });
+  const history = useExamHistory(enrollments[0]?.enrollment_id ?? '', {
+    query: { enabled: !!card?.official && !!enrollments[0], retry: false },
+  });
+  const canAlerts = useAuthStore((state) => state.permissions.has('alert:read'));
   if (isPending) return <Loading label="Đang tải phiếu thí sinh..." />;
   if (!card) return null;
   const s = card.student;
@@ -75,6 +111,9 @@ export function CandidateCardView({
   const official = card.official?.entries ?? [];
   const finance = card.finance;
   const warnings = card.warnings ?? [];
+  const progressOf = new Map(training.map((t, index) => [t.enrollment_id, progressRows(progress[index]?.data?.data?.domains)]));
+  const latest = official[0];
+  const outlook = history.data?.data ? latestOfficial(history.data.data)?.outlook : undefined;
 
   const print = () => {
     if (!s) return;
@@ -114,7 +153,7 @@ export function CandidateCardView({
       pages.push(
         printTableHtml({
           title: 'III. Tiến độ đào tạo',
-          headers: ['Khoá', 'Hạng', 'Cơ sở', 'Đối tác', 'Bước', 'Số CC'],
+          headers: ['Khoá', 'Hạng', 'Cơ sở', 'Nhà đầu tư', 'Bước', 'Số CC'],
           rows: training.map((t) => [
             `${t.course_code ?? ''} ${t.course_name ?? ''}`.trim(),
             t.license_class ?? '—',
@@ -123,6 +162,17 @@ export function CandidateCardView({
             workflowStepLabel(t.workflow_step),
             t.cert_no ?? '—',
           ]),
+        }),
+      );
+    }
+    for (const t of training) {
+      const rows = progressOf.get(t.enrollment_id) ?? [];
+      if (!rows.length) continue;
+      pages.push(
+        printTableHtml({
+          title: `Tiến độ so với định mức: ${t.course_name ?? t.course_code ?? ''}`,
+          headers: PROGRESS_HEADERS,
+          rows: rows.map((r) => [r.label, r.actual, r.required, r.met ? 'Đủ' : 'Chưa đủ']),
         }),
       );
     }
@@ -167,8 +217,8 @@ export function CandidateCardView({
       pages.push(
         printTableHtml({
           title: 'VII. Cảnh báo',
-          headers: ['Mã', 'Nội dung'],
-          rows: warnings.map((w) => [w.code, w.message]),
+          headers: ['Nội dung'],
+          rows: warnings.map((w) => [w.message]),
         }),
       );
     }
@@ -182,10 +232,10 @@ export function CandidateCardView({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="text-base font-semibold">
-              Phiếu thí sinh — {s?.full_name ?? '—'}
+              PHIẾU THEO DÕI THÍ SINH — {s?.full_name ?? '—'}
             </h2>
             <p className="text-xs text-muted-foreground">
-              {s?.code} · {CANDIDATE_SOURCES[s?.source ?? ''] ?? s?.source}
+              {[s?.code, CANDIDATE_SOURCES[s?.source ?? ''], training[0] && workflowStepLabel(training[0].workflow_step)].filter(Boolean).join(' · ')}
             </p>
           </div>
           {card.print_allowed && (
@@ -230,7 +280,7 @@ export function CandidateCardView({
               {docs.total} loại · {docs.with_file} có tệp · {docs.with_paper} có bản giấy
             </span>
           </h3>
-          <ul className="grid gap-1 text-sm sm:grid-cols-2">
+          <ul className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
             {(docs.items ?? []).map((d, i) => (
               <li key={i} className="flex items-center justify-between gap-2 border-b py-1">
                 <span>{d.title}</span>
@@ -251,7 +301,7 @@ export function CandidateCardView({
             <table className="w-full text-left text-sm">
               <thead className="bg-muted">
                 <tr>
-                  {['Khoá học', 'Hạng', 'Cơ sở', 'Đối tác xe', 'Bước', 'Số CC'].map((h) => (
+                  {['Khoá học', 'Hạng', 'Cơ sở', 'Nhà đầu tư', 'Bước', 'Số chứng chỉ'].map((h) => (
                     <th key={h} className="whitespace-nowrap p-2">
                       {h}
                     </th>
@@ -278,6 +328,29 @@ export function CandidateCardView({
         ) : (
           <p className="text-sm text-muted-foreground">Chưa có ghi danh.</p>
         )}
+        {training.map((t) => {
+          const rows = progressOf.get(t.enrollment_id) ?? [];
+          return rows.length ? (
+            <div key={t.enrollment_id} className="mt-3 overflow-x-auto">
+              {training.length > 1 && <p className="mb-1 text-sm font-medium">{t.course_name ?? t.course_code}</p>}
+              <table className="w-full text-left text-sm">
+                <thead className="bg-muted">
+                  <tr>{PROGRESS_HEADERS.map((label) => <th key={label} className="p-2">{label}</th>)}</tr>
+                </thead>
+                <tbody>
+                  {rows.map((r) => (
+                    <tr key={r.key} className="border-t">
+                      <td className="p-2">{r.label}</td>
+                      <td className="p-2">{r.actual}</td>
+                      <td className="p-2">{r.required}</td>
+                      <td className="p-2"><StatusBadge label={r.met ? 'Đủ' : 'Chưa đủ'} tone={r.met ? 'good' : 'warn'} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null;
+        })}
       </section>
 
       {[
@@ -342,6 +415,12 @@ export function CandidateCardView({
           ) : (
             <p className="text-sm text-muted-foreground">Chưa có dữ liệu.</p>
           )}
+          {rows === official && latest && outlook && (
+            <p className="mt-3 text-sm">
+              Còn phải thi: <b>{outlook.parts_remaining.length ? outlook.parts_remaining.map(partLabel).join(', ') : 'Không'}</b>
+              {Object.entries(outlook.retained_until).map(([part, until]) => ` · ${partLabel(part)} bảo lưu đến hết ngày ${fmtDate(until)}`)}
+            </p>
+          )}
         </section>
       ))}
 
@@ -390,19 +469,16 @@ export function CandidateCardView({
         </section>
       )}
 
-      {warnings.length > 0 && (
-        <section className={panel}>
-          <h3 className="mb-3 text-sm font-semibold">VII. Cảnh báo</h3>
-          <ul className="space-y-1 text-sm">
-            {warnings.map((w, i) => (
-              <li key={i} className="flex items-center gap-2">
-                <StatusBadge label={w.code} tone="warn" />
-                <span>{w.message}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <section className={panel}>
+        <h3 className="mb-3 text-sm font-semibold">VII. Cảnh báo</h3>
+        {warnings.map((w) => (
+          <p key={w.code} className="flex items-center gap-2 py-1 text-sm">
+            <StatusBadge label="Chú ý" tone="warn" /> {w.message}
+          </p>
+        ))}
+        {canAlerts && s?.student_id ? <StudentAlertsCard studentId={s.student_id} />
+          : !warnings.length && <p className="text-sm text-muted-foreground">Không có.</p>}
+      </section>
     </div>
   );
 }
