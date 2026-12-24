@@ -471,9 +471,10 @@ export function splitFeaturedAndExtraPrograms(programs: readonly AdmissionProgra
 }
 
 export function mapApiCoursesToIntakes(
-  courses: readonly ApiPublicCatalogCourse[] = [],
+  courses?: readonly ApiPublicCatalogCourse[] | null,
 ): AdmissionIntake[] {
-  return courses.map((c) => ({
+  // Không có khóa nào đang tuyển thì máy chủ có thể trả null.
+  return (courses ?? []).map((c) => ({
     id: c.id,
     campus: c.campus_code || '',
     licenseClass: c.license_class,

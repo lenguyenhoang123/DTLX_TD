@@ -3,6 +3,7 @@ import {
   allowedExistingLicenses,
   existingLicenseHint,
   findApplicationForLookup,
+  mapApiCoursesToIntakes,
   parseCccdQrPayload,
   programsForCampus,
   upgradeSafeYears,
@@ -217,4 +218,9 @@ describe('admissions route & domain rules', () => {
     expect(programsForCampus('TA', programs, campuses).map((p) => p.id)).toEqual(['B', 'C1', 'D']);
     expect(programsForCampus('BL', programs, campuses).map((p) => p.id)).toEqual(['B', 'C1']);
   });
+});
+
+it('không có khóa nào đang tuyển (null) thì trả danh sách rỗng, không làm sập trang đăng nhập', () => {
+  expect(mapApiCoursesToIntakes(null)).toEqual([]);
+  expect(mapApiCoursesToIntakes(undefined)).toEqual([]);
 });
