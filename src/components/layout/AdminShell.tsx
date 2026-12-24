@@ -208,7 +208,7 @@ export function AdminShell({
           {!actions && identity && <span className="ops-user-chip" title={identity.name}>{identity.role}</span>}
           {actions}
           {!preview && signOut && (
-            <Button asChild variant="outline">
+            <Button asChild variant="outline" className="shrink-0 whitespace-nowrap">
               <Link to={appRoutes.changePassword}>Đổi mật khẩu</Link>
             </Button>
           )}
