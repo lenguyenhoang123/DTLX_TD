@@ -1,13 +1,15 @@
 import { useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Check, Plus, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { Tabs } from '@/components/ui/premium-controls';
 import { Field, Input, Select } from '@/components/shared/Field';
 import { FormDialog } from '@/components/shared/FormDialog';
 import { FinanceRejectionDialog } from '../FinanceRejectionDialog';
-import { FinanceRejectionDetails } from '../FinanceRejectionDetails';
 import { ServerTable, type ServerColumn } from '@/components/shared/ServerTable';
 import { useServerList } from '@/hooks/use-server-list';
+import { useDeepLinkParam } from '@/hooks/use-deep-link';
 import { hasPermission } from '@/auth/permissions';
 import { useAuthStore } from '@/stores/auth';
 import { queryClient } from '@/lib/query-client';
@@ -23,7 +25,9 @@ import { uploadVoucherProof, useApprovalPreview, useApproveVoucher, useAttachVou
 import type { ListVouchers200DataItem as VoucherView, ListVouchersParams } from '@/api/models';
 type ListVouchersDirection = NonNullable<ListVouchersParams['direction']>;
 type CreateVoucherRequestPaymentMethod = string;
-import { VOUCHER_CATEGORIES, VOUCHER_STATUS } from '@/components/features/admin/finance/vouchers/voucher-meta';
+import { VOUCHER_CATEGORIES, VOUCHER_FORM_NOTE, VOUCHER_STATUS, voucherCategoryLabel, voucherCreateBody } from '@/components/features/admin/finance/vouchers/voucher-meta';
+import { useAllCourses, useAllInvestors } from '@/components/features/admin/finance/vouchers/voucher-lookups';
+import { approverRuleText, pendingRuleText } from '@/components/features/admin/finance/approval-rule';
 import { TIER_APPROVE_LABEL } from '@/components/features/admin/finance/invoices/invoice-meta';
 
 const TIER_BADGE: Record<string, string> = {
@@ -32,9 +36,20 @@ const TIER_BADGE: Record<string, string> = {
   OWNER: 'Cần CSH duyệt',
 };
 
-export function VouchersPage({approvalOnly = false}: {approvalOnly?: boolean}) {
+const TIER_NAME: Record<string, string> = {
+  DIRECTOR: 'Giám đốc Trung tâm',
+  PRINCIPAL: 'Hiệu trưởng',
+  OWNER: 'Chủ sở hữu',
+};
+
+type VoucherTab = 'create' | 'approval';
+
+export function VouchersPage({ approvalOnly = false }: { approvalOnly?: boolean }) {
   const perms = useAuthStore((s) => s.permissions);
   const canWrite = hasPermission(perms, 'finance:write');
+  // C-42: Duyệt chi là một tab cho mọi vai trò xem được; ai vào thẳng
+  // Duyệt chi (approvalOnly) thì giữ tab đó làm mặc định.
+  const [tab, setTab] = useState<VoucherTab>(approvalOnly ? 'approval' : 'create');
 
   const list = useServerList<{
     direction?: ListVouchersDirection;
@@ -44,7 +59,17 @@ export function VouchersPage({approvalOnly = false}: {approvalOnly?: boolean}) {
     to?: string;
   }>({ perPage: 10, sort: 'created_at', order: 'desc' });
 
-  const q = useListVouchers(approvalOnly ? {...list.params,direction:'OUT'} : list.params);
+  const approvalMode = tab === 'approval';
+  const q = useListVouchers(
+    approvalMode ? { ...list.params, direction: 'OUT', for_approval: true } : list.params,
+  );
+  // C-43: hai ngưỡng duyệt đọc từ cấu hình hạn mức, cùng cách Sổ thu chi.
+  const preview = useApprovalPreview(
+    { amount: '1' },
+    { query: { enabled: approvalMode, retry: false } },
+  );
+  const approvalHint = [pendingRuleText(preview.data?.data), approverRuleText(preview.data?.data)].filter(Boolean).join(' ');
+
   const create = useCreateVoucher();
   const approve = useApproveVoucher();
   const reject = useRejectVoucher();
@@ -65,12 +90,42 @@ export function VouchersPage({approvalOnly = false}: {approvalOnly?: boolean}) {
   const [method, setMethod] = useState<CreateVoucherRequestPaymentMethod>('TRANSFER');
   const [paidBy, setPaidBy] = useState('');
   const [desc, setDesc] = useState('');
+  const [collected, setCollected] = useState(true);
+  const [investorId, setInvestorId] = useState('');
+  const [courseId, setCourseId] = useState('');
   const [payNow, setPayNow] = useState(false);
   const [proof, setProof] = useState<File | null>(null);
   const [proofBusy, setProofBusy] = useState(false);
 
+  const canInvestorRead = hasPermission(perms, 'investor:read');
+  const canCourseRead = hasPermission(perms, 'course:read');
+  // Liên kết sang các trang lập khoản khác, chỉ hiện khi có quyền đọc.
+  const feeLinks = [
+    hasPermission(perms, 'finance:read') ? { to: '/payroll', label: 'Lương' } : null,
+    hasPermission(perms, 'exam:read') ? { to: '/candidates', label: 'Lệ phí thi' } : null,
+    hasPermission(perms, 'submission:read') ? { to: '/submissions', label: 'Phiếu nộp hồ sơ' } : null,
+  ].filter((link): link is { to: string; label: string } => link !== null);
+  // Tải hết trang khi mở form, chỉ khi vai trò được đọc danh mục tương ứng.
+  const investors = useAllInvestors(openNew && canInvestorRead).data?.data ?? [];
+  const courses = useAllCourses(openNew && canCourseRead).data?.data ?? [];
+
+  useDeepLinkParam('approval_status', (value) => {
+    setTab('approval');
+    if (value === 'PENDING') list.setFilter('status', 'PENDING');
+  });
+
+  useDeepLinkParam('new', (direction) => {
+    if (!canWrite || (direction !== 'IN' && direction !== 'OUT')) return;
+    setTab('create');
+    setDir(direction);
+    setCat(direction === 'OUT' ? 'UTILITIES' : 'OTHER_INCOME');
+    setProof(null);
+    setOpenNew(true);
+  });
+
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ['/api/v1/finance/vouchers'] });
+    void queryClient.invalidateQueries({ queryKey: ['/api/v1/finance/transactions'] });
     void queryClient.invalidateQueries({ queryKey: ['/api/v1/finance/budgets'] });
     void queryClient.invalidateQueries({ queryKey: ['/api/v1/finance/period-report'] });
   };
@@ -81,9 +136,9 @@ export function VouchersPage({approvalOnly = false}: {approvalOnly?: boolean}) {
   const columns: ServerColumn<VoucherView>[] = [
     {
       id: 'date',
-      header: approvalOnly ? 'Ngày' : 'Thời gian',
+      header: approvalMode ? 'Ngày' : 'Thời gian',
       sortKey: 'created_at',
-      cell: (r) => <span className="whitespace-nowrap">{r.voucher_date || fmtDateTime(r.created_at)}</span>,
+      cell: (r) => <span className="whitespace-nowrap">{r.voucher_date ? fmtDate(r.voucher_date) : fmtDateTime(r.created_at)}</span>,
     },
     {
       id: 'dir',
@@ -97,18 +152,22 @@ export function VouchersPage({approvalOnly = false}: {approvalOnly?: boolean}) {
     },
     {
       id: 'cat',
-      header: approvalOnly ? 'Khoản chi' : 'Danh mục',
-      cell: (r) => VOUCHER_CATEGORIES[r.category]?.label ?? r.category,
+      header: approvalMode ? 'Khoản chi' : 'Danh mục',
+      cell: (r) => voucherCategoryLabel(r.category),
     },
     {
       id: 'desc',
-      header: approvalOnly ? 'Đối tượng, ghi chú' : 'Số CT / Nội dung',
+      header: approvalMode ? 'Đối tượng, ghi chú' : 'Số CT / Nội dung',
       cell: (r) => (
         <div>
           {r.voucher_no && <p className="text-xs font-semibold">{r.voucher_no}</p>}
           <p className="text-sm">{r.description || '—'}</p>
           {r.counterparty && <p className="text-xs text-muted-foreground">{r.counterparty}</p>}
-          {r.approval_status === 'REJECTED' && <FinanceRejectionDetails transaction={r} />}
+          {(r.investor_name || r.course_code) && (
+            <p className="text-xs text-muted-foreground">
+              {[r.investor_name, r.course_code].filter(Boolean).join(' · ')}
+            </p>
+          )}
         </div>
       ),
     },
@@ -125,7 +184,7 @@ export function VouchersPage({approvalOnly = false}: {approvalOnly?: boolean}) {
     },
     {
       id: 'status',
-      header: approvalOnly ? 'Tình trạng' : 'Trạng thái',
+      header: approvalMode ? 'Tình trạng' : 'Trạng thái',
       cell: (r) => {
         const isFullyDisbursed =
           r.direction === 'OUT' &&
@@ -148,7 +207,7 @@ export function VouchersPage({approvalOnly = false}: {approvalOnly?: boolean}) {
         return (
           <div className="flex flex-col items-start gap-1">
             <StatusBadge label={st.label} tone={st.tone} />
-            {r.approval_status === 'PENDING' && r.required_tier && (
+            {!approvalMode && r.approval_status === 'PENDING' && r.required_tier && (
               <StatusBadge
                 label={TIER_BADGE[r.required_tier] ?? 'Chờ duyệt'}
                 tone={
@@ -158,6 +217,7 @@ export function VouchersPage({approvalOnly = false}: {approvalOnly?: boolean}) {
                 }
               />
             )}
+            <VoucherDecisionNote row={r} />
           </div>
         );
       },
@@ -196,7 +256,7 @@ export function VouchersPage({approvalOnly = false}: {approvalOnly?: boolean}) {
               <X size={14} /> Không duyệt
             </Button>
           )}
-          {!approvalOnly && r.can_pay && (
+          {!approvalMode && r.can_pay && (
             <Button variant="outline" size="sm" onClick={() => setPaying(r)}>
               Thực chi
             </Button>
@@ -211,7 +271,7 @@ export function VouchersPage({approvalOnly = false}: {approvalOnly?: boolean}) {
 
   const approvalColumns: ServerColumn<VoucherView>[] = [
     ...columns.filter(c=>['date','cat','desc','amt'].includes(c.id)),
-    {id:'tier',header:'Cấp duyệt',cell:r=>r.required_tier ? (TIER_BADGE[r.required_tier]??'Chờ duyệt') : '—'},
+    {id:'tier',header:'Cấp duyệt',cell:r=>r.required_tier ? (TIER_NAME[r.required_tier]??'—') : '—'},
     ...columns.filter(c=>['status','act'].includes(c.id)),
   ];
 
@@ -230,18 +290,21 @@ export function VouchersPage({approvalOnly = false}: {approvalOnly?: boolean}) {
       return;
     }
     try {
-      const created = await create.mutateAsync({ data: {
+      const created = await create.mutateAsync({ data: voucherCreateBody({
         direction: dir,
         category: cat,
-        voucher_no: vNo.trim() || undefined,
-        voucher_date: vDate || undefined,
-        counterparty: counterparty.trim() || undefined,
+        voucherNo: vNo,
+        voucherDate: vDate,
+        counterparty,
         amount: n,
-        payment_method: method,
-        paid_by: paidBy.trim() || undefined,
-        description: desc.trim(),
-        pay_immediately: payNow,
-      } });
+        paymentMethod: method,
+        paidBy,
+        description: desc,
+        investorId,
+        courseId,
+        collected,
+        payImmediately: payNow,
+      }) });
       const voucher = created.data;
       const paymentCount = (
         (voucher?.details as { payments?: unknown[] } | undefined)?.payments ?? []
@@ -274,6 +337,9 @@ export function VouchersPage({approvalOnly = false}: {approvalOnly?: boolean}) {
       setDesc('');
       setVNo('');
       setCounterparty('');
+      setInvestorId('');
+      setCourseId('');
+      setCollected(true);
       setProof(null);
       invalidate();
     } catch (e) {
@@ -285,16 +351,19 @@ export function VouchersPage({approvalOnly = false}: {approvalOnly?: boolean}) {
     <section className="space-y-4">
       <header className="ops-page-heading">
         <div>
-          <h1 className="text-2xl font-semibold">{approvalOnly ? 'Duyệt chi' : 'Thu – chi vận hành'}</h1>
+          <h1 className="text-2xl font-semibold">{approvalMode ? 'Duyệt chi' : 'Thu – chi vận hành'}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {approvalOnly ? 'Xem khoản chi và phê duyệt theo thẩm quyền. Kế toán chỉ thực chi sau khi được duyệt.' : 'Quản lý các khoản thu, chi vận hành trung tâm theo quy trình phê duyệt hạn mức.'}
+            {approvalMode ? 'Xem khoản chi và phê duyệt theo thẩm quyền. Kế toán chỉ thực chi sau khi được duyệt.' : 'Quản lý các khoản thu, chi vận hành trung tâm theo quy trình phê duyệt hạn mức.'}
           </p>
         </div>
-        {!approvalOnly && canWrite && (
+        {!approvalMode && canWrite && (
           <Button
             onClick={() => {
               setDir('OUT');
               setCat('UTILITIES');
+              setInvestorId('');
+              setCourseId('');
+              setCollected(true);
               setProof(null); setOpenNew(true);
             }}
           >
@@ -303,10 +372,29 @@ export function VouchersPage({approvalOnly = false}: {approvalOnly?: boolean}) {
         )}
       </header>
 
+      <Tabs
+        label="Chế độ phiếu"
+        value={tab}
+        onChange={(next) => {
+          setTab(next);
+          list.resetFilters();
+        }}
+        items={[
+          { value: 'create', label: 'Lập phiếu' },
+          { value: 'approval', label: 'Duyệt chi' },
+        ]}
+      />
+
+      {approvalMode && approvalHint && (
+        <p className="text-sm text-muted-foreground">
+          {approvalHint}
+        </p>
+      )}
+
       <ServerTable
         data={q.data?.data}
         meta={q.data?.meta}
-        columns={approvalOnly ? approvalColumns : columns}
+        columns={approvalMode ? approvalColumns : columns}
         rowKey={(r) => r.id}
         isPending={q.isPending}
         isError={q.isError}
@@ -317,7 +405,7 @@ export function VouchersPage({approvalOnly = false}: {approvalOnly?: boolean}) {
         searchPlaceholder="Tìm số chứng từ, nội dung, đối tác..."
         toolbar={
           <>
-            {!approvalOnly && <Select
+            {!approvalMode && <Select
               value={list.filters.direction ?? ''}
               onChange={(e) => list.setFilter('direction', (e.target.value || undefined) as ListVouchersDirection | undefined)}
             >
@@ -388,11 +476,52 @@ export function VouchersPage({approvalOnly = false}: {approvalOnly?: boolean}) {
                 ))}
             </Select>
           </Field>
+          <p className="text-xs text-muted-foreground sm:col-span-2">
+            {VOUCHER_FORM_NOTE}
+            {feeLinks.length > 0 && (
+              <>
+                :{' '}
+                {feeLinks.map((link, i) => (
+                  <span key={link.to}>
+                    {i > 0 && ' · '}
+                    <Link className="underline" to={link.to}>
+                      {link.label}
+                    </Link>
+                  </span>
+                ))}
+              </>
+            )}
+            .
+          </p>
           <Field label="Số chứng từ / hóa đơn">
             <Input value={vNo} onChange={(e) => setVNo(e.target.value)} placeholder="VD: PC-2026-01" />
           </Field>
           <Field label="Ngày chứng từ">
             <Input type="date" value={vDate} onChange={(e) => setVDate(e.target.value)} />
+          </Field>
+          <Field label="Nhà đầu tư">
+            <Select value={investorId} onChange={(e) => setInvestorId(e.target.value)}>
+              <option value="">—</option>
+              {investors.map((inv) =>
+                inv.id ? (
+                  <option key={inv.id} value={inv.id}>
+                    {inv.full_name || inv.code || 'Nhà đầu tư'}
+                  </option>
+                ) : null,
+              )}
+            </Select>
+          </Field>
+          <Field label="Khoá">
+            <Select value={courseId} onChange={(e) => setCourseId(e.target.value)}>
+              <option value="">—</option>
+              {courses.map((course) =>
+                course.id ? (
+                  <option key={course.id} value={course.id}>
+                    {[course.code, course.name].filter(Boolean).join(' · ') || 'Khoá học'}
+                  </option>
+                ) : null,
+              )}
+            </Select>
           </Field>
           <Field label="Số tiền (VNĐ)" required>
             <Input
@@ -404,6 +533,17 @@ export function VouchersPage({approvalOnly = false}: {approvalOnly?: boolean}) {
             />
             {dir === 'OUT' && <ApprovalTierHint amount={amount} />}
           </Field>
+          {dir === 'IN' && (
+            <Field label="Trạng thái">
+              <Select
+                value={collected ? '1' : '0'}
+                onChange={(e) => setCollected(e.target.value === '1')}
+              >
+                <option value="1">Đã thu</option>
+                <option value="0">Chưa thu</option>
+              </Select>
+            </Field>
+          )}
           <Field label="Phương thức">
             <Select value={method} onChange={(e) => setMethod(e.target.value as CreateVoucherRequestPaymentMethod)}>
               {Object.entries(PAYMENT_METHODS).map(([k, v]) => (
@@ -413,17 +553,17 @@ export function VouchersPage({approvalOnly = false}: {approvalOnly?: boolean}) {
               ))}
             </Select>
           </Field>
-          <Field label="Đơn vị nhận / nộp">
+          <Field label="Đối tượng khác">
             <Input
               value={counterparty}
               onChange={(e) => setCounterparty(e.target.value)}
-              placeholder="VD: Điện lực / Nhà cung cấp"
+              placeholder="Người nộp, nhà cung cấp…"
             />
           </Field>
           <Field label="Người thực hiện">
             <Input value={paidBy} onChange={(e) => setPaidBy(e.target.value)} />
           </Field>
-          <Field label="Nội dung chi tiết" required className="sm:col-span-2">
+          <Field label="Ghi chú / nội dung" required className="sm:col-span-2">
             <Input
               value={desc}
               onChange={(e) => setDesc(e.target.value)}
@@ -520,6 +660,22 @@ export function VouchersPage({approvalOnly = false}: {approvalOnly?: boolean}) {
         </div>
       </FormDialog>
     </section>
+  );
+}
+
+/** C-44: tên người duyệt / từ chối dưới trạng thái; thiếu tên thì bỏ dòng. */
+function VoucherDecisionNote({ row }: { row: VoucherView }) {
+  const rejected = row.approval_status === 'REJECTED';
+  const name = rejected ? row.rejected_by_name : row.approved_by_name;
+  if (!name) return null;
+  const rawReason = row.details?.reject_reason;
+  const reason = typeof rawReason === 'string' ? rawReason.trim() : '';
+  return (
+    <span className="text-xs text-muted-foreground">
+      {rejected
+        ? `Từ chối: ${name}${reason ? ` · ${reason}` : ''}`
+        : `Người duyệt: ${name}${row.approved_at ? ` · ${fmtDate(row.approved_at)}` : ''}`}
+    </span>
   );
 }
 

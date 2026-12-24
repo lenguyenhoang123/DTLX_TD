@@ -21,7 +21,6 @@ import {
   hasPermission,
   isAggregateOnlyRole,
   isReadOnlyRole,
-  isOrgLevelRole,
   routeAccessibleForRole,
   unavailableHtmlPage,
   resolvePermissions,
@@ -146,11 +145,6 @@ const FinanceAlertsPage = lazy(() =>
     default: m.FinanceAlertsPage,
   })),
 );
-const FinanceOverviewPage = lazy(() =>
-  import('@/components/features/admin/FinancePages').then((m) => ({
-    default: m.FinanceOverviewPage,
-  })),
-);
 const OverviewPage = lazy(() =>
   import('@/components/features/admin/FinancePages').then((m) => ({
     default: m.OverviewPage,
@@ -181,19 +175,14 @@ const BudgetsPage = lazy(() =>
     default: m.BudgetsPage,
   })),
 );
-const SchoolFinanceOverviewPage = lazy(() =>
-  import('@/components/features/admin/finance/reports/SchoolFinancePages').then((m) => ({
-    default: m.SchoolFinanceOverviewPage,
+const FinanceOverviewPage = lazy(() =>
+  import('@/components/features/admin/finance/overview/FinanceOverviewPage').then((m) => ({
+    default: m.FinanceOverviewPage,
   })),
 );
 const SchoolFinanceReportPage = lazy(() =>
   import('@/components/features/admin/finance/reports/SchoolFinancePages').then((m) => ({
     default: m.SchoolFinanceReportPage,
-  })),
-);
-const FinanceReportsPage = lazy(() =>
-  import('@/components/features/admin/FinanceExtendedPages').then((m) => ({
-    default: m.FinanceReportsPage,
   })),
 );
 const DataHubPage = lazy(() => import('@/components/features/admin/DataHubPage'));
@@ -837,7 +826,7 @@ export default function TrainingAdmin({
       // School-aggregate (HĐ trường): trung tâm của tôi → tổng quan
       // tài chính trường. Capability = aggregate-only scope flag.
       menuModel === 'SCHOOL_ATTACHED' && isAggregateOnlyRole(user?.role) ? (
-        <SchoolFinanceOverviewPage />
+        <FinanceOverviewPage path={path} />
       ) : (
         <MyCenterPage />
       )
@@ -875,54 +864,27 @@ export default function TrainingAdmin({
     ),
     // Trang chỉ có bản API thật — demo không có dữ liệu mock tương
     // ứng nên hiển thị placeholder thay vì gọi API thật.
-    finance: pageIsReal ? (
-      // Role cấp trường (org_level) có thẩm quyền duyệt
-      // (finance:approve — Hiệu trưởng baseline): trang Tổng quan
-      // → bản tài chính cấp trường.
-      menuModel === 'SCHOOL_ATTACHED' &&
-        isOrgLevelRole(user?.role) &&
-        permissions.has('finance:approve') ? (
-        <SchoolFinanceOverviewPage />
-      ) : (
-        <FinanceOverviewPage path={path} />
-      )
-    ) : (
-      apiOnly
-    ),
+    finance: pageIsReal ? <FinanceOverviewPage path={path} /> : apiOnly,
     submissions: <SubmissionsPage />,
     expenses: <InvoicesPage />,
     vouchers: pageIsReal ? (
       <VouchersPage
-        approvalOnly={
-          // Role cấp trường có thẩm quyền duyệt chỉ xem hàng chờ
-          // phê duyệt (execs không nhập chứng từ hộ trung tâm).
-          menuModel === 'SCHOOL_ATTACHED' &&
-          isOrgLevelRole(user?.role) &&
-          permissions.has('finance:approve')
-        }
+        // C-42: người có thẩm quyền duyệt vào thẳng tab Duyệt chi;
+        // các vai trò khác vẫn có tab này trong trang.
+        approvalOnly={permissions.has('finance:approve')}
       />
     ) : (
       apiOnly
     ),
     payroll: pageIsReal ? <PayrollPage /> : apiOnly,
     budgets: pageIsReal ? <BudgetsPage /> : apiOnly,
-    'finance-reports': pageIsReal ? (
-      // HĐ trường (aggregate) hoặc role cấp trường có report:approve
-      // (Hiệu trưởng ký BC gửi Sở) → báo cáo tài chính cấp trường.
-      menuModel === 'SCHOOL_ATTACHED' &&
-      (isAggregateOnlyRole(user?.role) ||
-        (isOrgLevelRole(user?.role) &&
-          permissions.has('report:approve'))) ? (
-        <SchoolFinanceReportPage />
-      ) : (
-        <FinanceReportsPage />
-      )
-    ) : (
-      apiOnly
-    ),
+    'finance-reports': pageIsReal ? <SchoolFinanceReportPage /> : apiOnly,
     'data-hub': pageIsReal ? <DataHubPage /> : apiOnly,
     transactions: pageIsReal ? (
-      <TransactionsPage />
+      <TransactionsPage
+        voucherPath={pageAccessible('vouchers') ? path('vouchers') : undefined}
+        submissionPath={pageAccessible('submissions') ? path('submissions') : undefined}
+      />
     ) : (
       apiOnly
     ),
