@@ -5,9 +5,12 @@ import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/shared/Field';
 import { Loading } from '@/components/shared/Feedback';
 import { toApiError } from '@/lib/api-error';
+import { useIfMatchHeader } from '@/lib/if-match';
+import { queryClient } from '@/lib/query-client';
 import { getErrorMessage } from '@/utils/error';
-import { useGetSetting, useUpsertSetting } from '@/api/endpoints/settings/settings';
+import { getGetSettingQueryKey, useGetSetting, useUpsertSetting } from '@/api/endpoints/settings/settings';
 import { type JsonMap, type FormProps } from '@/components/features/admin/settings/settings-meta';
+import { canCreateSetting } from '@/components/features/admin/settings/setting-write';
 import { FormFooter } from '@/components/features/admin/settings/forms/FormFooter';
 import {
   buildFees, COMBO_FEES, comboLabel, COMBOS, configuredSlipClasses, feeCells, MAIN_FEES, newFeeCode, otherFees,
@@ -20,13 +23,22 @@ const asMap = (v: unknown): JsonMap => (v && typeof v === 'object' && !Array.isA
 /** Mã tập sân và vài mã lệ phí được trỏ trong exam.config nên phải đọc xong mới dựng bảng. */
 export function FeeScheduleForm(props: FormProps) {
   const exam = useGetSetting('exam.config', { query: { retry: false } });
-  if (exam.isPending) return <Loading label="Đang tải biểu phí..." />;
-  if (exam.isError && toApiError(exam.error).status !== 404)
+  if (!exam.isFetchedAfterMount) return <Loading label="Đang tải biểu phí..." />;
+  const refreshError = exam.isError && toApiError(exam.error).status !== 404;
+  if (refreshError && !exam.data)
     return <p role="alert" className="text-sm text-destructive">{getErrorMessage(exam.error)}</p>;
-  return <FeeTables {...props} exam={asMap(exam.data?.data?.value)} />;
+  return (
+    <>
+      {refreshError && <p role="alert" className="mb-2 text-sm text-destructive">{getErrorMessage(exam.error)}</p>}
+      <FeeTables {...props} exam={asMap(exam.data?.data?.value)} examRow={exam.data?.data} />
+    </>
+  );
 }
 
-function FeeTables({ initial, onSave, pending, canManage, exam }: FormProps & { exam: JsonMap }) {
+function FeeTables({ initial, onSave, pending, canManage, exam, examRow }: FormProps & {
+  exam: JsonMap;
+  examRow?: { id?: string; version?: number };
+}) {
   const configured = useMemo(() => configuredSlipClasses(initial), [initial]);
   const classes = useSettingClasses(configured);
   const feeCodes = asMap(exam.fee_codes);
@@ -35,7 +47,8 @@ function FeeTables({ initial, onSave, pending, canManage, exam }: FormProps & { 
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [others, setOthers] = useState(() => otherFees(initial, cells));
   const [err, setErr] = useState('');
-  const upsert = useUpsertSetting();
+  const examMatch = useIfMatchHeader('settings', examRow?.id, examRow?.version);
+  const upsert = useUpsertSetting({ request: { headers: examMatch.header } });
 
   const input = (key: string, label?: string) => (
     <Input
@@ -56,10 +69,13 @@ function FeeTables({ initial, onSave, pending, canManage, exam }: FormProps & { 
     if (YARD_CODE in next.value && !feeCodes.yard) {
       // Máy chủ chỉ tính tiền giờ tập khi exam.config trỏ tới mã này.
       try {
-        await upsert.mutateAsync({
+        if (!examMatch.header && !(await canCreateSetting('exam.config', 'Cấu hình kỳ thi'))) return;
+        const response = await upsert.mutateAsync({
           key: 'exam.config',
           data: { value: { ...exam, passing_scores: exam.passing_scores ?? {}, fee_codes: { ...feeCodes, yard: YARD_CODE } } },
         });
+        examMatch.adopt(response.data?.version, response.data?.id);
+        void queryClient.invalidateQueries({ queryKey: getGetSettingQueryKey('exam.config') });
       } catch (error) {
         toast.error(getErrorMessage(error));
         return;

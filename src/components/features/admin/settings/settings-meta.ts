@@ -1,4 +1,5 @@
 import { type SettingKey } from '@/api/models';
+import type { IfMatchState } from '@/lib/if-match';
 
 export const panel = 'rounded-lg border bg-card p-4 sm:p-5';
 
@@ -112,6 +113,8 @@ export function programSettingKeys(value: JsonMap): string[] {
 // ---------- Per-key typed editors ----------
 
 export interface FormProps {
+  /** Khoá chống lưu đè của mục đang sửa, cho form tự gọi API ngoài onSave. */
+  ifMatch?: IfMatchState;
   initial: JsonMap;
   onSave: (value: JsonMap) => void;
   pending: boolean;
