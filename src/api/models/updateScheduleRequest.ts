@@ -13,9 +13,13 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 
  * OpenAPI spec version: 1.0.0
  */
+import type { UpdateScheduleRequestScheduleType } from './updateScheduleRequestScheduleType';
 import type { UpdateScheduleRequestMeta } from './updateScheduleRequestMeta';
 
 export interface UpdateScheduleRequest {
+  schedule_type?: UpdateScheduleRequestScheduleType;
+  course_id?: string;
+  clear_course?: boolean;
   vehicle_id?: string;
   clear_vehicle?: boolean;
   instructor_id?: string;
@@ -23,5 +27,11 @@ export interface UpdateScheduleRequest {
   start_at?: string;
   end_at?: string;
   clear_end_at?: boolean;
+  /** @maxLength 200 */
+  location?: string;
+  /** @maxLength 500 */
+  content?: string;
+  /** Vẫn lưu khi trùng lịch. */
+  force?: boolean;
   meta?: UpdateScheduleRequestMeta;
 }

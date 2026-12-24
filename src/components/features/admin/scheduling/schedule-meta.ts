@@ -1,7 +1,7 @@
-import { ScheduleScheduleType, type Enrollment, type CourseProgramSnapshot, type Schedule } from '@/api/models';
+import { ScheduleScheduleType, type Schedule } from '@/api/models';
 
 // CN-D03 — 8 loại buổi của thời khoá biểu, theo thứ tự trong đặc tả.
-export const SCHEDULE_TYPE_LABELS: Record<ScheduleScheduleType, string> = {
+export const SCHEDULE_TYPE_LABELS = {
   THEORY: 'Lý thuyết',
   PRACTICE_YARD: 'Thực hành sa hình',
   DAT: 'Đường trường',
@@ -10,74 +10,54 @@ export const SCHEDULE_TYPE_LABELS: Record<ScheduleScheduleType, string> = {
   REVIEW: 'Ôn tập',
   GRADUATION_TEST: 'Kiểm tra tốt nghiệp',
   OTHER: 'Khác',
-};
+} as const satisfies Record<ScheduleScheduleType, string>;
 
-export const SCHEDULE_TYPES = Object.values(ScheduleScheduleType);
+export const SCHEDULE_TYPES = Object.keys(SCHEDULE_TYPE_LABELS) as ScheduleScheduleType[];
 
-// Giờ tập sân (đặt sân có thu phí) cũng lưu là PRACTICE_YARD, đánh dấu
-// bằng meta.yard; tách riêng để không lẫn với buổi sa hình thường.
-export function scheduleTypeLabel(s: Pick<Schedule, 'schedule_type' | 'meta'>) {
-  if (s.schedule_type === 'PRACTICE_YARD' && s.meta && 'yard' in s.meta) return 'Giờ tập sân';
-  return (s.schedule_type && SCHEDULE_TYPE_LABELS[s.schedule_type]) || s.schedule_type || 'Khác';
+/** Màu theo loại lịch, đúng bảng màu của mẫu khách. */
+export const EVENT_COLORS = {
+  'Lý thuyết': '#2563EB',
+  'Thực hành sa hình': '#16A34A',
+  'Đường trường': '#D97706',
+  'Mô tô trong hình': '#DB2777',
+  Cabin: '#7C3AED',
+  'Ôn tập': '#0D9488',
+  'Kiểm tra tốt nghiệp': '#9333EA',
+  Khác: '#64748B',
+  DAT: '#0891B2',
+  'Giờ tập sân': '#EA580C',
+  'Sát hạch': '#DC2626',
+  'Khoá học': '#475569',
+} as const;
+export type EventKind = keyof typeof EVENT_COLORS;
+
+/**
+ * Giờ tập sân (đăng ký có thu phí) và lượt chạy DAT của đợt lịch dùng chung
+ * mã loại với buổi sa hình, buổi đường trường nên phải phân biệt thêm.
+ */
+export function scheduleTypeLabel(
+  s: Pick<Schedule, 'schedule_type' | 'meta' | 'plan_id'>,
+): EventKind {
+  if (s.meta && 'yard' in s.meta) return 'Giờ tập sân';
+  if (s.schedule_type === 'DAT' && (s.plan_id || s.meta?.generated)) return 'DAT';
+  return s.schedule_type ? (SCHEDULE_TYPE_LABELS[s.schedule_type] ?? 'Khác') : 'Khác';
 }
 
-export const panel = 'rounded-lg border bg-card p-4 sm:p-5';
+const VN = 'Asia/Ho_Chi_Minh';
+/** Ngày YYYY-MM-DD của một thời điểm, theo giờ Việt Nam. */
+export const vnDay = (value: string | number | Date) =>
+  new Date(value).toLocaleDateString('en-CA', { timeZone: VN });
+/** Giờ HH:mm của một thời điểm, theo giờ Việt Nam. */
+export const vnTime = (value?: string | null) =>
+  value
+    ? new Date(value).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: VN })
+    : '';
+export const vnInstant = (day: string, time: string) =>
+  new Date(`${day}T${time}+07:00`).toISOString();
 
-export function localDateTime(value?: string | null) {
-  if (!value) return '';
-  const d = new Date(value);
-  if (!Number.isFinite(d.getTime())) return '';
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+/** Cộng ngày trên chuỗi YYYY-MM-DD. */
+export function addDays(day: string, n: number): string {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
 }
-
-export function scheduleDateRange(from?: string, to?: string) {
-  return {
-    ...(from ? { from: new Date(from + 'T00:00:00').toISOString() } : {}),
-    ...(to ? { to: new Date(to + 'T23:59:59.999').toISOString() } : {}),
-  };
-}
-
-// Do not infer completion from a schedule. Require the course's saved
-// programme and recorded progress; backend still validates conflicts.
-
-export function canAddParticipant(e: Enrollment, snapshot: CourseProgramSnapshot | undefined, type: 'CABIN' | 'DAT') {
-  if (!e.id || !snapshot || (e.workflow_step !== 3 && e.workflow_step !== 4)) return false;
-  const progress = e.progress ?? {};
-  const value = (domain: string, key: string) => {
-    const record = progress[domain];
-    if (!record || typeof record !== 'object') return 0;
-    const v = (record as Record<string, unknown>)[key];
-    return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0;
-  };
-  const theory = snapshot.theory_hours;
-  if (typeof theory !== 'number' || !Number.isFinite(theory) || theory < 0 ||
-      value('theory', 'hours') < theory) return false;
-  const required = snapshot[type === 'CABIN' ? 'cabin_hours' : 'dat_km'];
-  return typeof required === 'number' && Number.isFinite(required) && required > 0 &&
-    value(type === 'CABIN' ? 'cabin' : 'dat', type === 'CABIN' ? 'hours' : 'km') < required;
-}
-
-export const PARTICIPANT_LABELS: Record<string, string> = {
-  REGISTERED: 'Đã xếp lịch',
-  ATTENDED: 'Đã tham gia',
-  ABSENT: 'Vắng',
-  CANCELLED: 'Đã huỷ',
-};
-
-export const PARTICIPANT_TONES: Record<string, 'good' | 'warn' | 'bad' | 'muted'> = {
-  REGISTERED: 'warn',
-  ATTENDED: 'good',
-  ABSENT: 'bad',
-  CANCELLED: 'muted',
-};
-
-export type Filters = {
-  course_id?: string;
-  instructor_id?: string;
-  vehicle_id?: string;
-  from?: string;
-  to?: string;
-};
-
-// ---------- Plan generator (preview → confirm) ----------

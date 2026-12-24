@@ -1,13 +1,14 @@
 import { useState } from 'react';
-import { ArrowRight, Building2, GraduationCap, Handshake, Landmark, School, ShieldCheck } from 'lucide-react';
+import { Building2, GraduationCap, Handshake, Landmark, School, ShieldCheck } from 'lucide-react';
 import type { UserRole } from '@/api/models';
 import { ROLE_LABELS } from '@/auth/permissions';
+import { useAuthStore } from '@/stores/auth';
 import { appConfig } from '@/configs/base';
 import type { HtmlMenuModel } from '@/configs/html-fidelity';
 import { Button } from '@/components/ui/button';
 import type { Records } from '../training/domain';
 import type { DemoPerson } from '../training/preview-store';
-import { demoPeople, isDemoPersonRole, rolePickerGroups } from './role-picker-model';
+import { demoPeople, demoPersonLabel, isDemoPersonRole, rolePickerGroups } from './role-picker-model';
 import './role-picker.css';
 
 const groupIcons = {
@@ -29,20 +30,25 @@ export function RolePicker({
   onExit: () => void;
 }) {
   const groups = rolePickerGroups(model);
+  const username = useAuthStore((s) => s.user?.username);
   const [selection, setSelection] = useState<Partial<Record<UserRole, string>>>({});
-  const count = groups.reduce((total, { roles }) => total + roles.length, 0);
 
   return (
     <main className="role-picker" aria-labelledby="role-picker-title">
       <div className="role-picker-inner">
         <header className="role-picker-header">
           <img src={appConfig.logoUrl} alt="" width={36} height={36} />
-          <strong>Trung tâm Đào tạo lái xe</strong>
+          <div className="role-picker-brand">
+            <strong>Trung tâm Đào tạo lái xe</strong>
+            <small>{username ? `Đã đăng nhập: ${username}` : 'Xem thử không cần đăng nhập'}</small>
+          </div>
           <Button variant="outline" size="sm" onClick={onExit}>Đăng xuất</Button>
         </header>
         <div className="role-picker-heading">
-          <h1 id="role-picker-title">Chọn vai trò xem thử</h1>
-          <p>{count} vai trò</p>
+          <div>
+            <h1 id="role-picker-title">Chọn vai trò để xem thử</h1>
+            <p>Tài khoản quản trị tạm thời được xem phần mềm dưới mọi vai trò. Người dùng thật đăng nhập bằng tài khoản riêng và vào thẳng phần của mình.</p>
+          </div>
           <Button variant="outline" size="sm" onClick={onSample}>Nạp dữ liệu mẫu</Button>
         </div>
         <div className="role-picker-groups">
@@ -58,19 +64,13 @@ export function RolePicker({
                     const selected = people.find((person) => person.id === selection[role]);
                     return (
                       <article className="role-picker-card" key={role}>
-                        <button
-                          type="button"
-                          className="role-picker-enter"
-                          disabled={needsPerson && !selected}
-                          onClick={() => onEnter(role, selected)}
-                        >
+                        <div className="role-picker-enter">
                           <span className="role-picker-icon"><Icon size={18} aria-hidden="true" /></span>
                           <span>
                             <strong>{ROLE_LABELS[role]}</strong>
                             <small>{description}</small>
                           </span>
-                          <ArrowRight size={16} aria-hidden="true" />
-                        </button>
+                        </div>
                         {needsPerson && (
                           <div className="role-picker-person">
                             <select
@@ -80,11 +80,20 @@ export function RolePicker({
                               onChange={(event) => setSelection({ ...selection, [role]: event.target.value })}
                             >
                               <option value="">Chọn người</option>
-                              {people.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
+                              {people.map((person) => <option key={person.id} value={person.id}>{demoPersonLabel(records, person)}</option>)}
                             </select>
                             {!people.length && <small>Chưa có dữ liệu. Hãy nạp dữ liệu mẫu.</small>}
                           </div>
                         )}
+                        <Button
+                          size="sm"
+                          className="role-picker-go"
+                          aria-label={`Vào – ${ROLE_LABELS[role]}`}
+                          disabled={needsPerson && !selected}
+                          onClick={() => onEnter(role, selected)}
+                        >
+                          Vào
+                        </Button>
                       </article>
                     );
                   })}

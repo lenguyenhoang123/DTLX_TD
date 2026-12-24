@@ -23,4 +23,8 @@ trong hồ sơ (ORM-054/[D] §11.3).
 
  */
 student_id?: string;
+/**
+ * Chỉ lấy cảnh báo học viên của một nhà đầu tư. Bỏ qua với tài khoản đã gắn phạm vi riêng.
+ */
+investor_id?: string;
 };

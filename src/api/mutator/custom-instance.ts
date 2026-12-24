@@ -1,4 +1,5 @@
 import type { AxiosRequestConfig } from 'axios';
+import { SettingKey } from '@/api/models/settingKey';
 import { apiClient } from '@/lib/axios';
 import { ApiError, toApiError } from '@/lib/api-error';
 import { beginActionProgress, endActionProgress } from '@/lib/action-progress';
@@ -8,6 +9,7 @@ import {
   requestChangeReason,
   type ChangeReasonDetails,
 } from '@/lib/change-reason';
+import { parseIfMatch } from '@/lib/if-match';
 import { notifyVersionConflict } from '@/lib/version-conflict';
 
 function isReasonRequired(error: ApiError): boolean {
@@ -24,12 +26,16 @@ function reasonDetails(error: ApiError): ChangeReasonDetails {
     : {};
 }
 
-function versionConflictDetails(error: ApiError) {
+function versionConflictDetails(error: ApiError, headers: Record<string, unknown>, url?: string) {
   const details = reasonDetails(error);
+  const sent = parseIfMatch(headers['If-Match']);
+  const entityType = details.entity_type ?? sent?.entity;
+  const setting = entityType === 'settings' ? url?.match(/^\/api\/v1\/settings\/([^/]+)$/)?.[1] : undefined;
   return {
-    entityType: details.entity_type,
-    entityId: details.entity_id,
+    entityType,
+    entityId: details.entity_id ?? sent?.id,
     entityLabel: details.entity_label,
+    settingKey: setting === 'logo' ? SettingKey.centerinfo : Object.values(SettingKey).find((key) => key === setting),
   };
 }
 
@@ -63,7 +69,7 @@ export const customInstance = async <T>(
     } catch (error) {
       const apiError = toApiError(error);
       if (!isReasonRequired(apiError)) {
-        if (isVersionConflict(apiError)) notifyVersionConflict(versionConflictDetails(apiError));
+        if (isVersionConflict(apiError)) notifyVersionConflict(versionConflictDetails(apiError, request.headers, request.url));
         throw apiError;
       }
       // Hộp lý do mở: tắt lớp phủ "đang xử lý" trong lúc chờ người dùng.
@@ -92,7 +98,7 @@ export const customInstance = async <T>(
           });
         }
         if (isVersionConflict(retryApiError))
-          notifyVersionConflict(versionConflictDetails(retryApiError));
+          notifyVersionConflict(versionConflictDetails(retryApiError, request.headers, request.url));
         throw retryApiError;
       }
     }

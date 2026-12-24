@@ -25,6 +25,7 @@ const unit = (name: string, id: string, active = true, kind = 'DEPARTMENT'): Uni
   member_count: 0,
   created_at: '',
   updated_at: '',
+  version: 1,
 });
 
 describe('School organization reference', () => {

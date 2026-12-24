@@ -15,6 +15,10 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
  */
 import type { WorkSummary200DataSpendingPending } from './workSummary200DataSpendingPending';
 import type { WorkSummary200DataUpcomingExam } from './workSummary200DataUpcomingExam';
+import type { WorkSummary200DataReport1ToSignCoursesItem } from './workSummary200DataReport1ToSignCoursesItem';
+import type { WorkSummary200DataReport1DueCoursesItem } from './workSummary200DataReport1DueCoursesItem';
+import type { WorkSummary200DataOpenTasksByUnitItem } from './workSummary200DataOpenTasksByUnitItem';
+import type { WorkSummary200DataInstructorsOffWithStudentsItem } from './workSummary200DataInstructorsOffWithStudentsItem';
 
 /**
  * @nullable
@@ -40,4 +44,14 @@ export type WorkSummary200Data = {
   dat_attention: number | null;
   /** @nullable */
   urgent_alerts: number | null;
+  /** @nullable */
+  vehicles_permit_expiring: number | null;
+  /** @nullable */
+  report1_to_sign_courses: WorkSummary200DataReport1ToSignCoursesItem[] | null;
+  /** @nullable */
+  report1_due_courses: WorkSummary200DataReport1DueCoursesItem[] | null;
+  /** @nullable */
+  open_tasks_by_unit: WorkSummary200DataOpenTasksByUnitItem[] | null;
+  /** @nullable */
+  instructors_off_with_students: WorkSummary200DataInstructorsOffWithStudentsItem[] | null;
 } | null;

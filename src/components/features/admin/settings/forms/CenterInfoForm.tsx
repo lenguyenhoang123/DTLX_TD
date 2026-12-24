@@ -2,38 +2,47 @@ import { useState } from 'react';
 import { Field, Input } from '@/components/shared/Field';
 import { type JsonMap, type FormProps, stripEmpty } from '@/components/features/admin/settings/settings-meta';
 import { FormFooter } from '@/components/features/admin/settings/forms/FormFooter';
-import { useUploadCenterLogo } from '@/api/endpoints/settings/settings';
+import { canCreateSetting } from '@/components/features/admin/settings/setting-write';
+import { getGetSettingQueryKey, useUploadCenterLogo } from '@/api/endpoints/settings/settings';
 import { appConfig } from '@/configs/base';
+import { queryClient } from '@/lib/query-client';
+import { getErrorMessage } from '@/utils/error';
 
 const textareaCls =
   'w-full rounded-md border bg-background p-2 text-sm focus:border-primary focus:outline-none';
 
-export function CenterInfoForm({ initial, onSave, pending, canManage }: FormProps) {
+export function CenterInfoForm({ initial, onSave, pending, canManage, ifMatch }: FormProps) {
   const [v, setV] = useState<JsonMap>(initial);
   const [err, setErr] = useState('');
   // Logo upload — POST /settings/logo ghi thẳng center.info phía
   // server; cập nhật lại v.logo_file_key để lần Lưu sau không mất key.
-  const uploadLogo = useUploadCenterLogo();
+  const uploadLogo = useUploadCenterLogo({ request: { headers: ifMatch?.header } });
   const [logoMsg, setLogoMsg] = useState('');
   const [logoVer, setLogoVer] = useState(0);
-  const onPickLogo = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const [uploading, setUploading] = useState(false);
+  const busy = pending || uploading;
+  const onPickLogo = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
-    if (!file) return;
+    if (!file || busy || !canManage) return;
     setLogoMsg('');
-    uploadLogo.mutate(
-      { data: { file } },
-      {
-        onSuccess: (resp) => {
-          const key = (resp.data?.value as JsonMap | undefined)?.logo_file_key;
-          if (typeof key === 'string' && key)
-            setV((o) => ({ ...o, logo_file_key: key }));
-          setLogoVer((n) => n + 1);
-          setLogoMsg('Đã lưu logo.');
-        },
-        onError: () => setLogoMsg('Upload thất bại — kiểm tra định dạng/dung lượng.'),
-      },
-    );
+    setUploading(true);
+    try {
+      if (!ifMatch?.header && !(await canCreateSetting('center.info', 'Thông tin trung tâm'))) return;
+      const response = await uploadLogo.mutateAsync({ data: { file } });
+      const queryKey = getGetSettingQueryKey('center.info');
+      await queryClient.cancelQueries({ queryKey, exact: true });
+      ifMatch?.adopt(response.data?.version, response.data?.id);
+      queryClient.setQueryData(queryKey, response);
+      const key = response.data?.value?.logo_file_key;
+      if (typeof key === 'string' && key) setV((o) => ({ ...o, logo_file_key: key }));
+      setLogoVer((n) => n + 1);
+      setLogoMsg('Đã lưu logo.');
+    } catch (error) {
+      setLogoMsg(getErrorMessage(error));
+    } finally {
+      setUploading(false);
+    }
   };
   const f = (k: string) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setV((o) => ({ ...o, [k]: e.target.value }));
@@ -49,6 +58,7 @@ export function CenterInfoForm({ initial, onSave, pending, canManage }: FormProp
   });
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy || !canManage) return;
     if (!String(v.name ?? '').trim()) {
       setErr('Tên trung tâm là bắt buộc.');
       return;
@@ -88,7 +98,7 @@ export function CenterInfoForm({ initial, onSave, pending, canManage }: FormProp
           <Input value={String(v.address ?? '')} onChange={f('address')} disabled={!canManage} />
         </Field>
         <Field
-          label="Logo trung tâm"
+          label="Logo"
           hint="JPEG/PNG/WebP ≤ 2 MB — hiển thị trên banner trang đăng nhập và tuyển sinh. Lưu ngay khi chọn file."
           className="sm:col-span-2"
         >
@@ -107,11 +117,11 @@ export function CenterInfoForm({ initial, onSave, pending, canManage }: FormProp
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp"
-              disabled={!canManage || uploadLogo.isPending}
-              onChange={onPickLogo}
+              disabled={!canManage || busy}
+              onChange={(e) => void onPickLogo(e)}
               className="text-sm file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-sm file:text-primary-foreground"
             />
-            {uploadLogo.isPending && (
+            {uploading && (
               <span className="text-xs text-muted-foreground">Đang tải lên…</span>
             )}
             {logoMsg && (
@@ -280,7 +290,7 @@ export function CenterInfoForm({ initial, onSave, pending, canManage }: FormProp
           </Field>
         </div>
       </fieldset>
-      <FormFooter err={err} pending={pending} canManage={canManage} />
+      <FormFooter err={err} pending={busy} canManage={canManage} />
     </form>
   );
 }

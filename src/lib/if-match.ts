@@ -15,8 +15,16 @@ export function ifMatchHeader(
   return { 'If-Match': `"${entity}:${id}:${version}"` };
 }
 
+/** Bản ghi nằm trong header If-Match đã gửi: "<bảng>:<uuid>:<version>". */
+export function parseIfMatch(header: unknown): { entity: string; id: string } | null {
+  const match = typeof header === 'string' ? /^"([a-z_]+):([0-9a-f-]{36}):\d+"$/i.exec(header) : null;
+  return match && { entity: match[1], id: match[2] };
+}
+
 export interface VersionGuardState {
   id?: string | null;
+  /** ID trả về sau khi tạo, trong khi props của biểu mẫu chưa có ID. */
+  adoptedId?: string;
   version?: number | null;
   /** Đang chờ dữ liệu tải lại sau xung đột để nhận version mới. */
   waitingReload: boolean;
@@ -24,7 +32,7 @@ export interface VersionGuardState {
 
 export type VersionGuardEvent =
   | { type: 'props'; id?: string | null; version?: number | null }
-  | { type: 'adopt'; version?: number | null }
+  | { type: 'adopt'; id?: string | null; version?: number | null }
   | { type: 'reload'; version?: number | null };
 
 export const initialVersionGuard = (id?: string | null, version?: number | null): VersionGuardState => ({
@@ -47,13 +55,21 @@ export function versionGuardReducer(
 ): VersionGuardState {
   switch (event.type) {
     case 'props':
-      if (event.id !== state.id) return initialVersionGuard(event.id, event.version);
+      if (event.id !== state.id) {
+        const version = event.id && event.id === state.adoptedId ? state.version : event.version;
+        return initialVersionGuard(event.id, version);
+      }
       if (state.waitingReload && event.version !== undefined && event.version !== null)
-        return { id: event.id, version: event.version, waitingReload: false };
+        return { ...state, version: event.version, waitingReload: false };
       return state;
     case 'adopt':
       if (event.version === undefined || event.version === null) return state;
-      return { ...state, version: event.version, waitingReload: false };
+      return {
+        ...state,
+        ...(event.id && event.id !== state.id ? { adoptedId: event.id } : {}),
+        version: event.version,
+        waitingReload: false,
+      };
     case 'reload':
       if (event.version !== undefined && event.version !== null && event.version !== state.version)
         return { ...state, version: event.version, waitingReload: false };
@@ -69,7 +85,7 @@ export interface IfMatchState {
   /** Phiên bản đang dùng để khoá lạc quan. */
   version: number | null | undefined;
   /** Nhận phiên bản mới từ phản hồi sau khi lưu thành công. */
-  adopt: (version?: number | null) => void;
+  adopt: (version?: number | null, id?: string | null) => void;
   /** Chờ version mới (sau khi lưu hoặc sau khi bấm Tải lại ở hộp xung đột). */
   reload: () => void;
 }
@@ -94,38 +110,36 @@ export function useIfMatchHeader(
     versionGuardReducer,
     initialVersionGuard(id, version),
   );
-  const reloadEpoch = useVersionConflictReloadEpoch();
-  const lastEpoch = useRef(reloadEpoch);
-  const latest = useRef({ id, version, onConflictReload });
-  useEffect(() => {
-    latest.current = { id, version, onConflictReload };
-  });
+  const activeId = id === state.id ? state.adoptedId ?? id : id;
+  const activeVersion = id === state.id || (id && id === state.adoptedId) ? state.version : version;
+  const reloadEpoch = useVersionConflictReloadEpoch(entity, activeId ?? undefined);
+  const lastReload = useRef({ entity, id: activeId, epoch: reloadEpoch });
 
   useEffect(() => {
     dispatch({ type: 'props', id, version });
   }, [id, version]);
 
   useEffect(() => {
-    if (reloadEpoch === lastEpoch.current) return;
-    lastEpoch.current = reloadEpoch;
-    const now = latest.current;
-    if (now.onConflictReload) {
-      if (now.id) now.onConflictReload();
+    const previous = lastReload.current;
+    lastReload.current = { entity, id: activeId, epoch: reloadEpoch };
+    if (previous.entity !== entity || previous.id !== activeId || previous.epoch === reloadEpoch) return;
+    if (onConflictReload) {
+      if (activeId) onConflictReload();
       return;
     }
-    dispatch({ type: 'reload', version: now.version });
-  }, [reloadEpoch]);
+    dispatch({ type: 'reload', version });
+  }, [entity, activeId, reloadEpoch, version, onConflictReload]);
 
-  const adopt = useCallback((next?: number | null) => {
-    dispatch({ type: 'adopt', version: next });
+  const adopt = useCallback((next?: number | null, nextId?: string | null) => {
+    dispatch({ type: 'adopt', version: next, id: nextId });
   }, []);
   const reload = useCallback(() => {
     dispatch({ type: 'reload' });
   }, []);
 
   const header = useMemo(
-    () => ifMatchHeader(entity, id, state.version),
-    [entity, id, state.version],
+    () => ifMatchHeader(entity, activeId, activeVersion),
+    [entity, activeId, activeVersion],
   );
-  return { header, version: state.version, adopt, reload };
+  return { header, version: activeVersion, adopt, reload };
 }

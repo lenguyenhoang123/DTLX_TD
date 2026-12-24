@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
 import { resolvePermissions, routeAccessibleForRole } from '@/auth/permissions';
@@ -20,7 +21,7 @@ vi.mock('@/components/shared/ServerTable', () => ({
   ServerTable: ({ data, columns }: {
     data: readonly unknown[];
     columns: readonly { id: string; cell: (row: unknown) => ReactNode }[];
-  }) => columns.find(({ id }) => id === 'actions')?.cell(data[0]) ?? null,
+  }) => columns.find(({ id }) => id === 'edit')?.cell(data[0]) ?? null,
 }));
 vi.mock('@/api/endpoints/governance/governance', async (importOriginal) => ({
   ...await importOriginal<typeof import('@/api/endpoints/governance/governance')>(),
@@ -38,7 +39,7 @@ function renderDemo(child: ReactNode) {
       resolutions: [{ id: '1', values: { code: 'NQ-01', title: 'Nghị quyết mẫu' } }],
     },
   });
-  return renderToStaticMarkup(<QueryClientProvider client={client}>{child}</QueryClientProvider>);
+  return renderToStaticMarkup(<MemoryRouter><QueryClientProvider client={client}>{child}</QueryClientProvider></MemoryRouter>);
 }
 
 describe('Quyền chỉ xem theo YC-06', () => {
@@ -63,8 +64,8 @@ describe('Quyền chỉ xem theo YC-06', () => {
     const canRecord = role === 'BOARD_CHAIRMAN';
     const live = renderDemo(<SchoolCouncilPage />);
     expect(live.includes('Ghi nghị quyết')).toBe(canRecord);
-    expect(live.includes('aria-label="Chỉnh sửa"')).toBe(canRecord);
-    expect(live).not.toContain('aria-label="Ghi kết quả"');
+    expect(live.includes('>Sửa</button>')).toBe(canRecord);
+    expect(live).not.toContain('Ghi kết quả');
     const demo = renderDemo(<RecordPage module={RESOLUTIONS_MODULE} readOnly
       canCreate={canRecord} canEdit={canRecord} />);
     expect(demo.includes('Ghi nghị quyết')).toBe(canRecord);
@@ -78,7 +79,7 @@ describe('Quyền chỉ xem theo YC-06', () => {
   });
 });
 
-it('gộp các mục cùng nhóm, giữ thứ tự nhóm và mục xuất hiện trong menu trường', () => {
+it('giữ đúng thứ tự menu trường, chỉ gom các mục liền nhau cùng nhóm', () => {
   const entries = [
     { group: 'Tài chính', label: 'Duyệt chi' },
     { group: 'Đào tạo', label: 'Khoá học' },
@@ -86,7 +87,12 @@ it('gộp các mục cùng nhóm, giữ thứ tự nhóm và mục xuất hiện
     { group: 'Đào tạo', label: 'Lưu lượng' },
   ];
   expect(groupMenuItems(entries, ({ label }) => label)).toEqual([
+    { title: 'Tài chính', items: ['Duyệt chi'] },
+    { title: 'Đào tạo', items: ['Khoá học'] },
+    { title: 'Tài chính', items: ['Ngân sách'] },
+    { title: 'Đào tạo', items: ['Lưu lượng'] },
+  ]);
+  expect(groupMenuItems([entries[0], entries[2]], ({ label }) => label)).toEqual([
     { title: 'Tài chính', items: ['Duyệt chi', 'Ngân sách'] },
-    { title: 'Đào tạo', items: ['Khoá học', 'Lưu lượng'] },
   ]);
 });

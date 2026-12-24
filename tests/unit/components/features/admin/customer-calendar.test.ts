@@ -8,14 +8,14 @@ vi.mock('@/api/endpoints/examination/examination', () => ({
   listExamSessions: vi.fn(), listExamCandidates: vi.fn(), examSessionStats: vi.fn(),
 }));
 const day = '2026-12-23';
-const exam = { id: 'x', code: 'SH01', exam_date: day, location: 'Sân 1', license_classes: ['B'] };
+const exam = { id: 'x', code: 'SH01', exam_date: day, location: 'Sân 1', license_classes: ['B'], status: 'OPEN' as const };
 const load = (course = '') => loadExamEvents(day, day, course, new AbortController().signal);
 
 describe('YC-13', () => {
-  it('includes sessions past page one, omits cancellations, displays time, class, count and location', async () => {
-    vi.mocked(listExamSessions).mockResolvedValueOnce({ data: Array(100).fill({ ...exam, status: 'CANCELLED' }), meta: { total: 101 } }).mockResolvedValueOnce({ data: [{ ...exam, exam_time: '08:00' }] });
+  it('includes sessions past page one, omits cancellations, displays time, count and status', async () => {
+    vi.mocked(listExamSessions).mockResolvedValueOnce({ data: Array(100).fill({ ...exam, status: 'CANCELLED' as const }), meta: { total: 101 } }).mockResolvedValueOnce({ data: [{ ...exam, exam_time: '08:00' }] });
     vi.mocked(examSessionStats).mockResolvedValue({ data: { total_candidates: 12 } });
-    expect((await load()).rows).toMatchObject([{ day, kind: 'Sát hạch', start: day + 'T08:00:00', title: 'Sát hạch · SH01', sub: 'Sát hạch chính thức · B · Sân 1 · 12 thí sinh' }]);
+    expect((await load()).rows).toMatchObject([{ day, kind: 'Sát hạch', start: '08:00', title: 'Sát hạch kỳ SH01', sub: '12 thí sinh · Đang mở', source: 'Kỳ sát hạch' }]);
     expect(examSessionStats).toHaveBeenCalledTimes(1);
   });
   it('requires exam:read and hides sessions when filtering by instructor', () => {

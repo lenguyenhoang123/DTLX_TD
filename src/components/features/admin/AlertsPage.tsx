@@ -20,6 +20,8 @@ import { hasPermission, isAggregateOnlyRole } from '@/auth/permissions';
 import { useAuthStore } from '@/stores/auth';
 import type { AlertItem, InstructorAlert, MaintenanceAlert, VehicleAlert } from '@/api/models';
 import { detailLabel, MISSING_FIELD_LABELS, STUDENT_ALERT_LABELS, VEHICLE_ALERT_LABELS } from '@/components/features/admin/alerts-labels';
+import { Select } from '@/components/shared/Field';
+import { studentAlertRows } from './student-alert-rows';
 import { MetricCard } from './MetricCard';
 import { StatusBadge } from './common';
 import { fmtDate } from './format';
@@ -154,9 +156,13 @@ export default function AlertsPage() {
 type AlertProps = { violations?: ReturnType<typeof useViolations> };
 const C08 = 'c08_violations';
 
+export function alertTabLabel(label: string, hasData: boolean, count: number): string {
+  return hasData ? `${label} (${count})` : label;
+}
+
 function AlertsWithGroups({ violations }: AlertProps) {
   const [params] = useSearchParams();
-  const [tab, setTab] = useState<'resources' | 'students' | 'governance'>(params.get('group') === C08 ? 'students' : 'resources');
+  const [tab, setTab] = useState<'resources' | 'students' | 'governance'>(params.get('tab') === 'resources' ? 'resources' : 'students');
   const query = useGetResourceAlerts();
   const studentQuery = useListStudentAlerts();
   // V5.5 CN-B06 §15 — tab cảnh báo quản trị chỉ mở khi có quyền đọc
@@ -179,20 +185,18 @@ function AlertsWithGroups({ violations }: AlertProps) {
     instructors !== undefined ||
     maintenance !== undefined;
   const total = Object.values(counts).reduce((a, b) => a + (b ?? 0), 0);
-  const studentTotal = Object.entries(studentQuery.data?.data?.summary ?? {}).reduce(
-    (a, [key, n]) => a + ((violations && key === C08 ? violations.q.data?.meta?.total : n) ?? 0), 0,
-  );
+  const studentTotal = Object.values(studentQuery.data?.data?.summary ?? {}).reduce((a, n) => a + (n ?? 0), 0);
 
   return (
     <section className="space-y-4">
       <header className="ops-page-heading">
         <div>
-          <h1 className="text-2xl font-semibold">Cảnh báo hồ sơ</h1>
+          <h1 className="text-2xl font-semibold">Cảnh báo hồ sơ học viên</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Theo dõi hạn giấy tờ phương tiện, chứng chỉ giáo viên và cảnh báo hồ sơ/tiến độ học viên cần xử lý.
+            Những vấn đề có thể làm học viên không dự sát hạch được. Phần mềm tự kiểm tra mỗi khi mở.
           </p>
         </div>
-        {!violations && <ImportDataButton kind="c08" label="Nhập danh sách vi phạm" />}
+        <ImportDataButton kind="c08" label="Nhập danh sách vi phạm" />
       </header>
 
       <Tabs
@@ -200,10 +204,10 @@ function AlertsWithGroups({ violations }: AlertProps) {
         value={tab}
         onChange={setTab}
         items={[
-          { value: 'resources', label: `Phương tiện & Giáo viên (${total})` },
-          { value: 'students', label: `Cảnh báo học viên (${studentTotal})` },
+          { value: 'students', label: alertTabLabel('Học viên', studentQuery.data?.data != null, studentTotal) },
+          { value: 'resources', label: alertTabLabel('Phương tiện & Giáo viên', data != null, total) },
           ...(canGov
-            ? [{ value: 'governance' as const, label: `Quản trị (${govTotal})` }]
+            ? [{ value: 'governance' as const, label: alertTabLabel('Quản trị', govQuery.data?.data != null, govTotal) }]
             : []),
         ]}
       />
@@ -409,7 +413,8 @@ function GovernanceAlertsSection({
   );
 }
 
-const STUDENT_GROUP_LABELS = STUDENT_ALERT_LABELS;
+/** Năm ô đếm đầu trang theo mẫu. */
+const MAIN_KINDS = ['health_check_expired', C08, 'cccd_address_changed', 'exam_absent', 'retention_expired'];
 
 // [Alignment-02 §11/HDSD Hình 28] MỨC: chỉ 2 mức trong tài liệu —
 // "Gấp" (đã xác nhận trên hình) và "Chú ý" (mặc định cho nhóm chưa
@@ -423,7 +428,7 @@ const SEVERITY_LABELS: Record<string, [string, 'bad' | 'warn']> = {
 function StudentAlertsSection({ violations }: AlertProps) {
   const [params] = useSearchParams();
   const query = useListStudentAlerts();
-  const [activeGroup, setActiveGroup] = useState<string>(params.get('group') ?? 'all');
+  const [kind, setKind] = useState<string>(params.get('group') ?? '');
   const canReadCourse = hasPermission(
     useAuthStore((s) => s.permissions),
     'course:read',
@@ -433,15 +438,13 @@ function StudentAlertsSection({ violations }: AlertProps) {
     { query: { enabled: canReadCourse } },
   );
   const courseCode = new Map(
-    (courses.data?.data ?? []).map((c) => [c.id, c.code ?? c.id ?? '']),
+    (courses.data?.data ?? []).map((c) => [c.id, c.name || c.code || '']),
   );
   const data = query.data?.data;
   const summary = data?.summary ?? {};
-  const groups = data?.groups ?? {};
-  const keyTabs = ['health_check_expired', C08, 'cccd_address_changed', 'exam_absent', 'retention_expired'];
-  const groupKeys = [...new Set([...keyTabs, ...Object.keys(summary)])];
-  const countFor = (key: string) => key === C08 && violations ? violations.q.data?.meta?.total : summary[key] ?? 0;
-  const shownKeys = activeGroup === 'all' ? groupKeys : [activeGroup];
+  const kinds = [...new Set([...MAIN_KINDS, ...Object.keys(summary)])];
+  const label = (key: string) => STUDENT_ALERT_LABELS[key] ?? 'Hồ sơ cần kiểm tra';
+  const rows = studentAlertRows(data?.groups, kind);
   return (
     <section className="space-y-4">
       {query.isPending && <Loading label="Đang tải cảnh báo học viên..." />}
@@ -450,90 +453,66 @@ function StudentAlertsSection({ violations }: AlertProps) {
           {getErrorMessage(query.error)}
         </div>
       )}
-      {activeGroup === C08 && violations && !data && <ViolationsPage {...violations} />}
       {data && (
         <>
-          {!groupKeys.length ? (
-            <div className={panel}>
-              <EmptyState title="Không có cảnh báo học viên" />
-            </div>
-          ) : (
-            <>
-              <div className="ops-metric-grid">
-                {groupKeys.map((key) => {
-                  const count = countFor(key) ?? 0;
-                  return (
-                    <MetricCard
-                      key={key}
-                      label={STUDENT_GROUP_LABELS[key] ?? key}
-                      value={count}
-                      warn={count > 0}
-                      hint="Hồ sơ cần lưu ý"
-                    />
-                  );
-                })}
-              </div>
-              {groupKeys.length > 1 && (
-                <Tabs
-                  label="Nhóm cảnh báo học viên"
-                  value={groupKeys.includes(activeGroup) ? activeGroup : 'all'}
-                  onChange={setActiveGroup}
-                  items={[
-                    { value: 'all', label: 'Tất cả nhóm' },
-                    ...groupKeys.map((key) => ({
-                      value: key,
-                      label: `${STUDENT_GROUP_LABELS[key] ?? key} (${countFor(key) ?? '…'})`,
-                    })),
-                  ]}
-                />
-              )}
-              {activeGroup === C08 && violations && <ViolationsPage {...violations} />}
-              {activeGroup !== 'all' && !(activeGroup === C08 && violations) && !groups[activeGroup]?.length && <EmptyState title="Không có cảnh báo trong nhóm này" />}
-              {shownKeys.map((key) => {
-                if (key === C08 && violations) {
-                  return activeGroup === 'all' ? <Button key={key} variant="outline" onClick={() => setActiveGroup(C08)}>Vi phạm ({countFor(C08) ?? '…'})</Button> : null;
-                }
-                const items = groups[key] ?? [];
-                if (!items.length) return null;
-                return (
-                  <div key={key} className="ops-data-table">
-                    <div className="ops-table-toolbar">
-                      <h3 className="font-display text-sm font-bold text-foreground">
-                        {STUDENT_GROUP_LABELS[key] ?? key}
-                      </h3>
-                      <span className="ops-table-count">{items.length} cảnh báo</span>
-                    </div>
-                    <div className="ops-table-scroll">
-                      <table>
-                        <thead>
-                          <tr>
-                            <th>Mức</th>
-                            <th>Học viên</th>
-                            <th>Khoá</th>
-                            <th>Bước</th>
-                            <th>Nội dung</th>
-                            <th>Việc cần làm</th>
-                            <th className="text-right">Thao tác</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {items.map((item, i) => (
-                            <StudentAlertRow
-                              key={`${item.enrollment_id}-${i}`}
-                              item={item}
-                              courseLabel={courseCode.get(item.course_id ?? '')}
-                            />
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                );
-              })}
-            </>
-          )}
+          <div className="ops-metric-grid ops-metric-grid-5">
+            {MAIN_KINDS.map((key) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={kind === key}
+                onClick={() => setKind(kind === key ? '' : key)}
+                className={cn('rounded-xl text-left', kind === key && 'ring-2 ring-primary')}
+              >
+                <MetricCard label={label(key)} value={summary[key] ?? 0} className="h-full" />
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <Select aria-label="Loại" className="w-72" value={kind} onChange={(e) => setKind(e.target.value)}>
+              <option value="">Tất cả</option>
+              {kinds.map((key) => (
+                <option key={key} value={key}>{`${label(key)} (${summary[key] ?? 0})`}</option>
+              ))}
+            </Select>
+            {!(kind === C08 && violations) && (
+              <span className="text-sm text-muted-foreground">{rows.length} cảnh báo</span>
+            )}
+          </div>
         </>
       )}
+      {kind === C08 && violations ? <ViolationsPage {...violations} showImportButton={false} /> : data && (rows.length ? (
+        <div className="ops-data-table">
+          <div className="ops-table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Mức</th>
+                  <th>Học viên</th>
+                  <th>Khoá</th>
+                  <th>Bước</th>
+                  <th>Nội dung</th>
+                  <th>Việc cần làm</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map(({ kind: group, item }, i) => (
+                  <StudentAlertRow
+                    key={`${group}-${item.enrollment_id}-${i}`}
+                    item={item}
+                    courseLabel={courseCode.get(item.course_id ?? '')}
+                  />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : (
+        <div className={panel}>
+          <EmptyState title="Không có cảnh báo" />
+        </div>
+      ))}
     </section>
   );
 }

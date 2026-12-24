@@ -25,6 +25,18 @@ function render(rows: QuotaRow[], state: 'loading' | 'error' | 'ready' = 'ready'
 }
 
 describe('Nút nộp hồ sơ học viên', () => {
+  it('chỉ đưa các khóa còn suất được phân bổ cho đúng nhà đầu tư vào danh sách', () => {
+    const availability = investorSubmissionAvailability([
+      quota,
+      { ...quota, course_id: 'other-course' },
+      { ...quota, investor_id: 'other-investor', course_id: 'foreign-course' },
+    ], 'investor', 'ready');
+    expect(availability.courses).toEqual([
+      { id: 'course', label: 'course' },
+      { id: 'other-course', label: 'other-course' },
+    ]);
+  });
+
   it('bật khi đã ghi danh đủ người nhưng chưa lập phiếu', () => {
     const html = render([quota]);
     expect(html).toContain('Nộp hồ sơ học viên');

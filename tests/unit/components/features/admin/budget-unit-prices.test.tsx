@@ -4,6 +4,7 @@ import { ApiError } from '@/lib/api-error';
 import { UnitPrices } from '@/components/features/admin/finance/budgets/UnitPrices';
 import {
   changedUnitPrices,
+  conflictingUnitPrices,
   mergeUnitPrices,
   unitPriceEntries,
 } from '@/components/features/admin/finance/budgets/unit-prices';
@@ -150,5 +151,20 @@ describe('Đơn giá dùng để tính các khoản thu (C-41)', () => {
   it('khoản đã bị xoá ở nơi khác thì báo để không lưu đè', () => {
     const { missing } = mergeUnitPrices({ A: { name: 'A', amount: 1 } }, { B: 2 });
     expect(missing).toEqual(['B']);
+  });
+
+  it('phát hiện khoản đã đổi từ lúc bắt đầu nhập', () => {
+    expect(changedUnitPrices(
+      [{ code: 'A', label: 'A', amount: 150 }],
+      { A: '120' },
+      { A: 100 },
+    )).toEqual({ ok: true, changed: { A: 120 } });
+    expect(changedUnitPrices([], { A: '120' }, { A: 100 }))
+      .toEqual({ ok: true, changed: { A: 120 } });
+    expect(conflictingUnitPrices(
+      { A: { name: 'A', amount: 150 }, B: { name: 'B', amount: 200 } },
+      { A: 120, B: 250 },
+      { A: 100, B: 200 },
+    )).toEqual(['A']);
   });
 });

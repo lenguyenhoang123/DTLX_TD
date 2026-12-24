@@ -187,6 +187,7 @@ const MONEY_FIELDS = new Set([
   'SUBMISSION_FEE',
   'OWNER',
   'DIRECTOR',
+  'ACCOUNTANT',
 ]);
 
 const SENSITIVE_FIELDS = new Set(['cccd_number', 'id_number', 'phone', 'phone_number', 'identity_number']);

@@ -25,7 +25,8 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
   {passing_scores?: {"<part>": 0-100},
    fee_codes: {"<purpose>": "<fee_code trong fees.schedule>"},
    parts?: {"GRADUATION"|"OFFICIAL_EXAM"|"OFFICIAL_EXAM:<class>":
-            [{code, label, fee_code, max_score?, pass_score?}]}}
+            [{code, label, fee_code, max_score?, pass_score?}]},
+   parts_by_date?: {"YYYY-MM-DD": <cùng dạng parts, áp dụng cho kỳ có ngày thi từ mốc này>}}
   Fee purposes: exam_L | exam_H | exam_D | exam_LH | exam_LD |
   exam_HD | exam_LHD | exam_<code>… | absent | extra |
   retake_<part>. Thứ tự thi L→H→Đ = thứ tự trong mảng

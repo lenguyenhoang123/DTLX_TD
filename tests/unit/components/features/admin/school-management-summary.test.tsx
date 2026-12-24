@@ -38,6 +38,7 @@ vi.mock('@/api/endpoints/governance/governance', () => ({
 }));
 
 vi.mock('@/api/admissions', () => ({
+  usePublicAdmissionCatalog: () => ({ data: { data: { center: { authorities: ['Đào tạo: Sở Xây dựng tỉnh A'] } } } }),
   useListOnlineAdmissions: () => ({
     isSuccess: mocks.summary != null,
     data: mocks.summary ? { data: { summary: mocks.summary } } : undefined,
@@ -84,7 +85,7 @@ describe('Tồn quá 3 ngày trên tổng quan trường (L11)', () => {
     ]);
     mocks.summary = SUMMARY;
     const html = render(<SchoolCenterPage path={path} />);
-    expect(html).toMatch(/Tồn quá 3 ngày<\/span><b>4/);
+    expect(html).toMatch(/Tồn quá 3 ngày<\/span><b><span[^>]*>4/);
     expect(html).toContain('href="/online-admissions?overdue=1"');
   });
 
@@ -102,8 +103,9 @@ describe('Tồn quá 3 ngày trên tổng quan trường (L11)', () => {
     mocks.permissions = new Set(['dashboard:read', 'task:read']);
     mocks.summary = undefined;
     mocks.work = {
-      spending_pending: { count: 3, amount: 1_500_000 },
-      report1_to_sign: 2,
+      spending_pending: { count: 3, amount: 1_500_000, needs_principal: 1 },
+      report1_to_sign: 1,
+      report1_to_sign_courses: [{ course_id: 'c1', code: 'K01', name: 'Khoá B K01', start_date: '2026-12-30' }],
       report1_due_soon: 1,
       upcoming_exam: {
         session_id: 's1',
@@ -115,15 +117,15 @@ describe('Tồn quá 3 ngày trên tổng quan trường (L11)', () => {
       courses_open: 2,
       slots_remaining: 10,
       vehicles_permit_expired: 1,
+      vehicles_permit_expiring: 3,
       dat_attention: 0,
       urgent_alerts: 6,
     };
     const html = render(<SchoolManagementSummary path={path} />);
-    expect(html).toContain('2 Báo cáo 1 chờ ký duyệt');
-    expect(html).toContain('3 khoản chi chờ duyệt · 1.500.000đ');
-    expect(html).toContain('1 xe đã hết hạn giấy phép tập lái');
-    expect(html).toContain('4 thí sinh chưa nộp đủ lệ phí kỳ SH-01');
-    expect(html).toContain('Kỳ sát hạch SH-01');
+    expect(html).toContain('Ký báo cáo 1 Khoá B K01 (khai giảng 30/12/2026) gửi Sở Xây dựng tỉnh A');
+    expect(html).toContain('1 khoản chi chờ Hiệu trưởng duyệt');
+    expect(html).toContain('3 xe sắp hoặc đã hết giấy phép xe tập lái');
+    expect(html).toContain('Kỳ sát hạch SH-01 ngày 24/12/2026: 8 thí sinh, 4 chưa nộp đủ lệ phí');
     expect(html).toContain('Gấp');
     expect(html).toContain('Chú ý');
     // dat_attention = 0 không phải việc chờ ở danh sách này.
@@ -163,13 +165,13 @@ describe('Tồn quá 3 ngày trên tổng quan trường (L11)', () => {
     mocks.permissions = new Set();
     mocks.summary = SUMMARY;
     const html = render(<SchoolCenterPage path={path} />);
-    expect(html).toMatch(/Tồn quá 3 ngày<\/span><b>—/);
-    expect(html).not.toMatch(/Tồn quá 3 ngày<\/span><b>0/);
+    expect(html).toMatch(/Tồn quá 3 ngày<\/span><b><span[^>]*>—/);
+    expect(html).not.toMatch(/Tồn quá 3 ngày<\/span><b><span[^>]*>0/);
     expect(html).not.toContain('Hồ sơ online tồn quá 3 ngày');
 
     mocks.permissions = new Set(['admission:read', 'student:read']);
     mocks.summary = undefined; // query lỗi → không có summary
     const failed = render(<SchoolCenterPage path={path} />);
-    expect(failed).toMatch(/Tồn quá 3 ngày<\/span><b>—/);
+    expect(failed).toMatch(/Tồn quá 3 ngày<\/span><b><span[^>]*>—/);
   });
 });

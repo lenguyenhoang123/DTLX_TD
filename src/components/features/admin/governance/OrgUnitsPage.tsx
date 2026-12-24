@@ -8,6 +8,9 @@ import { findReferenceUnit, orgSubtreeIds, schoolPersonnelGroups } from './schoo
 import './school-governance.css';
 import { Pencil, Plus, Trash2, UserPlus, X } from 'lucide-react';
 import { toast } from 'sonner';
+import { ifMatchHeader, useIfMatchHeader } from '@/lib/if-match';
+import { useVersionConflictReloadEpoch } from '@/lib/version-conflict';
+import { HistoryDisclosure } from '@/components/features/admin/operations/audit/HistoryDisclosure';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { Field, Input, Select } from '@/components/shared/Field';
@@ -23,12 +26,14 @@ import {
   useCreateOrgUnit,
   useDeleteOrgUnit,
   useListOrgUnits,
+  updateMember,
   useRemoveMember,
   useUpdateMember,
   useUpdateOrgUnit,
 } from '@/api/endpoints/governance/governance';
 import type { ListOrgUnits200DataItem, ListOrgUnits200DataItemMembersItem } from '@/api/models';
 import { DetailRow, StatusBadge } from '../common';
+import { changedPersonnel, type PersonnelDrafts } from './org-personnel';
 import { ORG_KIND_LABELS, ORG_KIND_ORDER, RACI_LABELS, RACI_SHORT } from './governance-meta';
 
 type Unit = ListOrgUnits200DataItem;
@@ -36,7 +41,7 @@ type Member = ListOrgUnits200DataItemMembersItem;
 type UnitFormTarget = Unit | { parentId?: string };
 
 function useInvalidate() {
-  return () => void queryClient.invalidateQueries({ queryKey: ['/api/v1/org-units'] });
+  return () => queryClient.invalidateQueries({ queryKey: ['/api/v1/org-units'] });
 }
 
 /** Cây: parent trước, con lồng bên dưới theo display_order. */
@@ -95,6 +100,8 @@ export default function OrgUnitsPage({ school: schoolModel = false }: { school?:
   const [deleting, setDeleting] = useState<Unit | null>(null);
   const del = useDeleteOrgUnit();
   const invalidate = useInvalidate();
+  // Bấm Tải lại ở hộp xung đột thì bỏ các dòng đang sửa dở, dựng lại từ dữ liệu mới.
+  const conflictEpoch = useVersionConflictReloadEpoch();
   const permissions = useAuthStore((s) => s.permissions);
   const canManageStructure = permissions.has('org:manage');
   // Permission-centric (4.6): member ops mirror BE requirePersonnelManager —
@@ -318,6 +325,7 @@ export default function OrgUnitsPage({ school: schoolModel = false }: { school?:
 
       {school && personnelOpen && canManagePersonnel && (
         <SchoolPersonnelEditor
+          key={conflictEpoch}
           units={allUnits}
           userOptions={userOptions}
           onClose={() => setPersonnelOpen(false)}
@@ -353,8 +361,8 @@ export default function OrgUnitsPage({ school: schoolModel = false }: { school?:
           units={allUnits}
           userOptions={userOptions}
           onClose={() => setForm(null)}
-          onDone={() => {
-            invalidate();
+          onDone={async () => {
+            await invalidate();
             if ('parentId' in form && form.parentId) {
               const parent = allUnits.find((unit) => unit.id === form.parentId);
               if (parent) setSelected(parent);
@@ -379,7 +387,7 @@ export default function OrgUnitsPage({ school: schoolModel = false }: { school?:
               onSuccess: () => {
                 toast.success('Đã xoá đơn vị');
                 setDeleting(null);
-                invalidate();
+                void invalidate();
               },
               onError: (err) => toast.error(getErrorMessage(err)),
             },
@@ -401,13 +409,44 @@ function SchoolPersonnelEditor({
   units: Unit[];
   userOptions: { id: string; label: string }[];
   onClose: () => void;
-  onDone: () => void;
+  onDone: () => Promise<void>;
   onManageUnits?: () => void;
 }) {
   const [form, setForm] = useState<{ unit: Unit; member: Member | 'new' } | null>(null);
   const [removing, setRemoving] = useState<{ unit: Unit; member: Member } | null>(null);
+  const [drafts, setDrafts] = useState<PersonnelDrafts>({});
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
   const remove = useRemoveMember();
   const sections = schoolPersonnelGroups(units);
+  const changes = changedPersonnel(sections.flatMap((s) => s.units), drafts);
+
+  const save = async () => {
+    setSaving(true);
+    const failed: Record<string, string> = {};
+    const saved = new Set<string>();
+    for (const change of changes) {
+      try {
+        await updateMember(change.unitId, change.memberId, change.data, {
+          headers: ifMatchHeader('org_unit_members', change.memberId, change.version),
+        });
+        saved.add(change.memberId);
+      } catch (error) {
+        failed[change.memberId] = getErrorMessage(error);
+      }
+    }
+    // Có version mới rồi mới bỏ nháp và mở khóa, để lần lưu kế tiếp không báo trùng oan.
+    await onDone();
+    setErrors(failed);
+    setDrafts((all) => Object.fromEntries(Object.entries(all).filter(([id]) => !saved.has(id))));
+    setSaving(false);
+    if (Object.keys(failed).length) {
+      toast.error(`${Object.keys(failed).length} dòng chưa lưu được`);
+      return;
+    }
+    toast.success('Đã lưu');
+    onClose();
+  };
 
   if (form) {
     return (
@@ -437,7 +476,7 @@ function SchoolPersonnelEditor({
             {
               onSuccess: () => {
                 toast.success('Đã gỡ thành viên');
-                onDone();
+                void onDone();
                 setRemoving(null);
               },
               onError: (error) => toast.error(getErrorMessage(error)),
@@ -452,8 +491,9 @@ function SchoolPersonnelEditor({
     <FormDialog
       open
       onOpenChange={(open) => !open && onClose()}
+      pending={saving}
       title="Cập nhật nhân sự chủ chốt"
-      description="Thêm, sửa hoặc gỡ phân công theo đơn vị. Họ tên lấy từ tài khoản người dùng."
+      description="Chức vụ · Họ tên · Phụ trách. Ghi theo quyết định bổ nhiệm, phân công của nhà trường."
     >
       <div className="max-h-[65vh] space-y-4 overflow-y-auto pr-1">
         {sections.map(({ title, units: group }) => (
@@ -481,24 +521,33 @@ function SchoolPersonnelEditor({
                   {!members.length && (
                     <p className="text-sm text-muted-foreground">Chưa có nhân sự được phân công.</p>
                   )}
-                  {members.map((member) => (
-                    <div key={member.id} className="flex items-start justify-between gap-2 border-t pt-2">
-                      <div className="min-w-0 text-sm">
-                        <strong>{member.user_name || 'Chưa cập nhật họ tên'}</strong>
-                        <p className="text-muted-foreground">
-                          {[member.title, member.domain].filter(Boolean).join(' · ') || 'Chưa có phân công'}
-                        </p>
-                      </div>
-                      <div className="flex shrink-0">
+                  {members.map((member) => {
+                    const draft = drafts[member.id] ?? {
+                      title: member.title ?? '', domain: member.domain ?? '', version: member.version,
+                    };
+                    const change = (patch: Partial<typeof draft>) =>
+                      setDrafts((all) => ({ ...all, [member.id]: { ...draft, ...patch } }));
+                    return (
+                    <div key={member.id} className="border-t pt-2">
+                      <div className="grid grid-cols-[1fr_1fr_1fr_auto] items-center gap-2">
+                        <Input aria-label="Chức vụ" value={draft.title} onChange={(e) => change({ title: e.target.value })} />
+                        <Input aria-label="Họ tên" value={member.user_name || 'Chưa cập nhật họ tên'} readOnly />
+                        <Input aria-label="Phụ trách" placeholder="Phụ trách" value={draft.domain} onChange={(e) => change({ domain: e.target.value })} />
+                        <div className="flex shrink-0">
                         <Button type="button" variant="ghost" size="sm" onClick={() => setForm({ unit, member })}>
                           Sửa
                         </Button>
                         <Button type="button" variant="ghost" size="sm" onClick={() => setRemoving({ unit, member })}>
                           Gỡ
                         </Button>
+                        </div>
                       </div>
+                      {errors[member.id] && (
+                        <p role="alert" className="mt-1 text-xs text-destructive">{errors[member.id]}</p>
+                      )}
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               );
             })}
@@ -514,7 +563,8 @@ function SchoolPersonnelEditor({
         {onManageUnits && (
           <Button type="button" variant="outline" onClick={onManageUnits}>Quản lý đơn vị</Button>
         )}
-        <Button type="button" onClick={onClose}>Đóng</Button>
+        <Button type="button" variant="outline" onClick={onClose} disabled={saving}>Huỷ</Button>
+        <Button type="button" onClick={save} disabled={!changes.length} loading={saving}>Lưu</Button>
       </div>
     </FormDialog>
   );
@@ -541,11 +591,26 @@ function UnitDrawer({
   onEditUnit?: (unit: Unit) => void;
   onSelectUnit: (unit: Unit) => void;
   onClose: () => void;
-  onChanged: () => void;
+  onChanged: () => Promise<void>;
 }) {
   const [memberForm, setMemberForm] = useState<Member | 'new' | null>(null);
   const [removing, setRemoving] = useState<Member | null>(null);
-  const updateMember = useUpdateMember();
+  const [raciSaving, setRaciSaving] = useState(false);
+  const changeRaci = async (member: Member, raci: string) => {
+    if (raciSaving) return;
+    setRaciSaving(true);
+    try {
+      await updateMember(member.org_unit_id, member.id, {
+        user_id: member.user_id, title: member.title, raci, domain: member.domain,
+      }, { headers: ifMatchHeader('org_unit_members', member.id, member.version) });
+      // Chờ danh sách mới về rồi mới mở khóa: lần đổi kế tiếp phải mang version mới.
+      await onChanged();
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+    } finally {
+      setRaciSaving(false);
+    }
+  };
   const removeMember = useRemoveMember();
   const parent = unit?.parent_id ? units.find((u) => u.id === unit.parent_id) : undefined;
   const children = unit
@@ -636,7 +701,7 @@ function UnitDrawer({
                   <tr className="border-b text-left text-xs text-muted-foreground">
                     <th className="py-1.5 pr-2">Họ tên</th>
                     <th className="py-1.5 pr-2">Chức danh</th>
-                    <th className="py-1.5 pr-2">RACI</th>
+                    <th className="py-1.5 pr-2">Phân công</th>
                     <th className="py-1.5 pr-2">Phạm vi nhiệm vụ</th>
                     <th className="py-1.5 text-right">Thao tác</th>
                   </tr>
@@ -654,31 +719,13 @@ function UnitDrawer({
                         ) : (
                           <Select
                             value={m.raci}
-                            className="h-8 w-16"
-                            aria-label={`RACI ${m.user_name ?? m.user_id}`}
-                            onChange={(e) => {
-                              if (updateMember.isPending) return;
-                              updateMember.mutate(
-                                {
-                                  id: unit.id,
-                                  mid: m.id,
-                                  data: {
-                                    user_id: m.user_id,
-                                    title: m.title,
-                                    raci: e.target.value,
-                                    domain: m.domain,
-                                  },
-                                },
-                                {
-                                  onSuccess: onChanged,
-                                  onError: (err) => toast.error(getErrorMessage(err)),
-                                },
-                              );
-                            }}
+                            className="h-8 w-40"
+                            aria-label={`Phân công ${m.user_name ?? m.user_id}`}
+                            onChange={(e) => void changeRaci(m, e.target.value)}
                           >
                             {Object.entries(RACI_LABELS).map(([v, l]) => (
                               <option key={v} value={v}>
-                                {v === '' ? '—' : `${v} — ${l.split('—')[1]?.trim() ?? l}`}
+                                {l}
                               </option>
                             ))}
                           </Select>
@@ -715,6 +762,7 @@ function UnitDrawer({
               </table>
             )}
           </div>
+          <HistoryDisclosure key={unit.id} entityType="org_units" entityId={unit.id} />
         </div>
       )}
 
@@ -745,7 +793,7 @@ function UnitDrawer({
                 onSuccess: () => {
                   toast.success('Đã gỡ thành viên');
                   setRemoving(null);
-                  onChanged();
+                  void onChanged();
                 },
                 onError: (err) => toast.error(getErrorMessage(err)),
               },
@@ -770,7 +818,7 @@ function UnitFormDialog({
   units: Unit[];
   userOptions: { id: string; label: string }[];
   onClose: () => void;
-  onDone: () => void;
+  onDone: () => Promise<void>;
 }) {
   const editing = 'id' in unit ? unit : null;
   const isNew = !editing;
@@ -787,8 +835,10 @@ function UnitFormDialog({
     display_order: editing?.display_order ?? 0,
     is_active: editing?.is_active ?? true,
   });
-  const create = useCreateOrgUnit();
-  const update = useUpdateOrgUnit();
+  const create = useCreateOrgUnit({ mutation: { onSuccess: onDone } });
+  const ifMatch = useIfMatchHeader('org_units', editing?.id, editing?.version, onClose);
+  // Chờ danh sách mới về rồi mới nhả nút: thao tác kế tiếp phải mang version mới.
+  const update = useUpdateOrgUnit({ mutation: { onSuccess: onDone }, request: { headers: ifMatch.header } });
   const pending = create.isPending || update.isPending;
 
   const submit = () => {
@@ -805,7 +855,6 @@ function UnitFormDialog({
     };
     const onSuccess = () => {
       toast.success(isNew ? 'Đã tạo đơn vị' : 'Đã cập nhật đơn vị');
-      onDone();
       onClose();
     };
     const onError = (err: unknown) => toast.error(getErrorMessage(err));
@@ -921,7 +970,7 @@ function MemberFormDialog({
   member: Member | 'new';
   userOptions: { id: string; label: string }[];
   onClose: () => void;
-  onDone: () => void;
+  onDone: () => Promise<void>;
 }) {
   const isNew = member === 'new';
   const editing = isNew ? null : member;
@@ -931,8 +980,9 @@ function MemberFormDialog({
     raci: editing?.raci ?? '',
     domain: editing?.domain ?? '',
   });
-  const add = useAddMember();
-  const update = useUpdateMember();
+  const add = useAddMember({ mutation: { onSuccess: onDone } });
+  const ifMatch = useIfMatchHeader('org_unit_members', editing?.id, editing?.version, onClose);
+  const update = useUpdateMember({ mutation: { onSuccess: onDone }, request: { headers: ifMatch.header } });
   const pending = add.isPending || update.isPending;
   const assigned = new Set((unit.members ?? []).map((person) => person.user_id));
   const candidates = isNew ? userOptions.filter(({ id }) => !assigned.has(id)) : userOptions;
@@ -947,7 +997,6 @@ function MemberFormDialog({
     };
     const onSuccess = () => {
       toast.success(isNew ? 'Đã thêm thành viên' : 'Đã cập nhật thành viên');
-      onDone();
       onClose();
     };
     const onError = (err: unknown) => toast.error(getErrorMessage(err));
@@ -991,7 +1040,7 @@ function MemberFormDialog({
             placeholder="VD: Trưởng phòng, Chủ tịch"
           />
         </Field>
-        <Field label="RACI">
+        <Field label="Phân công">
           <Select value={f.raci} onChange={(e) => setF({ ...f, raci: e.target.value })}>
             {Object.entries(RACI_LABELS).map(([v, l]) => (
               <option key={v} value={v}>

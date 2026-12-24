@@ -31,5 +31,6 @@ export type CreateOrgUnit201DataMembersItem = {
   updated_at: string;
   /** @nullable */
   updated_by?: string | null;
+  version: number;
   id: string;
 };

@@ -18,10 +18,21 @@ import type { CreateScheduleRequestMeta } from './createScheduleRequestMeta';
 
 export interface CreateScheduleRequest {
   schedule_type: CreateScheduleRequestScheduleType;
-  course_id: string;
+  course_id?: string;
   vehicle_id?: string;
   instructor_id?: string;
   start_at: string;
   end_at?: string;
+  /** @maxLength 200 */
+  location?: string;
+  /** @maxLength 500 */
+  content?: string;
+  /**
+   * @minimum 0
+   * @maximum 12
+   */
+  repeat_weeks?: number;
+  /** Vẫn lưu khi trùng lịch. */
+  force?: boolean;
   meta?: CreateScheduleRequestMeta;
 }

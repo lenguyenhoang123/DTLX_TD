@@ -1,7 +1,8 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { StaticRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
-import { CenterFlowOverview, type OverviewTask } from '@/components/features/admin/dashboard/CenterFlowOverview';
+import { CenterFlowOverview } from '@/components/features/admin/dashboard/CenterFlowOverview';
+import type { OverviewTask } from '@/components/features/admin/dashboard/overview-tasks';
 
 const flow = {
   vehicles_rented: 3,
