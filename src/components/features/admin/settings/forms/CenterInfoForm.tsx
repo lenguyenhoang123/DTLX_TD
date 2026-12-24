@@ -88,7 +88,7 @@ export function CenterInfoForm({ initial, onSave, pending, canManage }: FormProp
           <Input value={String(v.address ?? '')} onChange={f('address')} disabled={!canManage} />
         </Field>
         <Field
-          label="Logo trung tâm"
+          label="Logo"
           hint="JPEG/PNG/WebP ≤ 2 MB — hiển thị trên banner trang đăng nhập và tuyển sinh. Lưu ngay khi chọn file."
           className="sm:col-span-2"
         >

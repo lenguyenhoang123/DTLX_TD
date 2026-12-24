@@ -1,4 +1,4 @@
-import { feeLabel } from './submission-display';
+import { feeLabel, slipItems, slipOptions } from './submission-display';
 import { useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { toast } from 'sonner';
@@ -63,6 +63,7 @@ export function SubmissionCreateDialog({
       c.id ? [{ id: c.id, label: `${c.code ?? c.id}${c.license_class ? ` · ${c.license_class}` : ''}` }] : [],
     );
   const fees = useFeeCatalog();
+  const classOf = (id: string) => (courses.data?.data ?? []).find((c) => c.id === id)?.license_class ?? undefined;
   const eligible = useListEligibleEnrollments(
     { investor_id: form.investor_id, course_id: form.course_id },
     { query: { enabled: allowed && !!form.investor_id && !!form.course_id } },
@@ -171,7 +172,16 @@ export function SubmissionCreateDialog({
             <Select
               value={form.course_id}
               onChange={(e) => {
-                setForm((f) => ({ ...f, course_id: e.target.value, enrollment_ids: new Set() }));
+                const course_id = e.target.value;
+                setForm((f) => ({
+                  ...f,
+                  course_id,
+                  enrollment_ids: new Set(),
+                  // Điền sẵn biểu phí của hạng; khoản tự thêm thì giữ nguyên.
+                  fee_items: f.fee_items.every((x) => x.fee_code.startsWith('PHIEU_'))
+                    ? slipItems(fees, classOf(course_id))
+                    : f.fee_items,
+                }));
                 setSnapshot(null);
               }}
             >
@@ -252,7 +262,7 @@ export function SubmissionCreateDialog({
                   }
                 >
                   <option value="">— Chọn khoản phí —</option>
-                  {fees.map((f) => (
+                  {slipOptions(fees, classOf(form.course_id)).map((f) => (
                     <option key={f.code} value={f.code}>
                       {feeLabel(f.code, f.name, fees)} ({fmtMoney(f.amount)})
                     </option>
