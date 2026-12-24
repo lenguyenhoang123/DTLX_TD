@@ -96,6 +96,10 @@ export function ResultDialog({
       void queryClient.invalidateQueries({
         queryKey: [`/api/v1/exam-sessions/${session.id}/candidates`],
       });
+      if (candidate.enrollment_id)
+        void queryClient.invalidateQueries({
+          queryKey: [`/api/v1/enrollments/${candidate.enrollment_id}/exam-history`],
+        });
       onClose();
     } catch (err) {
       toast.error(getErrorMessage(err));

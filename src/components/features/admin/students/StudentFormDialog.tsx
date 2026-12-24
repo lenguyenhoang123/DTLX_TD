@@ -1,6 +1,6 @@
 import { maskStudentIdentity } from '@/lib/mask-student-identity';
 import { StudentInlineDossierSection } from './StudentInlineDossierSection';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -50,6 +50,7 @@ export function StudentFormDialog({
       address: editing?.address ?? preset?.address ?? '',
     },
   });
+  const [addressChanged, setAddressChanged] = useState(!!editing?.cccd_address_changed);
   // Prefill from QR once mounted
   const applied = useRef(false);
   if (isNew && preset && !applied.current) {
@@ -105,12 +106,14 @@ export function StudentFormDialog({
         ...(values.birth_year ? { birth_year: Number(values.birth_year) } : {}),
         ...(values.phone.trim() ? { phone: values.phone.trim() } : {}),
         address: values.address || null,
+        ...(addressChanged !== !!editing.cccd_address_changed ? { cccd_address_changed: addressChanged } : {}),
       };
       update.mutate(
         { id: editing.id, data },
         {
           onSuccess: () => {
             void queryClient.invalidateQueries({ queryKey: ['/api/v1/students'] });
+            void queryClient.invalidateQueries({ queryKey: [`/api/v1/students/${editing.id}`] });
             toast.success('Đã cập nhật hồ sơ');
             onClose();
           },
@@ -153,11 +156,17 @@ export function StudentFormDialog({
             <Input {...register('address')} />
           </Field>
         </div>
+        {!isNew && (
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={addressChanged} onChange={(event) => setAddressChanged(event.target.checked)} />
+            Thông tin căn cước khác hiện tại (sáp nhập)
+          </label>
+        )}
         {isNew && (
           <p className="rounded-md border border-primary/25 bg-primary/5 p-2.5 text-xs text-muted-foreground">
             Mẹo: Nút <b>Tạo hồ sơ riêng</b> chỉ lưu thông tin cá nhân cơ bản. Nếu muốn quét QR CCCD, chọn
             khóa học, gán giáo viên và đánh dấu giấy tờ ngay trong một bước, hãy dùng nút{' '}
-            <b>Tiếp nhận &amp; ghi danh</b>. Sau khi ghi danh khóa học, bạn có thể tải lên Ảnh chân dung,
+            <b>Tiếp nhận hồ sơ</b>. Sau khi ghi danh khóa học, bạn có thể tải lên Ảnh chân dung,
             bản chụp CCCD và giấy khám sức khỏe.
           </p>
         )}

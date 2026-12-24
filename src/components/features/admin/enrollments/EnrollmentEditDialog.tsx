@@ -25,7 +25,7 @@ export function EnrollmentEditDialog({ id, onClose }: { id: string; onClose: () 
   </FormDialog>;
 }
 
-function EnrollmentEditForm({ enrollment, onClose }: { enrollment: Enrollment; onClose: () => void }) {
+export function EnrollmentEditForm({ enrollment, onClose }: { enrollment: Enrollment; onClose: () => void }) {
   const permissions = useAuthStore((s) => s.permissions);
   const role = useAuthStore((s) => s.user?.role);
   const canWrite = permissions.has('enrollment:write') &&
