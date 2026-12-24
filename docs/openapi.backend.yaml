@@ -8342,6 +8342,34 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
+  /api/v1/courses/{id}/dossier-status:
+    get:
+      tags: [enrollments]
+      operationId: getCourseDossierStatus
+      x-permissions: [enrollment:read]
+      x-permission-mode: any
+      x-scope: linked-entity
+      summary: Tình trạng giấy tờ của mọi học viên trong khoá
+      description: |
+        Cùng quy tắc với dossier-status của từng ghi danh, tính một lượt cho
+        cả khoá trong phạm vi người xem. Tài khoản chỉ xem tổng hợp nhận 403.
+      parameters:
+        - $ref: '#/components/parameters/IdParam'
+      responses:
+        '200':
+          description: Tình trạng giấy tờ theo ghi danh.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CourseDossierStatus'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
   /api/v1/courses/{id}/dossiers/download:
     get:
       tags: [courses]
@@ -18687,6 +18715,11 @@ components:
         status:
           type: string
           enum: [OPEN, CLOSED]
+        enrolled_total:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Số ghi danh của khoá, cùng cách đếm với thống kê khoá. Chỉ có trong danh sách khoá.
         created_at:
           type: string
           format: date-time
@@ -18921,6 +18954,11 @@ components:
         submitted_slots:
           type: integer
           description: Chỉ có trong kết quả đã chốt.
+        training_students:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Số học viên đang đào tạo của nhà đầu tư ở mọi khoá (ghi danh bước 3 đến 8), tính lúc đọc. Tài khoản nhà đầu tư chỉ thấy số của mình.
         points_value:
           type: number
           description: Cùng giá trị với points.
@@ -19059,6 +19097,11 @@ components:
         points_value:
           type: number
           description: Điểm lưu lượng tại thời điểm chốt.
+        training_students:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Số học viên đang đào tạo của nhà đầu tư ở mọi khoá (ghi danh bước 3 đến 8), tính lúc đọc. Tài khoản nhà đầu tư chỉ thấy số của mình.
         created_at:
           type: string
           format: date-time
@@ -19114,6 +19157,14 @@ components:
           type: string
           format: date
           nullable: true
+        address:
+          type: string
+          nullable: true
+          description: Nơi cư trú. Chỉ có trong bản xuất đã ghi nhật ký (export-data).
+        existing_license_class:
+          type: string
+          nullable: true
+          description: Hạng giấy phép lái xe đã có.
         missing:
           type: array
           items:
@@ -19247,6 +19298,11 @@ components:
         vehicle_plate:
           type: string
           nullable: true
+        cert_expires_at:
+          type: string
+          format: date
+          nullable: true
+          description: Hạn giấy chứng nhận giáo viên.
         assigned_count:
           type: integer
           description: Số HV của khóa GV này phụ trách.
@@ -19487,6 +19543,26 @@ components:
           type: array
           items:
             type: string
+
+    CourseDossierStatus:
+      type: object
+      required: [rules_configured, items]
+      properties:
+        rules_configured:
+          type: boolean
+          description: false = chưa cấu hình giấy tờ bắt buộc; khi đó missing luôn rỗng.
+        items:
+          type: array
+          items:
+            type: object
+            required: [enrollment_id, has_files, missing]
+            properties:
+              enrollment_id: { type: string, format: uuid }
+              has_files: { type: boolean, description: Có ít nhất một tệp để tải. }
+              missing:
+                type: array
+                items: { type: string }
+                description: Tên giấy tờ bắt buộc còn thiếu.
 
     DossierStatusResponse:
       type: object
@@ -20441,6 +20517,28 @@ components:
               $ref: '#/components/schemas/ExamSessionType'
             eligibility:
               $ref: '#/components/schemas/EligibilityResult'
+            session_code: { type: string, description: Mã kỳ thi. Chỉ có trong lịch sử thi. }
+            exam_date: { type: string, format: date, description: Ngày thi của kỳ. Chỉ có trong lịch sử thi. }
+            outlook:
+              $ref: '#/components/schemas/ExamOutlook'
+
+    ExamOutlook:
+      type: object
+      description: >-
+        Phần còn phải thi và hạn bảo lưu. Chỉ có ở lần sát hạch mới nhất trong
+        lịch sử thi, cùng phép tính với danh sách thi lại.
+      required: [parts_remaining, retained_until, retained_expired]
+      properties:
+        parts_remaining:
+          type: array
+          items: { type: string }
+        retained_until:
+          type: object
+          additionalProperties: { type: string, format: date }
+          description: Mã phần đang bảo lưu → ngày cuối còn hiệu lực.
+        retained_expired:
+          type: array
+          items: { type: string }
 
     AddExamCandidateRequest:
       type: object
@@ -20690,6 +20788,12 @@ components:
         report2_sent: { type: boolean }
         graduated: { type: boolean }
         workflow_step: { type: integer }
+        score_theory: { type: number, nullable: true, description: 'Điểm của lần đạt tốt nghiệp mới nhất, cùng lần dùng để cấp chứng chỉ. Phần chưa có điểm là null.' }
+        score_simulation: { type: number, nullable: true }
+        score_yard: { type: number, nullable: true }
+        score_road: { type: number, nullable: true }
+        score_chu_chi: { type: number, nullable: true }
+        graduation_exam_date: { type: string, format: date, nullable: true, description: Ngày kiểm tra của lần đạt đó. }
 
     IssueCertificateRequest:
       type: object
@@ -21966,6 +22070,10 @@ components:
         subject:
           type: string
           description: Môn học / nội dung liên quan
+        file_name:
+          type: string
+          readOnly: true
+          description: Tên tệp gốc lúc tải lên, máy chủ tự ghi. Tài liệu cũ không có.
         license_class:
           type: string
           description: Hạng đào tạo áp dụng (nếu có)
@@ -22637,6 +22745,7 @@ components:
         intake_code: { type: string }
         course_code: { type: string }
         course_name: { type: string }
+        course_start_date: { type: string, format: date, nullable: true, description: 'Ngày khai giảng của khoá đã xếp; null khi chưa xếp khoá hoặc khoá chưa có ngày.' }
         existing_license_class: { type: string, nullable: true }
         existing_license_no: { type: string, nullable: true }
         existing_license_issued_at: { type: string, format: date, nullable: true }
@@ -22725,7 +22834,8 @@ components:
     AdmissionSummaryCounts:
       type: object
       required: [total, pending, reviewing, need_supplement,
-                 supplemented, approved, enrolled, rejected, overdue]
+                 supplemented, approved, enrolled, rejected, overdue,
+                 new_7_days]
       properties:
         total: { type: integer, format: int64 }
         pending: { type: integer, format: int64 }
@@ -22736,6 +22846,7 @@ components:
         enrolled: { type: integer, format: int64 }
         rejected: { type: integer, format: int64 }
         overdue: { type: integer, format: int64 }
+        new_7_days: { type: integer, format: int64, description: 'Số hồ sơ nộp trong 7 ngày qua, cùng phạm vi cơ sở với các số tổng khác.' }
 
     AdmissionListPayload:
       type: object

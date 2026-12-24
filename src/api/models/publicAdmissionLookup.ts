@@ -35,6 +35,11 @@ export interface PublicAdmissionLookup {
   intake_code?: string;
   course_code?: string;
   course_name?: string;
+  /**
+   * Ngày khai giảng của khoá đã xếp; null khi chưa xếp khoá hoặc khoá chưa có ngày.
+   * @nullable
+   */
+  course_start_date?: string | null;
   /** @nullable */
   existing_license_class?: string | null;
   /** @nullable */

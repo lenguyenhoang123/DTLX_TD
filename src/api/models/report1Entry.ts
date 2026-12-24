@@ -42,6 +42,16 @@ export interface Report1Entry {
   vehicle_plate?: string | null;
   /** @nullable */
   health_check_date?: string | null;
+  /**
+   * Nơi cư trú. Chỉ có trong bản xuất đã ghi nhật ký (export-data).
+   * @nullable
+   */
+  address?: string | null;
+  /**
+   * Hạng giấy phép lái xe đã có.
+   * @nullable
+   */
+  existing_license_class?: string | null;
   /** Các mục hồ sơ còn thiếu (cả hồ sơ giấy `has_paper` và
 file `file_key` đều được tính đã nộp).
  */

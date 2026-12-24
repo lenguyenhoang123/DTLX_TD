@@ -24,6 +24,8 @@ export interface DocMeta {
   description?: string;
   /** Môn học / nội dung liên quan */
   subject?: string;
+  /** Tên tệp gốc lúc tải lên, máy chủ tự ghi. Tài liệu cũ không có. */
+  readonly file_name?: string;
   /** Hạng đào tạo áp dụng (nếu có) */
   license_class?: string;
   /** Số hiệu văn bản (REGULATION) */
