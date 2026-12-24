@@ -93,3 +93,12 @@ export function demoPeople(records: Records, role: DemoPersonRole): DemoPerson[]
   );
 }
 
+/** Tên kèm xe của giáo viên, bước của học viên để phân biệt người trùng tên. */
+export function demoPersonLabel(records: Records, { role, id, name }: DemoPerson): string {
+  const values = records[personPortals[role].entity].find((row) => row.id === id)?.values;
+  const detail = role === 'TEACHER'
+    ? records.vehicles.find((row) => row.id === values?.vehicle)?.values.plate
+    : role === 'STUDENT' ? values?.stage : undefined;
+  return detail ? `${name} · ${detail}` : name;
+}
+

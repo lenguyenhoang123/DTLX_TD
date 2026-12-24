@@ -31,8 +31,7 @@ export default function DataHubPage() {
   const legacyKind = (['vehicles', 'instructors', 'theory', 'cabin', 'dat', 'c08'] as const).find((kind) => kind === legacy);
   const [latest, setLatest] = useState<Partial<Record<ImportKind, { at: string; rows: number }>>>({});
   const [backingUp, setBackingUp] = useState(false);
-  // RC §2 — sao lưu toàn hệ thống cần quyền riêng data:backup
-  // (extra-only); ẩn card thay vì để API trả 403.
+  // Sao lưu toàn hệ thống cần quyền riêng data:backup (cấp thêm từng tài khoản).
   const permissions = useAuthStore((s) => s.permissions);
   const canBackup = hasPermission(permissions, 'data:backup');
   const closeLegacy = () => {
@@ -63,17 +62,15 @@ export default function DataHubPage() {
             </div>
           </article>
         ))}
-        {canBackup && (
         <article className="rounded-lg border bg-card p-5 space-y-3">
           <h2 className="font-semibold">Sao lưu dữ liệu</h2>
           <p className="text-sm">
-            Tải toàn bộ dữ liệu hệ thống dưới dạng JSON để sao lưu ngoại
-            tuyến. Chức năng khôi phục sẽ được bổ sung sau khi xác nhận
-            quy tắc ghi đè/hợp nhất.
+            Tải toàn bộ dữ liệu hệ thống ra một tệp để lưu.
           </p>
           <div className="flex flex-wrap items-center gap-3">
             <Button
               variant="outline"
+              disabled={!canBackup}
               loading={backingUp}
               onClick={async () => {
                 setBackingUp(true);
@@ -87,14 +84,13 @@ export default function DataHubPage() {
                 }
               }}
             >
-              Tải sao lưu JSON
+              Tải bản sao lưu
             </Button>
-            <span className="text-xs text-muted-foreground">
-              Khôi phục: chờ xác nhận quy tắc hợp nhất
-            </span>
+            {!canBackup && (
+              <span className="text-xs text-muted-foreground">Tài khoản này chưa được cấp quyền sao lưu.</span>
+            )}
           </div>
         </article>
-        )}
         <article className="rounded-lg border bg-card p-5">
           <h2 className="mb-3 font-semibold">Kết nối tự động (đang chờ nhà cung cấp)</h2>
           <div className="divide-y">

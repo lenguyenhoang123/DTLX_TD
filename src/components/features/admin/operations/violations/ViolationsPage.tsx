@@ -10,6 +10,7 @@ import { useServerList } from '@/hooks/use-server-list';
 import { useListStudents } from '@/api/endpoints/students/students';
 import type { Student } from '@/api/models';
 import { StatusBadge } from '@/components/features/admin/common';
+import ImportDataButton from '@/components/features/admin/ImportDataDialog';
 import { StudentViolationDetail } from '@/components/features/admin/operations/violations/StudentViolationDetail';
 import { C08ImportCard } from '@/components/features/admin/operations/violations/C08ImportCard';
 
@@ -84,6 +85,7 @@ export function ViolationsPage({ list, q }: ReturnType<typeof useViolations>) {
             Theo dõi học viên có ghi nhận vi phạm giao thông (C08). Thông tin dùng để cảnh báo và kiểm tra trước khi dự sát hạch.
           </p>
         </div>
+        <ImportDataButton kind="c08" label="Nhập danh sách vi phạm" />
       </header>
       {canImport && (
         <Tabs

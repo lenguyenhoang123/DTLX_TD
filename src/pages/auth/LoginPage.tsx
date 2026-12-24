@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Phone } from 'lucide-react';
 import { useForm } from 'react-hook-form';
+import { Link } from 'react-router-dom';
 import { z } from 'zod';
 import { cn } from '@/lib/utils';
 import { appConfig } from '@/configs/base';
@@ -175,8 +176,19 @@ function LoginCardInner() {
           {login.isPending ? 'Đang xác thực...' : 'Đăng nhập'}
         </button>
       </form>
+      <div className="mb-0.5 mt-3.5 flex items-center gap-2.5 text-[12.5px] text-muted-foreground">
+        <span className="h-px flex-1 bg-border" />
+        hoặc
+        <span className="h-px flex-1 bg-border" />
+      </div>
+      <Link
+        to="/demo"
+        className="flex w-full items-center justify-center rounded-lg border border-border bg-white px-3 py-2 text-sm font-semibold text-foreground hover:bg-muted"
+      >
+        Xem thử không cần đăng nhập
+      </Link>
       <p className="mt-3 text-[12.5px] text-muted-foreground">
-        Tài khoản do quản trị hệ thống cấp. Quên mật khẩu: liên hệ quản trị để đặt lại.
+        Bản dùng thử: dữ liệu là minh hoạ, lưu trong trình duyệt của bạn. Tài khoản do quản trị hệ thống cấp. Quên mật khẩu: liên hệ quản trị để đặt lại.
       </p>
     </>
   );
