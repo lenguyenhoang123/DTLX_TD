@@ -1,3 +1,4 @@
+import { feeLabel } from './submission-display';
 import { useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { toast } from 'sonner';
@@ -253,7 +254,7 @@ export function SubmissionCreateDialog({
                   <option value="">— Chọn khoản phí —</option>
                   {fees.map((f) => (
                     <option key={f.code} value={f.code}>
-                      {f.name} ({fmtMoney(f.amount)})
+                      {feeLabel(f.code, f.name, fees)} ({fmtMoney(f.amount)})
                     </option>
                   ))}
                 </Select>
@@ -340,7 +341,7 @@ export function SubmissionCreateDialog({
               <tbody>
                 {(preview.fee_items ?? []).map((f, i) => (
                   <tr key={i} className="border-b last:border-none">
-                    <td className="p-1">{f.fee_name || '—'}</td>
+                    <td className="p-1">{feeLabel(f.fee_code, f.fee_name, fees)}</td>
                     <td className="p-1 text-right">{fmtMoney(f.unit_amount)}</td>
                     <td className="p-1 text-right">{f.quantity}</td>
                     <td className="p-1 text-right">{fmtMoney(f.total_amount)}</td>
