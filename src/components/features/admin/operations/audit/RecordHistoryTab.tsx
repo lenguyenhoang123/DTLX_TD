@@ -12,7 +12,11 @@ export type HistoryEntityType =
   | 'courses'
   | 'investors'
   | 'exam_sessions'
-  | 'financial_transactions';
+  | 'financial_transactions'
+  | 'settings'
+  | 'org_units'
+  | 'resolutions'
+  | 'governance_tasks';
 
 /**
  * Tab Lịch sử của một hồ sơ. Chỉ gọi API khi tab được mở (`enabled`);

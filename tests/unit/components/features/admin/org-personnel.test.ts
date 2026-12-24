@@ -15,9 +15,9 @@ const unit = {
 it('chỉ gửi dòng nhân sự đã đổi và giữ nguyên phân công', () => {
   expect(changedPersonnel([unit], {
     m1: { title: 'Hiệu trưởng ', domain: 'Phụ trách chung' },
-    m2: { title: 'Phó Hiệu trưởng', domain: 'Cơ sở Đức Hòa' },
+    m2: { title: 'Phó Hiệu trưởng', domain: 'Cơ sở Đức Hòa', version: 4 },
   })).toEqual([{
-    unitId: 'u1', memberId: 'm2', name: 'Người hai',
+    unitId: 'u1', memberId: 'm2', name: 'Người hai', version: 4,
     data: { user_id: 'b', title: 'Phó Hiệu trưởng', raci: 'R', domain: 'Cơ sở Đức Hòa' },
   }]);
   expect(changedPersonnel([unit], {})).toEqual([]);

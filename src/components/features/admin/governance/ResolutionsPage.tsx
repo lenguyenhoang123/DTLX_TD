@@ -5,6 +5,8 @@
 import { useState, type ReactNode } from 'react';
 import { CheckCircle2, Eye, Pencil, Plus } from 'lucide-react';
 import { toast } from 'sonner';
+import { useIfMatchHeader } from '@/lib/if-match';
+import { HistoryDisclosure } from '@/components/features/admin/operations/audit/HistoryDisclosure';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/shared/Field';
 import { FormDialog } from '@/components/shared/FormDialog';
@@ -34,8 +36,8 @@ import { findReferenceUnit } from './school-org-reference';
 type Resolution = ListResolutions200DataItem;
 
 function invalidate() {
-  void queryClient.invalidateQueries({ queryKey: ['/api/v1/resolutions'] });
   void queryClient.invalidateQueries({ queryKey: ['/api/v1/governance'] });
+  return queryClient.invalidateQueries({ queryKey: ['/api/v1/resolutions'] });
 }
 
 export default function ResolutionsPage() {
@@ -304,6 +306,7 @@ export function ResolutionRegister({ school = false, renderHeading }: { school?:
               <span className="whitespace-pre-wrap">{viewing.result || '—'}</span>
             </DetailRow>
             <DetailRow label="Hoàn thành lúc">{fmtDate(viewing.completed_at)}</DetailRow>
+            <HistoryDisclosure key={viewing.id} entityType="resolutions" entityId={viewing.id} />
           </div>
         )}
       </FormDialog>
@@ -332,8 +335,10 @@ function ResolutionFormDialog({
 }) {
   const editing = resolution === 'new' ? null : resolution;
   const [f, setF] = useState(() => resolutionForm(editing, defaultUnitId));
-  const create = useCreateResolution();
-  const update = useUpdateResolution();
+  const create = useCreateResolution({ mutation: { onSuccess: invalidate } });
+  const ifMatch = useIfMatchHeader('resolutions', editing?.id, editing?.version, onClose);
+  // Chờ danh sách mới về rồi mới nhả nút: thao tác kế tiếp phải mang version mới.
+  const update = useUpdateResolution({ mutation: { onSuccess: invalidate }, request: { headers: ifMatch.header } });
   const pending = create.isPending || update.isPending;
   const ready = !!f.number.trim() && !!f.issued_date && !!f.content.trim();
 
@@ -352,7 +357,6 @@ function ResolutionFormDialog({
     if (pending || !ready) return;
     const onSuccess = () => {
       toast.success(editing ? 'Đã cập nhật nghị quyết' : 'Đã ghi nghị quyết');
-      invalidate();
       onClose();
     };
     const onError = (err: unknown) => toast.error(getErrorMessage(err));
@@ -443,6 +447,11 @@ function ResolutionFormDialog({
           </Field>
         )}
       </div>
+      {editing && (
+        <div className="mt-4">
+          <HistoryDisclosure entityType="resolutions" entityId={editing.id} />
+        </div>
+      )}
       <div className="ops-dialog-actions mt-4">
         <Button variant="outline" onClick={onClose} disabled={pending}>
           Huỷ
@@ -464,7 +473,8 @@ function ResultDialog({
 }) {
   const [result, setResult] = useState(resolution.result ?? '');
   const [status, setStatus] = useState<'DONE' | 'CANCELLED'>('DONE');
-  const record = useRecordResult();
+  const ifMatch = useIfMatchHeader('resolutions', resolution.id, resolution.version, onClose);
+  const record = useRecordResult({ request: { headers: ifMatch.header } });
 
   const submit = () => {
     if (!result.trim() || record.isPending) return;
@@ -473,7 +483,7 @@ function ResultDialog({
       {
         onSuccess: () => {
           toast.success('Đã ghi kết quả nghị quyết');
-          invalidate();
+          void invalidate();
           onClose();
         },
         onError: (err) => toast.error(getErrorMessage(err)),

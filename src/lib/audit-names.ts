@@ -463,6 +463,7 @@ export const AUDIT_FIELD_NAMES: Record<string, string> = {
   SUBMISSION_FEE: 'Phí nộp hồ sơ',
   OWNER: 'Hạn mức Chủ sở hữu trung tâm',
   DIRECTOR: 'Hạn mức Giám đốc trung tâm',
+  ACCOUNTANT: 'Hạn mức Kế toán',
 };
 
 /** Mã giá trị chỉ có nghĩa trong đúng ô đó. */

@@ -6,6 +6,8 @@ import { useState } from 'react';
 import { SchoolManagementSummary } from './SchoolManagementSummary';
 import { CheckCircle2, Eye, Pencil, PlayCircle, Plus } from 'lucide-react';
 import { toast } from 'sonner';
+import { useIfMatchHeader } from '@/lib/if-match';
+import { HistoryDisclosure } from '@/components/features/admin/operations/audit/HistoryDisclosure';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/shared/Field';
 import { FormDialog } from '@/components/shared/FormDialog';
@@ -37,8 +39,8 @@ import { createTaskBody, receiverOptions, taskForm, updateTaskBody } from './tas
 type Task = ListTasks200DataItem;
 
 function invalidate() {
-  void queryClient.invalidateQueries({ queryKey: ['/api/v1/tasks'] });
   void queryClient.invalidateQueries({ queryKey: ['/api/v1/governance'] });
+  return queryClient.invalidateQueries({ queryKey: ['/api/v1/tasks'] });
 }
 
 export default function TasksPage({ schoolPath }: { schoolPath?: (page: string) => string }) {
@@ -90,7 +92,7 @@ export default function TasksPage({ schoolPath }: { schoolPath?: (page: string) 
       {
         onSuccess: () => {
           toast.success('Đã xong');
-          invalidate();
+          void invalidate();
         },
         onError: (err) => toast.error(getErrorMessage(err)),
       },
@@ -366,6 +368,7 @@ export default function TasksPage({ schoolPath }: { schoolPath?: (page: string) 
               <span className="whitespace-pre-wrap">{viewing.result || '—'}</span>
             </DetailRow>
             <DetailRow label="Hoàn thành lúc">{fmtDate(viewing.completed_at)}</DetailRow>
+            <HistoryDisclosure key={viewing.id} entityType="governance_tasks" entityId={viewing.id} />
           </div>
         )}
       </FormDialog>
@@ -388,8 +391,10 @@ function TaskFormDialog({
 }) {
   const editing = task === 'new' ? null : task;
   const [f, setF] = useState(() => taskForm(editing, unitOptions[0]?.id));
-  const create = useCreateTask();
-  const update = useUpdateTask();
+  const create = useCreateTask({ mutation: { onSuccess: invalidate } });
+  const ifMatch = useIfMatchHeader('governance_tasks', editing?.id, editing?.version, onClose);
+  // Chờ danh sách mới về rồi mới nhả nút: thao tác kế tiếp phải mang version mới.
+  const update = useUpdateTask({ mutation: { onSuccess: invalidate }, request: { headers: ifMatch.header } });
   const pending = create.isPending || update.isPending;
 
   const ready = !!f.content.trim() && (!!f.org_unit_id || !!f.assignee_user_id) && (!!editing || !!f.due_date);
@@ -402,7 +407,6 @@ function TaskFormDialog({
     if (!ready || pending) return;
     const onSuccess = () => {
       toast.success(editing ? 'Đã cập nhật công việc' : 'Đã giao việc');
-      invalidate();
       onClose();
     };
     const onError = (err: unknown) => toast.error(getErrorMessage(err));
@@ -499,7 +503,8 @@ function TaskFormDialog({
 
 function ProgressDialog({ task, onClose }: { task: Task; onClose: () => void }) {
   const [note, setNote] = useState(task.progress_note ?? '');
-  const progress = useProgressTask();
+  const ifMatch = useIfMatchHeader('governance_tasks', task.id, task.version, onClose);
+  const progress = useProgressTask({ mutation: { onSuccess: invalidate }, request: { headers: ifMatch.header } });
   const submit = () => {
     if (progress.isPending) return;
     progress.mutate(
@@ -507,7 +512,6 @@ function ProgressDialog({ task, onClose }: { task: Task; onClose: () => void }) 
       {
         onSuccess: () => {
           toast.success('Đã cập nhật tiến độ');
-          invalidate();
           onClose();
         },
         onError: (err) => toast.error(getErrorMessage(err)),
@@ -554,7 +558,7 @@ function CompleteDialog({ task, onClose }: { task: Task; onClose: () => void }) 
       {
         onSuccess: () => {
           toast.success('Đã ghi nhận hoàn thành — công việc đóng lại.');
-          invalidate();
+          void invalidate();
           onClose();
         },
         onError: (err) => toast.error(getErrorMessage(err)),
