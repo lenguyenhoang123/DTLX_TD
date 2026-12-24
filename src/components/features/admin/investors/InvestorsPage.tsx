@@ -54,16 +54,12 @@ export default function InvestorsPage() {
       // số GV, điểm lưu lượng, phần lẻ — BE enrich per page.
       {
         id: 'vehicles',
-        header: 'Số xe',
-        cell: (i) => i.vehicles_total ?? 0,
-      },
-      {
-        id: 'vehicles_exp',
-        header: 'Xe hết hạn',
+        header: 'Xe và cảnh báo',
         cell: (i) => (
-          <span className={(i.vehicles_permit_expired ?? 0) > 0 ? 'font-semibold text-destructive' : ''}>
-            {i.vehicles_permit_expired ?? 0}
-          </span>
+          <div>
+            <div>{i.vehicles_total ?? 0} xe · <span className={(i.vehicles_permit_expired ?? 0) > 0 ? 'text-destructive' : ''}>{i.vehicles_permit_expired ?? 0} hết hạn</span></div>
+            <div className="text-xs text-muted-foreground">Cảnh báo: {i.alerts_expiring_vehicles ?? '—'} xe · {i.alerts_expiring_certs ?? '—'} chứng chỉ</div>
+          </div>
         ),
       },
       {
@@ -145,7 +141,7 @@ export default function InvestorsPage() {
         <div>
           <h1 className="text-2xl font-semibold">Nhà đầu tư</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Nhà đầu tư góp xe và giáo viên; phần lẻ lưu lượng chỉ đổi qua quota flow.
+            Điểm lưu lượng được tính từ số giáo viên đủ điều kiện theo từng hạng và hệ số của hạng đó.
           </p>
         </div>
         <Can permission="investor:manage">
@@ -155,6 +151,7 @@ export default function InvestorsPage() {
           </Button>
         </Can>
       </header>
+      <div className="[&_td]:!px-2.5 [&_th]:!px-2.5">
       <ServerTable
         data={query.data?.data}
         meta={query.data?.meta}
@@ -192,6 +189,7 @@ export default function InvestorsPage() {
           </Select>
         }
       />
+      </div>
 
       {form !== null && <InvestorFormDialog investor={form} onClose={() => setForm(null)} />}
 

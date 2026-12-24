@@ -16,6 +16,8 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 import type { PaymentEntryPaymentMethod } from './paymentEntryPaymentMethod';
 
 export interface PaymentEntry {
+  /** @nullable */
+  center_account?: boolean | null;
   amount?: number;
   payment_method?: PaymentEntryPaymentMethod;
   paid_by?: string;

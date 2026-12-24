@@ -17,6 +17,10 @@ import type { Summary200DataByCourseItem } from './summary200DataByCourseItem';
 import type { Summary200DataByClassItem } from './summary200DataByClassItem';
 import type { Summary200DataByStepItem } from './summary200DataByStepItem';
 import type { Summary200DataBySourceItem } from './summary200DataBySourceItem';
+import type { Summary200DataByInvestorItem } from './summary200DataByInvestorItem';
+import type { Summary200DataByAgeItem } from './summary200DataByAgeItem';
+import type { Summary200DataFirstAttemptItem } from './summary200DataFirstAttemptItem';
+import type { Summary200DataOnlineByStatusItem } from './summary200DataOnlineByStatusItem';
 import type { Summary200DataPassByCourseItem } from './summary200DataPassByCourseItem';
 import type { Summary200DataPassTotal } from './summary200DataPassTotal';
 
@@ -36,6 +40,10 @@ export type Summary200Data = {
   by_class: Summary200DataByClassItem[];
   by_step: Summary200DataByStepItem[];
   by_source: Summary200DataBySourceItem[];
+  by_investor: Summary200DataByInvestorItem[];
+  by_age: Summary200DataByAgeItem[];
+  first_attempt: Summary200DataFirstAttemptItem[];
+  online_by_status: Summary200DataOnlineByStatusItem[];
   pass_by_course: Summary200DataPassByCourseItem[];
   pass_total: Summary200DataPassTotal;
 } | null;

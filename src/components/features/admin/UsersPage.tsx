@@ -54,6 +54,10 @@ const PERM_GROUP_LABELS: Record<string, string> = {
   user: 'Tài khoản',
   setting: 'Cài đặt',
   audit: 'Nhật ký',
+  rbac: 'Phân quyền',
+  org: 'Tổ chức',
+  legal: 'Pháp lý',
+  admission: 'Tuyển sinh',
   investor: 'Nhà đầu tư',
   vehicle: 'Xe tập lái',
   instructor: 'Giáo viên',
@@ -72,6 +76,8 @@ const PERM_GROUP_LABELS: Record<string, string> = {
   quality: 'Chất lượng',
   dashboard: 'Bảng tổng quan',
   data: 'Nhập / xuất dữ liệu',
+  resolution: 'Nghị quyết',
+  task: 'Công việc',
   // A03 §9 (HDSD hình 5 tr.11): quyền mở rộng riêng của OWNER —
   // quản lý độc lập, chỉ có hiệu lực trên tài khoản role OWNER.
   owner: 'Chủ sở hữu — quyền mở rộng',
@@ -238,6 +244,7 @@ function UserFormDialog({ user, onClose }: { user: User | null | 'new'; onClose:
     if (editing?.role && !opts.includes(editing.role)) opts.push(editing.role);
     return opts;
   }, [assignableRoles, editing?.role]);
+  const assignableRoleSet = useMemo(() => new Set(assignableRoles), [assignableRoles]);
   const campusCapable = useIsCampusCapable(role);
   // Catalog quyền từ BE (/meta/organization — admin có field
   // permissions); mirror KNOWN_PERMISSIONS chỉ là fallback.
@@ -245,6 +252,12 @@ function UserFormDialog({ user, onClose }: { user: User | null | 'new'; onClose:
   const permCatalog = useMemo(
     () => metaPerms?.length ? [...metaPerms] : [...KNOWN_PERMISSIONS],
     [metaPerms],
+  );
+  // Quyền cũ đã ngừng dùng: tài khoản đang giữ vẫn phải thấy để gỡ, nhưng
+  // không cấp mới được (không nằm trong danh mục quyền hiện hành).
+  const legacyCodes = useMemo(
+    () => extra.filter((code) => !permCatalog.includes(code)),
+    [extra, permCatalog],
   );
   const campuses = useListAdmissionCampuses(undefined, {
     query: { enabled: campusCapable, staleTime: 5 * 60_000 },
@@ -288,6 +301,12 @@ function UserFormDialog({ user, onClose }: { user: User | null | 'new'; onClose:
         },
       );
     } else if (editing?.id) {
+      const roleChanged = values.role !== editing.role;
+      const previousExtras = editing.extra_permissions ?? [];
+      const extrasChanged = values.extra_permissions.length !== previousExtras.length ||
+        values.extra_permissions.some((code) => !previousExtras.includes(code));
+      const linked = scope ? values.linked_entity_id : null;
+      const campus = campusCapable ? values.campus_code : null;
       const data: UserUpdateRequest = {
         full_name: values.full_name,
         phone: values.phone || null,
@@ -296,10 +315,10 @@ function UserFormDialog({ user, onClose }: { user: User | null | 'new'; onClose:
         ...(isSelf
           ? {}
           : {
-              role: values.role,
-              linked_entity_id: scope ? values.linked_entity_id : null,
-              campus_code: campusCapable ? values.campus_code : null,
-              extra_permissions: values.extra_permissions,
+              ...(roleChanged ? { role: values.role } : {}),
+              ...(roleChanged || linked !== (editing.linked_entity_id ?? null) ? { linked_entity_id: linked } : {}),
+              ...(roleChanged || campus !== (editing.campus_code ?? null) ? { campus_code: campus } : {}),
+              ...(extrasChanged ? { extra_permissions: values.extra_permissions } : {}),
             }),
         is_active: values.is_active,
       };
@@ -366,8 +385,8 @@ function UserFormDialog({ user, onClose }: { user: User | null | 'new'; onClose:
               }}
             >
               {roleOptions.map((r) => (
-                <option key={r} value={r}>
-                  {ROLE_LABELS[r]}
+                <option key={r} value={r} disabled={!assignableRoleSet.has(r)}>
+                  {ROLE_LABELS[r] ?? 'Vai trò cũ đã ngừng dùng'}
                 </option>
               ))}
             </Select>
@@ -421,7 +440,7 @@ function UserFormDialog({ user, onClose }: { user: User | null | 'new'; onClose:
                   (ib < 0 ? order.length : ib);
               })
               .map((prefix) => {
-              const label = PERM_GROUP_LABELS[prefix] ?? prefix;
+                const label = PERM_GROUP_LABELS[prefix] ?? 'Nhóm quyền khác';
               // owner:* chỉ có hiệu lực trên tài khoản OWNER (scope
               // AggregateOnly) — ẩn khỏi các vai trò khác để tránh
               // cấp quyền không tác dụng.
@@ -465,6 +484,31 @@ function UserFormDialog({ user, onClose }: { user: User | null | 'new'; onClose:
               );
             })}
           </div>
+          {legacyCodes.length > 0 && (
+            <div className="mt-3 rounded-md border border-dashed p-2">
+              <p className="mb-1.5 text-xs font-semibold text-muted-foreground">
+                Quyền cũ đã ngừng dùng
+              </p>
+              <p className="mb-2 text-xs text-muted-foreground">
+                Chỉ hiện trên tài khoản đang có. Bỏ tích để gỡ; không cấp mới được.
+              </p>
+              <div className="flex flex-wrap gap-x-4 gap-y-1.5">
+                {legacyCodes.map((code, index) => (
+                    <Checkbox
+                      key={code}
+                      label={PERMISSION_LABELS[code] ?? `Quyền cũ ${index + 1}`}
+                      checked
+                      onChange={() =>
+                        setValue(
+                          'extra_permissions',
+                          extra.filter((c) => c !== code),
+                        )
+                      }
+                    />
+                ))}
+              </div>
+            </div>
+          )}
         </fieldset>
 
         {!isNew && (

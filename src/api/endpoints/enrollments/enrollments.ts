@@ -46,6 +46,7 @@ import type {
   ErrorResponse,
   ExportEnrollmentsExcelParams,
   ForbiddenResponse,
+  GetCourseDossierStatus200,
   ListEnrollmentsParams,
   MarkDocumentRequest,
   NotFoundResponse,
@@ -1378,6 +1379,101 @@ export const useSetSatisfaction = <TError = ValidationErrorResponse | ForbiddenR
       return useMutation(mutationOptions, queryClient);
     }
     /**
+ * Cùng quy tắc với dossier-status của từng ghi danh, tính một lượt cho
+cả khoá trong phạm vi người xem. Tài khoản chỉ xem tổng hợp nhận 403.
+
+ * @summary Tình trạng giấy tờ của mọi học viên trong khoá
+ */
+export const getCourseDossierStatus = (
+    id: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<GetCourseDossierStatus200>(
+      {url: `/api/v1/courses/${id}/dossier-status`, method: 'GET', signal
+    },
+      options);
+    }
+  
+
+
+
+export const getGetCourseDossierStatusQueryKey = (id?: string,) => {
+    return [
+    `/api/v1/courses/${id}/dossier-status`
+    ] as const;
+    }
+
+    
+export const getGetCourseDossierStatusQueryOptions = <TData = Awaited<ReturnType<typeof getCourseDossierStatus>>, TError = UnauthorizedResponse | ForbiddenResponse>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCourseDossierStatus>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCourseDossierStatusQueryKey(id);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCourseDossierStatus>>> = ({ signal }) => getCourseDossierStatus(id, requestOptions, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCourseDossierStatus>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCourseDossierStatusQueryResult = NonNullable<Awaited<ReturnType<typeof getCourseDossierStatus>>>
+export type GetCourseDossierStatusQueryError = UnauthorizedResponse | ForbiddenResponse
+
+
+export function useGetCourseDossierStatus<TData = Awaited<ReturnType<typeof getCourseDossierStatus>>, TError = UnauthorizedResponse | ForbiddenResponse>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCourseDossierStatus>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCourseDossierStatus>>,
+          TError,
+          Awaited<ReturnType<typeof getCourseDossierStatus>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCourseDossierStatus<TData = Awaited<ReturnType<typeof getCourseDossierStatus>>, TError = UnauthorizedResponse | ForbiddenResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCourseDossierStatus>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCourseDossierStatus>>,
+          TError,
+          Awaited<ReturnType<typeof getCourseDossierStatus>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCourseDossierStatus<TData = Awaited<ReturnType<typeof getCourseDossierStatus>>, TError = UnauthorizedResponse | ForbiddenResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCourseDossierStatus>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Tình trạng giấy tờ của mọi học viên trong khoá
+ */
+
+export function useGetCourseDossierStatus<TData = Awaited<ReturnType<typeof getCourseDossierStatus>>, TError = UnauthorizedResponse | ForbiddenResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCourseDossierStatus>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCourseDossierStatusQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+/**
  * @summary PUT /enrollments/:id/gplx (V4 IV.8)
  */
 export const updateEnrollmentGplx = (

@@ -1,4 +1,4 @@
-
+import { missingListLabel } from '@/components/features/admin/alerts-labels';
 
 export const STAGE_LABELS: Record<string, string> = {
   THEORY: 'Lý thuyết',
@@ -30,3 +30,5 @@ export const SNAPSHOT_FIELDS: Array<[string, string]> = [
 ];
 
 /** Snapshot semantics: `0` is a real value; a missing key means "chưa cấu hình". */
+
+export const missingLabels = (missing?: readonly string[]) => missingListLabel(missing ?? []);

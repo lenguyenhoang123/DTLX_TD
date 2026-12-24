@@ -1,29 +1,42 @@
-import { hasPermission } from '@/auth/permissions';
+import { hasPermission, isAggregateOnlyRole, isEntityScopedRole, roleScopeKind } from '@/auth/permissions';
 import { useAuthStore } from '@/stores/auth';
-import { useMemo, useState } from 'react';
-import { Eye, Plus } from 'lucide-react';
+import { useState } from 'react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Select } from '@/components/shared/Field';
+import { Input, Select } from '@/components/shared/Field';
 import { ServerTable, type ServerColumn } from '@/components/shared/ServerTable';
-import { Can } from '@/auth/PermissionGuard';
+import { StatusBadge } from '@/components/features/admin/common';
+import { queryClient } from '@/lib/query-client';
+import { getErrorMessage } from '@/utils/error';
 import { useServerList } from '@/hooks/use-server-list';
-import { useListYardBookings, useYardFeeSummary } from '@/api/endpoints/finance/finance';
+import { confirmYardBooking, getListYardBookingsQueryKey, payYardVenue, receiveYardFees, useListYardBookings, useYardFeeSummary, yardBookingOptions } from '@/api/endpoints/finance/finance';
 import { useListCourses } from '@/api/endpoints/courses/courses';
 import { useListInstructors } from '@/api/endpoints/instructors/instructors';
-import type { YardBookingView } from '@/api/models';
+import type { YardBookingView, YardOptions } from '@/api/models';
 import { fmtDate, fmtMoney } from '@/components/features/admin/format';
 import { panel } from '@/components/features/admin/finance/billing-shared';
-import { SHIFTS } from '@/components/features/admin/scheduling/yard-bookings/yard-meta';
+import { teacherState, yardMoney, yardTime } from '@/components/features/admin/scheduling/yard-bookings/yard-meta';
 import { YardCreateDialog } from '@/components/features/admin/scheduling/yard-bookings/YardCreateDialog';
 import { YardDetailDialog } from '@/components/features/admin/scheduling/yard-bookings/YardDetailDialog';
 
 export function YardBookingsPage() {
   const list = useServerList<{ course_id?: string; instructor_id?: string; from?: string; to?: string }>({
     perPage: 10,
+    sort: 'start_at',
+    order: 'asc',
   });
   const query = useListYardBookings(list.params);
   const summary = useYardFeeSummary();
-  const perms = useAuthStore((s2) => s2.permissions);
+  const perms = useAuthStore((state) => state.permissions);
+  const role = useAuthStore((state) => state.user?.role);
+  const scoped = isEntityScopedRole(role);
+  const staff = !scoped && !isAggregateOnlyRole(role);
+  // Theo mẫu: mọi vai trò của trung tâm vào được trang đều dùng được cả ba
+  // nút trong dòng; giáo viên chỉ đăng ký, tài khoản chỉ xem thì không có nút.
+  const canAct = staff && (hasPermission(perms, 'finance:write') || hasPermission(perms, 'yard:book'));
+  const isTeacher = roleScopeKind(role) === 'instructor';
+  const canBook = canAct || (isTeacher && hasPermission(perms, 'yard:book'));
+  const [busy, setBusy] = useState('');
   const courses = useListCourses(
     { per_page: 100 },
     { query: { enabled: hasPermission(perms, 'course:read') } },
@@ -32,84 +45,111 @@ export function YardBookingsPage() {
     { per_page: 100 },
     { query: { enabled: hasPermission(perms, 'instructor:read') } },
   );
-  const [creating, setCreating] = useState(false);
+  const [options, setOptions] = useState<YardOptions | null>(null);
   const [detail, setDetail] = useState<YardBookingView | null>(null);
-  const courseName = useMemo(() => {
-    const m = new Map<string, string>();
-    for (const c of courses.data?.data ?? [])
-      if (c.id) m.set(c.id, c.name ? `${c.name} (${c.code})` : (c.code ?? ''));
-    return m;
-  }, [courses.data]);
   const s = summary.data?.data;
 
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: getListYardBookingsQueryKey() });
+    void queryClient.invalidateQueries({ queryKey: ['/api/v1/finance/practice-yard/summary'] });
+    void queryClient.invalidateQueries({ queryKey: ['/api/v1/finance/transactions'] });
+  };
+  const run = async (booking: YardBookingView, action: (id: string) => Promise<unknown>, done: string) => {
+    if (!booking.schedule_id || busy) return;
+    setBusy(booking.schedule_id);
+    try {
+      await action(booking.schedule_id);
+      toast.success(done);
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      refresh();
+      setBusy('');
+    }
+  };
+  const openForm = async () => {
+    if (busy) return;
+    setBusy('form');
+    try {
+      const { data } = await yardBookingOptions();
+      if (data?.session) setOptions(data);
+      else toast.error('Chưa có kỳ sát hạch sắp tới');
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setBusy('');
+    }
+  };
+  const rowButton = (r: YardBookingView, label: string, action: (id: string) => Promise<unknown>, done: string) => (
+    <Button variant="outline" size="sm" className="px-2" disabled={!!busy} onClick={() => void run(r, action, done)}>
+      {label}
+    </Button>
+  );
+  const paidUp = (r: YardBookingView) => teacherState(yardMoney(r)).tone === 'good';
+
   const columns: ServerColumn<YardBookingView>[] = [
-    {
-      id: 'date',
-      header: 'Ngày / ca',
-      cell: (r) => (
-        <span>
-          {fmtDate(r.start_at)}
-          <span className="block text-xs text-muted-foreground">
-            {SHIFTS[r.shift ?? ''] ?? r.shift} · {r.hours}h
-          </span>
-        </span>
-      ),
-    },
-    {
-      id: 'course',
-      header: 'Khóa',
-      cell: (r) => (r.course_id ? courseName.get(r.course_id) : undefined) ?? r.course_code ?? '—',
-    },
+    { id: 'date', header: 'Ngày', sortKey: 'start_at', cell: (r) => <span className="whitespace-nowrap">{fmtDate(r.start_at)}</span> },
+    { id: 'slot', header: 'Ca', cell: (r) => <span className="whitespace-nowrap">{yardTime(r)}</span> },
+    { id: 'session', header: 'Kỳ', cell: (r) => <span className="whitespace-nowrap">{r.exam_session_code || '—'}</span> },
     { id: 'instructor', header: 'Giáo viên', cell: (r) => r.instructor_name ?? '—' },
-    { id: 'count', header: 'HV', cell: (r) => (r.participants ?? []).length },
+    { id: 'students', header: 'Học viên', cell: (r) => (r.participants ?? []).map((p) => p.full_name).join(', ') || '—' },
+    { id: 'hours', header: 'Giờ', cell: (r) => (r.hours ?? 0).toLocaleString('vi-VN') },
+    { id: 'fee', header: 'Phí', cell: (r) => <span className="whitespace-nowrap">{fmtMoney(yardMoney(r).expected)}</span> },
     {
-      id: 'expected',
-      header: 'Phải thu',
-      cell: (r) => fmtMoney((r.participants ?? []).reduce((n, p) => n + (p.expected ?? 0), 0)),
+      id: 'confirmed',
+      header: 'Trạng thái',
+      cell: (r) =>
+        r.confirmed_at ? <StatusBadge label="Đã xác nhận" tone="good" />
+          : canAct ? rowButton(r, 'Xác nhận', confirmYardBooking, 'Đã xác nhận lượt tập')
+            : <StatusBadge label="Chờ xác nhận" tone="warn" />,
     },
     {
-      id: 'remitted',
-      header: 'Đã nộp TT',
-      cell: (r) => fmtMoney((r.participants ?? []).reduce((n, p) => n + (p.remitted ?? 0), 0)),
+      id: 'teacher',
+      header: 'Giáo viên nộp',
+      cell: (r) =>
+        canAct && !paidUp(r) ? rowButton(r, 'Đã nhận tiền', receiveYardFees, 'Đã ghi nhận tiền giáo viên nộp')
+          : <StatusBadge {...teacherState(yardMoney(r))} />,
     },
     {
-      id: 'act',
-      header: 'Thao tác',
-      cell: (r) => (
-        <Button variant="outline" size="sm" onClick={() => setDetail(r)}>
-          <Eye size={14} /> Chi tiết
-        </Button>
-      ),
+      id: 'venue',
+      header: 'Nộp TT sát hạch',
+      cell: (r) =>
+        (r.venue_paid ?? 0) > 0 && (r.venue_outstanding ?? 0) <= 0 ? <StatusBadge label="Đã nộp" tone="good" />
+          : canAct && paidUp(r) ? rowButton(r, 'Đã nộp', payYardVenue, 'Đã ghi nhận nộp trung tâm sát hạch')
+            : <span className="text-muted-foreground">—</span>,
     },
+    // Giáo viên ghi tiền đã thu của từng học viên và khai báo nộp ở đây.
+    ...(isTeacher
+      ? [{
+          id: 'act',
+          header: 'Thu tiền',
+          cell: (r: YardBookingView) => <Button variant="outline" size="sm" className="px-2" onClick={() => setDetail(r)}>Chi tiết</Button>,
+        }]
+      : []),
   ];
 
   return (
     <div className={panel}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-lg font-semibold">Giờ tập sân sát hạch</h2>
+          <h2 className="text-lg font-semibold">Giờ tập sân thiết bị sát hạch</h2>
           <p className="text-xs text-muted-foreground">
-            Tiền tập sân 3 chặng — chỉ khoản GV nộp trung tâm tính thực thu.
+            Trung tâm đăng ký khung giờ với trung tâm sát hạch; học viên đăng ký qua giáo viên; giáo viên nộp phí cho trung tâm,
+            trung tâm nộp lại cho trung tâm sát hạch.
           </p>
         </div>
-        <Can permission="finance:write">
-          <Button onClick={() => setCreating(true)}>
-            <Plus size={14} /> Đăng ký giờ tập
-          </Button>
-        </Can>
+        {canBook && <Button disabled={!!busy} onClick={() => void openForm()}>Đăng ký giờ tập</Button>}
       </div>
-      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+      <div className="mb-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
-          ['Phải thu', s?.expected],
-          ['GV đã thu hộ', s?.collected],
-          ['Đã nộp TT (thực thu)', s?.remitted],
-          ['Chờ XN nộp', (s?.remitted_declared ?? 0) - (s?.remitted ?? 0)],
-          ['HV còn nợ', s?.student_debt],
-          ['GV còn giữ', s?.instructor_debt],
-        ].map(([label, v]) => (
-          <div key={label as string} className="rounded-md border p-3">
+          ['Lượt đăng ký', (s?.bookings ?? 0).toLocaleString('vi-VN')],
+          ['Tổng giờ', (s?.hours ?? 0).toLocaleString('vi-VN')],
+          ['Giáo viên chưa nộp', fmtMoney(s?.instructor_unpaid)],
+          ...(scoped ? [] : [['Trung tâm chưa nộp trung tâm sát hạch', fmtMoney(s?.venue_outstanding)]]),
+        ].map(([label, value]) => (
+          <div key={label} className="rounded-md border p-3">
             <p className="text-xs text-muted-foreground">{label}</p>
-            <p className="text-lg font-semibold">{fmtMoney(v as number | undefined)}</p>
+            <p className="text-lg font-semibold">{value}</p>
           </div>
         ))}
       </div>
@@ -124,6 +164,7 @@ export function YardBookingsPage() {
         onRetry={() => query.refetch()}
         searchInput={list.searchInput}
         onSearchInput={list.setSearchInput}
+        hideSearch
         toolbar={
           <>
             <Select
@@ -148,6 +189,8 @@ export function YardBookingsPage() {
                 </option>
               ))}
             </Select>
+            <Input aria-label="Từ ngày" type="date" className="w-40" value={list.filters.from ?? ''} onChange={(e) => list.setFilter('from', e.target.value || undefined)} />
+            <Input aria-label="Đến ngày" type="date" className="w-40" value={list.filters.to ?? ''} onChange={(e) => list.setFilter('to', e.target.value || undefined)} />
           </>
         }
         sort={list.sort}
@@ -158,7 +201,7 @@ export function YardBookingsPage() {
         perPage={list.perPage}
         onPerPage={list.setPageSize}
       />
-      {creating && <YardCreateDialog onClose={() => setCreating(false)} />}
+      {options && <YardCreateDialog options={options} onClose={() => setOptions(null)} onDone={refresh} />}
       {detail && <YardDetailDialog booking={detail} onClose={() => setDetail(null)} />}
     </div>
   );

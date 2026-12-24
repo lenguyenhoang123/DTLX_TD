@@ -39,6 +39,8 @@ export interface Investor {
   updated_at?: string;
   /** Tổng xe của NĐT (list-only). */
   vehicles_total?: number;
+  alerts_expiring_vehicles?: number;
+  alerts_expiring_certs?: number;
   /** Xe còn hạn giấy phép (list-only). */
   vehicles_permit_valid?: number;
   /** Xe hết hạn giấy phép (list-only). */

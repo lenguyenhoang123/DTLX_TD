@@ -23,4 +23,8 @@ export interface InspectionTransitionRequest {
   step: number;
   /** @maxLength 500 */
   note?: string;
+  /** @maxLength 50 */
+  permit_no?: string;
+  /** @nullable */
+  permit_expires_at?: string | null;
 }

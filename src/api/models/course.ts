@@ -62,6 +62,8 @@ không có rule áp dụng.
   rule_version_id?: string | null;
   quota_locked?: boolean;
   status?: CourseStatus;
+  /** Số ghi danh của khoá, cùng cách đếm với thống kê khoá. Chỉ có trong danh sách khoá. */
+  readonly enrolled_total?: number;
   created_at?: string;
   updated_at?: string;
 }

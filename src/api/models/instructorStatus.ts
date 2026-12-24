@@ -20,5 +20,6 @@ export type InstructorStatus = typeof InstructorStatus[keyof typeof InstructorSt
 // eslint-disable-next-line @typescript-eslint/no-redeclare
 export const InstructorStatus = {
   ACTIVE: 'ACTIVE',
+  PAUSED: 'PAUSED',
   INACTIVE: 'INACTIVE',
 } as const;

@@ -66,7 +66,7 @@ export default function StudentsPage() {
   // An unauthorized tab must not fall through to a different protected query.
   const [searchParams, setSearchParams] = useSearchParams();
   const canReadEnrollments = permissions.has('enrollment:read');
-  const tab = resolveStudentWorkspaceTab(searchParams.get('tab') ?? (orgModel === 'SCHOOL_ATTACHED' && canReadEnrollments ? 'enrollments' : null), canReadEnrollments, canViewOnlineAdmissions);
+  const tab = resolveStudentWorkspaceTab(searchParams.get('tab') ?? (canReadEnrollments ? 'enrollments' : null), canReadEnrollments, canViewOnlineAdmissions);
   const query = useListStudents(list.params, {query:{enabled: tab === 'students' && permissions.has('student:read')}});
   const details = useStudentListDetails(tab === 'students' ? (query.data?.data ?? []) : [], permissions);
   const setTab = (next: StudentWorkspaceTab) => {
@@ -231,7 +231,7 @@ export default function StudentsPage() {
         <div>
           <h1 className="text-2xl font-semibold">Học viên</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {orgModel === 'SCHOOL_ATTACHED' ? 'Bước trong quy trình, tiến độ lý thuyết trực tuyến, Cabin, DAT, tốt nghiệp, sát hạch và cảnh báo của từng học viên.' : 'Tiếp nhận & ghi danh vào khóa học, hoặc tạo hồ sơ riêng để bổ sung ghi danh sau.'}
+            Bước trong quy trình, tiến độ lý thuyết trực tuyến, cabin, DAT, tốt nghiệp, sát hạch và cảnh báo của từng học viên.
           </p>
         </div>
         <div className="ui-page-actions">
@@ -240,7 +240,7 @@ export default function StudentsPage() {
           {canManage && canEnroll && (
             <Button onClick={() => setIntakeOpen(true)}>
               <QrCode className="h-4 w-4" />
-              {orgModel === 'SCHOOL_ATTACHED' ? 'Tiếp nhận hồ sơ' : 'Tiếp nhận & ghi danh'}
+              Tiếp nhận hồ sơ
             </Button>
           )}
           <Can permission="student:manage">
@@ -257,8 +257,8 @@ export default function StudentsPage() {
         value={tab}
         onChange={setTab}
         items={[
-          { value: 'students', label: 'Hồ sơ học viên' },
-          ...(canReadEnrollments ? [{ value: 'enrollments' as const, label: 'Ghi danh khóa học' }] : []),
+          ...(canReadEnrollments ? [{ value: 'enrollments' as const, label: 'Học viên theo khoá' }] : []),
+          { value: 'students', label: 'Hồ sơ gốc' },
           ...(canViewOnlineAdmissions
             ? [{ value: 'admissions' as const, label: 'Tuyển sinh trực tuyến' }]
             : []),
@@ -371,7 +371,7 @@ export default function StudentsPage() {
         open={!!deleting}
         onOpenChange={(open) => !open && setDeleting(null)}
         title={`Xoá hồ sơ ${deleting?.code ?? ''}?`}
-        description="Xoá mềm — bị chặn khi học viên còn ghi danh hiệu lực. NĐT chỉ sửa/xoá được hồ sơ dùng chung khi không còn ghi danh ở nhà đầu tư khác."
+        description="Hồ sơ sẽ không còn hiện trong danh sách. Không xoá được khi học viên còn ghi danh; nhà đầu tư chỉ xoá được hồ sơ không còn ghi danh ở nhà đầu tư khác."
         pending={del.isPending}
         onConfirm={async () => {
           if (!deleting?.id) return;

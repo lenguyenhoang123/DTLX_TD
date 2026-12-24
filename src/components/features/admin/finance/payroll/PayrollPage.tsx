@@ -15,6 +15,7 @@ import { fmtMoney } from '@/components/features/admin/format';
 import { useGeneratePayroll, useGetPayrollRoster, useListPayrollMonths, usePayPayrollMonth, useSavePayrollRoster } from '@/api/endpoints/finance/finance';
 import type { GetPayrollRoster200DataEmployeesItem as StaffEmployee } from '@/api/models';
 import { panel } from '@/components/features/admin/finance/extended-shared';
+import { employerInsuranceContribution } from './employer-insurance';
 
 export function PayrollPage() {
   const perms = useAuthStore((s) => s.permissions);
@@ -315,6 +316,11 @@ export function PayrollPage() {
       {payrollTab === 'employees' && (
         <div className={panel}>
           <h2 className="mb-3 text-base font-semibold">Danh sách nhân viên trung tâm</h2>
+          {roster?.can_view_individuals && (
+            <p className="mb-3 text-sm text-muted-foreground">
+              Đối chiếu lương đóng bảo hiểm và tỷ lệ trung tâm đóng trước khi lập bảng lương.
+            </p>
+          )}
           {!roster?.can_view_individuals ? (
             <p className="text-sm text-muted-foreground">
               Tài khoản hiện tại chỉ xem số liệu quỹ lương tổng hợp (cần quyền mở rộng{' '}
@@ -333,6 +339,7 @@ export function PayrollPage() {
                       <th>Chức vụ / Bộ phận</th>
                       <th>Lương tháng</th>
                       <th>Lương đóng BH</th>
+                      <th>Bảo hiểm trung tâm đóng</th>
                       <th>Bảo hiểm</th>
                       <th>Trạng thái</th>
                       {canWrite && <th className="text-right">Thao tác</th>}
@@ -349,6 +356,9 @@ export function PayrollPage() {
                         </td>
                         <td className="whitespace-nowrap font-medium">{fmtMoney(e.monthly_salary)}</td>
                         <td className="whitespace-nowrap">{fmtMoney(e.insurance_salary)}</td>
+                        <td className="whitespace-nowrap">
+                          {fmtMoney(employerInsuranceContribution(e, roster.employer_insurance_rate))}
+                        </td>
                         <td>
                           <StatusBadge
                             label={e.has_insurance ? 'Có tham gia' : 'Không'}

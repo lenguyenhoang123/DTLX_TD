@@ -13,6 +13,7 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 
  * OpenAPI spec version: 1.0.0
  */
+import type { Progress200DataItemMissingItem } from './progress200DataItemMissingItem';
 
 export type Progress200DataItem = {
   enrollment_id: string;
@@ -27,4 +28,8 @@ export type Progress200DataItem = {
   cert_no?: string;
   enrolled_at: string;
   updated_at: string;
+  contact_name?: string;
+  contact_phone?: string;
+  graduated: boolean;
+  missing: Progress200DataItemMissingItem[];
 };

@@ -2,7 +2,6 @@ import { useRef, useState } from 'react';
 import { Pencil, Plus, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Tabs } from '@/components/ui/premium-controls';
 import { Input, Select } from '@/components/shared/Field';
 import { Loading } from '@/components/shared/Feedback';
 import { hasPermission } from '@/auth/permissions';
@@ -13,6 +12,7 @@ import { StatusBadge } from '@/components/features/admin/common';
 import { fmtMoney } from '@/components/features/admin/format';
 import { useGetBudgetReport, useSaveBudget } from '@/api/endpoints/finance/finance';
 import { panel } from '@/components/features/admin/finance/extended-shared';
+import { UnitPrices } from './UnitPrices';
 
 const BUDGET_STATUS_TONE: Record<string, 'good' | 'warn' | 'bad' | 'muted'> = {
   IN_BUDGET: 'good',
@@ -21,6 +21,10 @@ const BUDGET_STATUS_TONE: Record<string, 'good' | 'warn' | 'bad' | 'muted'> = {
   SLOWER_THAN_PLAN: 'warn',
   OVER_BUDGET: 'bad',
 };
+
+const BUDGET_BAR_COLOR = { good: 'bg-success', warn: 'bg-warning', bad: 'bg-destructive', muted: 'bg-primary' } as const;
+
+const fmtPct = (value: number) => `${value.toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%`;
 
 // slugBudgetCategory sinh mã danh mục UPPER_SNAKE từ tên VN do người
 // dùng nhập (BE lưu nguyên lines, chỉ yêu cầu category ≤50 ký tự).
@@ -49,7 +53,6 @@ export function BudgetsPage() {
   const thisYear = new Date().getFullYear();
   const [year, setYear] = useState(thisYear);
   const [editing, setEditing] = useState(false);
-  const [budgetDir, setBudgetDir] = useState<'IN' | 'OUT'>('IN');
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [added, setAdded] = useState<AddedLine[]>([]);
   const addedSeq = useRef(0);
@@ -188,23 +191,13 @@ export function BudgetsPage() {
         <div className={panel}>
           <p className="text-xs text-muted-foreground">Tiến độ thời gian năm</p>
           <p className="mt-1 text-base font-semibold tabular-nums sm:text-lg lg:text-xl">
-            {(rep?.elapsed_pct ?? 0).toFixed(1)}%
+            {fmtPct(rep?.elapsed_pct ?? 0)}
           </p>
           <p className="mt-0.5 text-xs text-muted-foreground">Mốc tham chiếu tốc độ thu/chi</p>
         </div>
       </div>
 
-      <Tabs
-        label="Danh mục dự toán ngân sách"
-        value={budgetDir}
-        onChange={setBudgetDir}
-        items={[
-          { value: 'IN', label: 'Dự toán Doanh thu hoạt động' },
-          { value: 'OUT', label: 'Dự toán Chi phí vận hành' },
-        ]}
-      />
-
-      {([budgetDir] as const).map((dir) => {
+      {(['IN', 'OUT'] as const).map((dir) => {
         const rows = (rep?.lines ?? []).filter((l) => l.direction === dir);
         return (
           <div key={dir} className={panel}>
@@ -220,7 +213,7 @@ export function BudgetsPage() {
                       <th className="text-right">Dự toán năm</th>
                       <th className="text-right">Thực hiện</th>
                       <th className="text-right">Còn lại</th>
-                      <th className="text-right">Hoàn thành</th>
+                      <th>Tỷ lệ</th>
                       <th>Tình trạng</th>
                     </tr>
                   </thead>
@@ -247,8 +240,25 @@ export function BudgetsPage() {
                           {fmtMoney(l.actual_amount)}
                         </td>
                         <td className="whitespace-nowrap text-right">{fmtMoney(l.remaining)}</td>
-                        <td className="whitespace-nowrap text-right">
-                          {l.planned_amount > 0 ? `${l.completion_pct.toFixed(1)}%` : '—'}
+                        <td className="min-w-44">
+                          <div
+                            role="progressbar"
+                            aria-label={`Đã thực hiện: ${l.label}`}
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            aria-valuenow={Math.min(100, Math.max(0, l.completion_pct))}
+                            className="h-2 overflow-hidden rounded-full bg-muted"
+                          >
+                            <div
+                              className={`h-full rounded-full ${BUDGET_BAR_COLOR[BUDGET_STATUS_TONE[l.status] ?? 'muted']}`}
+                              style={{ width: `${l.planned_amount > 0 ? Math.min(100, Math.max(0, l.completion_pct)) : 0}%` }}
+                            />
+                          </div>
+                          <p className="mt-1 whitespace-nowrap text-xs text-muted-foreground">
+                            {l.planned_amount > 0
+                              ? `${fmtPct(l.completion_pct)} · kế hoạch đến nay ${fmtPct(l.expected_pct)}`
+                              : 'Chưa có dự toán'}
+                          </p>
                         </td>
                         <td>
                           <StatusBadge
@@ -316,6 +326,8 @@ export function BudgetsPage() {
           </div>
         );
       })}
+
+      <UnitPrices />
     </section>
   );
 }

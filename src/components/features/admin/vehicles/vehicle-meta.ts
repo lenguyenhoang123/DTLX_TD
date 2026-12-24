@@ -11,7 +11,7 @@ export const VEHICLE_STATUS_LABELS: Record<
   MAINTENANCE: { label: 'Bảo trì', tone: 'warn' },
   INACTIVE: { label: 'Ngừng', tone: 'bad' },
 };
-export const LICENSE_CLASSES = ['B', 'B1', 'C', 'C1', 'CE', 'D', 'D1', 'D2', 'DE', 'E', 'F'];
+export const LICENSE_CLASSES = ['A1', 'A', 'B', 'B tự động', 'C1', 'C', 'D1', 'D2', 'D', 'BE', 'C1E', 'CE', 'DE'];
 // Typed DAT vocabulary (BC-01 §6) — mirror DatStatus enum; giá trị
 // legacy free-text đọc nguyên trạng (không ép về enum).
 export const DAT_STATUS_LABELS: Record<string, string> = {
@@ -99,5 +99,5 @@ export const INSPECTION_STEPS: readonly { value: number; label: string }[] = [
 
 export function inspectionStepLabel(step: number | undefined): string {
   const found = INSPECTION_STEPS.find((s) => s.value === step);
-  return found ? `${step} — ${found.label}` : `${step ?? 0}/5`;
+  return found ? found.label : `${step ?? 0}/5`;
 }

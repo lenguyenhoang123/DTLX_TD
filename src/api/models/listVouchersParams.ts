@@ -21,6 +21,10 @@ import type { OrderParamParameter } from './orderParamParameter';
 
 export type ListVouchersParams = {
 /**
+ * Chỉ trả phiếu chi chờ duyệt hoặc đã có quyết định duyệt.
+ */
+for_approval?: boolean;
+/**
  * Chỉ trả phiếu chi chờ duyệt mà người dùng hiện tại có quyền duyệt.
  */
 approvable?: boolean;

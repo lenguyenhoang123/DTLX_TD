@@ -49,6 +49,8 @@ import type {
   InspectionTransitionRequest,
   ListMaintenance200,
   ListMaintenanceParams,
+  ListVehicleInvestorOptions200,
+  ListVehicleInvestorOptionsParams,
   ListVehiclesParams,
   MaintenanceHistory200,
   MaintenanceHistoryParams,
@@ -916,6 +918,93 @@ export function useDownloadVehicleDocument<TData = Awaited<ReturnType<typeof dow
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getDownloadVehicleDocumentQueryOptions(id,docType,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export const listVehicleInvestorOptions = (
+    params?: ListVehicleInvestorOptionsParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<ListVehicleInvestorOptions200>(
+      {url: `/api/v1/vehicles/investor-options`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+  
+
+
+
+export const getListVehicleInvestorOptionsQueryKey = (params?: ListVehicleInvestorOptionsParams,) => {
+    return [
+    `/api/v1/vehicles/investor-options`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getListVehicleInvestorOptionsQueryOptions = <TData = Awaited<ReturnType<typeof listVehicleInvestorOptions>>, TError = unknown>(params?: ListVehicleInvestorOptionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listVehicleInvestorOptions>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListVehicleInvestorOptionsQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listVehicleInvestorOptions>>> = ({ signal }) => listVehicleInvestorOptions(params, requestOptions, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listVehicleInvestorOptions>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListVehicleInvestorOptionsQueryResult = NonNullable<Awaited<ReturnType<typeof listVehicleInvestorOptions>>>
+export type ListVehicleInvestorOptionsQueryError = unknown
+
+
+export function useListVehicleInvestorOptions<TData = Awaited<ReturnType<typeof listVehicleInvestorOptions>>, TError = unknown>(
+ params: undefined |  ListVehicleInvestorOptionsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listVehicleInvestorOptions>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listVehicleInvestorOptions>>,
+          TError,
+          Awaited<ReturnType<typeof listVehicleInvestorOptions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListVehicleInvestorOptions<TData = Awaited<ReturnType<typeof listVehicleInvestorOptions>>, TError = unknown>(
+ params?: ListVehicleInvestorOptionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listVehicleInvestorOptions>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listVehicleInvestorOptions>>,
+          TError,
+          Awaited<ReturnType<typeof listVehicleInvestorOptions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListVehicleInvestorOptions<TData = Awaited<ReturnType<typeof listVehicleInvestorOptions>>, TError = unknown>(
+ params?: ListVehicleInvestorOptionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listVehicleInvestorOptions>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListVehicleInvestorOptions<TData = Awaited<ReturnType<typeof listVehicleInvestorOptions>>, TError = unknown>(
+ params?: ListVehicleInvestorOptionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listVehicleInvestorOptions>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListVehicleInvestorOptionsQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

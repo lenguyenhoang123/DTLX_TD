@@ -1,0 +1,5 @@
+.finance-overview .ops-mini-table th.text-right { text-align: right; }
+.finance-overview .ops-mini-table td.text-right { white-space: nowrap; }
+.finance-overview .ops-dashboard-section > h2 { margin-bottom: 12px; }
+.finance-overview .ops-metric-value { white-space: nowrap; }
+.finance-overview .ops-metric-grid .ops-metric-value { font-size: 1.125rem; }

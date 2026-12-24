@@ -37,6 +37,8 @@ export interface AllocationLine {
   next_remainder?: number;
   /** Chỉ có trong kết quả đã chốt. */
   submitted_slots?: number;
+  /** Số học viên đang đào tạo của nhà đầu tư ở mọi khoá (ghi danh bước 3 đến 8), tính lúc đọc. Tài khoản nhà đầu tư chỉ thấy số của mình. */
+  readonly training_students?: number;
   /** Cùng giá trị với points. */
   points_value?: number;
 }

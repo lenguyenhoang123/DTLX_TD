@@ -1,18 +1,80 @@
+import { useState } from 'react';
 import { Loading } from '@/components/shared/Feedback';
+import { Button } from '@/components/ui/button';
 import { getErrorMessage } from '@/utils/error';
-import { useExamHistory, useListExamSessions } from '@/api/endpoints/examination/examination';
+import { useExamHistory, useGetExamSession } from '@/api/endpoints/examination/examination';
+import type { ExamCandidateView } from '@/api/models';
+import { isAggregateOnlyRole, isEntityScopedRole } from '@/auth/permissions';
+import { useAuthStore } from '@/stores/auth';
 import { StatusBadge } from '@/components/features/admin/common';
-import { fmtDate } from '@/components/features/admin/format';
-import { partLabel } from '@/components/features/admin/examination/exam-meta';
+import { fmtDate, fmtMoney } from '@/components/features/admin/format';
+import {
+  orderParts,
+  parseParts,
+  partLabel,
+  PART_RESULT_LABELS,
+  RESULT_LABELS,
+  RESULT_TONE,
+  ruleSnapshotView,
+} from '@/components/features/admin/examination/exam-meta';
+import { ResultDialog } from '@/components/features/admin/examination/ResultDialog';
+import { firstTheoryPass, latestOfficial, remainingText } from './exam-outlook';
 
-const examPartLabel = partLabel;
+const COLUMNS = {
+  GRADUATION: ['LT', 'MP', 'SH', 'CC', 'DT'],
+  OFFICIAL_EXAM: ['LT', 'MP', 'SH', 'DT'],
+} as const;
 
-const PART_RESULT_LABELS: Record<string, string> = {
-  PASS: 'Đạt',
-  FAIL: 'Trượt',
-  ABSENT: 'Vắng',
-  NOT_TAKEN: 'Chưa thi',
-};
+function columnsOf(rows: ExamCandidateView[], kind: keyof typeof COLUMNS): string[] {
+  const used = new Set(
+    rows.flatMap((row) => [
+      ...parseParts(row.exam_parts),
+      ...Object.keys(row.scores ?? {}).filter((key) => !key.startsWith('_')),
+      ...Object.keys(row.retained_results ?? {}),
+    ]),
+  );
+  return orderParts([...used], [...COLUMNS[kind]]);
+}
+
+function PartCell({ row, part }: { row: ExamCandidateView; part: string }) {
+  const score = row.scores?.[part];
+  if (score?.result && score.result !== 'NOT_TAKEN') {
+    return (
+      <StatusBadge
+        label={`${score.score ?? '—'} · ${PART_RESULT_LABELS[score.result] ?? 'Chưa xác định'}`}
+        tone={score.result === 'PASS' ? 'good' : score.result === 'ABSENT' ? 'warn' : 'bad'}
+      />
+    );
+  }
+  if (score?.score != null) return <span>{score.score}</span>;
+  if (parseParts(row.exam_parts).includes(part)) return <span className="text-muted-foreground">Chưa thi</span>;
+  if (row.retained_results?.[part]?.result === 'PASS') return <span className="text-muted-foreground">Bảo lưu</span>;
+  return <span className="text-muted-foreground">—</span>;
+}
+
+/** Thang điểm và điểm đạt theo quy tắc đã ghim cho lần thi. */
+function Thresholds({ row }: { row?: ExamCandidateView }) {
+  const rule = ruleSnapshotView(row?.rule_snapshot ?? undefined);
+  const parts = Object.keys(rule?.passScore ?? {});
+  if (!rule || !parts.length) return null;
+  return (
+    <p className="text-xs text-muted-foreground">
+      Điểm đạt:{' '}
+      {orderParts(parts, rule.partOrder)
+        .map((part) => `${partLabel(part)} ${rule.passScore[part]}${rule.maxScore[part] ? `/${rule.maxScore[part]}` : ''}`)
+        .join(', ')}
+      {rule.legalRef ? `. Theo ${rule.legalRef}` : ''}. Chỉnh ở Cài đặt.
+    </p>
+  );
+}
+
+function ScoreEntry({ candidate, onClose }: { candidate: ExamCandidateView; onClose: () => void }) {
+  const session = useGetExamSession(candidate.session_id ?? '');
+  if (session.isPending) return <Loading label="Đang mở kỳ thi..." />;
+  if (session.isError || !session.data?.data)
+    return <p role="alert" className="text-sm text-destructive">{getErrorMessage(session.error)}</p>;
+  return <ResultDialog session={session.data.data} candidate={candidate} onClose={onClose} />;
+}
 
 export function EnrollmentExamHistory({
   enrollmentId,
@@ -23,10 +85,10 @@ export function EnrollmentExamHistory({
   kind?: 'all' | 'GRADUATION' | 'OFFICIAL_EXAM';
 }) {
   const q = useExamHistory(enrollmentId, { query: { retry: false } });
-  const sessions = useListExamSessions({ per_page: 100 });
-  const sessionById = new Map(
-    (sessions.data?.data ?? []).map((s) => [s.id, s]),
-  );
+  const [entering, setEntering] = useState<ExamCandidateView | null>(null);
+  const permissions = useAuthStore((s) => s.permissions);
+  const role = useAuthStore((s) => s.user?.role);
+  const canEnter = permissions.has('exam:manage') && !isEntityScopedRole(role) && !isAggregateOnlyRole(role);
   if (q.isPending) return <Loading label="Đang tải kết quả..." />;
   if (q.isError)
     return (
@@ -34,102 +96,104 @@ export function EnrollmentExamHistory({
         {getErrorMessage(q.error)}
       </p>
     );
-  const rows = q.data?.data ?? [];
-  if (!rows.length)
+  const all = q.data?.data ?? [];
+  const section = (type: 'GRADUATION' | 'OFFICIAL_EXAM') => {
+    const rows = all.filter((row) => row.session_type === type);
+    const graduation = type === 'GRADUATION';
+    if (!rows.length)
+      return (
+        <p className="p-2 text-sm text-muted-foreground">
+          {graduation
+            ? 'Chưa có dữ liệu tốt nghiệp. Thêm học viên vào kỳ kiểm tra tốt nghiệp trước, rồi nhập điểm tại đây.'
+            : 'Chưa thi sát hạch.'}
+        </p>
+      );
+    const parts = columnsOf(rows, type);
     return (
-      <p className="p-2 text-sm text-muted-foreground">
-        {kind === 'GRADUATION' ? 'Chưa có dữ liệu tốt nghiệp.' :
-          kind === 'OFFICIAL_EXAM' ? 'Chưa có dữ liệu sát hạch.' : 'Chưa có dữ liệu tốt nghiệp hoặc sát hạch.'}
-      </p>
-    );
-  const grad = rows.filter((r) => r.session_type === 'GRADUATION');
-  const official = rows.filter((r) => r.session_type === 'OFFICIAL_EXAM');
-  const renderRow = (c: (typeof rows)[number]) => {
-    const sess = c.session_id ? sessionById.get(c.session_id) : undefined;
-    const scores = c.scores ?? {};
-    const entries = Object.entries(scores);
-    const remaining = entries
-      .filter(([, v]) => v.result && v.result !== 'PASS')
-      .map(([k]) => examPartLabel(k));
-    return (
-      <div key={c.id} className="border-b py-2 text-sm last:border-none">
-        <div className="flex flex-wrap items-center gap-2">
-          <StatusBadge
-            label={c.result_status ?? '—'}
-            tone={
-              c.result_status === 'PASS'
-                ? 'good'
-                : c.result_status === 'FAIL'
-                  ? 'bad'
-                  : 'muted'
-            }
-          />
-          {sess?.exam_date && <span>{fmtDate(sess.exam_date)}</span>}
-          {sess?.name && (
-            <span className="text-muted-foreground">{sess.name}</span>
-          )}
-          {c.sbd && <span>SBD {c.sbd}</span>}
+      <>
+        <div className="overflow-x-auto rounded-md border">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-muted">
+              <tr>
+                {['Kỳ', 'Ngày', ...parts.map(partLabel), 'Kết luận', ...(canEnter ? [''] : [])].map((label, index) => (
+                  <th key={index} className="whitespace-nowrap p-2">{label}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.id} className="border-t">
+                  <td className="p-2">
+                    {row.session_code ?? '—'}
+                    {row.sbd && <div className="text-xs text-muted-foreground">SBD {row.sbd}</div>}
+                  </td>
+                  <td className="whitespace-nowrap p-2">{fmtDate(row.exam_date)}</td>
+                  {parts.map((part) => <td key={part} className="whitespace-nowrap p-2"><PartCell row={row} part={part} /></td>)}
+                  <td className="p-2">
+                    {row.result_status
+                      ? <StatusBadge label={RESULT_LABELS[row.result_status] ?? 'Chưa xác định'} tone={RESULT_TONE[row.result_status] ?? 'muted'} />
+                      : <span className="text-muted-foreground">Chưa có kết quả</span>}
+                  </td>
+                  {canEnter && (
+                    <td className="p-2 text-right">
+                      <Button variant="outline" size="sm" onClick={() => setEntering(row)}>
+                        {row.result_status ? 'Xem điểm' : 'Nhập điểm'}
+                      </Button>
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-        {entries.length > 0 && (
-          <p className="mt-1 text-muted-foreground">
-            {entries
-              .map(([k, v]) =>
-                `${examPartLabel(k)}: ${v.score ?? '—'} (${PART_RESULT_LABELS[v.result ?? ''] ?? v.result ?? '—'})`,
-              )
-              .join(' · ')}
-          </p>
-        )}
-        {remaining.length > 0 && (
-          <p className="mt-1 text-warning">
-            Phần còn phải thi: {remaining.join(', ')}
-          </p>
-        )}
-        {(c.fee_amount ?? 0) > 0 && (
-          <p className="mt-1 text-muted-foreground">
-            Lệ phí thi lại: phải nộp {(c.fee_amount ?? 0).toLocaleString('vi-VN')}đ · đã nộp{' '}
-            {(c.fee_paid ?? 0).toLocaleString('vi-VN')}đ
-          </p>
-        )}
-      </div>
+        <Thresholds row={rows[0]} />
+      </>
     );
   };
-  // ORM-062 — tổng hợp phí thi lại của riêng HV trong hồ sơ.
-  const feeDue = official.reduce((s, c) => s + (c.fee_amount ?? 0), 0);
-  const feePaid = official.reduce((s, c) => s + (c.fee_paid ?? 0), 0);
+  const official = all.filter((row) => row.session_type === 'OFFICIAL_EXAM');
+  const outlook = latestOfficial(all)?.outlook;
+  const theoryPass = firstTheoryPass(all);
+  const feeDue = official.reduce((sum, row) => sum + (row.fee_amount ?? 0), 0);
+  const feePaid = official.reduce((sum, row) => sum + (row.fee_paid ?? 0), 0);
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {kind !== 'OFFICIAL_EXAM' && (
-        <div>
+        <div className="space-y-2">
           <h4 className="text-sm font-semibold">Tốt nghiệp</h4>
-          {grad.length ? (
-            grad.map(renderRow)
-          ) : (
-            <p className="text-sm text-muted-foreground">Chưa có dữ liệu tốt nghiệp.</p>
-          )}
+          {section('GRADUATION')}
         </div>
       )}
       {kind !== 'GRADUATION' && (
-        <div>
+        <div className="space-y-2">
           <h4 className="text-sm font-semibold">Sát hạch</h4>
-          {official.length ? (
-            official.map(renderRow)
-          ) : (
-            <p className="text-sm text-muted-foreground">Chưa có dữ liệu sát hạch.</p>
+          {theoryPass && (
+            <p className="rounded-md border border-primary/25 bg-primary/5 p-2 text-sm">
+              Đạt lý thuyết lần đầu ngày {fmtDate(theoryPass)}.
+            </p>
           )}
-          {official.length > 0 && (
-            <p className="mt-1 text-sm">
-              Tiền thi lại: phải nộp <b>{feeDue.toLocaleString('vi-VN')}đ</b> · đã nộp{' '}
-              <b>{feePaid.toLocaleString('vi-VN')}đ</b>
-              {feeDue > feePaid && (
-                <span className="text-warning">
-                  {' '}
-                  — còn thiếu {(feeDue - feePaid).toLocaleString('vi-VN')}đ
-                </span>
+          {section('OFFICIAL_EXAM')}
+          {outlook && (
+            <div className="space-y-1 text-sm">
+              <p>Còn phải thi: <b>{remainingText(all)}</b></p>
+              {Object.entries(outlook.retained_until).map(([part, until]) => (
+                <p key={part} className="text-muted-foreground">
+                  {partLabel(part)} được bảo lưu đến hết ngày {fmtDate(until)}.
+                </p>
+              ))}
+              {!!outlook.retained_expired.length && (
+                <p className="text-warning">Hết hạn bảo lưu: {outlook.retained_expired.map(partLabel).join(', ')}.</p>
               )}
+            </div>
+          )}
+          {feeDue > 0 && (
+            <p className="text-sm">
+              Lệ phí sát hạch: phải nộp <b>{fmtMoney(feeDue)}</b>, đã nộp <b>{fmtMoney(feePaid)}</b>
+              {feeDue > feePaid && <span className="text-warning">, còn thiếu {fmtMoney(feeDue - feePaid)}</span>}
             </p>
           )}
         </div>
       )}
+      {entering && <ScoreEntry key={entering.id} candidate={entering} onClose={() => setEntering(null)} />}
     </div>
   );
 }

@@ -6,8 +6,9 @@ import { FormDialog } from '@/components/shared/FormDialog';
 import { Loading } from '@/components/shared/Feedback';
 import { getErrorMessage } from '@/utils/error';
 import { StatusBadge } from '@/components/features/admin/common';
-import { downloadEnrollmentDocument, downloadEnrollmentDossier, useGetEnrollmentDossierStatus } from '@/api/endpoints/enrollments/enrollments';
+import { downloadEnrollmentDocument, useGetEnrollmentDossierStatus } from '@/api/endpoints/enrollments/enrollments';
 import type { CertificateView } from '@/api/models';
+import { saveDossierZip } from './certificate-rows';
 
 export function DossierDialog({
   cert,
@@ -34,16 +35,10 @@ export function DossierDialog({
   };
 
   const downloadAll = async () => {
-    if (!eid) return;
+    if (!cert) return;
     setBusyKey('all');
     try {
-      const blob = await downloadEnrollmentDossier(eid);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `ho-so-${cert?.student_code ?? eid}.zip`;
-      a.click();
-      URL.revokeObjectURL(url);
+      await saveDossierZip(cert);
     } catch (err) {
       toast.error(getErrorMessage(err));
     } finally {

@@ -299,6 +299,24 @@ function OrgSection({ center }: { center?: PublicAdmissionCatalogCenter }) {
             </div>
           )}
           <div className="mt-1.5 text-[13px]">
+            {cstr(center, 'tax_code') && (
+              <>
+                Mã số thuế: {cstr(center, 'tax_code')}
+                <br />
+              </>
+            )}
+            {cstr(center, 'facility_code') && (
+              <>
+                Mã cơ sở đào tạo: {cstr(center, 'facility_code')}
+                <br />
+              </>
+            )}
+            {trainingScope && (
+              <>
+                Hạng đào tạo: {trainingScope}
+                <br />
+              </>
+            )}
             {address && (
               <>
                 {address}
@@ -364,7 +382,6 @@ function OrgSection({ center }: { center?: PublicAdmissionCatalogCenter }) {
         )}
         {hasCard3 && (
         <div className={card}>
-          {name && <b>{name}</b>}
           <div className="mt-1 text-[13px]">
             {trainingScope && (
               <>
@@ -380,6 +397,12 @@ function OrgSection({ center }: { center?: PublicAdmissionCatalogCenter }) {
             )}
             {enrollmentPhones && `Phòng tuyển sinh: ${enrollmentPhones}`}
           </div>
+          {carr(center, 'leaders').length > 0 && (
+            <>
+              <div className="mt-2 text-[13px] font-semibold">Người đứng đầu</div>
+              {li(carr(center, 'leaders'))}
+            </>
+          )}
           {enrollmentPoints && (
             <div className="mt-1 text-[12.5px] text-muted-foreground">
               {enrollmentPoints}

@@ -22,4 +22,22 @@ export interface CertificateView {
   report2_sent?: boolean;
   graduated?: boolean;
   workflow_step?: number;
+  /**
+   * Điểm của lần đạt tốt nghiệp mới nhất, cùng lần dùng để cấp chứng chỉ. Phần chưa có điểm là null.
+   * @nullable
+   */
+  score_theory?: number | null;
+  /** @nullable */
+  score_simulation?: number | null;
+  /** @nullable */
+  score_yard?: number | null;
+  /** @nullable */
+  score_road?: number | null;
+  /** @nullable */
+  score_chu_chi?: number | null;
+  /**
+   * Ngày kiểm tra của lần đạt đó.
+   * @nullable
+   */
+  graduation_exam_date?: string | null;
 }

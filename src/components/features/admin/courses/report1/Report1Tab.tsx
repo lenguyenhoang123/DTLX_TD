@@ -17,8 +17,9 @@ import type { Course, Report1PreviewResponse } from '@/api/models';
 import { cn } from '@/lib/utils';
 import { StatusBadge } from '@/components/features/admin/common';
 import { fmtDate } from '@/components/features/admin/format';
-import { REPORT1_LABELS } from '@/components/features/admin/courses/course-meta';
-import { StageTable } from '@/components/features/admin/courses/plan/PlanTab';
+import { missingLabels, REPORT1_LABELS } from '@/components/features/admin/courses/course-meta';
+import { INSTRUCTOR_TYPE_LABELS } from '@/components/features/admin/instructors/instructor-meta';
+import { report1DocumentHtml } from './report1-document';
 
 export function Report1Tab({ course }: { course: Course }) {
   const courseId = course.id ?? '';
@@ -78,19 +79,21 @@ export function Report1Tab({ course }: { course: Course }) {
   };
 
   const reportHeaders = ['Mã HV', 'Họ tên', 'CCCD', 'Năm sinh', 'Nhà đầu tư', 'Giáo viên', 'Xe', 'Khám SK', 'Hồ sơ'];
-  const loadExportRows = async (format: 'clipboard' | 'print') => {
-    const response = await customInstance<Report1PreviewResponse>({
+  const loadExport = (format: 'clipboard' | 'print') =>
+    customInstance<Report1PreviewResponse>({
       method: 'POST',
       url: `/api/v1/courses/${courseId}/report1/export-data`,
       data: { format },
     });
+  const loadCopyRows = async () => {
+    const response = await loadExport('clipboard');
     return (response.data?.students ?? []).map((s) => [
       s.student_code ?? '', s.full_name ?? '',
-      format === 'clipboard' && s.cccd_number?.startsWith('0') ? "'" + s.cccd_number : (s.cccd_number ?? ''),
+      s.cccd_number?.startsWith('0') ? "'" + s.cccd_number : (s.cccd_number ?? ''),
       s.birth_year ?? '',
       s.investor_code ?? s.investor_name ?? '', s.instructor_name ?? '',
       s.vehicle_plate ?? '', fmtDate(s.health_check_date),
-      s.complete ? 'Đủ' : `Thiếu ${(s.missing ?? []).join('; ')}`,
+      s.complete ? 'Đủ' : `Thiếu ${missingLabels(s.missing)}`,
     ]);
   };
 
@@ -107,7 +110,6 @@ export function Report1Tab({ course }: { course: Course }) {
   const status = d.status ?? undefined;
   const badge = status ? REPORT1_LABELS[status] : undefined;
   const center = (d.center ?? {}) as Record<string, unknown>;
-  const stages = d.training_plan?.stages ?? [];
 
   return (
     <div className="space-y-4">
@@ -133,19 +135,14 @@ export function Report1Tab({ course }: { course: Course }) {
                 label="Sao chép sang Excel"
                 scope="filtered"
                 headers={reportHeaders}
-                rows={() => loadExportRows('clipboard')}
+                rows={loadCopyRows}
               />
               <Button variant="outline" disabled={exporting} onClick={async () => {
                 setExporting(true);
                 try {
-                  const rows = await loadExportRows('print');
-                  await printPages(printTableHtml({
-                    title: `Danh sách học viên — ${d.course?.name ?? course.code ?? ''}`,
-                    subtitle: `Báo cáo 1 · ${rows.length} hồ sơ`,
-                    headers: reportHeaders,
-                    rows,
-                    draftNote: 'Dữ liệu chuẩn bị cho mẫu 02. Sử dụng phôi theo yêu cầu của Sở.',
-                  }));
+                  const report = (await loadExport('print')).data;
+                  if (!report) throw new Error('Không nhận được dữ liệu Báo cáo 1.');
+                  await printPages(report1DocumentHtml(report, { full: true }));
                 } catch (err) {
                   toast.error(getErrorMessage(err));
                 } finally {
@@ -153,7 +150,7 @@ export function Report1Tab({ course }: { course: Course }) {
                 }
               }}>
                 <Printer className="h-4 w-4" />
-                In danh sách HV
+                In Báo cáo 1
               </Button>
             </>
           )}
@@ -170,7 +167,7 @@ export function Report1Tab({ course }: { course: Course }) {
                   rows: (d.instructors ?? []).map((i) => [
                     i.code ?? '',
                     i.full_name ?? '',
-                    i.instructor_type ?? '',
+                    INSTRUCTOR_TYPE_LABELS[i.instructor_type ?? ''] ?? '—',
                     i.vehicle_plate ?? '',
                     i.assigned_count ?? 0,
                     i.contact_count ?? 0,
@@ -205,42 +202,24 @@ export function Report1Tab({ course }: { course: Course }) {
         </div>
       </div>
       <p className="text-xs text-muted-foreground">
-        Dữ liệu chuẩn bị cho mẫu 01/02/03 + sổ phân công — KHÔNG phải biểu mẫu chính thức của
-        Sở; "Ghi nhận đã gửi Sở" chỉ xác nhận thủ công, không kết nối hệ thống Sở.
+        {d.total_students ?? 0} hồ sơ: {d.complete_count ?? 0} đủ, {d.incomplete_count ?? 0} thiếu. Bản xem trước che số
+        căn cước và nơi cư trú; bản in có đủ thông tin và được ghi nhật ký. "Ghi nhận đã gửi Sở" chỉ là xác nhận thủ
+        công, phần mềm không tự gửi.
       </p>
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-md border p-3 text-sm">
-          <h3 className="mb-2 font-semibold">Khoá học</h3>
-          <p>
-            {d.course?.name} — hạng {d.course?.license_class} · {d.total_students} hồ sơ (
-            <span className="text-success">{d.complete_count} đủ</span> ·{' '}
-            <span className="text-warning">{d.incomplete_count} thiếu</span>) / chỉ tiêu{' '}
-            {d.course?.target_students ?? '—'}
-          </p>
-          <p className="text-muted-foreground">
-            {fmtDate(d.course?.start_date)} → {fmtDate(d.course?.end_date)}
-          </p>
-        </div>
-        <div className="rounded-md border p-3 text-sm">
-          <h3 className="mb-2 font-semibold">Trung tâm</h3>
-          {Object.keys(center).length ? (
-            <p>
-              {String(center.name ?? '—')} · {String(center.address ?? '')}
-            </p>
-          ) : (
-            <p className="text-amber-700">Chưa cấu hình tại Cài đặt → Thông tin trung tâm</p>
-          )}
-        </div>
-      </div>
-
-      {!!stages.length && (
-        <div>
-          <h3 className="mb-2 text-sm font-semibold">Kế hoạch đào tạo</h3>
-          <StageTable stages={stages} />
-        </div>
+      {!center.name && (
+        <p className="text-sm text-warning">Chưa có tên trung tâm. Bổ sung tại Cài đặt → Thông tin trung tâm.</p>
       )}
 
+      <div
+        className="overflow-x-auto rounded-md border bg-white p-6"
+        aria-label="Xem trước Báo cáo 1"
+        // report1DocumentHtml escape mọi giá trị.
+        dangerouslySetInnerHTML={{ __html: report1DocumentHtml(d, { full: false }) }}
+      />
+
+      <details className="rounded-md border p-3">
+        <summary className="cursor-pointer text-sm font-semibold">Đối chiếu nội bộ: lưu lượng, phân công giáo viên và xe</summary>
+        <div className="mt-3 space-y-4">
       {!!d.quota_check?.length && (
         <div>
           <h3 className="mb-2 text-sm font-semibold">Đối chiếu lưu lượng từng nhà đầu tư</h3>
@@ -302,7 +281,7 @@ export function Report1Tab({ course }: { course: Course }) {
                     <tr key={i.instructor_id}>
                       <td className="font-medium">{i.code}</td>
                       <td>{i.full_name}</td>
-                      <td>{i.instructor_type ?? '—'}</td>
+                      <td>{INSTRUCTOR_TYPE_LABELS[i.instructor_type ?? ''] ?? '—'}</td>
                       <td>
                         <StatusBadge
                           label={i.status === 'ACTIVE' ? 'Đang làm' : 'Nghỉ'}
@@ -367,7 +346,7 @@ export function Report1Tab({ course }: { course: Course }) {
                     {s.complete ? (
                       <StatusBadge label="Đủ" tone="good" />
                     ) : (
-                      <span title={(s.missing ?? []).join(', ')}>
+                      <span title={missingLabels(s.missing)}>
                         <StatusBadge
                           label={`Thiếu ${s.missing?.length ?? 0}`}
                           tone="warn"
@@ -381,6 +360,8 @@ export function Report1Tab({ course }: { course: Course }) {
           </table>
         </div>
       </div>
+        </div>
+      </details>
 
       <ConfirmDialog
         confirmLabel={

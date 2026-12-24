@@ -46,6 +46,8 @@ import type {
   CreateVoucherBody,
   CreateYardBookingRequest,
   DownloadUrlResponse,
+  EditLedgerVoucher200,
+  EditLedgerVoucherBody,
   EligibleEnrollmentListResponse,
   ExportInvoicesParams,
   ExportPaymentsParams,
@@ -112,7 +114,9 @@ import type {
   UploadYardProofBody,
   VersionConflictResponse,
   VoucherProofUrlParams,
+  YardBookingActionResponse,
   YardBookingListResponse,
+  YardBookingOptions200,
   YardBookingResponse,
   YardFeeSummaryResponse,
   YardParticipantResponse,
@@ -563,7 +567,7 @@ export const paySubmission = (
   
 
 
-export const getPaySubmissionMutationOptions = <TError = ForbiddenResponse | ConflictResponse | PreconditionRequiredResponse,
+export const getPaySubmissionMutationOptions = <TError = void | ForbiddenResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof paySubmission>>, TError,{id: string;data: PaymentRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof paySubmission>>, TError,{id: string;data: PaymentRequest}, TContext> => {
 
@@ -590,12 +594,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type PaySubmissionMutationResult = NonNullable<Awaited<ReturnType<typeof paySubmission>>>
     export type PaySubmissionMutationBody = PaymentRequest
-    export type PaySubmissionMutationError = ForbiddenResponse | ConflictResponse | PreconditionRequiredResponse
+    export type PaySubmissionMutationError = void | ForbiddenResponse | ConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary Ghi nhận thu tiền vào phiếu (idempotent theo reference)
  */
-export const usePaySubmission = <TError = ForbiddenResponse | ConflictResponse | PreconditionRequiredResponse,
+export const usePaySubmission = <TError = void | ForbiddenResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof paySubmission>>, TError,{id: string;data: PaymentRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof paySubmission>>,
@@ -846,7 +850,7 @@ export const useCancelSubmission = <TError = ForbiddenResponse | ConflictRespons
       return useMutation(mutationOptions, queryClient);
     }
     /**
- * @summary Sổ cái financial_transactions (read-only, scoped)
+ * @summary Danh sách giao dịch sổ thu chi
  */
 export const listTransactions = (
     params?: ListTransactionsParams,
@@ -918,7 +922,7 @@ export function useListTransactions<TData = Awaited<ReturnType<typeof listTransa
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Sổ cái financial_transactions (read-only, scoped)
+ * @summary Danh sách giao dịch sổ thu chi
  */
 
 export function useListTransactions<TData = Awaited<ReturnType<typeof listTransactions>>, TError = ForbiddenResponse>(
@@ -1031,6 +1035,70 @@ export function useGetTransaction<TData = Awaited<ReturnType<typeof getTransacti
 
 
 /**
+ * @summary Sửa khoản thu chi vận hành chưa thanh toán
+ */
+export const editLedgerVoucher = (
+    id: string,
+    editLedgerVoucherBody: EditLedgerVoucherBody,
+ options?: SecondParameter<typeof customInstance>,) => {
+      
+      
+      return customInstance<EditLedgerVoucher200>(
+      {url: `/api/v1/finance/transactions/${id}`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: editLedgerVoucherBody
+    },
+      options);
+    }
+  
+
+
+export const getEditLedgerVoucherMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof editLedgerVoucher>>, TError,{id: string;data: EditLedgerVoucherBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof editLedgerVoucher>>, TError,{id: string;data: EditLedgerVoucherBody}, TContext> => {
+
+const mutationKey = ['editLedgerVoucher'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof editLedgerVoucher>>, {id: string;data: EditLedgerVoucherBody}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  editLedgerVoucher(id,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EditLedgerVoucherMutationResult = NonNullable<Awaited<ReturnType<typeof editLedgerVoucher>>>
+    export type EditLedgerVoucherMutationBody = EditLedgerVoucherBody
+    export type EditLedgerVoucherMutationError = void
+
+    /**
+ * @summary Sửa khoản thu chi vận hành chưa thanh toán
+ */
+export const useEditLedgerVoucher = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof editLedgerVoucher>>, TError,{id: string;data: EditLedgerVoucherBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof editLedgerVoucher>>,
+        TError,
+        {id: string;data: EditLedgerVoucherBody},
+        TContext
+      > => {
+
+      const mutationOptions = getEditLedgerVoucherMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
  * @summary Đối soát fee_paid vs SUM(EXAM_FEE ledger) theo thí sinh
  */
 export const reconcileExamFees = (
@@ -2472,6 +2540,286 @@ export function useYardProofUrl<TData = Awaited<ReturnType<typeof yardProofUrl>>
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getYardProofUrlQueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+/**
+ * @summary Xác nhận lượt tập sân (tách khỏi xác nhận tiền)
+ */
+export const confirmYardBooking = (
+    id: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<YardBookingActionResponse>(
+      {url: `/api/v1/finance/practice-yard/${id}/confirm`, method: 'POST', signal
+    },
+      options);
+    }
+  
+
+
+export const getConfirmYardBookingMutationOptions = <TError = ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmYardBooking>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof confirmYardBooking>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['confirmYardBooking'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof confirmYardBooking>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  confirmYardBooking(id,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConfirmYardBookingMutationResult = NonNullable<Awaited<ReturnType<typeof confirmYardBooking>>>
+    
+    export type ConfirmYardBookingMutationError = ForbiddenResponse | NotFoundResponse
+
+    /**
+ * @summary Xác nhận lượt tập sân (tách khỏi xác nhận tiền)
+ */
+export const useConfirmYardBooking = <TError = ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmYardBooking>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof confirmYardBooking>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+
+      const mutationOptions = getConfirmYardBookingMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * Duyệt các khoản giáo viên đã khai và ghi nốt phần còn thiếu. Gọi lại thì giữ nguyên.
+ * @summary Trung tâm đã nhận đủ tiền của lượt từ giáo viên
+ */
+export const receiveYardFees = (
+    id: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<YardBookingActionResponse>(
+      {url: `/api/v1/finance/practice-yard/${id}/receive`, method: 'POST', signal
+    },
+      options);
+    }
+  
+
+
+export const getReceiveYardFeesMutationOptions = <TError = ForbiddenResponse | NotFoundResponse | ConflictResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof receiveYardFees>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof receiveYardFees>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['receiveYardFees'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof receiveYardFees>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  receiveYardFees(id,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReceiveYardFeesMutationResult = NonNullable<Awaited<ReturnType<typeof receiveYardFees>>>
+    
+    export type ReceiveYardFeesMutationError = ForbiddenResponse | NotFoundResponse | ConflictResponse
+
+    /**
+ * @summary Trung tâm đã nhận đủ tiền của lượt từ giáo viên
+ */
+export const useReceiveYardFees = <TError = ForbiddenResponse | NotFoundResponse | ConflictResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof receiveYardFees>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof receiveYardFees>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+
+      const mutationOptions = getReceiveYardFeesMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * Tạo YARD_FEE_REMIT/OUT cho toàn bộ phần đã nhận. Giáo viên chưa nộp đủ thì 409; gọi lại thì giữ nguyên.
+ * @summary Trung tâm đã nộp phí của lượt cho nơi sát hạch
+ */
+export const payYardVenue = (
+    id: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<YardBookingActionResponse>(
+      {url: `/api/v1/finance/practice-yard/${id}/venue-payments`, method: 'POST', signal
+    },
+      options);
+    }
+  
+
+
+export const getPayYardVenueMutationOptions = <TError = ForbiddenResponse | NotFoundResponse | ConflictResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof payYardVenue>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof payYardVenue>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['payYardVenue'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof payYardVenue>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  payYardVenue(id,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PayYardVenueMutationResult = NonNullable<Awaited<ReturnType<typeof payYardVenue>>>
+    
+    export type PayYardVenueMutationError = ForbiddenResponse | NotFoundResponse | ConflictResponse
+
+    /**
+ * @summary Trung tâm đã nộp phí của lượt cho nơi sát hạch
+ */
+export const usePayYardVenue = <TError = ForbiddenResponse | NotFoundResponse | ConflictResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof payYardVenue>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof payYardVenue>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+
+      const mutationOptions = getPayYardVenueMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * @summary Kỳ sát hạch sắp tới và thí sinh để đăng ký giờ tập
+ */
+export const yardBookingOptions = (
+    
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<YardBookingOptions200>(
+      {url: `/api/v1/finance/practice-yard/options`, method: 'GET', signal
+    },
+      options);
+    }
+  
+
+
+
+export const getYardBookingOptionsQueryKey = () => {
+    return [
+    `/api/v1/finance/practice-yard/options`
+    ] as const;
+    }
+
+    
+export const getYardBookingOptionsQueryOptions = <TData = Awaited<ReturnType<typeof yardBookingOptions>>, TError = ForbiddenResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof yardBookingOptions>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getYardBookingOptionsQueryKey();
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof yardBookingOptions>>> = ({ signal }) => yardBookingOptions(requestOptions, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof yardBookingOptions>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type YardBookingOptionsQueryResult = NonNullable<Awaited<ReturnType<typeof yardBookingOptions>>>
+export type YardBookingOptionsQueryError = ForbiddenResponse
+
+
+export function useYardBookingOptions<TData = Awaited<ReturnType<typeof yardBookingOptions>>, TError = ForbiddenResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof yardBookingOptions>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof yardBookingOptions>>,
+          TError,
+          Awaited<ReturnType<typeof yardBookingOptions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useYardBookingOptions<TData = Awaited<ReturnType<typeof yardBookingOptions>>, TError = ForbiddenResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof yardBookingOptions>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof yardBookingOptions>>,
+          TError,
+          Awaited<ReturnType<typeof yardBookingOptions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useYardBookingOptions<TData = Awaited<ReturnType<typeof yardBookingOptions>>, TError = ForbiddenResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof yardBookingOptions>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Kỳ sát hạch sắp tới và thí sinh để đăng ký giờ tập
+ */
+
+export function useYardBookingOptions<TData = Awaited<ReturnType<typeof yardBookingOptions>>, TError = ForbiddenResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof yardBookingOptions>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getYardBookingOptionsQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -4444,7 +4792,7 @@ export const useApproveVoucher = <TError = BadRequestResponse | UnauthorizedResp
       return useMutation(mutationOptions, queryClient);
     }
     /**
- * @summary POST /api/v1/finance/vouchers/{id}/payments
+ * @summary Ghi nhận thu hoặc chi theo phiếu vận hành
  */
 export const payVoucher = (
     id: string,
@@ -4493,7 +4841,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PayVoucherMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
- * @summary POST /api/v1/finance/vouchers/{id}/payments
+ * @summary Ghi nhận thu hoặc chi theo phiếu vận hành
  */
 export const usePayVoucher = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof payVoucher>>, TError,{id: string;data: PayVoucherBody}, TContext>, request?: SecondParameter<typeof customInstance>}

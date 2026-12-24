@@ -22,11 +22,11 @@ import { ProgressTab } from '@/components/features/admin/courses/progress/Progre
 import { ImportsTab } from '@/components/features/admin/courses/imports/ImportsTab';
 import { RecordHistoryTab } from '@/components/features/admin/operations/audit/RecordHistoryTab';
 
-export function CourseDetail({ courseId }: { courseId: string }) {
+export type CourseTab = 'info' | 'plan' | 'quota' | 'report1' | 'progress' | 'imports' | 'audit';
+
+export function CourseDetail({ courseId, initialTab = 'info' }: { courseId: string; initialTab?: CourseTab }) {
   const q = useGetCourse(courseId);
-  const [tab, setTab] = useState<'info' | 'plan' | 'quota' | 'report1' | 'progress' | 'imports' | 'audit'>(
-    'info',
-  );
+  const [tab, setTab] = useState<CourseTab>(initialTab);
   const [ruleOpen, setRuleOpen] = useState(false);
   const permissions = useAuthStore((s) => s.permissions);
   const canExportCourseStudents = hasPermission(permissions, 'student:read');
@@ -50,7 +50,7 @@ export function CourseDetail({ courseId }: { courseId: string }) {
     ['quota', 'Phân bổ lưu lượng', hasPermission(permissions, 'quota:read')],
     ['report1', 'Báo cáo 1', hasPermission(permissions, 'report:read')],
     ['progress', 'Tiến độ', true],
-    ['imports', 'Import kết quả', hasPermission(permissions, 'data:import')],
+    ['imports', 'Nhập kết quả từ tệp', hasPermission(permissions, 'data:import')],
     ['audit', 'Lịch sử', true],
   ];
   return (

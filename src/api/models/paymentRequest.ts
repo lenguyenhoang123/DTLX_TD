@@ -16,6 +16,11 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 import type { PaymentRequestPaymentMethod } from './paymentRequestPaymentMethod';
 
 export interface PaymentRequest {
+  /**
+   * Xác nhận tài khoản trung tâm hoặc tài khoản khác. Để trống với tiền mặt.
+   * @nullable
+   */
+  center_account?: boolean | null;
   /** @minimum 1 */
   amount: number;
   payment_method?: PaymentRequestPaymentMethod;

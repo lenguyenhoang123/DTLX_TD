@@ -24,4 +24,6 @@ export interface AdmissionSummaryCounts {
   enrolled: number;
   rejected: number;
   overdue: number;
+  /** Số hồ sơ nộp trong 7 ngày qua, cùng phạm vi cơ sở với các số tổng khác. */
+  new_7_days: number;
 }

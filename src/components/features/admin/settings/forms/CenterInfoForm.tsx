@@ -193,6 +193,22 @@ export function CenterInfoForm({ initial, onSave, pending, canManage }: FormProp
               disabled={!canManage}
             />
           </Field>
+          <Field label="Mã số thuế">
+            <Input
+              value={String(v.tax_code ?? '')}
+              onChange={f('tax_code')}
+              placeholder="VD: 3602227116"
+              disabled={!canManage}
+            />
+          </Field>
+          <Field label="Mã cơ sở đào tạo">
+            <Input
+              value={String(v.facility_code ?? '')}
+              onChange={f('facility_code')}
+              placeholder="VD: 75024"
+              disabled={!canManage}
+            />
+          </Field>
           <Field label="Cơ quan quản lý trực tiếp">
             <Input
               value={String(v.authority ?? '')}

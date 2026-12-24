@@ -1,10 +1,14 @@
+import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/shared/Field';
 import type { DocMetaEffectivenessStatus, DocMetaLegalStatus, DocMetaMilestonesItem } from '@/api/models';
 import { DocMetaLegalStatus as Legal } from '@/api/models';
-import { LICENSE_CLASSES } from '@/components/features/admin/documents/document-helpers';
+import { LICENSE_CLASSES, SUBJECT_OPTIONS } from '@/components/features/admin/documents/document-helpers';
 import { type MetaFields } from '@/components/features/admin/documents/document-metadata';
+
+/** Giá trị nội bộ của mục "Khác" trong danh sách môn — không lưu vào meta.subject. */
+const SUBJECT_OTHER = '__other__';
 
 const EFFECTIVENESS_LABELS: Record<DocMetaEffectivenessStatus, string> = {
   UNKNOWN: 'Chưa xác minh',
@@ -38,16 +42,59 @@ export function MetaFieldset({
       ...meta,
       milestones: meta.milestones.map((m, j) => (j === i ? { ...m, [k]: v } : m)),
     });
+  const isListedSubject = (s: string) => (SUBJECT_OPTIONS as readonly string[]).includes(s);
+  // Môn cũ ngoài danh sách: mở ở mục "Khác" và giữ nguyên chữ đã lưu trong meta.subject.
+  const [subjectOther, setSubjectOther] = useState(
+    () => meta.subject !== '' && !isListedSubject(meta.subject),
+  );
+  const showOtherSubject =
+    subjectOther || (meta.subject !== '' && !isListedSubject(meta.subject));
+  const changeSubject = (value: string) => {
+    if (value === SUBJECT_OTHER) {
+      setSubjectOther(true);
+      // Đang ở một môn có sẵn thì xoá để nhập môn khác; đang là môn cũ ngoài
+      // danh sách thì giữ nguyên chữ cũ, không mất dữ liệu khi lưu. Để trống
+      // sau khi chọn "Khác" vẫn là chưa chọn môn, như ô nhập trước đây.
+      if (meta.subject === '' || isListedSubject(meta.subject)) set('subject', '');
+      return;
+    }
+    setSubjectOther(false);
+    set('subject', value);
+  };
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       {!isRegulation && (
         <>
-          <Field label="Môn học / nội dung liên quan">
-            <Input
-              value={meta.subject}
-              onChange={(e) => set('subject', e.target.value)}
-            />
-          </Field>
+          <div className="space-y-2">
+            <Field label="Môn học">
+              <Select
+                aria-label="Môn học"
+                value={showOtherSubject ? SUBJECT_OTHER : meta.subject}
+                onChange={(e) => changeSubject(e.target.value)}
+              >
+                <option value="">— Chưa chọn môn —</option>
+                {SUBJECT_OPTIONS.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+                <option value={SUBJECT_OTHER}>Khác</option>
+              </Select>
+            </Field>
+            {showOtherSubject && (
+              <Field label="Tên môn khác">
+                <Input
+                  aria-label="Tên môn khác"
+                  placeholder="Nhập tên môn"
+                  value={meta.subject}
+                  onChange={(e) => {
+                    setSubjectOther(true);
+                    set('subject', e.target.value);
+                  }}
+                />
+              </Field>
+            )}
+          </div>
           <Field label="Hạng đào tạo">
             <Select
               value={meta.license_class}

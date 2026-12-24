@@ -13,6 +13,7 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 
  * OpenAPI spec version: 1.0.0
  */
+import type { ExamRetakeEntryRetainedUntil } from './examRetakeEntryRetainedUntil';
 
 export interface ExamRetakeEntry {
   candidate_id?: string;
@@ -32,4 +33,10 @@ export interface ExamRetakeEntry {
 KHÔNG suy ra số.
  */
   fee_estimate?: number;
+  /** Mã phần đang bảo lưu → ngày cuối còn hiệu lực. */
+  retained_until?: ExamRetakeEntryRetainedUntil;
+  /** @nullable */
+  sbd?: string | null;
+  instructor_name?: string;
+  investor_name?: string;
 }

@@ -9,6 +9,8 @@ import type { SubmissionView } from '@/api/models';
 import { DetailRow } from '@/components/features/admin/common';
 import { fmtDate, fmtDateTime, fmtMoney, PAYMENT_METHODS } from '@/components/features/admin/format';
 import { printPages } from '@/lib/print';
+import { feeLabel, studentNames } from './submission-display';
+import { useFeeCatalog } from './useFeeCatalog';
 import { submissionBadge, type SubmissionExt } from '@/components/features/admin/finance/submissions/submission-meta';
 import { detailsOf } from '@/components/features/admin/finance/billing-shared';
 import { submissionReceiptHtml } from '@/components/features/admin/finance/submissions/submission-print';
@@ -30,6 +32,10 @@ export function SubmissionDetailDialog({
   const view = q.data?.data as SubmissionExt | undefined;
   const d = view?.details ? detailsOf(view as { details?: Record<string, unknown> }) : {};
   const canWrite = hasPermission(useAuthStore((s) => s.permissions), 'finance:write');
+  const catalog = useFeeCatalog(!!id);
+  const names = view ? studentNames(view) : undefined;
+  const count = names?.length ?? d.enrollment_ids?.length ?? 0;
+  const fees = d.fee_items?.length ? d.fee_items : [{ fee_code: undefined, fee_name: 'Phí nộp hồ sơ', unit_amount: d.fee_per_student, quantity: count, total_amount: view?.amount }];
   const outstanding = view?.outstanding ?? 0;
   const overpaid = view?.overpaid_amount ?? 0;
   const refunded = view?.refunded_amount ?? 0;
@@ -64,8 +70,8 @@ export function SubmissionDetailDialog({
     <FormDialog
       open={!!submission}
       onOpenChange={(o) => !o && onClose()}
-      title={`Phiếu nộp ${view?.investor_code ?? ''} — ${view?.investor_name ?? ''}`}
-      className="max-w-3xl"
+      title={`Phiếu nộp ${view?.submission_no ?? submission?.submission_no ?? ''} — ${view?.investor_name ?? ''}`}
+      className="max-w-5xl"
     >
       {q.isPending && <p className="p-2 text-sm">Đang tải...</p>}
       {q.isError && (
@@ -79,7 +85,7 @@ export function SubmissionDetailDialog({
             <DetailRow label="Ngày lập">{fmtDateTime(view.created_at)}</DetailRow>
             <DetailRow label="Trạng thái">{submissionBadge(view.approval_status)}</DetailRow>
             <DetailRow label="Khóa học">{String(d.course_code ?? '—')}</DetailRow>
-            <DetailRow label="Số hồ sơ">{(d.enrollment_ids ?? []).length}</DetailRow>
+            <DetailRow label="Số hồ sơ">{count}</DetailRow>
             <DetailRow label="Tổng phải thu">{fmtMoney(view.amount)}</DetailRow>
             <DetailRow label="Đã thu ròng">{fmtMoney(view.paid_amount)}</DetailRow>
             <DetailRow label="Còn nợ">
@@ -99,35 +105,18 @@ export function SubmissionDetailDialog({
               <DetailRow label="Đơn giá/hồ sơ">{fmtMoney(d.fee_per_student)}</DetailRow>
             )}
           </div>
-          {(d.fee_items ?? []).length > 0 && (
-            <div>
-              <p className="mb-1 font-medium">Chi tiết khoản thu theo biểu phí</p>
-              <div className="ops-mini-table">
-                <table>
-                <thead>
-                  <tr className="border-b text-left">
-                    <th className="p-1">Mã phí</th>
-                    <th className="p-1">Tên</th>
-                    <th className="p-1 text-right">Đơn giá</th>
-                    <th className="p-1 text-right">SL</th>
-                    <th className="p-1 text-right">Thành tiền</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(d.fee_items ?? []).map((f, i) => (
-                    <tr key={i} className="border-b last:border-none">
-                      <td className="p-1">{f.fee_code}</td>
-                      <td className="p-1">{f.fee_name}</td>
-                      <td className="p-1 text-right">{fmtMoney(f.unit_amount)}</td>
-                      <td className="p-1 text-right">{f.quantity}</td>
-                      <td className="p-1 text-right">{fmtMoney(f.total_amount)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-                </table>
-              </div>
-            </div>
-          )}
+          <div className="ops-mini-table">
+            <table>
+              <thead><tr><th>Khoản (mỗi học viên)</th><th className="!text-right">Đơn giá</th><th className="!text-right">× {count} học viên</th></tr></thead>
+              <tbody>{fees.map((fee, i) => <tr key={i}>
+                <td>{feeLabel(fee.fee_code, fee.fee_name, catalog)}{fee.quantity != null && fee.quantity !== count && <small> × {fee.quantity}</small>}</td>
+                <td className="text-right">{fmtMoney(fee.unit_amount)}</td><td className="text-right">{fmtMoney(fee.total_amount)}</td>
+              </tr>)}</tbody>
+              <tfoot><tr><th colSpan={2}>Tổng phải nộp</th><td className="text-right font-bold">{fmtMoney(view.amount)}</td></tr></tfoot>
+            </table>
+          </div>
+          {names && names.length > 0 && <p><strong>Học viên:</strong> {names.join(', ')}</p>}
+          <p>Phải nộp {fmtMoney(view.amount)} · đã nhận {fmtMoney(view.paid_amount)} · chênh lệch {fmtMoney((view.paid_amount ?? 0) - (view.amount ?? 0))}</p>
           <div>
             <p className="mb-1 font-medium">Lịch sử thanh toán</p>
             {(d.payments ?? []).length ? (
@@ -136,8 +125,9 @@ export function SubmissionDetailDialog({
                 <thead>
                   <tr className="border-b text-left">
                     <th className="p-1">Ngày</th>
-                    <th className="p-1 text-right">Số tiền</th>
+                    <th className="p-1 !text-right">Số tiền</th>
                     <th className="p-1">Phương thức</th>
+                    <th className="p-1">Tài khoản nhận</th>
                     <th className="p-1">Tham chiếu</th>
                     <th className="p-1">Người nộp</th>
                     <th className="p-1">Chứng từ</th>
@@ -149,6 +139,7 @@ export function SubmissionDetailDialog({
                       <td className="p-1">{fmtDate(p.paid_at)}</td>
                       <td className="p-1 text-right">{fmtMoney(p.amount)}</td>
                       <td className="p-1">{PAYMENT_METHODS[p.payment_method ?? ''] ?? '—'}</td>
+                      <td className="p-1">{p.payment_method === 'CASH' ? '—' : p.center_account === true ? 'Tài khoản trung tâm' : p.center_account === false ? <span className="font-medium text-destructive">Không phải tài khoản trung tâm</span> : 'Chưa xác nhận'}</td>
                       <td className="p-1">{p.reference ?? '—'}</td>
                       <td className="p-1">{p.paid_by ?? '—'}</td>
                       <td className="p-1">{proofCell(p.proof_key)}</td>
@@ -169,7 +160,7 @@ export function SubmissionDetailDialog({
                 <thead>
                   <tr className="border-b text-left">
                     <th className="p-1">Ngày</th>
-                    <th className="p-1 text-right">Số tiền hoàn</th>
+                    <th className="p-1 !text-right">Số tiền hoàn</th>
                     <th className="p-1">Phương thức</th>
                     <th className="p-1">Tham chiếu</th>
                     <th className="p-1">Người nhận</th>
@@ -201,7 +192,7 @@ export function SubmissionDetailDialog({
                 chính thức chờ khách hàng cung cấp). */}
             <Button
               variant="outline"
-              onClick={() => void printPages(submissionReceiptHtml(view as SubmissionView, d))}
+              onClick={() => void printPages(submissionReceiptHtml(view, d, catalog))}
             >
               In phiếu
             </Button>

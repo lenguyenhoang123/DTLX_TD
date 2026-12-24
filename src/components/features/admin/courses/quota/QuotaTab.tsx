@@ -19,8 +19,18 @@ import {
 } from '@/api/endpoints/quota/quota';
 import type { Course, FacilityComparison, QuotaClassPoints } from '@/api/models';
 import { StatusBadge } from '@/components/features/admin/common';
+import { QuotaFormula, QuotaNotes } from './QuotaFormula';
+import {
+  extractQuotaListExtras,
+  isQuotaListPaginated,
+  quotaSubmissionStatus,
+  summarizeQuotaAllocations,
+  type QuotaAllocationSummary,
+} from './quota-allocation-summary';
 
-const number = (value: number) => value.toLocaleString('vi-VN');
+const number = (value: number) => (Number.isFinite(value) ? value.toLocaleString('vi-VN') : '—');
+const shareNumber = (value?: number | null) =>
+  typeof value === 'number' && Number.isFinite(value) ? value.toFixed(2) : '—';
 
 function pointsByClass(rows?: QuotaClassPoints[]) {
   return (rows ?? []).map(({ license_class, instructors, coefficient }) =>
@@ -36,6 +46,47 @@ function UnallocatedSlots({ target, rows }: {
   return remaining > 0
     ? <p className="text-sm text-muted-foreground">Số suất chưa chia <b>{number(remaining)}</b></p>
     : null;
+}
+
+function TotalNumberCell({ value }: { value: number | null }) {
+  return (
+    <td className="text-right font-semibold tabular-nums">
+      {value === null ? '—' : number(value)}
+    </td>
+  );
+}
+
+function QuotaTotalsRow({
+  summary,
+  variant,
+}: {
+  summary: QuotaAllocationSummary;
+  variant: 'preview' | 'locked';
+}) {
+  return (
+    <tfoot>
+      <tr className="border-t-2 border-border bg-muted/30 font-semibold">
+        <td className="font-semibold">Tổng cộng</td>
+        <TotalNumberCell value={summary.points} />
+        <td className="text-right text-muted-foreground">—</td>
+        {variant === 'preview' && (
+          <td className="text-right text-muted-foreground">—</td>
+        )}
+        <td className="text-right text-muted-foreground">—</td>
+        <TotalNumberCell value={summary.allocatedSlots} />
+        <TotalNumberCell value={summary.submittedSlots} />
+        <td className="text-right text-muted-foreground">—</td>
+        <TotalNumberCell value={summary.trainingStudents} />
+        <td>
+          {summary.status ? (
+            <StatusBadge {...summary.status} />
+          ) : (
+            <span className="text-muted-foreground">—</span>
+          )}
+        </td>
+      </tr>
+    </tfoot>
+  );
 }
 
 function FacilityComparePanel({
@@ -114,6 +165,19 @@ export function QuotaTab({ course }: { course: Course }) {
 
   if (course.quota_locked) {
     const rows = locked.data?.data ?? [];
+    const extras = extractQuotaListExtras(locked.data);
+    const paginated = isQuotaListPaginated(rows.length, extras.meta);
+    const summary = summarizeQuotaAllocations({
+      rows,
+      fullList: !scoped && !paginated,
+      serverTotals: extras.totals,
+    });
+    const formulaRows = rows.map((row, index) => ({
+      key: row.id ?? row.investor_id ?? `locked-${index}`,
+      label: row.investor_code || row.investor_id || '—',
+      points: row.points,
+      prev_remainder: row.prev_remainder,
+    }));
     return (
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
@@ -141,64 +205,83 @@ export function QuotaTab({ course }: { course: Course }) {
                 r.allocated_slots ?? '',
                 r.submitted_slots ?? '',
                 r.next_remainder ?? '',
-                (r.submitted_slots ?? 0) >= (r.allocated_slots ?? 0) &&
-                (r.allocated_slots ?? 0) > 0
-                  ? 'Đã đủ'
-                  : 'Còn nhận',
+                quotaSubmissionStatus(r.allocated_slots, r.submitted_slots).label,
               ])
             }
           />
         </div>
         {!scoped && locked.isSuccess && <UnallocatedSlots target={course.target_students} rows={rows} />}
+        {!scoped && locked.isSuccess && (
+          <QuotaFormula
+            target={course.target_students}
+            totalPoints={summary.points}
+            rows={formulaRows}
+          />
+        )}
         {locked.isPending ? (
           <Loading label="Đang tải phân bổ..." />
         ) : (
-          <div className="ops-table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Nhà đầu tư</th>
-                  <th>Điểm</th>
-                  <th>Giáo viên theo hạng</th>
-                  <th>Phần lẻ trước</th>
-                  <th>Được nộp</th>
-                  <th>Đã nộp</th>
-                  <th>Phần lẻ sau</th>
-                  <th>Tình trạng</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr key={r.id}>
-                    <td className="font-medium">
-                      {r.investor_code || r.investor_id}
-                    </td>
-                    <td>{r.points == null ? '—' : number(r.points)}</td>
-                    <td>{pointsByClass(r.points_by_class) || '—'}</td>
-                    <td>{r.prev_remainder}</td>
-                    <td>{r.allocated_slots}</td>
-                    <td>{r.submitted_slots}</td>
-                    <td>{r.next_remainder}</td>
-                    <td>
-                      {(r.submitted_slots ?? 0) >= (r.allocated_slots ?? 0) &&
-                      (r.allocated_slots ?? 0) > 0 ? (
-                        <StatusBadge label="Đã đủ" tone="good" />
-                      ) : (
-                        <StatusBadge label="Còn nhận" tone="warn" />
-                      )}
-                    </td>
+          <div className="ops-mini-table">
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr>
+                    <th>Nhà đầu tư</th>
+                    <th className="!text-right">Điểm</th>
+                    <th>Giáo viên theo hạng</th>
+                    <th className="!text-right">Phần lẻ trước</th>
+                    <th className="!text-right">Được nộp</th>
+                    <th className="!text-right">Đã nộp</th>
+                    <th className="!text-right">Phần lẻ sau</th>
+                    <th className="!text-right">Đang đào tạo</th>
+                    <th>Tình trạng</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {rows.map((r, index) => (
+                    <tr key={r.id ?? r.investor_id ?? r.investor_code ?? index}>
+                      <td className="font-medium">
+                        {r.investor_code || r.investor_id}
+                      </td>
+                      <td className="text-right">{r.points == null ? '—' : number(r.points)}</td>
+                      <td>{pointsByClass(r.points_by_class) || '—'}</td>
+                      <td className="text-right">{r.prev_remainder}</td>
+                      <td className="text-right font-semibold">{r.allocated_slots}</td>
+                      <td className="text-right">{r.submitted_slots}</td>
+                      <td className="text-right">{r.next_remainder}</td>
+                      <td className="text-right">{r.training_students ?? '—'}</td>
+                      <td>
+                        <StatusBadge {...quotaSubmissionStatus(r.allocated_slots, r.submitted_slots)} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+                {rows.length > 0 && <QuotaTotalsRow summary={summary} variant="locked" />}
+              </table>
+            </div>
           </div>
         )}
+        <QuotaNotes />
         <p className="text-xs text-muted-foreground">
           Phân bổ đã chốt là bất biến — không chỉnh sửa số liệu.
         </p>
       </div>
     );
   }
+
+  const previewRows = p?.allocations ?? [];
+  const previewSummary = summarizeQuotaAllocations({
+    rows: previewRows,
+    fullList: !scoped,
+    preferredPoints: p?.total_points,
+    submittedMissingIsZero: true,
+  });
+  const previewFormulaRows = previewRows.map((a, index) => ({
+    key: a.investor_id ?? a.code ?? `preview-${index}`,
+    label: a.code || a.investor_id || '—',
+    points: a.points,
+    prev_remainder: a.prev_remainder,
+  }));
 
   return (
     <div className="space-y-3">
@@ -274,49 +357,57 @@ export function QuotaTab({ course }: { course: Course }) {
               Tổng điểm lưu lượng vượt trần Sở cấp.
             </p>
           )}
-          <div className="ops-table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Nhà đầu tư</th>
-                  <th>Điểm</th>
-                  <th>Giáo viên theo hạng</th>
-                  <th>Số tính ra</th>
-                  <th>Phần lẻ trước</th>
-                  <th>Được nộp</th>
-                  <th>Đã nộp</th>
-                  <th>Phần lẻ sau</th>
-                  <th>Tình trạng</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(p.allocations ?? []).map((a) => (
-                  <tr key={a.investor_id}>
-                    <td className="font-medium">
-                      {a.code || a.investor_id}
-                      {a.full_name ? ` — ${a.full_name}` : ''}
-                    </td>
-                    <td>{a.points == null ? '—' : number(a.points)}</td>
-                    <td>{pointsByClass(a.points_by_class) || '—'}</td>
-                    <td>{a.share_raw?.toFixed(2)}</td>
-                    <td>{a.prev_remainder}</td>
-                    <td className="font-semibold">{a.allocated_slots}</td>
-                    {/* ORM-041 ([D] §10) — Đã nộp + Tình trạng. */}
-                    <td>{a.submitted_slots ?? 0}</td>
-                    <td>{a.next_remainder}</td>
-                    <td>
-                      {(a.submitted_slots ?? 0) >= (a.allocated_slots ?? 0) &&
-                      (a.allocated_slots ?? 0) > 0 ? (
-                        <StatusBadge label="Đã đủ" tone="good" />
-                      ) : (
-                        <StatusBadge label="Còn nhận" tone="warn" />
-                      )}
-                    </td>
+          <QuotaFormula
+            target={p.target_students ?? course.target_students}
+            totalPoints={p.total_points}
+            rows={previewFormulaRows}
+          />
+          <div className="ops-mini-table">
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr>
+                    <th>Nhà đầu tư</th>
+                    <th className="!text-right">Điểm</th>
+                    <th>Giáo viên theo hạng</th>
+                    <th className="!text-right">Số tính ra</th>
+                    <th className="!text-right">Phần lẻ trước</th>
+                    <th className="!text-right">Được nộp</th>
+                    <th className="!text-right">Đã nộp</th>
+                    <th className="!text-right">Phần lẻ sau</th>
+                    <th className="!text-right">Đang đào tạo</th>
+                    <th>Tình trạng</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {previewRows.map((a, index) => (
+                    <tr key={a.investor_id ?? a.code ?? index}>
+                      <td className="font-medium">
+                        {a.code || a.investor_id}
+                        {a.full_name ? ` — ${a.full_name}` : ''}
+                      </td>
+                      <td className="text-right">{a.points == null ? '—' : number(a.points)}</td>
+                      <td>{pointsByClass(a.points_by_class) || '—'}</td>
+                      <td className="text-right">{shareNumber(a.share_raw)}</td>
+                      <td className="text-right">{a.prev_remainder}</td>
+                      <td className="text-right font-semibold">{a.allocated_slots}</td>
+                      {/* ORM-041 ([D] §10) — Đã nộp + Tình trạng. */}
+                      <td className="text-right">{a.submitted_slots ?? 0}</td>
+                      <td className="text-right">{a.next_remainder}</td>
+                      <td className="text-right">{a.training_students ?? '—'}</td>
+                      <td>
+                        <StatusBadge {...quotaSubmissionStatus(a.allocated_slots, a.submitted_slots)} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+                {previewRows.length > 0 && (
+                  <QuotaTotalsRow summary={previewSummary} variant="preview" />
+                )}
+              </table>
+            </div>
           </div>
+          <QuotaNotes />
           <FacilityComparePanel facility={p.facility} />
           <div className="flex items-center gap-2">
             {/* HDSD §10: "Bấm Sao chép bảng để gửi cho các nhà đầu tư." */}
@@ -339,15 +430,14 @@ export function QuotaTab({ course }: { course: Course }) {
                   `${a.code || a.investor_id}${a.full_name ? ` — ${a.full_name}` : ''}`,
                   a.points ?? '',
                   pointsByClass(a.points_by_class),
-                  a.share_raw?.toFixed(2) ?? '',
+                  typeof a.share_raw === 'number' && Number.isFinite(a.share_raw)
+                    ? a.share_raw.toFixed(2)
+                    : '',
                   a.prev_remainder ?? '',
                   a.allocated_slots ?? '',
                   a.submitted_slots ?? 0,
                   a.next_remainder ?? '',
-                  (a.submitted_slots ?? 0) >= (a.allocated_slots ?? 0) &&
-                    (a.allocated_slots ?? 0) > 0
-                    ? 'Đã đủ'
-                    : 'Còn nhận',
+                  quotaSubmissionStatus(a.allocated_slots, a.submitted_slots).label,
                 ])
               }
             />

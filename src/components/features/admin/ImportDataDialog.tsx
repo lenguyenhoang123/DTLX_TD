@@ -28,7 +28,7 @@ const IMPORT_SPECS: ImportSpec[] = [
     description:
       'Nhập mới hoặc cập nhật biển số, hạng xe, nguồn sở hữu (Trung tâm / Nhà đầu tư / Xe thuê), hạn giấy phép, đăng kiểm, bảo hiểm và IMEI DAT.',
     columnsHint:
-      'plate_number*, license_class*, ownership_type*, investor_code, brand, permit_no, permit_expires_at, inspection_expires_at, insurance_expires_at, dat_imei, dat_status',
+      'Biển số (plate_number)*, hạng xe (license_class)*, loại sở hữu (ownership_type)*, mã nhà đầu tư (investor_code), nhãn hiệu (brand), số giấy phép (permit_no), hạn giấy phép (permit_expires_at), hạn đăng kiểm (inspection_expires_at), hạn bảo hiểm (insurance_expires_at), IMEI DAT (dat_imei), trạng thái DAT (dat_status)',
     invalidateKeys: ['/api/v1/vehicles'],
   },
   {
@@ -36,9 +36,9 @@ const IMPORT_SPECS: ImportSpec[] = [
     title: 'Danh sách giáo viên',
     system: 'Phần mềm của Sở hoặc BA GPS → Xuất Excel',
     description:
-      'Nhập mới hoặc cập nhật mã giáo viên, họ tên, phân loại giảng dạy (Lý thuyết / Thực hành / Cả hai), hạng dạy, biển số xe phân công, hạn chứng chỉ và điện thoại.',
+      'Nhập mới hoặc cập nhật mã giáo viên, họ tên, phân loại giảng dạy (Lý thuyết / Thực hành / Cả hai), hạng đào tạo, biển số xe phân công, hạn chứng chỉ và điện thoại.',
     columnsHint:
-      'code*, full_name*, instructor_type*, license_class, plate_number, cert_expires_at, phone, has_zalo, employment_type, hired_at, status',
+      'Mã giáo viên (code)*, họ tên (full_name)*, loại giáo viên (instructor_type)*, hạng đào tạo (license_class), biển số xe (plate_number), hạn chứng chỉ (cert_expires_at), điện thoại (phone), có Zalo (has_zalo), loại hợp đồng (employment_type), ngày nhận việc (hired_at), trạng thái (status)',
     invalidateKeys: ['/api/v1/instructors'],
   },
   {
@@ -48,7 +48,7 @@ const IMPORT_SPECS: ImportSpec[] = [
     description:
       'Đồng bộ tổng giờ học lý thuyết và kết quả theo từng môn/nội dung. Tự động chống cộng trùng khi import lại cùng file.',
     columnsHint:
-      'student_code*, course_code*, content*, total_hours*, result, recorded_at, session_date',
+      'Mã học viên (student_code)*, mã khóa (course_code)*, nội dung (content)*, tổng giờ (total_hours)*, kết quả (result), ngày ghi nhận (recorded_at), ngày phiên (session_date)',
     invalidateKeys: ['/api/v1/courses', '/api/v1/enrollments'],
   },
   {
@@ -57,7 +57,7 @@ const IMPORT_SPECS: ImportSpec[] = [
     system: 'Hệ thống máy Cabin mô phỏng',
     description:
       'Đồng bộ số giờ học mô phỏng theo máy Cabin, phiên học và kết quả hoàn thành vào hồ sơ đào tạo học viên.',
-    columnsHint: 'student_code*, course_code*, hours*, session_date, machine_no, content, result',
+    columnsHint: 'Mã học viên (student_code)*, mã khóa (course_code)*, số giờ (hours)*, ngày học (session_date), số máy (machine_no), nội dung (content), kết quả (result)',
     invalidateKeys: ['/api/v1/courses', '/api/v1/enrollments'],
   },
   {
@@ -65,9 +65,9 @@ const IMPORT_SPECS: ImportSpec[] = [
     title: 'Nhập kết quả DAT (BA GPS)',
     system: 'Phần mềm giám sát hành trình DAT',
     description:
-      'Đồng bộ số giờ, quãng đường km, giờ ban đêm và giờ xe số tự động; tự động kiểm tra chéo mã giáo viên và biển số xe.',
+      'Đồng bộ số giờ, quãng đường, giờ ban đêm và giờ số tự động; tự động kiểm tra chéo mã giáo viên và biển số xe.',
     columnsHint:
-      'student_code*, course_code*, instructor_code*, plate_number*, session_date*, start_time, hours*, km, night_hours, auto_hours',
+      'Mã học viên (student_code)*, mã khóa (course_code)*, mã giáo viên (instructor_code)*, biển số xe (plate_number)*, ngày học (session_date)*, giờ bắt đầu (start_time), số giờ (hours)*, quãng đường (km), giờ ban đêm (night_hours), giờ số tự động (auto_hours)',
     invalidateKeys: ['/api/v1/courses', '/api/v1/enrollments'],
   },
   {
@@ -77,7 +77,7 @@ const IMPORT_SPECS: ImportSpec[] = [
     description:
       'Ghi nhận quyết định vi phạm gắn với hồ sơ học viên để cảnh báo trước khi lập Báo cáo 2 và đăng ký sát hạch (bỏ qua hồ sơ đã có ngày trả lại).',
     columnsHint:
-      'student_code*, violation_code, description, decision_no, violated_at, returned_at',
+      'Mã học viên (student_code)*, mã vi phạm (violation_code), nội dung vi phạm (description), số quyết định (decision_no), ngày vi phạm (violated_at), ngày trả lại (returned_at)',
     invalidateKeys: ['/api/v1/students', '/api/v1/alerts/students'],
   },
 ];
@@ -159,7 +159,7 @@ export function ImportDataDialog({ kind, onClose, onImported }: {
           hint={`Nguồn: ${spec.system}`}
           formats={['XLSX']}
         />
-        <p className="text-xs text-muted-foreground">Có thể dùng tên cột tiếng Việt được hệ thống nhận diện. Tệp mẫu là cấu trúc nội bộ; chưa xác minh mọi định dạng xuất của nhà cung cấp. Cột chuẩn: {spec.columnsHint}</p>
+        <p className="text-xs text-muted-foreground">Khi tự lập tệp, dùng đúng tên trong ngoặc làm tiêu đề cột. Dấu * chỉ cột bắt buộc. Tệp mẫu dùng cấu trúc nội bộ. {spec.columnsHint}</p>
         {report && <div className="space-y-3 rounded-md border p-3" role="status">
           <StatusBadge label={confirmed ? 'Đã nhập dữ liệu' : 'Kết quả kiểm tra — chưa ghi dữ liệu'} tone={confirmed ? 'good' : 'warn'} />
           <div className="flex flex-wrap gap-2">

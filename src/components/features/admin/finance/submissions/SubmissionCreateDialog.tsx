@@ -1,3 +1,4 @@
+import { feeLabel } from './submission-display';
 import { useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { toast } from 'sonner';
@@ -137,7 +138,7 @@ export function SubmissionCreateDialog({
       onOpenChange={(o) => !o && !pending && !inFlight.current && onClose()}
       pending={pending}
       title="Lập phiếu nộp hồ sơ"
-      description="Chọn hồ sơ của nhà đầu tư trong khóa và các khoản thu theo biểu phí. Tổng tiền do hệ thống tính — preview trước khi xác nhận."
+      description="Chọn hồ sơ của nhà đầu tư trong khóa và các khoản thu theo biểu phí. Tổng tiền do hệ thống tính trước khi xác nhận."
       className="max-w-4xl"
     >
       <fieldset disabled={pending || !allowed}>
@@ -233,7 +234,7 @@ export function SubmissionCreateDialog({
           </div>
           {!form.fee_items.length && (
             <p className="text-xs text-muted-foreground">
-              Để trống → áp phí SUBMISSION_FEE × số hồ sơ (biểu phí mặc định).
+              Để trống, hệ thống áp phí nộp hồ sơ theo số hồ sơ trong biểu phí mặc định.
             </p>
           )}
           {form.fee_items.map((item, i) => (
@@ -253,7 +254,7 @@ export function SubmissionCreateDialog({
                   <option value="">— Chọn khoản phí —</option>
                   {fees.map((f) => (
                     <option key={f.code} value={f.code}>
-                      {f.code} — {f.name} ({fmtMoney(f.amount)})
+                      {feeLabel(f.code, f.name, fees)} ({fmtMoney(f.amount)})
                     </option>
                   ))}
                 </Select>
@@ -331,8 +332,7 @@ export function SubmissionCreateDialog({
               <table>
               <thead>
                 <tr className="border-b text-left">
-                  <th className="p-1">Mã phí</th>
-                  <th className="p-1">Tên</th>
+                  <th className="p-1">Khoản thu</th>
                   <th className="p-1 text-right">Đơn giá</th>
                   <th className="p-1 text-right">SL</th>
                   <th className="p-1 text-right">Thành tiền</th>
@@ -341,8 +341,7 @@ export function SubmissionCreateDialog({
               <tbody>
                 {(preview.fee_items ?? []).map((f, i) => (
                   <tr key={i} className="border-b last:border-none">
-                    <td className="p-1">{f.fee_code}</td>
-                    <td className="p-1">{f.fee_name}</td>
+                    <td className="p-1">{feeLabel(f.fee_code, f.fee_name, fees)}</td>
                     <td className="p-1 text-right">{fmtMoney(f.unit_amount)}</td>
                     <td className="p-1 text-right">{f.quantity}</td>
                     <td className="p-1 text-right">{fmtMoney(f.total_amount)}</td>

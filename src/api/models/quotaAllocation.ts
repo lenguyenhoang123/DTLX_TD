@@ -31,5 +31,7 @@ export interface QuotaAllocation {
   next_remainder?: number;
   /** Điểm lưu lượng tại thời điểm chốt. */
   points_value?: number;
+  /** Số học viên đang đào tạo của nhà đầu tư ở mọi khoá (ghi danh bước 3 đến 8), tính lúc đọc. Tài khoản nhà đầu tư chỉ thấy số của mình. */
+  readonly training_students?: number;
   created_at?: string;
 }

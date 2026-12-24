@@ -17,7 +17,8 @@ export function PayFeeDialog({
   candidate: ExamCandidateView | null;
   onClose: () => void;
 }) {
-  const [amount, setAmount] = useState('');
+  const debt = (candidate?.fee_amount ?? 0) - (candidate?.fee_paid ?? 0);
+  const [amount, setAmount] = useState(debt > 0 ? String(debt) : '');
   const [method, setMethod] = useState('CASH');
   const [ref, setRef] = useState('');
   const pay = usePayExamFee();
@@ -27,7 +28,6 @@ export function PayFeeDialog({
   // bị BE chặn ghi thu (exam/fees.go PayFee) → ẩn luôn nút.
   const canCollectFee =
     hasPermission(permissions, 'finance:write') && !isEntityScopedRole(user?.role);
-  const debt = (candidate?.fee_amount ?? 0) - (candidate?.fee_paid ?? 0);
 
   const submit = async () => {
     if (!candidate?.id || !amount) return;
@@ -73,7 +73,7 @@ export function PayFeeDialog({
             <option value="TRANSFER">Chuyển khoản</option>
           </Select>
         </Field>
-        <Field label="Số phiếu thu / mã GD" className="col-span-2" hint="Khoá chống trùng — trùng sẽ báo lỗi 409.">
+        <Field label="Số phiếu thu / mã giao dịch" className="col-span-2" hint="Mã này không được trùng. Hệ thống sẽ thông báo khi trùng.">
           <Input value={ref} onChange={(e) => setRef(e.target.value)} />
         </Field>
       </div>

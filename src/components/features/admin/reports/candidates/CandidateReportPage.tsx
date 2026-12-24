@@ -1,4 +1,3 @@
-import { maskStudentIdentity } from '@/lib/mask-student-identity';
 import { useState } from 'react';
 import { FileSpreadsheet, Search } from 'lucide-react';
 import { toast } from 'sonner';
@@ -13,7 +12,11 @@ import { hasPermission, isAggregateOnlyRole } from '@/auth/permissions';
 import { useAuthStore } from '@/stores/auth';
 import { getErrorMessage } from '@/utils/error';
 import { StatusBadge } from '@/components/features/admin/common';
-import { fmtDate } from '@/components/features/admin/format';
+import { fmtDate, fmtMoney } from '@/components/features/admin/format';
+import { ContactInfo } from '@/components/features/admin/enrollments/ContactInfo';
+import { SESSION_STATUS } from '@/components/features/admin/examination/exam-meta';
+import { useListStudentAlerts } from '@/api/endpoints/alerts/alerts';
+import { useListExamSessions } from '@/api/endpoints/examination/examination';
 import { workflowStepLabel } from '@/lib/workflow-steps';
 import { downloadBlob } from '@/components/features/admin/download';
 import { useCourseOptions } from '@/components/features/admin/documents/useCourseOptions';
@@ -21,29 +24,45 @@ import { LICENSE_CLASSES } from '@/components/features/admin/documents/document-
 import { useListInvestors } from '@/api/endpoints/investors/investors';
 import {
   exportCandidates,
+  listCandidates,
   useCard,
   useExamResults,
+  useExamResultTotals,
   useListCandidates,
   useProgress,
+  useProgressByCourse,
   useSummary,
 } from '@/api/endpoints/reports/reports';
 import type {
   ExamResults200DataItem,
   ExamResultsParams,
+  ExamResultTotalsParams,
   ListCandidates200DataItem,
   ListCandidatesParams,
   Progress200DataItem,
+  ProgressByCourseParams,
   ProgressParams,
+  SummaryParams,
 } from '@/api/models';
 import { CandidateCardEmpty, CandidateCardView } from './CandidateCard';
 import { PassRateByCourse } from './PassRateByCourse';
 import {
   CANDIDATE_SOURCES,
   RESULT_STATUS,
-  SESSION_TYPES,
   panel,
   partLabel,
 } from './report-meta';
+import {
+  AGE_LABELS,
+  FIRST_ATTEMPT_LABELS,
+  missingText,
+  ONLINE_STATUS_LABELS,
+  OUTCOMES,
+  outcomeText,
+  partScore,
+  percent,
+  ratio,
+} from './report-rows';
 
 // ---------------- shared filter bar ----------------
 
@@ -70,12 +89,11 @@ function useCommonOptions() {
       value,
       label: v.label,
     })),
-    session_type: Object.entries(SESSION_TYPES).map(([value, label]) => ({ value, label })),
     investor: (investors.data?.data ?? []).map((i) => ({
       value: i.id!,
       label: i.full_name ?? i.code ?? i.id!,
     })),
-    workflow_step: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({
+    workflow_step: [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => ({
       value: String(n),
       label: workflowStepLabel(n),
     })),
@@ -150,60 +168,107 @@ function CandidateListTab({ onPickCard }: { onPickCard: (studentId: string) => v
     }
   };
 
+  const money = hasPermission(perms, 'finance:read');
+  const alerts = useListStudentAlerts(undefined, { query: { enabled: hasPermission(perms, 'alert:read'), retry: false } });
+  const alertCounts = alerts.data?.data?.student_counts;
   const columns: ServerColumn<ListCandidates200DataItem>[] = [
     {
       id: 'student',
-      header: 'Học viên',
+      header: 'Thí sinh',
       sortKey: 's.full_name',
       cell: (r) => (
-        <button
-          className="text-left"
-          onClick={() => canCard && onPickCard(r.student_id)}
-          title={canCard ? 'Xem phiếu thí sinh' : undefined}
-        >
-          <p className="font-medium hover:underline">{r.student_code ?? '—'}</p>
-          <p className="text-xs text-muted-foreground">{r.full_name ?? '—'}</p>
-        </button>
-      ),
-    },
-    { id: 'phone', header: 'Liên hệ', cell: (r) => maskStudentIdentity(r.phone) },
-    { id: 'cccd', header: 'CCCD', cell: (r) => r.cccd_masked ?? '—' },
-    {
-      id: 'source',
-      header: 'Nguồn',
-      cell: (r) => CANDIDATE_SOURCES[r.source] ?? r.source,
-    },
-    {
-      id: 'course',
-      header: 'Khoá học',
-      sortKey: 'co.code',
-      cell: (r) => (
         <div>
-          <p className="font-medium">{r.course_code}</p>
-          <p className="text-xs text-muted-foreground">{r.course_name}</p>
+          <b>{r.full_name ?? '—'}</b>
+          <p className="text-xs text-muted-foreground">
+            {[r.student_code, r.date_of_birth ? fmtDate(r.date_of_birth) : r.birth_year].filter(Boolean).join(' · ')}
+          </p>
         </div>
       ),
     },
-    { id: 'cls', header: 'Hạng', cell: (r) => r.license_class ?? '—' },
-    { id: 'campus', header: 'Cơ sở', cell: (r) => r.campus_code ?? '—' },
-    { id: 'inv', header: 'Đối tác', cell: (r) => r.investor_name ?? '—' },
     {
-      id: 'step',
-      header: 'Bước',
-      sortKey: 'e.workflow_step',
-      cell: (r) => <StatusBadge label={workflowStepLabel(r.workflow_step)} tone="muted" />,
+      id: 'course',
+      header: 'Khoá',
+      sortKey: 'co.code',
+      cell: (r) => (
+        <div>
+          {r.course_name || r.course_code}
+          <p className="text-xs text-muted-foreground">{[r.license_class, r.campus_code].filter(Boolean).join(' · ')}</p>
+        </div>
+      ),
     },
     {
-      id: 'enrolled',
-      header: 'Nhập học',
-      cell: (r) => <span className="whitespace-nowrap">{fmtDate(r.enrolled_at)}</span>,
+      id: 'inv',
+      header: 'Nhà đầu tư',
+      cell: (r) => (
+        <div>
+          {r.investor_name ?? '—'}
+          <p className="text-xs text-muted-foreground">{CANDIDATE_SOURCES[r.source] ?? '—'}</p>
+        </div>
+      ),
+    },
+    { id: 'step', header: 'Bước', sortKey: 'e.workflow_step', cell: (r) => workflowStepLabel(r.workflow_step) },
+    {
+      id: 'training',
+      header: 'LT, cabin, DAT',
+      cell: (r) => (
+        <div className="whitespace-nowrap text-xs leading-5">
+          <div>LT {ratio(r.theory_hours, r.theory_required)} giờ</div>
+          <div>Cabin {ratio(r.cabin_hours, r.cabin_required)} giờ</div>
+          <div>DAT {ratio(r.dat_km, r.dat_km_required)} km</div>
+        </div>
+      ),
     },
     {
-      id: 'xc',
-      header: 'ĐK thi',
-      cell: (r) => (r.exam_candidates === null || r.exam_candidates === undefined ? '—' : r.exam_candidates),
+      id: 'graduation',
+      header: 'Tốt nghiệp',
+      cell: (r) =>
+        r.graduation_result ? (
+          <StatusBadge label={r.graduation_result === 'PASS' ? 'Đạt' : 'Chưa đạt'} tone={r.graduation_result === 'PASS' ? 'good' : 'bad'} />
+        ) : '—',
     },
+    {
+      id: 'attempts',
+      header: 'Lần thi',
+      cell: (r) => (r.exam_attempts == null ? '—' : <span className="whitespace-nowrap">{r.exam_attempts}{r.exam_absences ? `, vắng ${r.exam_absences}` : ''}</span>),
+    },
+    {
+      id: 'outcome',
+      header: 'Kết quả',
+      cell: (r) =>
+        r.outcome ? (
+          <div>
+            <StatusBadge label={OUTCOMES[r.outcome]?.label ?? '—'} tone={OUTCOMES[r.outcome]?.tone ?? 'muted'} />
+            {!!r.parts_remaining?.length && <p className="mt-1 text-xs text-muted-foreground">{r.parts_remaining.map(partLabel).join(', ')}</p>}
+          </div>
+        ) : '—',
+    },
+    ...(money
+      ? [{ id: 'fee', header: 'Nợ phí', cell: (r: ListCandidates200DataItem) => (r.fee_due ? <b className="whitespace-nowrap text-warning">{fmtMoney(r.fee_due)}</b> : r.fee_due === 0 ? '0đ' : '—') }]
+      : []),
+    ...(alertCounts
+      ? [{ id: 'alerts', header: 'Cảnh báo', cell: (r: ListCandidates200DataItem) => (alertCounts[r.student_id] ? <StatusBadge label={String(alertCounts[r.student_id])} tone="warn" /> : '') }]
+      : []),
+    ...(canCard
+      ? [{ id: 'card', header: 'Phiếu', cell: (r: ListCandidates200DataItem) => <Button variant="outline" size="sm" className="px-2" onClick={() => onPickCard(r.student_id)}>Phiếu</Button> }]
+      : []),
   ];
+  // Sao chép toàn bộ kết quả lọc, không chỉ trang đang xem.
+  const copyRows = async () => {
+    const all: ListCandidates200DataItem[] = [];
+    for (let page = 1; ; page += 1) {
+      const response = await listCandidates({ ...(list.params as ListCandidatesParams), page, per_page: 100 });
+      all.push(...(response.data ?? []));
+      if (page >= Number((response.meta as { total_pages?: number } | undefined)?.total_pages ?? 1)) break;
+    }
+    return all.map((r) => [
+      r.student_code ?? '', r.full_name ?? '', r.date_of_birth ? fmtDate(r.date_of_birth) : (r.birth_year ?? ''),
+      r.license_class ?? '', r.course_name || r.course_code || '', r.investor_name ?? '', CANDIDATE_SOURCES[r.source] ?? '',
+      workflowStepLabel(r.workflow_step), ratio(r.theory_hours, r.theory_required), ratio(r.cabin_hours, r.cabin_required),
+      ratio(r.dat_km, r.dat_km_required),
+      r.graduation_result ? (r.graduation_result === 'PASS' ? 'Đạt' : 'Chưa đạt') : '',
+      r.exam_attempts ?? '', r.exam_absences ?? '', r.outcome ? outcomeText(r) : '', r.fee_due ?? '', alertCounts?.[r.student_id] ?? '',
+    ]);
+  };
 
   return (
     <div className="space-y-3">
@@ -214,7 +279,7 @@ function CandidateListTab({ onPickCard }: { onPickCard: (studentId: string) => v
           { key: 'license_class', label: 'Hạng', kind: 'select', options: options.license_class },
           { key: 'campus_code', label: 'Cơ sở', kind: 'text', placeholder: 'Mã cơ sở' },
           { key: 'source', label: 'Nguồn hồ sơ', kind: 'select', options: options.source },
-          { key: 'investor_id', label: 'Đối tác xe', kind: 'select', options: options.investor },
+          { key: 'investor_id', label: 'Nhà đầu tư', kind: 'select', options: options.investor },
           {
             key: 'workflow_step',
             label: 'Bước quy trình',
@@ -232,18 +297,8 @@ function CandidateListTab({ onPickCard }: { onPickCard: (studentId: string) => v
         <CopyTableButton
           label="Sao chép danh sách"
           scope="filtered"
-          headers={['Mã HV', 'Họ tên', 'Nguồn', 'Khoá', 'Hạng', 'Bước', 'Nhập học']}
-          rows={() =>
-            (q.data?.data ?? []).map((r) => [
-              r.student_code ?? '',
-              r.full_name ?? '',
-              CANDIDATE_SOURCES[r.source] ?? r.source,
-              r.course_code ?? '',
-              r.license_class ?? '',
-              workflowStepLabel(r.workflow_step),
-              fmtDate(r.enrolled_at),
-            ])
-          }
+          headers={['Mã', 'Họ tên', 'Ngày sinh', 'Hạng', 'Khoá', 'Nhà đầu tư', 'Nguồn', 'Bước', 'LT (giờ)', 'Cabin (giờ)', 'DAT (km)', 'Tốt nghiệp', 'Số lần thi', 'Vắng', 'Kết quả', 'Lệ phí còn nợ', 'Cảnh báo']}
+          rows={copyRows}
         />
       </div>
       <ServerTable
@@ -274,110 +329,116 @@ function CandidateListTab({ onPickCard }: { onPickCard: (studentId: string) => v
 
 // ---------------- Tab: Kết quả sát hạch ----------------
 
-function ExamResultsTab() {
+const RESULT_PARTS = ['LT', 'SH', 'DT'];
+
+function ExamResultsTab({ onPickCard }: { onPickCard: (studentId: string) => void }) {
+  const sessions = useListExamSessions({ session_type: 'OFFICIAL_EXAM', per_page: 100, sort: 'exam_date', order: 'desc' });
+  const all = sessions.data?.data ?? [];
+  // Mở sẵn kỳ đã chốt gần nhất; chưa có thì kỳ mới nhất.
+  const fallback = (all.find((s) => s.status === 'CONFIRMED') ?? all[0])?.id;
   const list = useServerList<Record<string, string | undefined>>({
-    perPage: 10,
-    sort: 'xs.exam_date',
-    order: 'desc',
+    perPage: 20,
+    sort: 'xc.sbd',
+    order: 'asc',
     preferenceKey: 'candidate-results',
   });
   const options = useCommonOptions();
-  const q = useExamResults(list.params as ExamResultsParams);
-  const perms = useAuthStore((s) => s.permissions);
-  const canCard = hasPermission(perms, 'student:read');
+  const sessionId = list.filters.session_id ?? fallback;
+  const params = { ...list.params, session_id: sessionId } as ExamResultsParams;
+  const q = useExamResults(params, { query: { enabled: !!sessionId } });
+  const totals = useExamResultTotals(params as ExamResultTotalsParams, { query: { enabled: !!sessionId } }).data?.data;
+  const canCard = hasPermission(useAuthStore((s) => s.permissions), 'student:read');
+  const extraParts = (totals?.by_part ?? []).map((p) => p.part).filter((part) => !RESULT_PARTS.includes(part));
+  const parts = [...RESULT_PARTS, ...extraParts];
 
   const columns: ServerColumn<ExamResults200DataItem>[] = [
+    { id: 'sbd', header: 'SBD', sortKey: 'xc.sbd', cell: (r) => <span className="font-mono">{r.sbd || '—'}</span> },
     {
       id: 'student',
       header: 'Thí sinh',
       sortKey: 's.code',
       cell: (r) => (
         <div>
-          <p className="font-medium">{r.student_code ?? '—'}</p>
-          <p className="text-xs text-muted-foreground">{r.full_name ?? '—'}</p>
+          <b>{r.full_name ?? '—'}</b>
+          <p className="text-xs text-muted-foreground">{r.student_code}</p>
         </div>
       ),
     },
-    { id: 'sbd', header: 'SBD', cell: (r) => <span className="font-mono text-xs">{r.sbd ?? '—'}</span> },
-    {
-      id: 'session',
-      header: 'Kỳ thi',
-      cell: (r) => (
-        <div>
-          <p className="font-medium">{r.session_code}</p>
-          <p className="text-xs text-muted-foreground">
-            {SESSION_TYPES[r.session_type] ?? r.session_type}
-          </p>
-        </div>
-      ),
-    },
-    {
-      id: 'date',
-      header: 'Ngày thi',
-      sortKey: 'xs.exam_date',
-      cell: (r) => <span className="whitespace-nowrap">{r.exam_date ? fmtDate(r.exam_date) : '—'}</span>,
-    },
-    {
-      id: 'parts',
-      header: 'Phần thi',
-      cell: (r) => (
-        <span className="text-xs">{(r.exam_parts ?? []).map(partLabel).join(', ') || '—'}</span>
-      ),
-    },
+    { id: 'course', header: 'Khoá', sortKey: 'co.code', cell: (r) => r.course_code ?? '—' },
+    { id: 'cls', header: 'Hạng', cell: (r) => r.license_class ?? '—' },
+    { id: 'parts', header: 'Nội dung', cell: (r) => (r.exam_parts ?? []).map(partLabel).join(', ') || '—' },
+    ...parts.map((part) => ({
+      id: `part-${part}`,
+      header: partLabel(part),
+      cell: (r: ExamResults200DataItem) => {
+        const view = partScore(r, part);
+        return view.tone ? <StatusBadge label={view.text} tone={view.tone} /> : <span className="text-muted-foreground">{view.text}</span>;
+      },
+    })),
     {
       id: 'result',
       header: 'Kết quả',
-      cell: (r) => (
-        <StatusBadge
-          label={RESULT_STATUS[r.result_status ?? '']?.label ?? r.result_status ?? '—'}
-          tone={RESULT_STATUS[r.result_status ?? '']?.tone ?? 'muted'}
-        />
-      ),
+      cell: (r) => <StatusBadge label={RESULT_STATUS[r.result_status ?? 'NOT_TAKEN']?.label ?? '—'} tone={RESULT_STATUS[r.result_status ?? 'NOT_TAKEN']?.tone ?? 'muted'} />,
     },
-    { id: 'course', header: 'Khoá', cell: (r) => r.course_code ?? '—' },
-    { id: 'cls', header: 'Hạng', cell: (r) => r.license_class ?? '—' },
+    ...(canCard
+      ? [{ id: 'card', header: 'Phiếu', cell: (r: ExamResults200DataItem) => <Button variant="outline" size="sm" className="px-2" onClick={() => onPickCard(r.student_id)}>Phiếu</Button> }]
+      : []),
   ];
+  const tiles: [string, string][] = totals
+    ? [
+        ['Đăng ký', String(totals.registered)],
+        ['Vắng', String(totals.absent)],
+        ['Dự thi', String(totals.taken)],
+        ['Đạt cả kỳ', `${totals.passed_all} · ${percent(totals.passed_all, totals.taken)}`],
+        ...(totals.by_part ?? []).map((p): [string, string] => [`${partLabel(p.part)} đạt`, `${p.passed}/${p.taken} · ${percent(p.passed, p.taken)}`]),
+      ]
+    : [];
 
+  if (sessions.isPending) return <Loading label="Đang tải kỳ sát hạch..." />;
+  if (sessions.isSuccess && !all.length) return <EmptyState title="Chưa có kỳ sát hạch" />;
   return (
     <div className="space-y-3">
+      <Field label="Kỳ sát hạch" className="max-w-md">
+        <Select aria-label="Kỳ sát hạch" value={sessionId ?? ''} onChange={(e) => list.setFilter('session_id', e.target.value || undefined)}>
+          {all.map((s) => (
+            <option key={s.id} value={s.id}>
+              {[s.code, s.exam_date && fmtDate(s.exam_date), SESSION_STATUS[s.status ?? '']].filter(Boolean).join(' · ')}
+            </option>
+          ))}
+        </Select>
+      </Field>
       <FilterBar
         list={list}
         specs={[
           { key: 'course_id', label: 'Khoá học', kind: 'select', options: options.course },
           { key: 'license_class', label: 'Hạng', kind: 'select', options: options.license_class },
-          {
-            key: 'session_type',
-            label: 'Loại kỳ thi',
-            kind: 'select',
-            options: options.session_type,
-          },
-          {
-            key: 'result_status',
-            label: 'Kết quả',
-            kind: 'select',
-            options: options.result_status,
-          },
-          { key: 'session_id', label: 'Mã kỳ thi', kind: 'text', placeholder: 'Nhập mã định danh kỳ thi' },
-          {
-            key: 'student_id',
-            label: 'Thí sinh (ID)',
-            kind: 'text',
-            placeholder: canCard ? 'Nhập mã định danh học viên' : '—',
-          },
+          { key: 'investor_id', label: 'Nhà đầu tư', kind: 'select', options: options.investor },
+          { key: 'source', label: 'Nguồn hồ sơ', kind: 'select', options: options.source },
+          { key: 'result_status', label: 'Kết quả', kind: 'select', options: options.result_status },
         ]}
       />
+      {!!tiles.length && (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
+          {tiles.map(([label, value]) => (
+            <div key={label} className="rounded-md border bg-card p-3">
+              <p className="text-xs text-muted-foreground">{label}</p>
+              <p className="text-lg font-semibold">{value}</p>
+            </div>
+          ))}
+        </div>
+      )}
       <ServerTable
         data={q.data?.data}
         meta={q.data?.meta}
         columns={columns}
         rowKey={(r) => r.candidate_id}
         isPending={q.isPending}
-        isError={q.isError}
-        error={q.error}
+        isError={q.isError || sessions.isError}
+        error={q.error ?? sessions.error}
         onRetry={() => q.refetch()}
         searchInput={list.searchInput}
         onSearchInput={list.setSearchInput}
-        searchPlaceholder="Tìm theo tên, mã HV, SBD..."
+        searchPlaceholder="Tìm theo tên, mã học viên..."
         sort={list.sort}
         order={list.order}
         onToggleSort={list.toggleSort}
@@ -386,7 +447,6 @@ function ExamResultsTab() {
         perPage={list.perPage}
         onPerPage={list.setPageSize}
         onResetFilters={list.resetFilters}
-        preferenceKey="candidate-results"
       />
     </div>
   );
@@ -394,77 +454,95 @@ function ExamResultsTab() {
 
 // ---------------- Tab: Tiến độ đào tạo ----------------
 
-function ProgressTab() {
+const doneCell = (count: number, total: number) => (
+  <span className="whitespace-nowrap">{count} <small className="text-muted-foreground">({percent(count, total)})</small></span>
+);
+
+function ProgressTab({ onPickCard }: { onPickCard: (studentId: string) => void }) {
   const list = useServerList<Record<string, string | undefined>>({
     perPage: 10,
-    sort: 'e.updated_at',
-    order: 'desc',
+    sort: 'co.code',
+    order: 'asc',
     preferenceKey: 'candidate-progress',
   });
   const options = useCommonOptions();
-  const q = useProgress(list.params as ProgressParams);
+  const canCard = hasPermission(useAuthStore((s) => s.permissions), 'student:read');
+  const q = useProgress({ ...list.params, not_ready: 'true' } as ProgressParams);
+  const courses = useProgressByCourse({ ...list.filters, search: list.search || undefined } as ProgressByCourseParams);
 
   const columns: ServerColumn<Progress200DataItem>[] = [
     {
       id: 'student',
-      header: 'Học viên',
+      header: 'Thí sinh',
       sortKey: 's.code',
       cell: (r) => (
         <div>
-          <p className="font-medium">{r.student_code ?? '—'}</p>
-          <p className="text-xs text-muted-foreground">{r.full_name ?? '—'}</p>
+          <b>{r.full_name ?? '—'}</b>
+          <p className="text-xs text-muted-foreground">{r.student_code}</p>
         </div>
       ),
     },
+    { id: 'course', header: 'Khoá', sortKey: 'co.code', cell: (r) => r.course_name || r.course_code },
+    { id: 'step', header: 'Bước', sortKey: 'e.workflow_step', cell: (r) => workflowStepLabel(r.workflow_step) },
     {
-      id: 'course',
-      header: 'Khoá học',
-      sortKey: 'co.code',
-      cell: (r) => (
-        <div>
-          <p className="font-medium">{r.course_code}</p>
-          <p className="text-xs text-muted-foreground">{r.course_name}</p>
-        </div>
-      ),
-    },
-    { id: 'cls', header: 'Hạng', cell: (r) => r.license_class ?? '—' },
-    { id: 'campus', header: 'Cơ sở', cell: (r) => r.campus_code ?? '—' },
-    {
-      id: 'step',
-      header: 'Bước',
-      sortKey: 'e.workflow_step',
-      cell: (r) => <StatusBadge label={workflowStepLabel(r.workflow_step)} tone="muted" />,
-    },
-    { id: 'cert', header: 'Số CC', cell: (r) => <span className="font-mono text-xs">{r.cert_no ?? '—'}</span> },
-    {
-      id: 'enrolled',
-      header: 'Nhập học',
-      cell: (r) => <span className="whitespace-nowrap">{fmtDate(r.enrolled_at)}</span>,
+      id: 'contact',
+      header: 'Đầu mối',
+      cell: (r) => <ContactInfo contact={r.contact_name ? { full_name: r.contact_name, phone: r.contact_phone } : undefined} />,
     },
     {
-      id: 'updated',
-      header: 'Cập nhật',
-      cell: (r) => <span className="whitespace-nowrap">{fmtDate(r.updated_at)}</span>,
+      id: 'missing',
+      header: 'Còn thiếu',
+      cell: (r) => <ul className="text-sm text-warning">{missingText(r.missing).map((text) => <li key={text}>{text}</li>)}</ul>,
     },
+    ...(canCard
+      ? [{ id: 'card', header: 'Phiếu', cell: (r: Progress200DataItem) => <Button variant="outline" size="sm" className="px-2" onClick={() => onPickCard(r.student_id)}>Phiếu</Button> }]
+      : []),
   ];
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <FilterBar
         list={list}
         specs={[
           { key: 'course_id', label: 'Khoá học', kind: 'select', options: options.course },
           { key: 'license_class', label: 'Hạng', kind: 'select', options: options.license_class },
-          { key: 'campus_code', label: 'Cơ sở', kind: 'text', placeholder: 'Mã cơ sở' },
+          { key: 'investor_id', label: 'Nhà đầu tư', kind: 'select', options: options.investor },
           { key: 'source', label: 'Nguồn hồ sơ', kind: 'select', options: options.source },
-          {
-            key: 'workflow_step',
-            label: 'Bước quy trình',
-            kind: 'select',
-            options: options.workflow_step,
-          },
+          { key: 'workflow_step', label: 'Bước quy trình', kind: 'select', options: options.workflow_step },
         ]}
       />
+      <section className={panel}>
+        <h2 className="mb-3 text-base font-semibold">Theo khoá</h2>
+        {courses.isPending ? <Loading label="Đang tính tiến độ theo khoá..." /> : courses.isError ? (
+          <p role="alert" className="text-sm text-destructive">{getErrorMessage(courses.error)}</p>
+        ) : !courses.data?.data?.length ? <p className="text-sm text-muted-foreground">Không có dữ liệu.</p> : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-muted">
+                <tr>
+                  {['Khoá', 'Hạng', 'Khai giảng', 'Số HV', 'Đủ LT', 'Đủ cabin', 'Đủ DAT', 'Đạt tốt nghiệp', 'Đang thi lại', 'Đạt sát hạch'].map((label) => (
+                    <th key={label} className="whitespace-nowrap p-2">{label}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {courses.data.data.map((c) => (
+                  <tr key={c.course_id} className="border-t">
+                    <td className="p-2 font-semibold">{c.course_name || c.course_code}</td>
+                    <td className="p-2">{c.license_class}</td>
+                    <td className="p-2">{fmtDate(c.start_date)}</td>
+                    <td className="p-2">{c.total}</td>
+                    {[c.theory_done, c.cabin_done, c.dat_done, c.graduated, c.retaking, c.passed].map((count, index) => (
+                      <td key={index} className="p-2">{doneCell(count, c.total)}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+      <h2 className="text-base font-semibold">Thí sinh chưa đủ điều kiện tốt nghiệp ({Number((q.data?.meta as { total?: number } | undefined)?.total ?? 0)})</h2>
       <ServerTable
         data={q.data?.data}
         meta={q.data?.meta}
@@ -476,7 +554,7 @@ function ProgressTab() {
         onRetry={() => q.refetch()}
         searchInput={list.searchInput}
         onSearchInput={list.setSearchInput}
-        searchPlaceholder="Tìm theo tên, mã HV..."
+        searchPlaceholder="Tìm theo tên, mã học viên..."
         sort={list.sort}
         order={list.order}
         onToggleSort={list.toggleSort}
@@ -485,7 +563,6 @@ function ProgressTab() {
         perPage={list.perPage}
         onPerPage={list.setPageSize}
         onResetFilters={list.resetFilters}
-        preferenceKey="candidate-progress"
       />
     </div>
   );
@@ -493,36 +570,42 @@ function ProgressTab() {
 
 // ---------------- Tab: Thống kê ----------------
 
-function BreakdownTable({
-  title,
-  rows,
-}: {
+function Breakdown({ title, rows, labels }: {
   title: string;
-  rows: { key: string; label?: string; count: number }[];
+  rows?: { key: string; label?: string; count: number }[] | null;
+  labels?: Record<string, string> | ((key: string) => string);
 }) {
+  const total = (rows ?? []).reduce((sum, row) => sum + row.count, 0);
+  const name = (row: { key: string; label?: string }) =>
+    (typeof labels === 'function' ? labels(row.key) : labels?.[row.key]) ?? (row.label || 'Khác');
   return (
     <div className={panel}>
       <h3 className="mb-2 text-sm font-semibold">{title}</h3>
-      {rows.length ? (
-        <table className="w-full text-left text-sm">
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.key} className="border-t first:border-0">
-                <td className="py-1.5">{r.label ?? r.key}</td>
-                <td className="py-1.5 text-right font-semibold">{r.count}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      {rows?.length ? (
+        <ul className="space-y-2 text-sm">
+          {rows.map((row) => (
+            <li key={row.key}>
+              <div className="flex justify-between gap-3">
+                <span>{name(row)}</span>
+                <span className="whitespace-nowrap"><b>{row.count}</b> · {percent(row.count, total)}</span>
+              </div>
+              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">
+                <div className="h-full rounded-full bg-primary" style={{ width: `${total ? (row.count / total) * 100 : 0}%` }} />
+              </div>
+            </li>
+          ))}
+        </ul>
       ) : (
-        <p className="text-sm text-muted-foreground">Chưa có dữ liệu.</p>
+        <p className="text-sm text-muted-foreground">Không có dữ liệu.</p>
       )}
     </div>
   );
 }
 
-function SummaryTab() {
-  const q = useSummary();
+function SummaryTab({ aggregate }: { aggregate: boolean }) {
+  const list = useServerList<Record<string, string | undefined>>({ perPage: 10, preferenceKey: 'candidate-summary' });
+  const options = useCommonOptions();
+  const q = useSummary(list.filters as SummaryParams);
   const d = q.data?.data;
   if (q.isPending) return <Loading label="Đang tải thống kê..." />;
   if (q.isError)
@@ -547,6 +630,15 @@ function SummaryTab() {
   ];
   return (
     <div className="space-y-4">
+      <FilterBar
+        list={list}
+        specs={[
+          { key: 'course_id', label: 'Khoá học', kind: 'select', options: options.course },
+          { key: 'license_class', label: 'Hạng', kind: 'select', options: options.license_class },
+          ...(aggregate ? [] : [{ key: 'investor_id', label: 'Nhà đầu tư', kind: 'select' as const, options: options.investor }]),
+          { key: 'source', label: 'Nguồn hồ sơ', kind: 'select', options: options.source },
+        ]}
+      />
       <div className={panel}>
         <div className="flex flex-wrap gap-2">
           {kpis.map((k) => (
@@ -554,16 +646,20 @@ function SummaryTab() {
           ))}
         </div>
         <p className="mt-2 text-xs text-muted-foreground">
-          Mẫu số tỷ lệ đạt = số thí sinh thực tế dự thi (kỳ sát hạch đã diễn ra). Số liệu do
-          Số liệu tổng hợp theo điều kiện đã chọn.
+          Tỷ lệ đạt tính trên số thí sinh thực tế dự thi, không tính người vắng. Các bảng dưới đây theo bộ lọc đang chọn; riêng hồ
+          sơ online tính trên mọi hồ sơ đã nộp.
         </p>
       </div>
       <PassRateByCourse rows={d.pass_by_course} total={d.pass_total} />
       <div className="grid gap-4 lg:grid-cols-2">
-        <BreakdownTable title="Theo khoá học" rows={d.by_course ?? []} />
-        <BreakdownTable title="Theo hạng đào tạo" rows={d.by_class ?? []} />
-        <BreakdownTable title="Theo bước quy trình" rows={d.by_step ?? []} />
-        <BreakdownTable title="Theo nguồn hồ sơ" rows={d.by_source ?? []} />
+        <Breakdown title="Theo hạng" rows={d.by_class} />
+        <Breakdown title="Theo khoá" rows={d.by_course} />
+        {!aggregate && <Breakdown title="Theo nhà đầu tư" rows={d.by_investor} labels={{ NONE: 'Không qua nhà đầu tư' }} />}
+        <Breakdown title="Theo bước quy trình" rows={[...(d.by_step ?? [])].sort((a, b) => Number(a.key) - Number(b.key))} labels={(key) => workflowStepLabel(Number(key))} />
+        <Breakdown title="Theo độ tuổi" rows={Object.keys(AGE_LABELS).flatMap((key) => (d.by_age ?? []).filter((row) => row.key === key))} labels={AGE_LABELS} />
+        <Breakdown title="Kết quả sát hạch lần đầu" rows={d.first_attempt} labels={FIRST_ATTEMPT_LABELS} />
+        <Breakdown title="Nguồn hồ sơ" rows={d.by_source} labels={CANDIDATE_SOURCES} />
+        <Breakdown title="Hồ sơ online theo trạng thái" rows={d.online_by_status} labels={ONLINE_STATUS_LABELS} />
       </div>
     </div>
   );
@@ -584,7 +680,10 @@ function CardTab({
     { search: term || undefined, per_page: 8 },
     { query: { enabled: term.length >= 1 } },
   );
-  const card = useCard(studentId ?? '', { query: { enabled: !!studentId } });
+  // Chưa chọn ai thì mở sẵn phiếu của thí sinh đầu danh sách.
+  const first = useListCandidates({ per_page: 1 }, { query: { enabled: !studentId } });
+  const shownId = studentId ?? first.data?.data?.[0]?.student_id;
+  const card = useCard(shownId ?? '', { query: { enabled: !!shownId } });
 
   return (
     <div className="space-y-4">
@@ -613,7 +712,7 @@ function CardTab({
               <li key={r.student_id}>
                 <button
                   className={`flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-muted ${
-                    r.student_id === studentId ? 'bg-muted' : ''
+                    r.student_id === shownId ? 'bg-muted' : ''
                   }`}
                   onClick={() => onPick(r.student_id)}
                 >
@@ -635,7 +734,9 @@ function CardTab({
           </ul>
         )}
       </div>
-      {studentId ? (
+      {!shownId && first.isPending ? (
+        <Loading label="Đang mở phiếu thí sinh..." />
+      ) : shownId ? (
         card.isError ? (
           <div role="alert" className={panel}>
             <p>{getErrorMessage(card.error)}</p>
@@ -661,6 +762,11 @@ export function CandidateReportPage() {
   const [selectedTab, setTab] = useState<TabKey>();
   const [cardStudent, setCardStudent] = useState<string>();
 
+  const openCard = (id: string) => {
+    setCardStudent(id);
+    setTab('card');
+  };
+
   const items: { value: TabKey; label: string }[] = [];
   if (!aggregate) {
     if (hasPermission(perms, 'student:read')) items.push({ value: 'card', label: 'Phiếu thí sinh' });
@@ -675,24 +781,19 @@ export function CandidateReportPage() {
     <div className="space-y-4">
       <header className="ops-page-heading">
         <div>
-          <h1>Báo cáo thí sinh</h1>
-          <p>Tổng hợp thí sinh theo khoá, hạng, cơ sở và nguồn hồ sơ.</p>
+          <h1>Báo cáo theo thí sinh</h1>
+          <p>Hồ sơ, tiến độ đào tạo, tốt nghiệp, sát hạch và lệ phí của từng thí sinh. Lọc theo khoá, hạng, nhà đầu tư, nguồn hồ sơ.</p>
         </div>
       </header>
       {items.length > 1 && (
         <Tabs items={items} value={tab} onChange={setTab} label="Chế độ báo cáo thí sinh" />
       )}
       {tab === 'list' && (
-        <CandidateListTab
-          onPickCard={(id) => {
-            setCardStudent(id);
-            setTab('card');
-          }}
-        />
+        <CandidateListTab onPickCard={openCard} />
       )}
-      {tab === 'results' && <ExamResultsTab />}
-      {tab === 'progress' && <ProgressTab />}
-      {tab === 'summary' && <SummaryTab />}
+      {tab === 'results' && <ExamResultsTab onPickCard={openCard} />}
+      {tab === 'progress' && <ProgressTab onPickCard={openCard} />}
+      {tab === 'summary' && <SummaryTab aggregate={aggregate} />}
       {tab === 'card' && (
         <CardTab studentId={cardStudent} onPick={setCardStudent} />
       )}

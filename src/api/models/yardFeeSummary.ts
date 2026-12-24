@@ -26,4 +26,16 @@ remitted_declared - remitted = đang chờ kế toán */
   remitted_declared?: number;
   student_debt?: number;
   instructor_debt?: number;
+  /** Tổng giờ các buổi. */
+  hours?: number;
+  /** Phải thu trừ phần giáo viên đã thực nộp trung tâm. */
+  instructor_unpaid?: number;
+  venue_paid?: number;
+  /** Trung tâm chưa nộp nơi sát hạch. Tài khoản bị giới hạn phạm vi nhận 0. */
+  venue_outstanding?: number;
+  /**
+   * Đơn giá mỗi giờ đang áp dụng; null khi chưa cấu hình.
+   * @nullable
+   */
+  unit_price?: number | null;
 }

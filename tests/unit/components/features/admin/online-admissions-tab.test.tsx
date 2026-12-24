@@ -21,8 +21,11 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@/stores/auth', () => ({
-  useAuthStore: (selector: (s: unknown) => unknown) =>
-    selector({ user: { role: mocks.role }, permissions: mocks.permissions }),
+  useAuthStore: Object.assign(
+    (selector: (s: unknown) => unknown) =>
+      selector({ user: { role: mocks.role }, permissions: mocks.permissions }),
+    { getState: () => ({ status: 'idle', user: { role: mocks.role }, permissions: mocks.permissions }) },
+  ),
 }));
 
 vi.mock('@/auth/org-meta', async (importOriginal) => {
@@ -65,6 +68,7 @@ vi.mock('@/api/admissions', async (importOriginal) => {
       error: null,
       refetch: vi.fn(),
     }),
+    usePublicAdmissionCatalog: () => ({ data: { data: { doc_slots: [{ doc_type: 'portrait', label: 'Ảnh chân dung', always_required: true }] } } }),
     useListAdmissionCampuses: () => ({ data: { data: [] } }),
     useListTrainingClasses: () => ({ data: { data: [] } }),
   };
@@ -107,7 +111,7 @@ function chips(html: string): Array<[string, number]> {
 }
 
 describe('Hồ sơ online (GD-08 / YC-12)', () => {
-  it('dải trạng thái bấm để lọc có số đếm theo bảy trạng thái', () => {
+  it('dải trạng thái bấm để lọc có số đếm theo bảy trạng thái, ô gộp chờ xử lý và ô tồn', () => {
     mocks.filters = {};
     mocks.items = [row()];
     const html = renderTab();
@@ -120,6 +124,8 @@ describe('Hồ sơ online (GD-08 / YC-12)', () => {
       ['Đã duyệt', 1],
       ['Đã tiếp nhận', 1],
       ['Từ chối', 1],
+      ['Chờ xử lý', 4],
+      ['Tồn quá hạn', 0],
     ]);
   });
 
