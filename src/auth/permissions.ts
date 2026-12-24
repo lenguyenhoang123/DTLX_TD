@@ -406,6 +406,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'task:read',
     'task:update',
     'yard:read',
+    'yard:book',
   ],
   [UserRole.ACADEMIC_DEPARTMENT]: [
     'setting:read',
@@ -500,6 +501,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
     'task:read',
     'task:update',
     'yard:read',
+    'yard:book',
   ],
 };
 

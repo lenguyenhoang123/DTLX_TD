@@ -46,6 +46,7 @@ const TX_TYPES: Record<string, string> = {
   EXAM_FEE: 'Lệ phí sát hạch',
   GRADUATION_FEE: 'Lệ phí xét TN',
   EXAM_FEE_REMIT: 'Nộp lệ phí cơ quan',
+  YARD_FEE_REMIT: 'Nộp phí tập sân cho nơi sát hạch',
   VEHICLE_INVOICE: 'Hóa đơn xe',
   PRACTICE_FEE: 'Phí tập sân',
   EXPENSE: 'Chi vận hành',
