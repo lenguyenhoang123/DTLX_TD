@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Pencil, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Select } from '@/components/shared/Field';
 import { EmptyState, Loading } from '@/components/shared/Feedback';
 import { Can } from '@/auth/PermissionGuard';
 import { StatusBadge } from '@/components/features/admin/common';
-import { fmtDate } from '@/components/features/admin/format';
+import { fmtDate, fmtMoney } from '@/components/features/admin/format';
 import { useListExamSessions, useGetExamSession } from '@/api/endpoints/examination/examination';
 import { useDeepLinkParam } from '@/hooks/use-deep-link';
 import type { ExamSession } from '@/api/models';
@@ -25,7 +26,7 @@ export function ExamSessionsPage({
   titleOverride?: string;
   subtitleOverride?: string;
 }) {
-  const list = useListExamSessions({ session_type: type, per_page: 100 });
+  const list = useListExamSessions({ session_type: type, per_page: 100, sort: 'exam_date', order: 'desc' });
   const [editing, setEditing] = useState<ExamSession | null | 'new'>(null);
   const [detail, setDetail] = useState<ExamSession | null>(null);
   const [deepId, setDeepId] = useState('');
@@ -42,23 +43,39 @@ export function ExamSessionsPage({
     subtitleOverride ??
     (type === 'GRADUATION'
       ? 'Quản lý kỳ xét tốt nghiệp theo hạng và khoá học; chọn học viên đủ điều kiện dự xét.'
-      : 'Quản lý ngày đăng ký CSGT, ngày thi, địa điểm, hạng sát hạch, thí sinh, SBD và lệ phí.');
+      : 'Đăng ký với Phòng CSGT, thu lệ phí, nhập kết quả, lập danh sách thi lại. Thi tuần tự: lý thuyết đạt mới thi sa hình, sa hình đạt mới thi đường trường. Lý thuyết đạt được bảo lưu theo Cài đặt; thi phần nào nộp phí phần đó.');
 
   if (detail) {
     return (
       <div className="space-y-4">
         <header className="ops-page-heading">
           <div>
-            <span className="ops-eyebrow">CHI TIẾT KỲ THI</span>
             <h1>{title}</h1>
+            <p>{subtitle}</p>
           </div>
-          <div className="ops-heading-actions">
+          <div className="ops-heading-actions shrink-0">
+            <Select
+              aria-label="Chọn kỳ"
+              className="w-80"
+              value={detail.id ?? ''}
+              onChange={(e) => {
+                const next = list.data?.data?.find((item) => item.id === e.target.value);
+                if (next) setDetail(next);
+              }}
+            >
+              {!list.data?.data?.some((item) => item.id === detail.id) && <option value={detail.id}>{detail.code}</option>}
+              {(list.data?.data ?? []).map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.code} · {fmtDate(item.exam_date)} · {SESSION_STATUS[item.status ?? ''] ?? '—'}
+                </option>
+              ))}
+            </Select>
             <Button variant="outline" onClick={() => setDetail(null)}>
               ← Danh sách kỳ
             </Button>
           </div>
         </header>
-        <SessionDetail session={list.data?.data?.find((item) => item.id === detail.id) ?? detail} />
+        <SessionDetail key={detail.id} session={list.data?.data?.find((item) => item.id === detail.id) ?? detail} />
       </div>
     );
   }
@@ -69,7 +86,7 @@ export function ExamSessionsPage({
         <header className="ops-page-heading">
           <div><h1>{title}</h1><p>{subtitle}</p></div>
           <Can permission="exam:manage">
-            <div className="ops-heading-actions">
+            <div className="ops-heading-actions shrink-0">
             <Button onClick={() => setEditing('new')}>
               <Plus size={15} />
               Tạo kỳ mới
@@ -108,6 +125,10 @@ export function ExamSessionsPage({
                   {fmtDate(s.exam_date)}
                   {s.exam_date_2 ? ` → ${fmtDate(s.exam_date_2)}` : ''}
                   {s.exam_time ? ` · ${s.exam_time}` : ''}
+                </p>
+                <p>
+                  <b>{s.total_candidates ?? 0}</b> {type === 'GRADUATION' ? 'học viên' : 'thí sinh'}
+                  {(s.total_debt ?? 0) > 0 && <> · còn thu <b className="text-warning">{fmtMoney(s.total_debt)}</b></>}
                 </p>
                 {s.location && <p className="text-muted-foreground">{s.location}</p>}
                 {s.reg_date && (
