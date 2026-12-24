@@ -17,7 +17,9 @@ import { DomainsTable } from '@/components/features/admin/ProgressDomains';
 import { domainLabel } from '@/components/features/admin/format';
 
 export function ProgressPanel({ enrollment }: { enrollment: Enrollment }) {
-  const q = useGetEnrollmentProgress(enrollment.id ?? '');
+  const q = useGetEnrollmentProgress(enrollment.id ?? '', {
+    query: { staleTime: 60_000 },
+  });
   const user = useAuthStore((s) => s.user);
   const permissions = useAuthStore((s) => s.permissions);
   const canWrite = canEditManualTrainingProgress(user, permissions);

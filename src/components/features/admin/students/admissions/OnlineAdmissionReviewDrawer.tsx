@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import * as Dialog from '@radix-ui/react-dialog';
 import { StudentIdentityDetails } from '../StudentIdentityDetails';
 import {
   AlertTriangle,
@@ -7,6 +8,7 @@ import {
   ExternalLink,
   FileCheck2,
   Loader2,
+  X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -94,6 +96,11 @@ export function OnlineAdmissionReviewDrawer({
   const [contactInstructorId, setContactInstructorId] = useState('');
   const [healthCheckDate, setHealthCheckDate] = useState('');
   const [openingDoc, setOpeningDoc] = useState<string | null>(null);
+  const [previewDialog, setPreviewDialog] = useState<{
+    open: boolean;
+    url: string;
+    title: string;
+  }>({ open: false, url: '', title: '' });
 
   useEffect(() => {
     if (!adm) return;
@@ -148,7 +155,18 @@ export function OnlineAdmissionReviewDrawer({
     setOpeningDoc(`${docType}:${view ? '1' : '0'}`);
     try {
       const res = await getOnlineAdmissionDocumentUrl(adm.id, docType, view);
-      window.open(res.data.url, '_blank', 'noopener,noreferrer');
+      if (view) {
+        // Mở dialog xem file
+        const docLabel = DOC_SLOTS_LABELS.find(([key]) => key === docType)?.[1] || 'Tệp đính kèm';
+        setPreviewDialog({
+          open: true,
+          url: res.data.url,
+          title: docLabel,
+        });
+      } else {
+        // Download file
+        window.open(res.data.url, '_blank', 'noopener,noreferrer');
+      }
     } catch (err) {
       toast.error(getErrorMessage(err));
     } finally {
@@ -522,6 +540,45 @@ export function OnlineAdmissionReviewDrawer({
           ))}
         </div>
       </div>
+
+      {/* File Preview Dialog */}
+      <Dialog.Root
+        open={previewDialog.open}
+        onOpenChange={(open) => setPreviewDialog({ ...previewDialog, open })}
+      >
+        <Dialog.Portal>
+          <Dialog.Overlay className="ui-overlay fixed inset-0 z-[100]" />
+          <Dialog.Content className="fixed left-1/2 top-1/2 z-[110] w-[calc(100%-2rem)] max-w-6xl h-[90vh] -translate-x-1/2 -translate-y-1/2 rounded-xl bg-card shadow-xl flex flex-col overflow-hidden">
+            <div className="flex items-center justify-between border-b px-6 py-4 shrink-0">
+              <Dialog.Title className="text-lg font-semibold">
+                {previewDialog.title}
+              </Dialog.Title>
+              <Dialog.Close asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setPreviewDialog({ open: false, url: '', title: '' })}
+                >
+                  <X size={16} />
+                </Button>
+              </Dialog.Close>
+            </div>
+            <Dialog.Description className="sr-only">
+              Xem trước tệp đính kèm
+            </Dialog.Description>
+            <div className="flex-1 min-h-0 overflow-auto bg-muted/30 flex items-center justify-center p-4">
+              {previewDialog.url && (
+                <img
+                  src={previewDialog.url}
+                  alt={previewDialog.title}
+                  className="max-w-full max-h-full object-contain"
+                />
+              )}
+            </div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
     </div>
   );
 }
