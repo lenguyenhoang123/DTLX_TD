@@ -1,0 +1,13 @@
+stages:
+  - deploy
+
+deploy_vercel_prod:
+  image: node:20-alpine
+  stage: deploy
+  only:
+    - develop
+    - main
+  script:
+    - npx --yes vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+    - npx --yes vercel build --prod --token="$VERCEL_TOKEN"
+    - npx --yes vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
