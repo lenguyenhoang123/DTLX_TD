@@ -115,11 +115,6 @@ const CandidateReportPage = lazy(() =>
     default: m.CandidateReportPage,
   })),
 );
-const WorkflowPage = lazy(() =>
-  import('@/components/features/admin/WorkflowPage').then((m) => ({
-    default: m.WorkflowPage,
-  })),
-);
 const CustomerWorkflowPage = lazy(() =>
   import('@/components/features/admin/CustomerWorkflowPage').then((m) => ({
     default: m.CustomerWorkflowPage,
@@ -801,14 +796,10 @@ export default function TrainingAdmin({
     alerts: pageIsReal ? <AlertsPage /> : <Alerts path={path} />,
     allocation: pageIsReal ? <AllocationPage /> : <DemoAllocation permissions={effectivePerms} />,
     workflow: pageIsReal ? (
-      menuModel === 'SCHOOL_ATTACHED' ? (
-        <CustomerWorkflowPage
-          path={path}
-          canOpenStudents={pageAccessible('students') && permissions.has('enrollment:read')}
-        />
-      ) : (
-        <WorkflowPage path={path} />
-      )
+      <CustomerWorkflowPage
+        path={path}
+        canOpenStudents={pageAccessible('students') && permissions.has('enrollment:read')}
+      />
     ) : (
       <DemoCourseWorkflow canOpenStudents={pageAccessible('students') && !isAggregateOnlyRole(effectiveRole)} />
     ),
