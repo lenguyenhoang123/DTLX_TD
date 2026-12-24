@@ -59,40 +59,36 @@ export function SimpleTable({
 
 export function DocRows({ docs }: { docs: Document[] }) {
   return (
-    <SimpleTable
-      rowKey={(d: Document) => d.id ?? ''}
-      rows={docs}
-      cols={
-        [
-          { h: 'Tài liệu', c: (d: Document) => d.title },
-          { h: 'Loại', c: (d: Document) => CATEGORY_LABELS[d.category ?? ''] ?? d.category },
-          { h: 'Khóa', c: (d: Document) => d.course_code ?? 'Dùng chung' },
-          {
-            h: 'Thao tác',
-            c: (d: Document) => (
-              <Button
-                variant="ghost"
-                size="icon"
-                className="ops-row-action"
-                title={`Tải ${d.title}`}
-                aria-label={`Tải ${d.title}`}
-                onClick={async () => {
-                  try {
-                    if (!d.id) throw new Error('Không xác định được tài liệu');
-                    const res = await downloadDocument(d.id);
-                    if (!res.data?.url) throw new Error('Không lấy được liên kết tải');
-                    window.open(res.data.url, '_blank', 'noopener');
-                  } catch (err) {
-                    toast.error(getErrorMessage(err));
-                  }
-                }}
-              >
-                <Download size={15} />
-              </Button>
-            ),
-          },
-        ] as never
-      }
-    />
+    <div>
+      {docs.map((d) => (
+        <div key={d.id} className="flex items-center justify-between gap-3 border-t py-2.5 text-sm first:border-t-0 first:pt-0 last:pb-0">
+          <div>
+            <div className="font-semibold">{d.title}</div>
+            <div className="text-xs text-muted-foreground">
+              {[CATEGORY_LABELS[d.category ?? ''] ?? d.category, d.course_code ?? 'Dùng chung'].filter(Boolean).join(' · ')}
+            </div>
+          </div>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="ops-row-action"
+            title={`Tải ${d.title}`}
+            aria-label={`Tải ${d.title}`}
+            onClick={async () => {
+              try {
+                if (!d.id) throw new Error('Không xác định được tài liệu');
+                const res = await downloadDocument(d.id);
+                if (!res.data?.url) throw new Error('Không lấy được liên kết tải');
+                window.open(res.data.url, '_blank', 'noopener');
+              } catch (err) {
+                toast.error(getErrorMessage(err));
+              }
+            }}
+          >
+            <Download size={15} />
+          </Button>
+        </div>
+      ))}
+    </div>
   );
 }

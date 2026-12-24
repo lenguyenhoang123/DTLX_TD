@@ -98,6 +98,11 @@ export function MyTeachingPage() {
           )}
       </PortalCard>
       <WeekSchedule title="Lịch dạy 7 ngày tới" items={lessons} isPending={schedules.isPending} error={schedules.error} />
+      <PortalCard title="Ghi chú">
+        <p className="text-sm text-muted-foreground">
+          Bắt đầu và kết thúc phiên học, ảnh xác thực khuôn mặt thực hiện trên thiết bị DAT (BA GPS). Ứng dụng này chỉ hiển thị lại số liệu.
+        </p>
+      </PortalCard>
       {!!docs.data?.data?.length && <PortalCard title="Tài liệu đào tạo"><DocRows docs={docs.data.data} /></PortalCard>}
       {opened?.id && <EnrollmentRecordDrawer key={opened.id} enrollmentId={opened.id} studentId={opened.student_id} onClose={() => setOpened(null)} />}
     </PhonePortal>

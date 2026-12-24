@@ -20,12 +20,13 @@ export function WeekSchedule({ title, items, isPending, error }: {
   isPending: boolean;
   error?: unknown;
 }) {
+  const rows = [...items].sort((a, b) => (a.start_at ?? '').localeCompare(b.start_at ?? ''));
   return (
     <PortalCard title={title}>
       {isPending ? <Loading /> : error ? (
         <p role="alert" className="text-sm text-destructive">{getErrorMessage(error)}</p>
-      ) : items.length ? (
-        <div>{items.map((s) => <PortalLine key={s.id} title={sessionTime(s)}>{sessionText(s)}</PortalLine>)}</div>
+      ) : rows.length ? (
+        <div>{rows.map((s) => <PortalLine key={s.id} title={sessionTime(s)}>{sessionText(s)}</PortalLine>)}</div>
       ) : <p className="text-sm text-muted-foreground">Chưa có lịch.</p>}
     </PortalCard>
   );

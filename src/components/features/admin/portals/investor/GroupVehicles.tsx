@@ -61,12 +61,16 @@ export function GroupVehicles({ vehicles, warnDays }: { vehicles: readonly Vehic
           { h: 'Hết hạn GP', c: (v: Vehicle) => fmtVnDate(v.permit_expires_at) },
           {
             h: 'Hạn còn lại',
-            c: (v: Vehicle) => (
-              <span className="whitespace-nowrap">
-                <PermitBadge date={v.permit_expires_at} warnDays={warnDays} />{' '}
-                <small className="text-muted-foreground">{remainingLabel(daysRemaining(v.permit_expires_at))}</small>
-              </span>
-            ),
+            c: (v: Vehicle) => {
+              const days = daysRemaining(v.permit_expires_at);
+              return (
+                <>
+                  <PermitBadge date={v.permit_expires_at} warnDays={warnDays} />
+                  {days !== null && expiryTone(days, warnDays) !== 'soon' &&
+                    <small className="block whitespace-nowrap text-muted-foreground">{remainingLabel(days)}</small>}
+                </>
+              );
+            },
           },
           {
             h: 'Hợp đồng thuê',
