@@ -1910,6 +1910,9 @@ export default function AdmissionsPage({
                           foundLookup.intake_code}
                       </b>
                       . Mã học viên: <b>{foundLookup.student_code}</b>.
+                      {foundLookup.course_start_date && (
+                        <> Khai giảng ngày <b>{formatVnDate(foundLookup.course_start_date)}</b>.</>
+                      )}
                     </div>
                   )}
 

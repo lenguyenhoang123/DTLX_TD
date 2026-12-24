@@ -9,8 +9,11 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@/stores/auth', () => ({
-  useAuthStore: (selector: (s: unknown) => unknown) =>
-    selector({ user: { role: mocks.role }, permissions: mocks.permissions }),
+  useAuthStore: Object.assign(
+    (selector: (s: unknown) => unknown) =>
+      selector({ user: { role: mocks.role }, permissions: mocks.permissions }),
+    { getState: () => ({ status: 'idle', user: { role: mocks.role }, permissions: mocks.permissions }) },
+  ),
 }));
 
 vi.mock('@/auth/org-meta', async (importOriginal) => {
@@ -48,6 +51,7 @@ vi.mock('@/api/admissions', async (importOriginal) => {
         refetch: vi.fn(),
       };
     },
+    usePublicAdmissionCatalog: () => ({ data: undefined }),
     useListAdmissionCampuses: () => ({ data: { data: [] } }),
     useListTrainingClasses: () => ({ data: { data: [] } }),
   };

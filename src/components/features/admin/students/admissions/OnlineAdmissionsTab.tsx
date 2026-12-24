@@ -1,13 +1,16 @@
 import { maskStudentIdentity } from '@/lib/mask-student-identity';
 import { useMemo, useState } from 'react';
 import { Eye, SlidersHorizontal, X } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { isAggregateOnlyRole } from '@/auth/permissions';
+import { canAccessUserPage, isAggregateOnlyRole } from '@/auth/permissions';
+import { adminPagePath } from '@/configs/app-routes';
 import {
   useListAdmissionCampuses,
   useListOnlineAdmissions,
   useListTrainingClasses,
+  usePublicAdmissionCatalog,
+  type ApiAdmissionDocSpec,
   type ApiOnlineAdmission,
 } from '@/api/admissions';
 import { downloadOnlineAdmissionsExcel } from '@/api/student-exports';
@@ -50,6 +53,84 @@ export function clearOverdueSearch(search: URLSearchParams): URLSearchParams {
   return next;
 }
 
+/** Số ngày tồn tối đa theo quy tắc máy chủ (summary.overdue): chỉ hồ sơ
+ * Mới nộp/Đã bổ sung tạo trước hơn 3 ngày mới là tồn quá hạn, đúng 3 ngày
+ * thì chưa quá hạn. */
+export const ADMISSION_OVERDUE_DAYS = 3;
+
+const ADMISSION_FINAL_STATUSES: ReadonlySet<string> = new Set(['APPROVED', 'ENROLLED', 'REJECTED']);
+
+export interface RequiredAdmissionDoc {
+  docType: string;
+  label: string;
+}
+
+export function isAdmissionOverdue(
+  row: Pick<ApiOnlineAdmission, 'status' | 'created_at'>,
+  now: Date = new Date(),
+): boolean {
+  if (row.status !== 'PENDING' && row.status !== 'SUPPLEMENTED') return false;
+  const createdAt = new Date(row.created_at).getTime();
+  if (Number.isNaN(createdAt)) return false;
+  return createdAt < now.getTime() - ADMISSION_OVERDUE_DAYS * 86_400_000;
+}
+
+function hasAdmissionDoc(row: ApiOnlineAdmission, docType: string): boolean {
+  const entry = row.documents?.[docType];
+  return Boolean(entry?.file_key || entry?.files?.length);
+}
+
+/** Giấy tờ bắt buộc của hồ sơ theo cấu hình tuyển sinh đang áp dụng:
+ * ô luôn bắt buộc, cộng ô bắt buộc riêng cho hồ sơ nâng hạng. */
+export function requiredAdmissionDocs(
+  specs: readonly ApiAdmissionDocSpec[],
+  row: Pick<ApiOnlineAdmission, 'eligibility' | 'existing_license_class'>,
+): RequiredAdmissionDoc[] {
+  const isUpgrade = Boolean(row.eligibility?.is_upgrade || row.existing_license_class);
+  return specs
+    .filter((s) => s.always_required || (s.upgrade_required && isUpgrade))
+    .map((s) => ({ docType: s.doc_type, label: s.label }));
+}
+
+export function admissionDocProgress(
+  row: ApiOnlineAdmission,
+  specs: readonly ApiAdmissionDocSpec[],
+): { present: number; total: number; missingLabels: string[] } {
+  const required = requiredAdmissionDocs(specs, row);
+  const missingLabels = required.filter((d) => !hasAdmissionDoc(row, d.docType)).map((d) => d.label);
+  return { present: required.length - missingLabels.length, total: required.length, missingLabels };
+}
+
+export interface AdmissionRowWarning {
+  tone: 'bad' | 'warn';
+  text: string;
+}
+
+/** Nhãn cảnh báo trên từng dòng. Hồ sơ đã xong (đã duyệt/tiếp nhận/từ chối)
+ * không mang nhãn nào, đặc biệt không gắn nhãn tồn quá hạn. */
+export function admissionWarnings(
+  row: ApiOnlineAdmission,
+  specs: readonly ApiAdmissionDocSpec[] | undefined,
+  now: Date = new Date(),
+): AdmissionRowWarning[] {
+  if (ADMISSION_FINAL_STATUSES.has(row.status)) return [];
+  const warnings: AdmissionRowWarning[] = [];
+  const missingLabels = specs?.length ? admissionDocProgress(row, specs).missingLabels : [];
+  for (const label of missingLabels) {
+    warnings.push({ tone: 'warn', text: `Thiếu ${label}` });
+  }
+  if (row.eligibility && !row.eligibility.passed) {
+    warnings.push({
+      tone: 'bad',
+      text: row.eligibility.is_upgrade ? 'Chưa đủ điều kiện nâng hạng' : 'Chưa đủ điều kiện tuổi',
+    });
+  }
+  if (isAdmissionOverdue(row, now)) {
+    warnings.push({ tone: 'bad', text: 'Tồn quá hạn — cần gọi thí sinh' });
+  }
+  return warnings;
+}
+
 export function OnlineAdmissionsTab() {
   const role = useAuthStore((s) => s.user?.role);
   if (isAggregateOnlyRole(role)) return null;
@@ -58,7 +139,11 @@ export function OnlineAdmissionsTab() {
 
 function OnlineAdmissionsList() {
   const permissions = useAuthStore((s) => s.permissions);
+  const user = useAuthStore((s) => s.user);
   const school = useOrgModel() === 'SCHOOL_ATTACHED';
+  // Chưa tải được cấu hình giấy tờ thì không kết luận hồ sơ thiếu gì.
+  const docSpecs = usePublicAdmissionCatalog().data?.data.doc_slots;
+  const canOpenSettings = canAccessUserPage(user, 'settings', permissions, school ? 'SCHOOL_ATTACHED' : 'INDEPENDENT');
   const [searchParams, setSearchParams] = useSearchParams();
   const canExport = permissions.has('data:export');
   const canReview = school ? permissions.has('admission:write') : permissions.has('student:manage');
@@ -99,7 +184,12 @@ function OnlineAdmissionsList() {
         id: 'code',
         header: 'Mã hồ sơ',
         sortKey: 'code',
-        cell: (row) => <span className="font-mono font-semibold text-slate-800">{row.code}</span>,
+        cell: (row) => (
+          <div>
+            <span className="font-mono font-semibold text-slate-800">{row.code}</span>
+            <div className="text-xs text-muted-foreground">Gửi {formatVnDateTime(row.created_at)}</div>
+          </div>
+        ),
       },
       {
         id: 'full_name',
@@ -110,6 +200,9 @@ function OnlineAdmissionsList() {
             <PersonCell name={row.full_name} />
             <div className="mt-0.5 text-xs text-muted-foreground">
               CCCD {maskStudentIdentity(row.cccd_number)}
+              {row.eligibility?.applicant_age != null
+                ? ` · ${row.eligibility.applicant_age} tuổi`
+                : row.date_of_birth ? ` · ${formatVnDate(row.date_of_birth)}` : ''}
             </div>
           </div>
         ),
@@ -120,19 +213,13 @@ function OnlineAdmissionsList() {
         cell: (row) => maskStudentIdentity(row.phone) || '—',
       },
       {
-        id: 'campus',
-        header: 'Cơ sở',
-        sortKey: 'campus_code',
-        cell: (row) => row.campus?.short_name || row.campus_code || '—',
-      },
-      {
         id: 'class_course',
-        header: 'Hạng & Khoá đăng ký',
+        header: 'Cơ sở, hạng, khoá',
         sortKey: 'training_class_code',
         cell: (row) => (
           <div>
             <div className="font-medium text-foreground">
-              Hạng {row.training_class_code}
+              {[row.campus?.short_name || row.campus_code, `hạng ${row.training_class_code}`].filter(Boolean).join(' · ')}
             </div>
             <div className="text-xs text-muted-foreground">
               {row.course_code || row.intake_code
@@ -143,31 +230,54 @@ function OnlineAdmissionsList() {
         ),
       },
       {
-        id: 'eligibility',
-        header: 'Điều kiện độ tuổi',
-        cell: (row) =>
-          row.eligibility ? (
-            <StatusBadge
-              label={
-                row.eligibility.passed
-                  ? `Đủ ĐK (${row.eligibility.applicant_age}t)`
-                  : `Chưa đủ (${row.eligibility.applicant_age}/${row.eligibility.min_age}t)`
-              }
-              tone={row.eligibility.passed ? 'good' : 'bad'}
-            />
-          ) : (
-            formatVnDate(row.date_of_birth)
-          ),
-      },
-      {
         id: 'docs',
         header: 'Ảnh',
         cell: (row) => {
-          const portrait = row.documents?.portrait;
-          const hasPhoto = !!(portrait?.file_key || portrait?.files?.length);
-          return hasPhoto ? (
-            <Button variant="ghost" size="sm" onClick={() => setReviewingId(row.id)}>Xem ảnh</Button>
-          ) : <StatusBadge label="Thiếu ảnh" tone="warn" />;
+          if (!docSpecs?.length) {
+            return <Button variant="ghost" size="sm" onClick={() => setReviewingId(row.id)}>Xem ảnh</Button>;
+          }
+          const { present, total } = admissionDocProgress(row, docSpecs);
+          if (row.status === 'ENROLLED') {
+            return (
+              <div className="flex flex-wrap items-center gap-1">
+                <StatusBadge label="Đã chuyển" tone="good" />
+                {present > 0 && (
+                  <Button variant="ghost" size="sm" onClick={() => setReviewingId(row.id)}>Xem ảnh</Button>
+                )}
+              </div>
+            );
+          }
+          if (present > 0) {
+            return (
+              <Button variant="ghost" size="sm" onClick={() => setReviewingId(row.id)}>
+                Xem ảnh ({present}/{total})
+              </Button>
+            );
+          }
+          return (
+            <div className="flex flex-wrap items-center gap-1">
+              <span className="font-mono text-xs">
+                {present}/{total}
+              </span>
+              <StatusBadge label="Thiếu ảnh" tone="warn" />
+            </div>
+          );
+        },
+      },
+      {
+        id: 'warnings',
+        header: 'Cần chú ý',
+        cell: (row) => {
+          const warnings = admissionWarnings(row, docSpecs);
+          return warnings.length ? (
+            <ul className="space-y-0.5 text-xs font-medium">
+              {warnings.map((w) => (
+                <li key={w.text} className={w.tone === 'bad' ? 'text-destructive' : 'text-warning'}>{w.text}</li>
+              ))}
+            </ul>
+          ) : (
+            <span className="text-muted-foreground">—</span>
+          );
         },
       },
       {
@@ -196,16 +306,6 @@ function OnlineAdmissionsList() {
         ),
       },
       {
-        id: 'created_at',
-        header: 'Ngày gửi',
-        sortKey: 'created_at',
-        cell: (row) => (
-          <span className="text-xs text-muted-foreground">
-            {formatVnDateTime(row.created_at)}
-          </span>
-        ),
-      },
-      {
         id: 'actions',
         header: 'Thao tác',
         cell: (row) => (
@@ -223,7 +323,7 @@ function OnlineAdmissionsList() {
         ),
       },
     ],
-    [canReview],
+    [canReview, docSpecs],
   );
 
   const summaryChips: ReadonlyArray<{ key: string; label: string; count: number }> = summary
@@ -242,6 +342,9 @@ function OnlineAdmissionsList() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
+        {canOpenSettings && (
+          <Button asChild variant="outline"><Link to={`${adminPagePath('settings')}?tab=admissions`}>Cấu hình tuyển sinh</Link></Button>
+        )}
         <Button asChild variant="outline"><a href="/tuyen-sinh#thong-bao-tuyen-sinh" target="_blank" rel="noreferrer">Thông báo tuyển sinh</a></Button>
         <Button variant="outline" onClick={async () => {
           try {
@@ -268,8 +371,13 @@ function OnlineAdmissionsList() {
           </Button>
         </div>
       )}
+      {summary && (
+        <p className="text-sm">
+          7 ngày qua: <b>{summary.new_7_days}</b> hồ sơ mới.
+        </p>
+      )}
       {summaryChips.length > 0 && (
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-2">
           {summaryChips.map((chip) => {
             const active = (list.filters.status ?? '') === chip.key;
             return (
@@ -295,6 +403,48 @@ function OnlineAdmissionsList() {
               </button>
             );
           })}
+          <button
+            type="button"
+            title="Mới nộp + Đã bổ sung"
+            aria-pressed={(list.filters.status ?? '') === 'PENDING,SUPPLEMENTED'}
+            onClick={() => list.setFilter('status', 'PENDING,SUPPLEMENTED')}
+            className={`flex min-h-16 flex-col items-start justify-center gap-1 rounded-lg border px-3 py-2 text-sm font-semibold transition ${
+              (list.filters.status ?? '') === 'PENDING,SUPPLEMENTED'
+                ? 'border-primary bg-primary text-primary-foreground'
+                : 'border-border bg-card text-foreground hover:border-primary'
+            }`}
+          >
+            <span>Chờ xử lý</span>
+            <span
+              className={`rounded-full px-1.5 py-0.2 font-mono text-[11px] ${
+                (list.filters.status ?? '') === 'PENDING,SUPPLEMENTED'
+                  ? 'bg-white/20 text-white'
+                  : 'bg-muted text-muted-foreground'
+              }`}
+            >
+              {(summary?.pending ?? 0) + (summary?.supplemented ?? 0)}
+            </span>
+          </button>
+          <button
+            type="button"
+            title={`Hơn ${ADMISSION_OVERDUE_DAYS} ngày chưa xử lý`}
+            aria-pressed={Boolean(list.filters.overdue)}
+            onClick={() => (list.filters.overdue ? clearOverdue() : list.setFilter('overdue', true))}
+            className={`flex min-h-16 flex-col items-start justify-center gap-1 rounded-lg border px-3 py-2 text-sm font-semibold transition ${
+              list.filters.overdue
+                ? 'border-primary bg-primary text-primary-foreground'
+                : 'border-border bg-card text-foreground hover:border-primary'
+            }`}
+          >
+            <span>Tồn quá hạn</span>
+            <span
+              className={`rounded-full px-1.5 py-0.2 font-mono text-[11px] ${
+                list.filters.overdue ? 'bg-white/20 text-white' : 'bg-muted text-muted-foreground'
+              }`}
+            >
+              {summary?.overdue ?? 0}
+            </span>
+          </button>
         </div>
       )}
 
@@ -364,6 +514,11 @@ function OnlineAdmissionsList() {
           </div>
         }
       />
+
+      <p className="text-sm text-muted-foreground">
+        Đặt đường dẫn nộp hồ sơ lên fanpage và Zalo của trung tâm, in mã QR của đường dẫn trên tờ
+        rơi và bảng thông báo để người học tự quét mã, mở trang nộp hồ sơ và gửi hồ sơ.
+      </p>
 
       <Drawer
         open={Boolean(reviewingId)}
