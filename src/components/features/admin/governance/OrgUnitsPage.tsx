@@ -29,6 +29,7 @@ import {
 } from '@/api/endpoints/governance/governance';
 import type { ListOrgUnits200DataItem, ListOrgUnits200DataItemMembersItem } from '@/api/models';
 import { DetailRow, StatusBadge } from '../common';
+import { changedPersonnel, type PersonnelDrafts } from './org-personnel';
 import { ORG_KIND_LABELS, ORG_KIND_ORDER, RACI_LABELS, RACI_SHORT } from './governance-meta';
 
 type Unit = ListOrgUnits200DataItem;
@@ -406,8 +407,34 @@ function SchoolPersonnelEditor({
 }) {
   const [form, setForm] = useState<{ unit: Unit; member: Member | 'new' } | null>(null);
   const [removing, setRemoving] = useState<{ unit: Unit; member: Member } | null>(null);
+  const [drafts, setDrafts] = useState<PersonnelDrafts>({});
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
+  const update = useUpdateMember();
   const remove = useRemoveMember();
   const sections = schoolPersonnelGroups(units);
+  const changes = changedPersonnel(sections.flatMap((s) => s.units), drafts);
+
+  const save = async () => {
+    setSaving(true);
+    const failed: Record<string, string> = {};
+    for (const change of changes) {
+      try {
+        await update.mutateAsync({ id: change.unitId, mid: change.memberId, data: change.data });
+      } catch (error) {
+        failed[change.memberId] = getErrorMessage(error);
+      }
+    }
+    setErrors(failed);
+    setSaving(false);
+    onDone();
+    if (Object.keys(failed).length) {
+      toast.error(`${Object.keys(failed).length} dòng chưa lưu được`);
+      return;
+    }
+    toast.success('Đã lưu');
+    onClose();
+  };
 
   if (form) {
     return (
@@ -452,8 +479,9 @@ function SchoolPersonnelEditor({
     <FormDialog
       open
       onOpenChange={(open) => !open && onClose()}
+      pending={saving}
       title="Cập nhật nhân sự chủ chốt"
-      description="Thêm, sửa hoặc gỡ phân công theo đơn vị. Họ tên lấy từ tài khoản người dùng."
+      description="Chức vụ · Họ tên · Phụ trách. Ghi theo quyết định bổ nhiệm, phân công của nhà trường."
     >
       <div className="max-h-[65vh] space-y-4 overflow-y-auto pr-1">
         {sections.map(({ title, units: group }) => (
@@ -481,24 +509,31 @@ function SchoolPersonnelEditor({
                   {!members.length && (
                     <p className="text-sm text-muted-foreground">Chưa có nhân sự được phân công.</p>
                   )}
-                  {members.map((member) => (
-                    <div key={member.id} className="flex items-start justify-between gap-2 border-t pt-2">
-                      <div className="min-w-0 text-sm">
-                        <strong>{member.user_name || 'Chưa cập nhật họ tên'}</strong>
-                        <p className="text-muted-foreground">
-                          {[member.title, member.domain].filter(Boolean).join(' · ') || 'Chưa có phân công'}
-                        </p>
-                      </div>
-                      <div className="flex shrink-0">
+                  {members.map((member) => {
+                    const draft = drafts[member.id] ?? { title: member.title ?? '', domain: member.domain ?? '' };
+                    const change = (patch: Partial<typeof draft>) =>
+                      setDrafts((all) => ({ ...all, [member.id]: { ...draft, ...patch } }));
+                    return (
+                    <div key={member.id} className="border-t pt-2">
+                      <div className="grid grid-cols-[1fr_1fr_1fr_auto] items-center gap-2">
+                        <Input aria-label="Chức vụ" value={draft.title} onChange={(e) => change({ title: e.target.value })} />
+                        <Input aria-label="Họ tên" value={member.user_name || 'Chưa cập nhật họ tên'} readOnly />
+                        <Input aria-label="Phụ trách" placeholder="Phụ trách" value={draft.domain} onChange={(e) => change({ domain: e.target.value })} />
+                        <div className="flex shrink-0">
                         <Button type="button" variant="ghost" size="sm" onClick={() => setForm({ unit, member })}>
                           Sửa
                         </Button>
                         <Button type="button" variant="ghost" size="sm" onClick={() => setRemoving({ unit, member })}>
                           Gỡ
                         </Button>
+                        </div>
                       </div>
+                      {errors[member.id] && (
+                        <p role="alert" className="mt-1 text-xs text-destructive">{errors[member.id]}</p>
+                      )}
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               );
             })}
@@ -514,7 +549,8 @@ function SchoolPersonnelEditor({
         {onManageUnits && (
           <Button type="button" variant="outline" onClick={onManageUnits}>Quản lý đơn vị</Button>
         )}
-        <Button type="button" onClick={onClose}>Đóng</Button>
+        <Button type="button" variant="outline" onClick={onClose} disabled={saving}>Huỷ</Button>
+        <Button type="button" onClick={save} disabled={!changes.length} loading={saving}>Lưu</Button>
       </div>
     </FormDialog>
   );
@@ -636,7 +672,7 @@ function UnitDrawer({
                   <tr className="border-b text-left text-xs text-muted-foreground">
                     <th className="py-1.5 pr-2">Họ tên</th>
                     <th className="py-1.5 pr-2">Chức danh</th>
-                    <th className="py-1.5 pr-2">RACI</th>
+                    <th className="py-1.5 pr-2">Phân công</th>
                     <th className="py-1.5 pr-2">Phạm vi nhiệm vụ</th>
                     <th className="py-1.5 text-right">Thao tác</th>
                   </tr>
@@ -654,8 +690,8 @@ function UnitDrawer({
                         ) : (
                           <Select
                             value={m.raci}
-                            className="h-8 w-16"
-                            aria-label={`RACI ${m.user_name ?? m.user_id}`}
+                            className="h-8 w-28"
+                            aria-label={`Phân công ${m.user_name ?? m.user_id}`}
                             onChange={(e) => {
                               if (updateMember.isPending) return;
                               updateMember.mutate(
@@ -678,7 +714,7 @@ function UnitDrawer({
                           >
                             {Object.entries(RACI_LABELS).map(([v, l]) => (
                               <option key={v} value={v}>
-                                {v === '' ? '—' : `${v} — ${l.split('—')[1]?.trim() ?? l}`}
+                                {l}
                               </option>
                             ))}
                           </Select>
@@ -991,7 +1027,7 @@ function MemberFormDialog({
             placeholder="VD: Trưởng phòng, Chủ tịch"
           />
         </Field>
-        <Field label="RACI">
+        <Field label="Phân công">
           <Select value={f.raci} onChange={(e) => setF({ ...f, raci: e.target.value })}>
             {Object.entries(RACI_LABELS).map(([v, l]) => (
               <option key={v} value={v}>

@@ -15,6 +15,11 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
  */
 
 export type UpdateResolutionBody = {
+  /** @maxLength 50 */
+  number?: string;
+  issued_date?: string;
+  /** @nullable */
+  result?: string | null;
   /** @nullable */
   title?: string | null;
   /** @nullable */

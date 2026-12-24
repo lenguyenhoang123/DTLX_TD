@@ -19,7 +19,8 @@ export type ListTasks200DataItem = {
   /** @nullable */
   content?: string | null;
   assigner_user_id: string;
-  assignee_user_id: string;
+  /** @nullable */
+  assignee_user_id?: string | null;
   /** @nullable */
   org_unit_id?: string | null;
   /** @nullable */
@@ -39,6 +40,8 @@ export type ListTasks200DataItem = {
   org_unit_name?: string;
   resolution_number?: string;
   overdue: boolean;
+  can_complete: boolean;
+  version: number;
   created_at: string;
   /** @nullable */
   created_by?: string | null;

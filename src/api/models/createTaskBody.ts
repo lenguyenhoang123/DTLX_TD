@@ -16,10 +16,11 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 
 export type CreateTaskBody = {
   /** @maxLength 300 */
-  title: string;
+  title?: string;
   /** @nullable */
   content?: string | null;
-  assignee_user_id: string;
+  /** @nullable */
+  assignee_user_id?: string | null;
   /** @nullable */
   org_unit_id?: string | null;
   /** @nullable */

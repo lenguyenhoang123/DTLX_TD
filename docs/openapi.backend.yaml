@@ -10967,7 +10967,7 @@ paths:
                         type: array
                         items:
                           type: object
-                          required: [title, assigner_user_id, assignee_user_id, assigned_date, status, overdue, created_at, updated_at, id]
+                          required: [title, assigner_user_id, assigned_date, status, overdue, can_complete, created_at, updated_at, id]
                           properties:
                             title:
                               type: string
@@ -10980,6 +10980,7 @@ paths:
                             assignee_user_id:
                               type: string
                               format: uuid
+                              nullable: true
                             org_unit_id:
                               type: string
                               format: uuid
@@ -11016,6 +11017,8 @@ paths:
                             resolution_number:
                               type: string
                             overdue:
+                              type: boolean
+                            can_complete:
                               type: boolean
                             created_at:
                               type: string
@@ -11102,12 +11105,12 @@ paths:
                   data:
                     type: object
                     nullable: true
-                    required: [spending_pending, report1_to_sign, report1_due_soon, upcoming_exam, upcoming_exam_unpaid, courses_open, slots_remaining, vehicles_permit_expired, dat_attention, urgent_alerts]
+                    required: [spending_pending, report1_to_sign, report1_due_soon, upcoming_exam, upcoming_exam_unpaid, courses_open, slots_remaining, vehicles_permit_expired, dat_attention, urgent_alerts, vehicles_permit_expiring, report1_to_sign_courses, report1_due_courses, open_tasks_by_unit, instructors_off_with_students]
                     properties:
                       spending_pending:
                         type: object
                         nullable: true
-                        required: [count, amount]
+                        required: [count, amount, needs_principal]
                         properties:
                           count:
                             type: integer
@@ -11115,6 +11118,10 @@ paths:
                           amount:
                             type: integer
                             format: int64
+                          needs_principal:
+                            type: integer
+                            format: int64
+                            nullable: true
                       report1_to_sign:
                         type: integer
                         format: int64
@@ -11163,6 +11170,70 @@ paths:
                         type: integer
                         format: int64
                         nullable: true
+                      vehicles_permit_expiring:
+                        type: integer
+                        format: int64
+                        nullable: true
+                      report1_to_sign_courses:
+                        type: array
+                        items:
+                          type: object
+                          required: [course_id, code, name, start_date]
+                          properties:
+                            course_id:
+                              type: string
+                              format: uuid
+                            code:
+                              type: string
+                            name:
+                              type: string
+                            start_date:
+                              type: string
+                              format: date
+                              nullable: true
+                      report1_due_courses:
+                        type: array
+                        items:
+                          type: object
+                          required: [course_id, code, name, start_date]
+                          properties:
+                            course_id:
+                              type: string
+                              format: uuid
+                            code:
+                              type: string
+                            name:
+                              type: string
+                            start_date:
+                              type: string
+                              format: date
+                              nullable: true
+                      open_tasks_by_unit:
+                        type: array
+                        items:
+                          type: object
+                          required: [org_unit_id, count]
+                          properties:
+                            org_unit_id:
+                              type: string
+                              format: uuid
+                            count:
+                              type: integer
+                              format: int64
+                      instructors_off_with_students:
+                        type: array
+                        items:
+                          type: object
+                          required: [instructor_id, full_name, students]
+                          properties:
+                            instructor_id:
+                              type: string
+                              format: uuid
+                            full_name:
+                              type: string
+                            students:
+                              type: integer
+                              format: int64
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -15374,7 +15445,7 @@ paths:
                     type: array
                     items:
                       type: object
-                      required: [number, issued_date, title, status, overdue, created_at, updated_at, id]
+                      required: [number, issued_date, title, status, overdue, version, created_at, updated_at, id]
                       properties:
                         number:
                           type: string
@@ -15413,6 +15484,9 @@ paths:
                           type: string
                         overdue:
                           type: boolean
+                        version:
+                          type: integer
+                          format: int64
                         created_at:
                           type: string
                           format: date-time
@@ -15449,7 +15523,7 @@ paths:
           application/json:
             schema:
               type: object
-              required: [number, issued_date, title]
+              required: [number, issued_date]
               properties:
                 number:
                   type: string
@@ -15475,6 +15549,11 @@ paths:
                   type: string
                   format: date
                   nullable: true
+                status:
+                  type: string
+                result:
+                  type: string
+                  nullable: true
       responses:
         '201':
           description: Thành công.
@@ -15486,7 +15565,7 @@ paths:
                   data:
                     type: object
                     nullable: true
-                    required: [number, issued_date, title, status, overdue, created_at, updated_at, id]
+                    required: [number, issued_date, title, status, overdue, version, created_at, updated_at, id]
                     properties:
                       number:
                         type: string
@@ -15525,6 +15604,9 @@ paths:
                         type: string
                       overdue:
                         type: boolean
+                      version:
+                        type: integer
+                        format: int64
                       created_at:
                         type: string
                         format: date-time
@@ -15682,6 +15764,15 @@ paths:
             schema:
               type: object
               properties:
+                number:
+                  type: string
+                  maxLength: 50
+                issued_date:
+                  type: string
+                  format: date
+                result:
+                  type: string
+                  nullable: true
                 title:
                   type: string
                   nullable: true
@@ -15935,7 +16026,7 @@ paths:
                     type: array
                     items:
                       type: object
-                      required: [title, assigner_user_id, assignee_user_id, assigned_date, status, overdue, created_at, updated_at, id]
+                      required: [title, assigner_user_id, assigned_date, status, overdue, can_complete, version, created_at, updated_at, id]
                       properties:
                         title:
                           type: string
@@ -15948,6 +16039,7 @@ paths:
                         assignee_user_id:
                           type: string
                           format: uuid
+                          nullable: true
                         org_unit_id:
                           type: string
                           format: uuid
@@ -15985,6 +16077,11 @@ paths:
                           type: string
                         overdue:
                           type: boolean
+                        can_complete:
+                          type: boolean
+                        version:
+                          type: integer
+                          format: int64
                         created_at:
                           type: string
                           format: date-time
@@ -16021,7 +16118,6 @@ paths:
           application/json:
             schema:
               type: object
-              required: [title, assignee_user_id]
               properties:
                 title:
                   type: string
@@ -16032,6 +16128,7 @@ paths:
                 assignee_user_id:
                   type: string
                   format: uuid
+                  nullable: true
                 org_unit_id:
                   type: string
                   format: uuid
@@ -16055,7 +16152,7 @@ paths:
                   data:
                     type: object
                     nullable: true
-                    required: [title, assigner_user_id, assignee_user_id, assigned_date, status, overdue, created_at, updated_at, id]
+                    required: [title, assigner_user_id, assigned_date, status, overdue, can_complete, version, created_at, updated_at, id]
                     properties:
                       title:
                         type: string
@@ -16068,6 +16165,7 @@ paths:
                       assignee_user_id:
                         type: string
                         format: uuid
+                        nullable: true
                       org_unit_id:
                         type: string
                         format: uuid
@@ -16105,6 +16203,11 @@ paths:
                         type: string
                       overdue:
                         type: boolean
+                      can_complete:
+                        type: boolean
+                      version:
+                        type: integer
+                        format: int64
                       created_at:
                         type: string
                         format: date-time
@@ -16147,7 +16250,7 @@ paths:
                   data:
                     type: object
                     nullable: true
-                    required: [title, assigner_user_id, assignee_user_id, assigned_date, status, overdue, created_at, updated_at, id]
+                    required: [title, assigner_user_id, assigned_date, status, overdue, can_complete, created_at, updated_at, id]
                     properties:
                       title:
                         type: string
@@ -16160,6 +16263,7 @@ paths:
                       assignee_user_id:
                         type: string
                         format: uuid
+                        nullable: true
                       org_unit_id:
                         type: string
                         format: uuid
@@ -16196,6 +16300,8 @@ paths:
                       resolution_number:
                         type: string
                       overdue:
+                        type: boolean
+                      can_complete:
                         type: boolean
                       created_at:
                         type: string
@@ -16272,7 +16378,7 @@ paths:
                   data:
                     type: object
                     nullable: true
-                    required: [title, assigner_user_id, assignee_user_id, assigned_date, status, overdue, created_at, updated_at, id]
+                    required: [title, assigner_user_id, assigned_date, status, overdue, can_complete, created_at, updated_at, id]
                     properties:
                       title:
                         type: string
@@ -16285,6 +16391,7 @@ paths:
                       assignee_user_id:
                         type: string
                         format: uuid
+                        nullable: true
                       org_unit_id:
                         type: string
                         format: uuid
@@ -16321,6 +16428,8 @@ paths:
                       resolution_number:
                         type: string
                       overdue:
+                        type: boolean
+                      can_complete:
                         type: boolean
                       created_at:
                         type: string
@@ -16362,7 +16471,6 @@ paths:
           application/json:
             schema:
               type: object
-              required: [result]
               properties:
                 result:
                   type: string
@@ -16381,7 +16489,7 @@ paths:
                   data:
                     type: object
                     nullable: true
-                    required: [title, assigner_user_id, assignee_user_id, assigned_date, status, overdue, created_at, updated_at, id]
+                    required: [title, assigner_user_id, assigned_date, status, overdue, can_complete, created_at, updated_at, id]
                     properties:
                       title:
                         type: string
@@ -16394,6 +16502,7 @@ paths:
                       assignee_user_id:
                         type: string
                         format: uuid
+                        nullable: true
                       org_unit_id:
                         type: string
                         format: uuid
@@ -16430,6 +16539,8 @@ paths:
                       resolution_number:
                         type: string
                       overdue:
+                        type: boolean
+                      can_complete:
                         type: boolean
                       created_at:
                         type: string
@@ -16492,7 +16603,7 @@ paths:
                   data:
                     type: object
                     nullable: true
-                    required: [title, assigner_user_id, assignee_user_id, assigned_date, status, overdue, created_at, updated_at, id]
+                    required: [title, assigner_user_id, assigned_date, status, overdue, can_complete, created_at, updated_at, id]
                     properties:
                       title:
                         type: string
@@ -16505,6 +16616,7 @@ paths:
                       assignee_user_id:
                         type: string
                         format: uuid
+                        nullable: true
                       org_unit_id:
                         type: string
                         format: uuid
@@ -16541,6 +16653,8 @@ paths:
                       resolution_number:
                         type: string
                       overdue:
+                        type: boolean
+                      can_complete:
                         type: boolean
                       created_at:
                         type: string
@@ -18015,6 +18129,9 @@ components:
           description: |
             Data scope đa hình: investors.id / instructors.id /
             students.id tùy role (INVESTOR / TEACHER / STUDENT).
+        linked_entity_name:
+          type: string
+          description: Tên hồ sơ đang gắn; chỉ có ở danh sách tài khoản.
         campus_code:
           type: string
           maxLength: 20
@@ -22467,6 +22584,15 @@ components:
         quota_submitted: { type: integer, format: int64 }
         school_supervision:
           $ref: '#/components/schemas/SchoolSupervision'
+        flow:
+          type: object
+          description: Lưu lượng (điểm theo giáo viên, xe) trên mức được phép. Chỉ số tổng.
+          properties:
+            flow_value: { type: number, nullable: true }
+            in_training: { type: integer, format: int64 }
+            allowed: { type: number, nullable: true }
+        urgent_alerts: { type: integer, format: int64 }
+        courses_open: { type: integer, format: int64 }
 
     OwnerDashboardResponse:
       type: object

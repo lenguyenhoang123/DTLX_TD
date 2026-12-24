@@ -241,3 +241,19 @@ export function buildLiveOrgForest(units: Unit[]): LiveOrgNode[] {
   }
   return forest;
 }
+
+const AREA_ALIASES: Record<string, string[]> = {
+  'Bộ phận giáo viên': ['Bộ phận giáo viên – kỹ thuật'],
+  'Bộ phận thi và sát hạch': ['Bộ phận thi – sát hạch'],
+};
+
+/** Năm mảng của Trung tâm kèm đơn vị thật. Ban Giám đốc chưa có đơn vị riêng thì là chính Trung tâm. */
+export function centerAreas(units: Unit[]) {
+  const center = findReferenceUnit(units, 'Trung tâm Đào tạo lái xe', 'CENTER', ['Trung tâm ĐTLX']);
+  return workAreas.map((area, i) => ({
+    title: area.title,
+    description: area.description,
+    unit: findReferenceUnit(units, area.title, undefined, AREA_ALIASES[area.title])
+      ?? (i === 0 ? center : undefined),
+  }));
+}
