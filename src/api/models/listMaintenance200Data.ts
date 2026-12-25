@@ -20,9 +20,9 @@ import type { ListMaintenance200DataCounts } from './listMaintenance200DataCount
  * @nullable
  */
 export type ListMaintenance200Data = {
+  default_interval_km: number;
+  default_warn_km: number;
   items: ListMaintenance200DataItemsItem[];
   total: number;
-  default_interval_km?: number;
-  default_warn_km?: number;
   counts: ListMaintenance200DataCounts;
 } | null;

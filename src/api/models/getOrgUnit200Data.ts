@@ -34,6 +34,7 @@ export type GetOrgUnit200Data = {
   parent_name?: string;
   member_count: number;
   members?: GetOrgUnit200DataMembersItem[];
+  version: number;
   created_at: string;
   /** @nullable */
   created_by?: string | null;

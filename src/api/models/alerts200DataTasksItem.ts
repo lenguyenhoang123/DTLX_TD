@@ -39,6 +39,7 @@ export type Alerts200DataTasksItem = {
   org_unit_name?: string;
   resolution_number?: string;
   overdue: boolean;
+  version: number;
   created_at: string;
   /** @nullable */
   created_by?: string | null;

@@ -18,8 +18,6 @@ export type LegalFaq200DataTopicsItemItemsItem = {
   q: string;
   a: string;
   verified: boolean;
-  /** Căn cứ pháp lý (optional) */
   cc?: string;
-  /** Trong phần mềm: cách hệ thống áp dụng (optional) */
   pm?: string;
 };

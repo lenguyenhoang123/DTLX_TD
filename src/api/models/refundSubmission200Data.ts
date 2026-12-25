@@ -13,12 +13,17 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 
  * OpenAPI spec version: 1.0.0
  */
+import type { RefundSubmission200DataStudentsItem } from './refundSubmission200DataStudentsItem';
 import type { RefundSubmission200DataDetails } from './refundSubmission200DataDetails';
 
 /**
  * @nullable
  */
 export type RefundSubmission200Data = {
+  submission_no: string;
+  has_outside_account: boolean;
+  /** @nullable */
+  students?: RefundSubmission200DataStudentsItem[] | null;
   investor_code?: string;
   investor_name?: string;
   paid_amount: number;
@@ -39,6 +44,9 @@ export type RefundSubmission200Data = {
   /** @nullable */
   approval_status?: string | null;
   details: RefundSubmission200DataDetails;
+  /** @nullable */
+  rejected_by_name?: string | null;
+  version: number;
   created_at: string;
   /** @nullable */
   created_by?: string | null;

@@ -728,7 +728,7 @@ export const deleteEnrollmentDocument = (
   
 
 
-export const getDeleteEnrollmentDocumentMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
+export const getDeleteEnrollmentDocumentMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteEnrollmentDocument>>, TError,{id: string;docType: string;params?: DeleteEnrollmentDocumentParams}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof deleteEnrollmentDocument>>, TError,{id: string;docType: string;params?: DeleteEnrollmentDocumentParams}, TContext> => {
 
@@ -755,12 +755,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type DeleteEnrollmentDocumentMutationResult = NonNullable<Awaited<ReturnType<typeof deleteEnrollmentDocument>>>
     
-    export type DeleteEnrollmentDocumentMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
+    export type DeleteEnrollmentDocumentMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
 
     /**
  * @summary DELETE /api/v1/enrollments/{id}/documents/{doc_type}
  */
-export const useDeleteEnrollmentDocument = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
+export const useDeleteEnrollmentDocument = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteEnrollmentDocument>>, TError,{id: string;docType: string;params?: DeleteEnrollmentDocumentParams}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof deleteEnrollmentDocument>>,
@@ -1492,7 +1492,7 @@ export const updateEnrollmentGplx = (
   
 
 
-export const getUpdateEnrollmentGplxMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
+export const getUpdateEnrollmentGplxMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateEnrollmentGplx>>, TError,{id: string;data: UpdateEnrollmentGplxBody}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof updateEnrollmentGplx>>, TError,{id: string;data: UpdateEnrollmentGplxBody}, TContext> => {
 
@@ -1519,12 +1519,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type UpdateEnrollmentGplxMutationResult = NonNullable<Awaited<ReturnType<typeof updateEnrollmentGplx>>>
     export type UpdateEnrollmentGplxMutationBody = UpdateEnrollmentGplxBody
-    export type UpdateEnrollmentGplxMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
+    export type UpdateEnrollmentGplxMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
 
     /**
  * @summary PUT /enrollments/:id/gplx (V4 IV.8)
  */
-export const useUpdateEnrollmentGplx = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
+export const useUpdateEnrollmentGplx = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateEnrollmentGplx>>, TError,{id: string;data: UpdateEnrollmentGplxBody}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateEnrollmentGplx>>,

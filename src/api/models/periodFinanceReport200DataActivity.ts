@@ -15,7 +15,6 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
  */
 
 /**
- * Current training and capacity snapshot and latest confirmed exam pass rate.
  * @nullable
  */
 export type PeriodFinanceReport200DataActivity = {

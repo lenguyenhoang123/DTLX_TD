@@ -14,7 +14,4 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
  * OpenAPI spec version: 1.0.0
  */
 
-/**
- * @nullable
- */
-export type PeriodFinanceReport200DataPeriodsItemExpenseByCategory = {[key: string]: number} | null;
+export type PeriodFinanceReport200DataPeriodsItemExpenseByCategory = { [key: string]: unknown };

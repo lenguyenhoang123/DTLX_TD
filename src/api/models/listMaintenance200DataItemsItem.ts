@@ -15,10 +15,11 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
  */
 
 export type ListMaintenance200DataItemsItem = {
-  vehicle_id: string;
-  plate_number: string;
   brand?: string;
-  service_count?: number;
+  service_count: number;
+  vehicle_id: string;
+  version: number;
+  plate_number: string;
   license_class: string;
   ownership_type: string;
   /** @nullable */

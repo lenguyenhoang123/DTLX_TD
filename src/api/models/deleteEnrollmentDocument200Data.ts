@@ -20,7 +20,6 @@ import type { DeleteEnrollmentDocument200DataProgress } from './deleteEnrollment
  * @nullable
  */
 export type DeleteEnrollmentDocument200Data = {
-  readonly version?: number;
   student_id: string;
   course_id: string;
   /** @nullable */
@@ -49,6 +48,7 @@ export type DeleteEnrollmentDocument200Data = {
   satisfaction_score?: number | null;
   course_code?: string;
   course_name?: string;
+  version: number;
   created_at: string;
   /** @nullable */
   created_by?: string | null;

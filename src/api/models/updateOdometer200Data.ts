@@ -15,6 +15,7 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
  */
 import type { UpdateOdometer200DataDocuments } from './updateOdometer200DataDocuments';
 import type { UpdateOdometer200DataCompliance } from './updateOdometer200DataCompliance';
+import type { UpdateOdometer200DataInstructorsItem } from './updateOdometer200DataInstructorsItem';
 
 /**
  * @nullable
@@ -59,6 +60,10 @@ export type UpdateOdometer200Data = {
   last_service_at?: string | null;
   investor_code?: string;
   investor_name?: string;
+  instructors: UpdateOdometer200DataInstructorsItem[];
+  /** @nullable */
+  quota_points: number | null;
+  version: number;
   created_at: string;
   /** @nullable */
   created_by?: string | null;

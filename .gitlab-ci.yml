@@ -1,0 +1,6 @@
+# CI intentionally disabled — auto-deploy to Vercel is handled outside GitLab.
+# An empty .gitlab-ci.yml is invalid and makes GitLab create a failed
+# pipeline on every push; `when: never` yields zero pipelines instead.
+workflow:
+  rules:
+    - when: never
