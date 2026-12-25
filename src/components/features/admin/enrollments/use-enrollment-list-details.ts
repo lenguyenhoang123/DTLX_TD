@@ -7,14 +7,16 @@ import { getExamHistoryQueryOptions } from '@/api/endpoints/examination/examinat
 import { getGetInstructorQueryOptions } from '@/api/endpoints/instructors/instructors';
 import { getGetInvestorQueryOptions } from '@/api/endpoints/investors/investors';
 import { getGetStudentQueryOptions } from '@/api/endpoints/students/students';
+import { toApiError } from '@/lib/api-error';
 import { remainingText } from './exam-outlook';
 
 export interface EnrollmentListDetail {
+  /** Lấy từ danh sách thì chỉ có mã và họ tên. */
   student?: Student;
   course?: Course;
   investor?: Investor;
-  /** Đầu mối nộp hồ sơ; chưa ghi thì là giáo viên phụ trách. */
-  contact?: Instructor;
+  /** Đầu mối nộp hồ sơ; chưa ghi thì là đầu mối theo lịch DAT, rồi tới giáo viên phụ trách. */
+  contact?: Pick<Instructor, 'full_name' | 'phone' | 'has_zalo'>;
   theory: string;
   dat: string;
   graduation?: 'PASS' | 'FAIL' | 'ABSENT';
@@ -24,7 +26,16 @@ export interface EnrollmentListDetail {
 }
 
 const unique = (ids: Array<string | null | undefined>) => [...new Set(ids.filter((id): id is string => !!id))];
-const options = (enabled: boolean) => ({ query: { enabled, retry: false, staleTime: 60_000 } });
+/** Máy chủ giới hạn số lời gọi; bị chặn (429) thì chờ rồi thử lại thay vì để trống cột. */
+export const retryRateLimited = (failures: number, error: unknown) => failures < 6 && toApiError(error).status === 429;
+const retryDelay = (attempt: number) => Math.min(2_000 * 2 ** attempt, 20_000) + Math.random() * 1_000;
+const options = (enabled: boolean) => ({ query: { enabled, retry: retryRateLimited, retryDelay, staleTime: 60_000 } });
+
+/** Tên đầu mối nạp từ lịch DAT (progress.dat_schedule.source_name). */
+export function datSourceName(row: Enrollment): string | undefined {
+  const schedule = (row.progress as Record<string, unknown> | undefined)?.dat_schedule as { source_name?: unknown } | undefined;
+  return typeof schedule?.source_name === 'string' && schedule.source_name ? schedule.source_name : undefined;
+}
 
 export function ratio(actual?: number, required?: number, unit = ''): string {
   if (actual == null && required == null) return '—';
@@ -33,10 +44,11 @@ export function ratio(actual?: number, required?: number, unit = ''): string {
 
 /** Dữ liệu cho các cột tổng hợp của bảng Học viên, chỉ tải cho trang đang xem và theo quyền. */
 export function useEnrollmentListDetails(rows: readonly Enrollment[], perms: ReadonlySet<string>) {
-  const studentIds = unique(rows.map((row) => row.student_id));
+  const studentIds = unique(rows.map((row) => (row.student_name ? undefined : row.student_id)));
   const courseIds = unique(rows.map((row) => row.course_id));
   const investorIds = unique(rows.map((row) => row.investor_id));
-  const contactIds = unique(rows.map((row) => row.contact_instructor_id ?? row.instructor_id));
+  const contactId = (row: Enrollment) => row.contact_instructor_id ?? (datSourceName(row) ? undefined : row.instructor_id);
+  const contactIds = unique(rows.map(contactId));
   const ids = unique(rows.map((row) => row.id));
   const canExam = perms.has('exam:read');
 
@@ -58,10 +70,13 @@ export function useEnrollmentListDetails(rows: readonly Enrollment[], perms: Rea
       const domains = pick(ids, progress, row.id)?.domains;
       const history = pick(ids, exams, row.id) ?? [];
       return [[row.id, {
-        student: pick(studentIds, students, row.student_id),
+        student: row.student_name
+          ? { code: row.student_code, full_name: row.student_name }
+          : pick(studentIds, students, row.student_id),
         course: pick(courseIds, courses, row.course_id),
         investor: pick(investorIds, investors, row.investor_id),
-        contact: pick(contactIds, contacts, row.contact_instructor_id ?? row.instructor_id),
+        contact: pick(contactIds, contacts, contactId(row))
+          ?? (row.contact_instructor_id ? undefined : datSourceName(row) ? { full_name: datSourceName(row) } : undefined),
         theory: ratio(domains?.theory?.actual_hours, domains?.theory?.required_hours, ' giờ'),
         dat: ratio(domains?.dat_km?.actual_km, domains?.dat_km?.required_km),
         graduation: history.find((item) => item.session_type === 'GRADUATION' && item.result_status)?.result_status,
