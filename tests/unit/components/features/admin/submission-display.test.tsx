@@ -3,7 +3,7 @@ import { SubmissionTotals } from '@/components/features/admin/finance/submission
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { SubmissionView } from '@/api/models';
-import { feeLabel, receivingAccount, studentNames } from '@/components/features/admin/finance/submissions/submission-display';
+import { feeLabel, receivingAccount, remapSlipItems, slipItems, slipOptions, studentNames } from '@/components/features/admin/finance/submissions/submission-display';
 import { submissionReceiptHtml } from '@/components/features/admin/finance/submissions/submission-print';
 
 describe('Phiếu nộp hồ sơ', () => {
@@ -45,5 +45,56 @@ describe('trạng thái phiếu nộp', () => {
 
   it('giữ tên khoản phí lúc lập phiếu khi biểu phí đã đổi tên', () => {
     expect(feeLabel('TUITION', 'Học phí 2025', [{ code: 'TUITION', name: 'Học phí 2026' }])).toBe('Học phí 2025');
+  });
+
+  it('chỉ hiện khoản PHIEU_ của hạng đã biết, ẩn toàn bộ khi chưa biết hạng', () => {
+    const catalog = [
+      { code: 'PHIEU_HOCPHI_B' },
+      { code: 'PHIEU_HOCPHI_C1' },
+      { code: 'SUBMISSION_FEE' },
+    ];
+    expect(slipOptions(catalog, 'B').map((item) => item.code)).toEqual(['PHIEU_HOCPHI_B', 'SUBMISSION_FEE']);
+    expect(slipOptions(catalog).map((item) => item.code)).toEqual(['SUBMISSION_FEE']);
+  });
+
+  it('chỉ lấy khoản phí được cấu hình theo đúng hạng mới', () => {
+    const catalog = [
+      { code: 'PHIEU_HOCPHI_B' },
+      { code: 'PHIEU_THUE_B' },
+      { code: 'PHIEU_HOCPHI_C1' },
+      { code: 'SUBMISSION_FEE' },
+    ];
+    expect(slipItems(catalog, 'C1')).toEqual([{ fee_code: 'PHIEU_HOCPHI_C1', quantity: 0 }]);
+    expect(slipOptions(catalog, 'C1').map((item) => item.code)).toEqual(['PHIEU_HOCPHI_C1', 'SUBMISSION_FEE']);
+    expect(remapSlipItems([], catalog, 'C1')).toEqual([{ fee_code: 'PHIEU_HOCPHI_C1', quantity: 0 }]);
+  });
+
+  it('đổi hạng giữ số lượng và ghi chú, giữ khoản tự thêm và bỏ mã hạng cũ', () => {
+    const items = [
+      { fee_code: 'PHIEU_HOCPHI_B', quantity: 3, note: 'đã thu đợt 1' },
+      { fee_code: 'PHIEU_THUE_B', quantity: 0 },
+      { fee_code: 'KHOAN_KHAC_1', quantity: 2, note: 'tự thêm' },
+      { fee_code: 'PHIEU_LA_B', quantity: 9, note: 'không nhận diện' },
+    ];
+    const catalog = [
+      { code: 'PHIEU_HOCPHI_C1' },
+      { code: 'PHIEU_THUE_C1' },
+    ];
+    expect(remapSlipItems(items, catalog, 'C1')).toEqual([
+      { fee_code: 'PHIEU_HOCPHI_C1', quantity: 3, note: 'đã thu đợt 1' },
+      { fee_code: 'PHIEU_THUE_C1', quantity: 0 },
+      { fee_code: 'KHOAN_KHAC_1', quantity: 2, note: 'tự thêm' },
+    ]);
+    expect(remapSlipItems(items, catalog)).toEqual([{ fee_code: 'KHOAN_KHAC_1', quantity: 2, note: 'tự thêm' }]);
+  });
+
+  it('đổi từ hạng chỉ có phí hồ sơ sang hạng có thêm học phí thì thêm khoản mới và giữ dữ liệu phí hồ sơ', () => {
+    const items = [{ fee_code: 'PHIEU_HOSO_B', quantity: 4, note: 'đã thu hồ sơ' }];
+    const catalog = [{ code: 'PHIEU_HOCPHI_C1' }, { code: 'PHIEU_HOSO_C1' }];
+
+    expect(remapSlipItems(items, catalog, 'C1')).toEqual([
+      { fee_code: 'PHIEU_HOCPHI_C1', quantity: 0 },
+      { fee_code: 'PHIEU_HOSO_C1', quantity: 4, note: 'đã thu hồ sơ' },
+    ]);
   });
 });

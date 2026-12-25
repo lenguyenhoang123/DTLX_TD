@@ -19,7 +19,5 @@ export type ExportExamFilingCandidatesBodyFormat = typeof ExportExamFilingCandid
 
 // eslint-disable-next-line @typescript-eslint/no-redeclare
 export const ExportExamFilingCandidatesBodyFormat = {
-  clipboard: 'clipboard',
   csv: 'csv',
-  print: 'print',
 } as const;

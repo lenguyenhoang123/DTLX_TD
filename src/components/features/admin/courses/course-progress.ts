@@ -8,17 +8,10 @@ export interface StateLabel {
   tone: Tone;
 }
 
-/** Báo cáo 1 phải gửi trước khai giảng số ngày này (góp ý của khách, YC-38). */
-export const REPORT1_LEAD_DAYS = 7;
-/** Bắt đầu nhắc trước hạn gửi số ngày này. */
-const REPORT1_REMIND_DAYS = 7;
-
 const day = (value?: string | null) => value?.slice(0, 10) ?? '';
 
-function shiftDays(iso: string, days: number): string {
-  const date = new Date(`${iso}T00:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
+function formatDeadline(iso: string): string {
+  return iso.split('-').reverse().join('/');
 }
 
 /** Trạng thái học của khoá suy từ ngày; khoá đã đóng là đã kết thúc. */
@@ -37,7 +30,10 @@ export function courseStage(
 
 /** Tình trạng Báo cáo 1 kèm hạn gửi. Đã gửi rồi thì không nhắc hạn. */
 export function report1State(
-  course: Pick<Course, 'report1_status' | 'report1_submitted_at' | 'start_date' | 'status'>,
+  course: Pick<
+    Course,
+    'report1_status' | 'report1_submitted_at' | 'status' | 'report1_internal_due' | 'report1_legal_due'
+  >,
   today = todayInVietnam(),
 ): StateLabel & { note?: string } {
   const submitted = course.report1_submitted_at
@@ -50,15 +46,16 @@ export function report1State(
       : course.report1_status === 'SUBMITTED'
         ? 'Chờ duyệt'
         : 'Chưa gửi';
-  const start = day(course.start_date);
-  if (!start || course.status === 'CLOSED') return { label, tone: 'warn', note: submitted };
-  const due = shiftDays(start, -REPORT1_LEAD_DAYS);
-  if (today > due) return { label, tone: 'bad', note: `Quá hạn gửi ${fmtDate(due)}` };
-  return {
-    label,
-    tone: shiftDays(due, -REPORT1_REMIND_DAYS) <= today ? 'bad' : 'warn',
-    note: `Hạn gửi ${fmtDate(due)}`,
-  };
+  const internal = day(course.report1_internal_due);
+  const legal = day(course.report1_legal_due);
+  if (!internal || !legal || course.status === 'CLOSED') {
+    return { label, tone: 'warn', note: submitted };
+  }
+  if (today <= internal) return { label, tone: 'warn', note: `Hạn nội bộ ${formatDeadline(internal)}` };
+  if (today <= legal) {
+    return { label, tone: 'warn', note: `Đã qua mốc nội bộ, hạn gửi Sở ${formatDeadline(legal)}` };
+  }
+  return { label, tone: 'bad', note: `Quá hạn gửi Sở ${formatDeadline(legal)}` };
 }
 
 const PLAN_LINES: Array<[TrainingPlanStage['type'], string]> = [

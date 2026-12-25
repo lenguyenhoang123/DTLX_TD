@@ -46,6 +46,15 @@ describe('if-match', () => {
     });
   });
 
+  it('giữ version vừa lưu khi props lần đầu nhận ID của bản tự tạo', () => {
+    let state = initialVersionGuard();
+    state = versionGuardReducer(state, { type: 'adopt', id: 'created', version: 3 });
+    state = versionGuardReducer(state, { type: 'props', id: 'created', version: 2 });
+    expect(state).toEqual({ id: 'created', version: 3, waitingReload: false });
+    state = versionGuardReducer(state, { type: 'props' });
+    expect(state).toEqual(initialVersionGuard());
+  });
+
   it('dữ liệu tươi về TRƯỚC lúc báo Tải lại vẫn nhận được version mới', () => {
     let state = initialVersionGuard('e1', 7);
     state = versionGuardReducer(state, { type: 'props', id: 'e1', version: 9 });

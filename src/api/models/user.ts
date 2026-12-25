@@ -31,6 +31,8 @@ students.id tùy role (INVESTOR / TEACHER / STUDENT).
    * @nullable
    */
   linked_entity_id?: string | null;
+  /** Tên hồ sơ đang gắn; chỉ có ở danh sách tài khoản. */
+  linked_entity_name?: string;
   /**
    * V5.1 — cơ sở được phân công (admission_campuses.code).
 Chỉ có ý nghĩa với role campus-capable (hiện tại:

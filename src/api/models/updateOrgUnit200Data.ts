@@ -40,5 +40,6 @@ export type UpdateOrgUnit200Data = {
   updated_at: string;
   /** @nullable */
   updated_by?: string | null;
+  version: number;
   id: string;
 } | null;

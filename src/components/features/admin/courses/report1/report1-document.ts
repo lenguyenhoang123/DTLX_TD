@@ -1,8 +1,7 @@
-import type { Report1Preview } from '@/api/models';
+import type { Report1Export } from '@/api/models';
 import { fmtDate } from '@/components/features/admin/format';
 import { INSTRUCTOR_TYPE_LABELS } from '@/components/features/admin/instructors/instructor-meta';
 import { escapeHtml } from '@/lib/print';
-import { maskStudentIdentity } from '@/lib/mask-student-identity';
 import { missingLabels } from '../course-meta';
 import { planLines } from '../course-progress';
 
@@ -21,20 +20,19 @@ function table(headers: string[], rows: unknown[][], empty: string): string {
 }
 
 /**
- * Văn bản Báo cáo 1, dùng chung cho xem trước và in. Bản xem trước
- * (full=false) che số căn cước và nơi cư trú; bản in lấy từ đường xuất có
- * ghi nhật ký. Mọi giá trị đều được escape.
+ * Tạo nội dung Word đầy đủ từ dữ liệu trả về bởi endpoint export có ghi nhật ký.
+ * Mọi giá trị lấy từ dữ liệu đều được escape.
  */
-export function report1DocumentHtml(data: Report1Preview, { full }: { full: boolean }): string {
+export function report1DocumentHtml(data: Report1Export): string {
   const center = (data.center ?? {}) as Record<string, unknown>;
   const students = data.students ?? [];
   const instructors = data.instructors ?? [];
   const plan = planLines(data.training_plan?.stages);
-  return `<div class="print-page" style="color:#111;font-size:13px;line-height:1.5">
-  <div style="display:flex;justify-content:space-between;gap:24px">
-    <div>${center.authority ? `<b>${text(center.authority)}</b><br>` : ''}<b>${text(center.name)}</b><br>Số: ……</div>
-    <div style="text-align:center"><b>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</b><br>Độc lập – Tự do – Hạnh phúc</div>
-  </div>
+  return `<div style="color:#111;font-size:13px;line-height:1.5">
+  <table style="width:100%"><tr style="vertical-align:top">
+    <td style="width:40%">${center.authority ? `<b>${text(center.authority)}</b><br>` : ''}<b>${text(center.name)}</b><br>Số: ……</td>
+    <td style="width:60%;text-align:center;white-space:nowrap"><b>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</b><br>Độc lập – Tự do – Hạnh phúc</td>
+  </tr></table>
   <h3 style="margin:20px 0 4px;text-align:center;font-size:16px;font-weight:700">BÁO CÁO ĐĂNG KÝ KHOÁ ĐÀO TẠO – DANH SÁCH HỌC VIÊN (BÁO CÁO 1)</h3>
   <p style="margin:0 0 12px;text-align:center">Kính gửi: Sở Xây dựng</p>
   <p style="margin:0 0 8px">Hạng đào tạo: <b>${text(data.course?.license_class)}</b> · Khoá: <b>${text(data.course?.name || data.course_code)}</b> · Khai giảng: ${text(fmtDate(data.course?.start_date))} · Bế giảng: ${text(fmtDate(data.course?.end_date))} · Số học viên: ${students.length}</p>
@@ -45,8 +43,8 @@ export function report1DocumentHtml(data: Report1Preview, { full }: { full: bool
       index + 1,
       s.full_name,
       s.birth_year,
-      full ? s.cccd_number : maskStudentIdentity(s.cccd_number),
-      full ? s.address : '●●●',
+      s.cccd_number,
+      s.address,
       s.health_check_date ? fmtDate(s.health_check_date) : 'Thiếu',
       s.existing_license_class,
       s.missing?.length ? `Thiếu: ${missingLabels(s.missing)}` : '',
@@ -66,6 +64,6 @@ export function report1DocumentHtml(data: Report1Preview, { full }: { full: bool
     ]),
     'Chưa phân công giáo viên.',
   )}
-  <div style="margin:24px 0 72px auto;width:240px;text-align:center"><b>GIÁM ĐỐC</b><br><i>(Ký tên, đóng dấu)</i></div>
+  <table style="width:100%;margin-top:24px"><tr><td style="width:60%"></td><td style="width:40%;text-align:center"><b>GIÁM ĐỐC</b><br><i>(Ký tên, đóng dấu)</i></td></tr></table>
 </div>`;
 }

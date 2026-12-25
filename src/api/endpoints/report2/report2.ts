@@ -44,6 +44,7 @@ import type {
   PreconditionRequiredResponse,
   PrintCertificate200,
   PrintCertificateBody,
+  Report2ExportDataBody,
   Report2PreviewResponse,
   SubmitReport2Body,
   ValidationErrorResponse
@@ -58,8 +59,9 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 /**
  * Học viên đã đạt tốt nghiệp (PASS trong kỳ GRADUATION) chưa
-`report2_sent` → eligible; kèm danh sách hồ sơ thiếu và trạng
-thái đã gửi. Chỉ đọc. Perm: `report:read`. _Đã triển khai._
+`report2_sent` → eligible. Chỉ người có enrollment:write hoặc
+report:approve nhận entries; người khác nhận mảng rỗng cùng số đếm.
+Perm: `report:read`.
 
  * @summary Preview Báo cáo 2 của khóa
  */
@@ -153,6 +155,72 @@ export function usePreviewReport2<TData = Awaited<ReturnType<typeof previewRepor
 
 
 /**
+ * Ghi nhật ký REPORT2_EXPORT trước khi trả dữ liệu; nhật ký không chứa dữ liệu cá nhân.
+ * @summary Lấy dữ liệu đầy đủ Báo cáo 2 để tải Word
+ */
+export const report2ExportData = (
+    id: string,
+    report2ExportDataBody: Report2ExportDataBody,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<Report2PreviewResponse>(
+      {url: `/api/v1/courses/${id}/report2/export-data`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: report2ExportDataBody, signal
+    },
+      options);
+    }
+  
+
+
+export const getReport2ExportDataMutationOptions = <TError = ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof report2ExportData>>, TError,{id: string;data: Report2ExportDataBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof report2ExportData>>, TError,{id: string;data: Report2ExportDataBody}, TContext> => {
+
+const mutationKey = ['report2ExportData'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof report2ExportData>>, {id: string;data: Report2ExportDataBody}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  report2ExportData(id,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type Report2ExportDataMutationResult = NonNullable<Awaited<ReturnType<typeof report2ExportData>>>
+    export type Report2ExportDataMutationBody = Report2ExportDataBody
+    export type Report2ExportDataMutationError = ForbiddenResponse | NotFoundResponse
+
+    /**
+ * @summary Lấy dữ liệu đầy đủ Báo cáo 2 để tải Word
+ */
+export const useReport2ExportData = <TError = ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof report2ExportData>>, TError,{id: string;data: Report2ExportDataBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof report2ExportData>>,
+        TError,
+        {id: string;data: Report2ExportDataBody},
+        TContext
+      > => {
+
+      const mutationOptions = getReport2ExportDataMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
  * Đặt `report2_sent=true` cho các enrollment được chọn trong
 1 tx (`enrollment_ids` rỗng/không gửi body = "Chọn cả khoá" —
 toàn bộ eligible). Danh sách chọn được re-check trong tx: id

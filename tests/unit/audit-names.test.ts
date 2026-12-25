@@ -33,10 +33,11 @@ const ACTIONS = `
   RBAC_COPY_OVERRIDES RBAC_GRANT_PERMISSION RBAC_RESTORE_DEFAULTS RBAC_REVOKE_PERMISSION
   RBAC_ROLE_ACTIVATE RBAC_ROLE_CLONE RBAC_ROLE_CREATE RBAC_ROLE_DEACTIVATE RBAC_ROLE_UPDATE
   RBAC_ROLE_UPDATE_BASELINE RBAC_USER_RESET_OVERRIDES RBAC_USER_UPDATE_OVERRIDES
-  REFRESH_REUSE_REVOKED REFRESH_ROTATE REPORT1_APPROVE REPORT1_EXPORT REPORT1_FILE
+  REFRESH_REUSE_REVOKED REFRESH_ROTATE REPORT1_APPROVE REPORT1_EXPORT REPORT2_EXPORT REPORT1_FILE
   REPORT1_SUBMIT REPORT2_SUBMIT RULE_VERSION_CREATE RULE_VERSION_DELETE RULE_VERSION_UPDATE
   SATISFACTION_SET SCHEDULE_CREATE SCHEDULE_DELETE SCHEDULE_PARTICIPANT_ADD
   SCHEDULE_PARTICIPANT_REMOVE SCHEDULE_PARTICIPANT_RESULT SCHEDULE_PLAN_CONFIRM
+  SCHEDULE_PLAN_CREATE SCHEDULE_PLAN_DELETE
   SCHEDULE_UPDATE SETTING_LOGO_UPLOAD SETTING_UPDATE STUDENT_CREATE STUDENT_DELETE
   STUDENT_IDENTITY_VIEW STUDENT_RESTORE STUDENT_UPDATE SUBMISSION_CANCEL SUBMISSION_CREATE
   SUBMISSION_PAYMENT SUBMISSION_PROOF SUBMISSION_REFUND TRAINING_CLASS_UPSERT USER_CREATE
@@ -54,7 +55,7 @@ const TABLES = `
   documents online_admissions training_classes admission_campuses campus_training_classes
   rule_versions vehicle_odometer_logs vehicle_maintenance_records role_permission_overrides
   rbac_state org_units org_unit_members resolutions governance_tasks user_permission_overrides
-  custom_roles org_unit org_unit_member resolution governance_task governance import audit_logs
+  custom_roles org_unit org_unit_member resolution governance_task governance import audit_logs schedule_plans
 `.trim().split(/\s+/);
 
 const COLUMNS = `
@@ -83,7 +84,8 @@ const COLUMNS = `
   work_content cost invoice_id km recorded_at source previous_km plate_number ownership_type
   permit_no permit_expires_at inspection_expires_at insurance_expires_at rental_expires_at dat_imei
   dat_status inspection_step current_km km_updated_at maintenance_interval_km maintenance_warn_km
-  last_service_km last_service_at deleted_at
+  last_service_km last_service_at deleted_at plan_id auto_vehicle_id days_per_student
+  cabin_count shifts
 `.trim().split(/\s+/);
 
 describe('nhãn tiếng Việt của nhật ký', () => {

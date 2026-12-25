@@ -14,4 +14,7 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
  * OpenAPI spec version: 1.0.0
  */
 
+/**
+ * location, content; buổi cabin có machine_no, shift.
+ */
 export type ScheduleMeta = { [key: string]: unknown };

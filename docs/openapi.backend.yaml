@@ -588,6 +588,7 @@ paths:
               - ekyc.roadmap
               - org.model
               - vehicle.maintenance
+              - calendar.holidays
               - legal.faq
       responses:
         '200':
@@ -640,6 +641,7 @@ paths:
               - ekyc.roadmap
               - org.model
               - vehicle.maintenance
+              - calendar.holidays
               - legal.faq
       requestBody:
         required: true
@@ -827,7 +829,7 @@ paths:
           required: true
           schema:
             type: string
-            enum: [students, enrollments, instructors, vehicles, courses, investors, exam_sessions, financial_transactions]
+            enum: [students, enrollments, instructors, vehicles, courses, investors, exam_sessions, financial_transactions, settings, org_units, org_unit_members, resolutions, governance_tasks, rule_versions]
         - name: entity_id
           in: path
           required: true
@@ -2720,13 +2722,13 @@ paths:
     get:
       tags: [report1]
       operationId: exportReport1
-      x-permissions: [report:read]
-      x-permission-mode: any
+      x-permissions: [report:read, report:download]
+      x-permission-mode: all
       x-scope: linked-entity
       summary: Xuất CSV dữ liệu Báo cáo 1 để lập hồ sơ gửi Sở
       description: |
-        Danh sách gồm số căn cước đầy đủ. Cần report:read, course:read và ít nhất một trong
-        enrollment:write, report:approve, data:export cùng phạm vi khóa hợp lệ.
+        Danh sách gồm đầy đủ dữ liệu hồ sơ để tải xuống. Cần đồng thời
+        report:read và report:download, ngoài phạm vi tài khoản scoped hoặc tổng hợp.
         Ghi nhật ký REPORT1_EXPORT trước khi trả dữ liệu. Dữ liệu chuẩn bị cho
         mẫu 01/02/03 của Sở.
       parameters:
@@ -2750,11 +2752,11 @@ paths:
     post:
       tags: [report1]
       operationId: report1ExportData
-      x-permissions: [report:read]
-      x-permission-mode: any
+      x-permissions: [report:read, report:download]
+      x-permission-mode: all
       x-scope: linked-entity
-      summary: Lấy dữ liệu Báo cáo 1 để sao chép hoặc in
-      description: Cùng điều kiện quyền và nhật ký với bản xuất CSV. Số căn cước đầy đủ chỉ xuất hiện trong bản xuất.
+      summary: Lấy dữ liệu đầy đủ Báo cáo 1 để tải Word
+      description: Cần đồng thời report:read và report:download. Ghi nhật ký REPORT1_EXPORT trước khi trả dữ liệu; nhật ký không chứa dữ liệu cá nhân.
       parameters:
         - $ref: '#/components/parameters/IdParam'
       requestBody:
@@ -2765,14 +2767,14 @@ paths:
               type: object
               required: [format]
               properties:
-                format: { type: string, enum: [clipboard, print] }
+                format: { type: string, enum: [word] }
       responses:
         '200':
-          description: Dữ liệu Báo cáo 1 phục vụ sao chép hoặc in.
+          description: Dữ liệu đầy đủ Báo cáo 1 để tải Word.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Report1PreviewResponse'
+                $ref: '#/components/schemas/Report1ExportResponse'
         '403': { $ref: '#/components/responses/Forbidden' }
 
   /api/v1/courses/{id}/training-plan/generate:
@@ -4264,13 +4266,14 @@ paths:
     post:
       tags: [schedules]
       operationId: createSchedule
-      x-permissions: [schedule:manage]
+      x-permissions: [schedule:manage, schedule:edit]
       x-permission-mode: any
-      summary: Tạo lịch (conflict-checked, concurrent-safe)
+      summary: Thêm buổi học, có thể lặp hằng tuần
       description: >-
-        Hard rule duy nhất: cùng instructor/vehicle/enrollment không
-        thể ở 2 nơi một lúc (overlap → 409). Advisory lock serialize
-        bookings đồng thời. KHÔNG suy diễn sức chứa Cabin/sân tập.
+        Báo trùng (409 kèm `conflicts`) khi một giáo viên hoặc một xe có
+        hai buổi giao giờ; `force` = vẫn lưu khi trùng. `repeat_weeks` lưu
+        từng tuần thành một buổi, trùng một tuần thì không lưu tuần nào.
+        Trả về buổi đầu tiên.
       requestBody:
         required: true
         content:
@@ -4340,65 +4343,90 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
-  /api/v1/courses/{id}/cabin-plan/preview:
-    post:
+  /api/v1/schedules/options:
+    get:
       tags: [schedules]
-      operationId: previewCabinPlan
+      operationId: getScheduleOptions
+      x-permissions: [schedule:read]
+      x-permission-mode: any
+      summary: Khoá, giáo viên, xe cho bộ lọc và form lịch
+      description: >-
+        Chỉ có tên, biển số và mốc kế hoạch khoá. Tài khoản nhà đầu tư,
+        giáo viên, học viên không dùng được.
+      responses:
+        '200':
+          description: Danh mục rút gọn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduleOptionsResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/schedule-plans:
+    get:
+      tags: [schedules]
+      operationId: listSchedulePlans
       x-permissions: [schedule:manage]
       x-permission-mode: any
       x-scope: linked-entity
-      summary: Sinh nháp lịch Cabin (không ghi DB)
-      description: |
-        BC-03 §11. Eligibility: enrollment step 3–4, đủ định mức LT,
-        còn thiếu giờ cabin vs program_snapshot; gom theo giáo viên
-        đầu mối (hoặc `instructor_id` override cho HV chưa phân
-        công). Tham số vận hành (thời lượng ca, sức chứa, số ca/ngày,
-        khung giờ) do caller truyền — giá trị chính thức chờ G2.
-        Quy ước: 1 HV tối đa 1 slot/ngày, liên tiếp các ngày.
-        `excluded[]` giải thích từng HV bị loại; `conflicts[]` trên
-        mỗi entry là cảnh báo mềm so với lịch đã có. Perm:
-        `schedule:manage`.
-      parameters:
-        - $ref: '#/components/parameters/IdParam'
+      summary: Các đợt lịch cabin và lịch chạy DAT
+      responses:
+        '200':
+          description: Đợt lịch kèm học viên theo thứ tự xếp.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchedulePlanListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/schedule-plans/cabin:
+    post:
+      tags: [schedules]
+      operationId: createCabinPlan
+      x-permissions: [schedule:manage]
+      x-permission-mode: any
+      summary: Lập lịch học cabin
+      description: >-
+        Xếp học viên của các khoá đã chọn, đã đủ giờ lý thuyết, chưa đủ cabin
+        và chưa có trong lịch cabin khác; cùng đầu mối học liền nhau, mỗi
+        người một ca.
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PlanParams'
+              $ref: '#/components/schemas/CabinPlanRequest'
       responses:
-        '200':
-          description: Draft kế hoạch.
+        '201':
+          description: Đợt lịch vừa lập.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PlanDraftResponse'
+                $ref: '#/components/schemas/SchedulePlanResponse'
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
 
-  /api/v1/courses/{id}/dat-plan/preview:
+  /api/v1/schedule-plans/dat:
     post:
       tags: [schedules]
-      operationId: previewDatPlan
+      operationId: createDatPlan
       x-permissions: [schedule:manage]
       x-permission-mode: any
-      x-scope: linked-entity
-      summary: Sinh nháp lịch DAT (không ghi DB)
-      description: |
-        BC-03 §12. Xe đủ điều kiện: ACTIVE + dat_status ACTIVE + đúng
-        hạng khóa + GP còn hạn (auto-pick, hoặc `vehicle_ids` chọn
-        sẵn). HV: step 3–4 chưa đủ `dat_km` vs snapshot; lọc theo
-        NĐT (`investor_id`) hoặc danh sách `enrollment_ids`.
-        `days_per_student` ngày/HV, 1 HV/xe/slot. Lịch dự kiến
-        KHÔNG tự cộng tiến độ. Perm: `schedule:manage`.
-      parameters:
-        - $ref: '#/components/parameters/IdParam'
+      summary: Lập lịch chạy DAT
+      description: >-
+        Xếp học viên đúng hạng, đã đủ giờ lý thuyết, chưa đủ DAT và chưa có
+        trong lịch DAT khác; chạy lần lượt trên một xe, mỗi người n ngày
+        liền nhau.
       requestBody:
         required: true
         content:
@@ -4406,65 +4434,40 @@ paths:
             schema:
               $ref: '#/components/schemas/DatPlanRequest'
       responses:
-        '200':
-          description: Draft kế hoạch.
+        '201':
+          description: Đợt lịch vừa lập.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PlanDraftResponse'
-        '400':
-          description: Tham số sai / không có xe đủ điều kiện.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-
-  /api/v1/courses/{id}/plan-confirm:
-    post:
-      tags: [schedules]
-      operationId: confirmPlan
-      x-permissions: [schedule:manage]
-      x-permission-mode: any
-      x-scope: linked-entity
-      summary: Confirm kế hoạch → tạo lịch + participants (1 tx)
-      description: |
-        Draft (có thể đã chỉnh) được re-check dưới advisory locks:
-        instructor + vehicle + từng enrollment — race booking giữa
-        preview và confirm → 409 kèm `conflicts`. Enrollment khóa
-        khác → 409. Perm: `schedule:manage`. _BC-03 §11–§12._
-      parameters:
-        - $ref: '#/components/parameters/IdParam'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ConfirmPlanRequest'
-      responses:
-        '200':
-          description: Kế hoạch đã áp dụng.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PlanDraftResponse'
+                $ref: '#/components/schemas/SchedulePlanResponse'
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+
+  /api/v1/schedule-plans/{id}:
+    delete:
+      tags: [schedules]
+      operationId: deleteSchedulePlan
+      x-permissions: [schedule:manage]
+      x-permission-mode: any
+      x-scope: linked-entity
+      summary: Xoá cả đợt lịch cabin hoặc DAT
+      parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
+        - $ref: '#/components/parameters/IdParam'
+      responses:
+        '204':
+          description: Đã xoá.
+        '404':
+          $ref: '#/components/responses/NotFound'
         '409':
-          description: Xung đột với lịch hiện có.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
+          $ref: '#/components/responses/VersionConflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
 
   /api/v1/schedules/{id}:
     get:
@@ -4522,10 +4525,10 @@ paths:
     delete:
       tags: [schedules]
       operationId: deleteSchedule
-      x-permissions: [schedule:manage]
+      x-permissions: [schedule:manage, schedule:edit]
       x-permission-mode: any
       x-scope: linked-entity
-      summary: Xóa mềm lịch (cascade participants)
+      summary: Xoá buổi học
       parameters:
         - $ref: '#/components/parameters/IfMatchParam'
         - $ref: '#/components/parameters/ChangeReasonParam'
@@ -4673,6 +4676,13 @@ paths:
           description: |
             Lọc cảnh báo của một học viên — phục vụ thẻ cảnh báo
             trong hồ sơ (ORM-054/[D] §11.3).
+          schema:
+            type: string
+            format: uuid
+        - name: investor_id
+          in: query
+          description: Chỉ lấy cảnh báo học viên của một nhà đầu tư. Bỏ qua
+            với tài khoản đã gắn phạm vi riêng.
           schema:
             type: string
             format: uuid
@@ -5035,7 +5045,8 @@ paths:
       summary: Xuất CSV nội bộ danh sách học viên/thí sinh của kỳ
       description: |
         CSV trao đổi nội bộ (không phải biểu mẫu chính thức). Perm:
-        `exam:read`. _Đã triển khai (BC-05.1)._
+        `exam:read`. Không gồm căn cước và không phải danh sách gửi CSGT.
+        _Đã triển khai (BC-05.1)._
       parameters:
         - $ref: '#/components/parameters/IdParam'
       responses:
@@ -5053,11 +5064,11 @@ paths:
     post:
       tags: [examination]
       operationId: exportExamFilingCandidates
-      x-permissions: [exam:manage]
-      x-permission-mode: any
+      x-permissions: [exam:read, report:download]
+      x-permission-mode: all
       x-scope: linked-entity
       summary: Xuất danh sách đăng ký dự sát hạch
-      description: Cần exam:read, exam:manage và phạm vi kỳ thi hợp lệ. Ghi nhật ký EXAM_FILING_EXPORT trước khi trả số căn cước đầy đủ.
+      description: Cần exam:read và report:download, cùng phạm vi kỳ thi hợp lệ. Ghi nhật ký EXAM_FILING_EXPORT trước khi trả số căn cước đầy đủ.
       parameters:
         - $ref: '#/components/parameters/IfMatchParam'
         - $ref: '#/components/parameters/ChangeReasonParam'
@@ -5070,7 +5081,7 @@ paths:
               type: object
               required: [format]
               properties:
-                format: { type: string, enum: [clipboard, csv, print] }
+                format: { type: string, enum: [csv] }
       responses:
         '409':
           $ref: '#/components/responses/VersionConflict'
@@ -5612,8 +5623,9 @@ paths:
       summary: Preview Báo cáo 2 của khóa
       description: |
         Học viên đã đạt tốt nghiệp (PASS trong kỳ GRADUATION) chưa
-        `report2_sent` → eligible; kèm danh sách hồ sơ thiếu và trạng
-        thái đã gửi. Chỉ đọc. Perm: `report:read`. _Đã triển khai._
+        `report2_sent` → eligible. Chỉ người có enrollment:write hoặc
+        report:approve nhận entries; người khác nhận mảng rỗng cùng số đếm.
+        Perm: `report:read`.
       parameters:
         - $ref: '#/components/parameters/IdParam'
       responses:
@@ -5627,6 +5639,36 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+
+  /api/v1/courses/{id}/report2/export-data:
+    post:
+      tags: [report2]
+      operationId: report2ExportData
+      x-permissions: [report:read, report:download]
+      x-permission-mode: all
+      x-scope: linked-entity
+      summary: Lấy dữ liệu đầy đủ Báo cáo 2 để tải Word
+      description: Ghi nhật ký REPORT2_EXPORT trước khi trả dữ liệu; nhật ký không chứa dữ liệu cá nhân.
+      parameters:
+        - $ref: '#/components/parameters/IdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [format]
+              properties:
+                format: { type: string, enum: [word] }
+      responses:
+        '200':
+          description: Dữ liệu đầy đủ Báo cáo 2.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report2PreviewResponse'
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
 
   /api/v1/courses/{id}/report2/submit:
     post:
@@ -6609,8 +6651,8 @@ paths:
       x-scope: linked-entity
       summary: Giáo viên đăng ký giờ tập sân (ngày + ca + giờ + HV)
       description: |-
-        Đơn giá từ exam.config.fee_codes.yard → fees.schedule —
-        thiếu → 409 CONFIGURATION_REQUIRED. Conflict HV/GV trùng giờ
+        Đơn giá từ exam.config.fee_codes.yard nếu mã có trong fees.schedule,
+        nếu không dùng fees.schedule[YARD_HOUR]. Thiếu cả hai → 409 CONFIGURATION_REQUIRED. Conflict HV/GV trùng giờ
         → 409 kèm conflicts[]. Đăng ký ≠ đã thanh toán.
       requestBody:
         required: true
@@ -7456,6 +7498,35 @@ paths:
                   - $ref: '#/components/schemas/StudentDashboardResponse'
                   - $ref: '#/components/schemas/OwnerDashboardResponse'
 
+  /api/v1/dashboard/investors/{id}:
+    get:
+      tags: [dashboard]
+      operationId: dashboardInvestor
+      x-permissions: [investor:read, finance:read]
+      x-permission-mode: all
+      x-scope: linked-entity
+      summary: Số liệu trang Nhóm của tôi của một nhà đầu tư
+      description: Nhà đầu tư chỉ xem được nhóm của mình; nhân viên trung
+        tâm có đủ quyền thì chọn nhóm bất kỳ.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Số liệu của nhóm.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestorDashboardResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   # ---------------- BC-06: Documents ----------------
   /api/v1/documents:
     get:
@@ -7821,13 +7892,13 @@ paths:
                   format: email
                 address:
                   type: string
-                  example: Số 15 Quốc lộ 1A, Phường Long An, Tây Ninh
+                  example: Số 15 đường Mẫu, Phường Mẫu, tỉnh Mẫu
                 health_check_date:
                   type: string
                   format: date
                 campus_code:
                   type: string
-                  description: Mã cơ sở ghi danh (`TA` Phường Long An, `BL` Cơ sở Bến Lức; hỗ trợ bí danh `campus`).
+                  description: Mã cơ sở ghi danh trong danh mục cơ sở của trung tâm (hỗ trợ bí danh `campus`).
                   example: TA
                 training_class_code:
                   type: string
@@ -10930,7 +11001,7 @@ paths:
                         type: array
                         items:
                           type: object
-                          required: [title, assigner_user_id, assignee_user_id, assigned_date, status, overdue, created_at, updated_at, id]
+                          required: [title, assigner_user_id, assigned_date, status, overdue, can_complete, created_at, updated_at, id]
                           properties:
                             title:
                               type: string
@@ -10943,6 +11014,7 @@ paths:
                             assignee_user_id:
                               type: string
                               format: uuid
+                              nullable: true
                             org_unit_id:
                               type: string
                               format: uuid
@@ -10979,6 +11051,8 @@ paths:
                             resolution_number:
                               type: string
                             overdue:
+                              type: boolean
+                            can_complete:
                               type: boolean
                             created_at:
                               type: string
@@ -11065,12 +11139,12 @@ paths:
                   data:
                     type: object
                     nullable: true
-                    required: [spending_pending, report1_to_sign, report1_due_soon, upcoming_exam, upcoming_exam_unpaid, courses_open, slots_remaining, vehicles_permit_expired, dat_attention, urgent_alerts]
+                    required: [spending_pending, report1_to_sign, report1_due_soon, upcoming_exam, upcoming_exam_unpaid, courses_open, slots_remaining, vehicles_permit_expired, dat_attention, urgent_alerts, vehicles_permit_expiring, report1_to_sign_courses, report1_due_courses, open_tasks_by_unit, instructors_off_with_students]
                     properties:
                       spending_pending:
                         type: object
                         nullable: true
-                        required: [count, amount]
+                        required: [count, amount, needs_principal]
                         properties:
                           count:
                             type: integer
@@ -11078,6 +11152,10 @@ paths:
                           amount:
                             type: integer
                             format: int64
+                          needs_principal:
+                            type: integer
+                            format: int64
+                            nullable: true
                       report1_to_sign:
                         type: integer
                         format: int64
@@ -11126,6 +11204,74 @@ paths:
                         type: integer
                         format: int64
                         nullable: true
+                      vehicles_permit_expiring:
+                        type: integer
+                        format: int64
+                        nullable: true
+                      report1_to_sign_courses:
+                        type: array
+                        nullable: true
+                        items:
+                          type: object
+                          required: [course_id, code, name, start_date]
+                          properties:
+                            course_id:
+                              type: string
+                              format: uuid
+                            code:
+                              type: string
+                            name:
+                              type: string
+                            start_date:
+                              type: string
+                              format: date
+                              nullable: true
+                      report1_due_courses:
+                        type: array
+                        nullable: true
+                        items:
+                          type: object
+                          required: [course_id, code, name, start_date]
+                          properties:
+                            course_id:
+                              type: string
+                              format: uuid
+                            code:
+                              type: string
+                            name:
+                              type: string
+                            start_date:
+                              type: string
+                              format: date
+                              nullable: true
+                      open_tasks_by_unit:
+                        type: array
+                        nullable: true
+                        items:
+                          type: object
+                          required: [org_unit_id, count]
+                          properties:
+                            org_unit_id:
+                              type: string
+                              format: uuid
+                            count:
+                              type: integer
+                              format: int64
+                      instructors_off_with_students:
+                        type: array
+                        nullable: true
+                        items:
+                          type: object
+                          required: [instructor_id, full_name, students]
+                          properties:
+                            instructor_id:
+                              type: string
+                              format: uuid
+                            full_name:
+                              type: string
+                            students:
+                              type: integer
+                              format: int64
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -11314,7 +11460,7 @@ paths:
                     type: array
                     items:
                       type: object
-                      required: [code, name, kind, display_order, is_active, member_count, created_at, updated_at, id]
+                      required: [code, name, kind, display_order, is_active, member_count, created_at, updated_at, id, version]
                       properties:
                         code:
                           type: string
@@ -11348,7 +11494,7 @@ paths:
                           type: array
                           items:
                             type: object
-                            required: [org_unit_id, user_id, raci, is_active, created_at, updated_at, id]
+                            required: [org_unit_id, user_id, raci, is_active, created_at, updated_at, id, version]
                             properties:
                               org_unit_id:
                                 type: string
@@ -11384,6 +11530,9 @@ paths:
                                 type: string
                                 format: uuid
                                 nullable: true
+                              version:
+                                type: integer
+                                format: int64
                               id:
                                 type: string
                                 format: uuid
@@ -11401,6 +11550,9 @@ paths:
                           type: string
                           format: uuid
                           nullable: true
+                        version:
+                          type: integer
+                          format: int64
                         id:
                           type: string
                           format: uuid
@@ -11457,7 +11609,7 @@ paths:
                   data:
                     type: object
                     nullable: true
-                    required: [code, name, kind, display_order, is_active, member_count, created_at, updated_at, id]
+                    required: [code, name, kind, display_order, is_active, member_count, created_at, updated_at, id, version]
                     properties:
                       code:
                         type: string
@@ -11491,7 +11643,7 @@ paths:
                         type: array
                         items:
                           type: object
-                          required: [org_unit_id, user_id, raci, is_active, created_at, updated_at, id]
+                          required: [org_unit_id, user_id, raci, is_active, created_at, updated_at, id, version]
                           properties:
                             org_unit_id:
                               type: string
@@ -11527,6 +11679,9 @@ paths:
                               type: string
                               format: uuid
                               nullable: true
+                            version:
+                              type: integer
+                              format: int64
                             id:
                               type: string
                               format: uuid
@@ -11544,6 +11699,9 @@ paths:
                         type: string
                         format: uuid
                         nullable: true
+                      version:
+                        type: integer
+                        format: int64
                       id:
                         type: string
                         format: uuid
@@ -11572,7 +11730,7 @@ paths:
                   data:
                     type: object
                     nullable: true
-                    required: [code, name, kind, display_order, is_active, member_count, created_at, updated_at, id]
+                    required: [code, name, kind, display_order, is_active, member_count, created_at, updated_at, id, version]
                     properties:
                       code:
                         type: string
@@ -11606,7 +11764,7 @@ paths:
                         type: array
                         items:
                           type: object
-                          required: [org_unit_id, user_id, raci, is_active, created_at, updated_at, id]
+                          required: [org_unit_id, user_id, raci, is_active, created_at, updated_at, id, version]
                           properties:
                             org_unit_id:
                               type: string
@@ -11642,6 +11800,9 @@ paths:
                               type: string
                               format: uuid
                               nullable: true
+                            version:
+                              type: integer
+                              format: int64
                             id:
                               type: string
                               format: uuid
@@ -11659,6 +11820,9 @@ paths:
                         type: string
                         format: uuid
                         nullable: true
+                      version:
+                        type: integer
+                        format: int64
                       id:
                         type: string
                         format: uuid
@@ -11724,7 +11888,7 @@ paths:
                   data:
                     type: object
                     nullable: true
-                    required: [code, name, kind, display_order, is_active, member_count, created_at, updated_at, id]
+                    required: [code, name, kind, display_order, is_active, member_count, created_at, updated_at, id, version]
                     properties:
                       code:
                         type: string
@@ -11758,7 +11922,7 @@ paths:
                         type: array
                         items:
                           type: object
-                          required: [org_unit_id, user_id, raci, is_active, created_at, updated_at, id]
+                          required: [org_unit_id, user_id, raci, is_active, created_at, updated_at, id, version]
                           properties:
                             org_unit_id:
                               type: string
@@ -11794,6 +11958,9 @@ paths:
                               type: string
                               format: uuid
                               nullable: true
+                            version:
+                              type: integer
+                              format: int64
                             id:
                               type: string
                               format: uuid
@@ -11811,6 +11978,9 @@ paths:
                         type: string
                         format: uuid
                         nullable: true
+                      version:
+                        type: integer
+                        format: int64
                       id:
                         type: string
                         format: uuid
@@ -11889,7 +12059,7 @@ paths:
                   data:
                     type: object
                     nullable: true
-                    required: [org_unit_id, user_id, raci, is_active, created_at, updated_at, id]
+                    required: [org_unit_id, user_id, raci, is_active, created_at, updated_at, id, version]
                     properties:
                       org_unit_id:
                         type: string
@@ -11925,6 +12095,9 @@ paths:
                         type: string
                         format: uuid
                         nullable: true
+                      version:
+                        type: integer
+                        format: int64
                       id:
                         type: string
                         format: uuid
@@ -11984,7 +12157,7 @@ paths:
                   data:
                     type: object
                     nullable: true
-                    required: [org_unit_id, user_id, raci, is_active, created_at, updated_at, id]
+                    required: [org_unit_id, user_id, raci, is_active, created_at, updated_at, id, version]
                     properties:
                       org_unit_id:
                         type: string
@@ -12020,6 +12193,9 @@ paths:
                         type: string
                         format: uuid
                         nullable: true
+                      version:
+                        type: integer
+                        format: int64
                       id:
                         type: string
                         format: uuid
@@ -15337,7 +15513,7 @@ paths:
                     type: array
                     items:
                       type: object
-                      required: [number, issued_date, title, status, overdue, created_at, updated_at, id]
+                      required: [number, issued_date, title, status, overdue, version, created_at, updated_at, id]
                       properties:
                         number:
                           type: string
@@ -15376,6 +15552,9 @@ paths:
                           type: string
                         overdue:
                           type: boolean
+                        version:
+                          type: integer
+                          format: int64
                         created_at:
                           type: string
                           format: date-time
@@ -15412,7 +15591,7 @@ paths:
           application/json:
             schema:
               type: object
-              required: [number, issued_date, title]
+              required: [number, issued_date]
               properties:
                 number:
                   type: string
@@ -15438,6 +15617,11 @@ paths:
                   type: string
                   format: date
                   nullable: true
+                status:
+                  type: string
+                result:
+                  type: string
+                  nullable: true
       responses:
         '201':
           description: Thành công.
@@ -15449,7 +15633,7 @@ paths:
                   data:
                     type: object
                     nullable: true
-                    required: [number, issued_date, title, status, overdue, created_at, updated_at, id]
+                    required: [number, issued_date, title, status, overdue, version, created_at, updated_at, id]
                     properties:
                       number:
                         type: string
@@ -15488,6 +15672,9 @@ paths:
                         type: string
                       overdue:
                         type: boolean
+                      version:
+                        type: integer
+                        format: int64
                       created_at:
                         type: string
                         format: date-time
@@ -15645,6 +15832,15 @@ paths:
             schema:
               type: object
               properties:
+                number:
+                  type: string
+                  maxLength: 50
+                issued_date:
+                  type: string
+                  format: date
+                result:
+                  type: string
+                  nullable: true
                 title:
                   type: string
                   nullable: true
@@ -15898,7 +16094,7 @@ paths:
                     type: array
                     items:
                       type: object
-                      required: [title, assigner_user_id, assignee_user_id, assigned_date, status, overdue, created_at, updated_at, id]
+                      required: [title, assigner_user_id, assigned_date, status, overdue, can_complete, version, created_at, updated_at, id]
                       properties:
                         title:
                           type: string
@@ -15911,6 +16107,7 @@ paths:
                         assignee_user_id:
                           type: string
                           format: uuid
+                          nullable: true
                         org_unit_id:
                           type: string
                           format: uuid
@@ -15948,6 +16145,11 @@ paths:
                           type: string
                         overdue:
                           type: boolean
+                        can_complete:
+                          type: boolean
+                        version:
+                          type: integer
+                          format: int64
                         created_at:
                           type: string
                           format: date-time
@@ -15984,7 +16186,6 @@ paths:
           application/json:
             schema:
               type: object
-              required: [title, assignee_user_id]
               properties:
                 title:
                   type: string
@@ -15995,6 +16196,7 @@ paths:
                 assignee_user_id:
                   type: string
                   format: uuid
+                  nullable: true
                 org_unit_id:
                   type: string
                   format: uuid
@@ -16018,7 +16220,7 @@ paths:
                   data:
                     type: object
                     nullable: true
-                    required: [title, assigner_user_id, assignee_user_id, assigned_date, status, overdue, created_at, updated_at, id]
+                    required: [title, assigner_user_id, assigned_date, status, overdue, can_complete, version, created_at, updated_at, id]
                     properties:
                       title:
                         type: string
@@ -16031,6 +16233,7 @@ paths:
                       assignee_user_id:
                         type: string
                         format: uuid
+                        nullable: true
                       org_unit_id:
                         type: string
                         format: uuid
@@ -16068,6 +16271,11 @@ paths:
                         type: string
                       overdue:
                         type: boolean
+                      can_complete:
+                        type: boolean
+                      version:
+                        type: integer
+                        format: int64
                       created_at:
                         type: string
                         format: date-time
@@ -16110,7 +16318,7 @@ paths:
                   data:
                     type: object
                     nullable: true
-                    required: [title, assigner_user_id, assignee_user_id, assigned_date, status, overdue, created_at, updated_at, id]
+                    required: [title, assigner_user_id, assigned_date, status, overdue, can_complete, created_at, updated_at, id]
                     properties:
                       title:
                         type: string
@@ -16123,6 +16331,7 @@ paths:
                       assignee_user_id:
                         type: string
                         format: uuid
+                        nullable: true
                       org_unit_id:
                         type: string
                         format: uuid
@@ -16159,6 +16368,8 @@ paths:
                       resolution_number:
                         type: string
                       overdue:
+                        type: boolean
+                      can_complete:
                         type: boolean
                       created_at:
                         type: string
@@ -16235,7 +16446,7 @@ paths:
                   data:
                     type: object
                     nullable: true
-                    required: [title, assigner_user_id, assignee_user_id, assigned_date, status, overdue, created_at, updated_at, id]
+                    required: [title, assigner_user_id, assigned_date, status, overdue, can_complete, created_at, updated_at, id]
                     properties:
                       title:
                         type: string
@@ -16248,6 +16459,7 @@ paths:
                       assignee_user_id:
                         type: string
                         format: uuid
+                        nullable: true
                       org_unit_id:
                         type: string
                         format: uuid
@@ -16284,6 +16496,8 @@ paths:
                       resolution_number:
                         type: string
                       overdue:
+                        type: boolean
+                      can_complete:
                         type: boolean
                       created_at:
                         type: string
@@ -16325,7 +16539,6 @@ paths:
           application/json:
             schema:
               type: object
-              required: [result]
               properties:
                 result:
                   type: string
@@ -16344,7 +16557,7 @@ paths:
                   data:
                     type: object
                     nullable: true
-                    required: [title, assigner_user_id, assignee_user_id, assigned_date, status, overdue, created_at, updated_at, id]
+                    required: [title, assigner_user_id, assigned_date, status, overdue, can_complete, created_at, updated_at, id]
                     properties:
                       title:
                         type: string
@@ -16357,6 +16570,7 @@ paths:
                       assignee_user_id:
                         type: string
                         format: uuid
+                        nullable: true
                       org_unit_id:
                         type: string
                         format: uuid
@@ -16393,6 +16607,8 @@ paths:
                       resolution_number:
                         type: string
                       overdue:
+                        type: boolean
+                      can_complete:
                         type: boolean
                       created_at:
                         type: string
@@ -16455,7 +16671,7 @@ paths:
                   data:
                     type: object
                     nullable: true
-                    required: [title, assigner_user_id, assignee_user_id, assigned_date, status, overdue, created_at, updated_at, id]
+                    required: [title, assigner_user_id, assigned_date, status, overdue, can_complete, created_at, updated_at, id]
                     properties:
                       title:
                         type: string
@@ -16468,6 +16684,7 @@ paths:
                       assignee_user_id:
                         type: string
                         format: uuid
+                        nullable: true
                       org_unit_id:
                         type: string
                         format: uuid
@@ -16504,6 +16721,8 @@ paths:
                       resolution_number:
                         type: string
                       overdue:
+                        type: boolean
+                      can_complete:
                         type: boolean
                       created_at:
                         type: string
@@ -17978,6 +18197,9 @@ components:
           description: |
             Data scope đa hình: investors.id / instructors.id /
             students.id tùy role (INVESTOR / TEACHER / STUDENT).
+        linked_entity_name:
+          type: string
+          description: Tên hồ sơ đang gắn; chỉ có ở danh sách tài khoản.
         campus_code:
           type: string
           maxLength: 20
@@ -18130,6 +18352,7 @@ components:
         - ekyc.roadmap
         - org.model
         - vehicle.maintenance
+        - calendar.holidays
         - legal.faq
 
     SettingKeyInfo:
@@ -18164,7 +18387,8 @@ components:
           description: |
             JSON payload theo schema của key:
             - center.info: {name*, address?, phone?, email?, license_no?, director_name?}
-            - training.programs: {"<license_class>": {theory_hours, cabin_hours, dat_km, dat_night_hours, dat_auto_hours, passing_score}}
+            - training.programs: {"<license_class>": {theory_hours, cabin_hours, dat_km, dat_night_hours, dat_auto_hours, yard_hours?, yard_km?, road_hours?, duration_days?, passing_score}}
+            - calendar.holidays: {days: [{date: YYYY-MM-DD, name}]}
             - fees.schedule: {"<fee_code>": {name*, amount>=0}}
             - spending.limits: {"<ROLE_CODE>": max_amount>=0}. Cấp cao nhất của bản trường là Hiệu trưởng. Bỏ qua quy tắc của Chủ tịch Hội đồng trường và Phó Hiệu trưởng (không duyệt chi).
             - alerts.config: {vehicle_expiry_warn_days, cert_expiry_warn_days, health_check_months, cash_warn_amount, deferment_months, deferment_warn_days}
@@ -18172,7 +18396,8 @@ components:
               {passing_scores?: {"<part>": 0-100},
                fee_codes: {"<purpose>": "<fee_code trong fees.schedule>"},
                parts?: {"GRADUATION"|"OFFICIAL_EXAM"|"OFFICIAL_EXAM:<class>":
-                        [{code, label, fee_code, max_score?, pass_score?}]}}
+                        [{code, label, fee_code, max_score?, pass_score?}]},
+               parts_by_date?: {"YYYY-MM-DD": <cùng dạng parts, áp dụng cho kỳ có ngày thi từ mốc này>}}
               Fee purposes: exam_L | exam_H | exam_D | exam_LH | exam_LD |
               exam_HD | exam_LHD | exam_<code>… | absent | extra |
               retake_<part>. Thứ tự thi L→H→Đ = thứ tự trong mảng
@@ -19243,6 +19468,27 @@ components:
           type: string
           format: date-time
           nullable: true
+        report1_internal_due:
+          type: string
+          format: date
+          nullable: true
+          readOnly: true
+          description: Hạn nộp Báo cáo 1 nội bộ, lùi số ngày lịch theo cấu hình từ ngày khai giảng (mặc định 7 ngày).
+        report1_legal_due:
+          type: string
+          format: date
+          nullable: true
+          readOnly: true
+          description: Hạn Báo cáo 1 theo quy định, tính theo hạng và lịch nghỉ.
+        max_days:
+          type: integer
+          nullable: true
+          readOnly: true
+          description: Số ngày đào tạo tối đa theo hạng; null nếu không có trần.
+        duration_exceeds_limit:
+          type: boolean
+          readOnly: true
+          description: Đúng khi số ngày từ khai giảng đến bế giảng, tính cả hai mốc, vượt trần.
         rule_version_id:
           type: string
           format: uuid
@@ -19791,7 +20037,7 @@ components:
         students:
           type: array
           items:
-            $ref: '#/components/schemas/Report1Entry'
+            $ref: '#/components/schemas/Report1IncompleteStudent'
         instructors:
           type: array
           items:
@@ -19856,11 +20102,51 @@ components:
             $ref: '#/components/schemas/Report1HistoryEntry'
           description: Lịch sử vào/ra trung tâm (instructors.history).
 
+    Report1IncompleteStudent:
+      type: object
+      required: [enrollment_id, student_code, full_name, missing, complete]
+      properties:
+        enrollment_id: { type: string, format: uuid }
+        student_code: { type: string }
+        full_name: { type: string }
+        missing: { type: array, items: { type: string } }
+        complete: { type: boolean, enum: [false] }
+
     Report1PreviewResponse:
       type: object
       properties:
         data:
           $ref: '#/components/schemas/Report1Preview'
+
+    Report1Export:
+      type: object
+      description: Danh sách đầy đủ hồ sơ học viên; chỉ trả về qua API tải có đủ quyền.
+      properties:
+        course_id: { type: string, format: uuid }
+        course_code: { type: string }
+        course: { $ref: '#/components/schemas/Report1CourseInfo' }
+        training_plan: { $ref: '#/components/schemas/TrainingPlan' }
+        status: { type: string, enum: [SUBMITTED, APPROVED, FILED], nullable: true }
+        submitted_at: { type: string, format: date-time, nullable: true }
+        total_students: { type: integer }
+        complete_count: { type: integer }
+        incomplete_count: { type: integer }
+        quota_check:
+          type: array
+          items: { $ref: '#/components/schemas/Report1QuotaLine' }
+        exceeds_target: { type: boolean }
+        instructors:
+          type: array
+          items: { $ref: '#/components/schemas/Report1Instructor' }
+        center: { type: object, additionalProperties: true }
+        students:
+          type: array
+          items: { $ref: '#/components/schemas/Report1Entry' }
+
+    Report1ExportResponse:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/Report1Export' }
 
     # ----------------- Students (Sprint 2) -------------------
     EkycInfo:
@@ -20157,6 +20443,9 @@ components:
         course_name:
           type: string
           description: Tên khóa học (join — read-only).
+        license_class:
+          type: string
+          description: Hạng đào tạo của khóa (join — read-only).
         investor_id:
           type: string
           format: uuid
@@ -20378,6 +20667,10 @@ components:
         dat_km: { type: number }
         dat_night_hours: { type: number }
         dat_auto_hours: { type: number }
+        yard_hours: { type: number, nullable: true }
+        yard_km: { type: number, nullable: true }
+        road_hours: { type: number, nullable: true }
+        duration_days: { type: integer, nullable: true }
         passing_score: { type: number }
 
     DomainStatus:
@@ -20580,7 +20873,20 @@ components:
         instructor_id: { type: string, format: uuid, nullable: true }
         start_at: { type: string, format: date-time }
         end_at: { type: string, format: date-time, nullable: true }
-        meta: { type: object }
+        meta:
+          type: object
+          description: 'location, content; buổi cabin có machine_no, shift.'
+        plan_id:
+          type: string
+          format: uuid
+          description: 'Đợt lịch cabin/DAT; không có = buổi thêm ở Thời khoá biểu.'
+        course_name: { type: string }
+        instructor_name: { type: string }
+        vehicle_plate: { type: string }
+        auto_vehicle_plate: { type: string }
+        student_name:
+          type: string
+          description: 'Chỉ có ở dòng thuộc đợt lịch cabin/DAT.'
         participants:
           type: array
           items:
@@ -20609,7 +20915,7 @@ components:
 
     CreateScheduleRequest:
       type: object
-      required: [schedule_type, course_id, start_at]
+      required: [schedule_type, start_at]
       properties:
         schedule_type:
           type: string
@@ -20619,11 +20925,20 @@ components:
         instructor_id: { type: string, format: uuid }
         start_at: { type: string, format: date-time }
         end_at: { type: string, format: date-time }
+        location: { type: string, maxLength: 200 }
+        content: { type: string, maxLength: 500 }
+        repeat_weeks: { type: integer, minimum: 0, maximum: 12 }
+        force: { type: boolean, description: 'Vẫn lưu khi trùng lịch.' }
         meta: { type: object }
 
     UpdateScheduleRequest:
       type: object
       properties:
+        schedule_type:
+          type: string
+          enum: [THEORY, PRACTICE_YARD, DAT, MOTORBIKE_YARD, CABIN, REVIEW, GRADUATION_TEST, OTHER]
+        course_id: { type: string, format: uuid }
+        clear_course: { type: boolean }
         vehicle_id: { type: string, format: uuid }
         clear_vehicle: { type: boolean }
         instructor_id: { type: string, format: uuid }
@@ -20631,6 +20946,9 @@ components:
         start_at: { type: string, format: date-time }
         end_at: { type: string, format: date-time }
         clear_end_at: { type: boolean }
+        location: { type: string, maxLength: 200 }
+        content: { type: string, maxLength: 500 }
+        force: { type: boolean, description: 'Vẫn lưu khi trùng lịch.' }
         meta: { type: object }
 
     AddParticipantRequest:
@@ -20670,80 +20988,9 @@ components:
         data:
           $ref: '#/components/schemas/Participant'
 
-    PlanParams:
-      type: object
-      required:
-        - start_date
-        - session_hours
-        - capacity
-        - sessions_per_day
-        - day_end_hour
-      description: |
-        Tham số vận hành do caller truyền — giá trị chính thức chờ
-        gate G2, không hardcode.
-      properties:
-        start_date: { type: string, format: date }
-        session_hours:
-          type: number
-          description: 'Thời lượng 1 ca (giờ).'
-        capacity:
-          type: integer
-          description: 'Sức chứa mỗi ca (HV).'
-        sessions_per_day: { type: integer }
-        day_start_hour: { type: integer, default: 7 }
-        day_end_hour: { type: integer }
-        instructor_id:
-          type: string
-          format: uuid
-          description: 'Đầu mối fallback cho HV chưa phân công GV.'
-        skip_sunday:
-          type: boolean
-          description: 'Bỏ qua Chủ nhật khi sinh lịch tự động (HDSD §14).'
-
-    DatPlanRequest:
-      type: object
-      required: [days_per_student]
-      allOf:
-        - $ref: '#/components/schemas/PlanParams'
-        - type: object
-          properties:
-            days_per_student:
-              type: integer
-              description: 'Số ngày chạy DAT cho mỗi HV.'
-            vehicle_ids:
-              type: array
-              items: { type: string, format: uuid }
-              description: 'Rỗng = auto-pick xe đủ điều kiện.'
-            investor_id:
-              type: string
-              format: uuid
-              description: 'Nhóm/lọc theo nhà đầu tư.'
-            enrollment_ids:
-              type: array
-              items: { type: string, format: uuid }
-              description: 'Chọn HV cụ thể (rỗng = toàn khóa).'
-
-    PlanEntry:
-      type: object
-      properties:
-        schedule_type:
-          type: string
-          enum: [THEORY, PRACTICE_YARD, DAT, MOTORBIKE_YARD, CABIN, REVIEW, GRADUATION_TEST, OTHER]
-        instructor_id: { type: string, format: uuid, nullable: true }
-        vehicle_id: { type: string, format: uuid, nullable: true }
-        start_at: { type: string, format: date-time }
-        end_at: { type: string, format: date-time, nullable: true }
-        enrollment_ids:
-          type: array
-          items: { type: string, format: uuid }
-        conflicts:
-          type: array
-          description: 'Xung đột với lịch hiện có (preview warning).'
-          items:
-            $ref: '#/components/schemas/ScheduleConflict'
-
     ScheduleConflict:
       type: object
+      description: 'Phần tử của error.details.conflicts khi lưu buổi học bị 409.'
       properties:
         resource:
           type: string
@@ -20751,49 +20998,162 @@ components:
         resource_id: { type: string, format: uuid }
         schedule_id: { type: string, format: uuid }
         start_at: { type: string, format: date-time }
-
-    PlanExclusion:
-      type: object
-      properties:
-        enrollment_id: { type: string, format: uuid }
-        student_code: { type: string }
-        reason: { type: string }
-
-    PlanDraft:
-      type: object
-      properties:
-        course_id: { type: string, format: uuid }
-        kind:
+        end_at: { type: string, format: date-time }
+        schedule_type: { type: string }
+        item_start_at:
           type: string
-          enum: [CABIN, DAT]
-        params:
-          $ref: '#/components/schemas/PlanParams'
-        entries:
-          type: array
-          items:
-            $ref: '#/components/schemas/PlanEntry'
-        excluded:
-          type: array
-          items:
-            $ref: '#/components/schemas/PlanExclusion'
-        eligible: { type: integer }
-        config_note: { type: string }
-        generated_at: { type: string, format: date-time }
+          format: date-time
+          description: 'Buổi đang lưu bị trùng.'
 
-    ConfirmPlanRequest:
+    ScheduleOptions:
       type: object
-      required: [entries]
+      required: [courses, instructors, vehicles]
       properties:
-        entries:
+        courses:
           type: array
           items:
-            $ref: '#/components/schemas/PlanEntry'
+            type: object
+            required: [id, code, name, license_class, status, milestones]
+            properties:
+              id: { type: string, format: uuid }
+              code: { type: string }
+              name: { type: string }
+              license_class: { type: string }
+              status: { type: string }
+              start_date: { type: string, format: date }
+              end_date: { type: string, format: date }
+              milestones:
+                type: array
+                items:
+                  type: object
+                  required: [type, date]
+                  properties:
+                    type: { type: string, description: 'Loại chặng trong kế hoạch đào tạo.' }
+                    date: { type: string, format: date }
+        instructors:
+          type: array
+          items:
+            type: object
+            required: [id, full_name, status]
+            properties:
+              id: { type: string, format: uuid }
+              full_name: { type: string }
+              status: { type: string }
+              vehicle_id: { type: string, format: uuid }
+              vehicle_plate: { type: string }
+        vehicles:
+          type: array
+          items:
+            type: object
+            required: [id, plate_number, license_class, dat_active]
+            properties:
+              id: { type: string, format: uuid }
+              plate_number: { type: string }
+              license_class: { type: string }
+              dat_active: { type: boolean }
 
-    PlanDraftResponse:
+    ScheduleOptionsResponse:
       type: object
       properties:
         data:
-          $ref: '#/components/schemas/PlanDraft'
+          $ref: '#/components/schemas/ScheduleOptions'
+
+    CabinPlanRequest:
+      type: object
+      required: [start_date, cabin_count, shifts]
+      properties:
+        start_date: { type: string, format: date }
+        cabin_count: { type: integer, minimum: 1, maximum: 20 }
+        skip_sunday: { type: boolean }
+        shifts:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items: { type: string, example: '07:30–09:30' }
+        course_ids:
+          type: array
+          items: { type: string, format: uuid }
+
+    DatPlanRequest:
+      type: object
+      required: [license_class, start_date, vehicle_id, days_per_student, sort_by]
+      properties:
+        license_class: { type: string }
+        start_date: { type: string, format: date }
+        vehicle_id:
+          type: string
+          format: uuid
+          description: 'Xe có thiết bị DAT đang hoạt động.'
+        auto_vehicle_id:
+          type: string
+          format: uuid
+          description: 'Xe số tự động cho hạng B số sàn.'
+        days_per_student: { type: integer, minimum: 1, maximum: 7 }
+        sort_by:
+          type: string
+          enum: [LEAD, INVESTOR, INSTRUCTOR, COURSE]
+        course_ids:
+          type: array
+          items: { type: string, format: uuid }
+
+    SchedulePlanItem:
+      type: object
+      required: [seq, student_name, course_name, lead_has_zalo, from_date, to_date, dat_km, dat_done]
+      properties:
+        seq: { type: integer }
+        student_name: { type: string }
+        birth_year: { type: integer }
+        cccd_masked: { type: string, description: 'Số căn cước che bớt.' }
+        course_name: { type: string }
+        investor_name: { type: string }
+        instructor_name: { type: string }
+        lead_name: { type: string, description: 'Đầu mối nộp hồ sơ.' }
+        lead_phone: { type: string }
+        lead_has_zalo: { type: boolean }
+        from_date: { type: string, format: date }
+        to_date: { type: string, format: date }
+        shift: { type: string }
+        cabin_no: { type: integer }
+        dat_km: { type: number }
+        dat_done: { type: boolean }
+
+    SchedulePlan:
+      type: object
+      required: [id, code, kind, start_date, shifts, items]
+      properties:
+        id: { type: string, format: uuid }
+        version: { type: integer, format: int64, readOnly: true }
+        code: { type: string, example: DAT-01 }
+        kind:
+          type: string
+          enum: [CABIN, DAT]
+        license_class: { type: string }
+        start_date: { type: string, format: date }
+        vehicle_plate: { type: string }
+        auto_vehicle_plate: { type: string }
+        days_per_student: { type: integer }
+        cabin_count: { type: integer }
+        shifts:
+          type: array
+          items: { type: string }
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SchedulePlanItem'
+
+    SchedulePlanResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/SchedulePlan'
+
+    SchedulePlanListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/SchedulePlan'
 
     AlertItem:
       type: object
@@ -22073,8 +22433,9 @@ components:
       required: [instructor_id, date, shift, hours, enrollment_ids]
       description: |-
         Đăng ký giờ tập sân (BC-05 §11). Đơn giá từ
-        exam.config.fee_codes.yard → fees.schedule — thiếu → 409
-        CONFIGURATION_REQUIRED. Đăng ký ≠ đã thanh toán.
+        exam.config.fee_codes.yard nếu mã có trong fees.schedule, nếu
+        không dùng fees.schedule[YARD_HOUR]. Thiếu cả hai → 409 CONFIGURATION_REQUIRED.
+        Đăng ký ≠ đã thanh toán.
       properties:
         course_id: {type: string, format: uuid, description: Bỏ trống được khi có exam_session_id.}
         instructor_id: {type: string, format: uuid}
@@ -22360,6 +22721,15 @@ components:
         quota_submitted: { type: integer, format: int64 }
         school_supervision:
           $ref: '#/components/schemas/SchoolSupervision'
+        flow:
+          type: object
+          description: Lưu lượng (điểm theo giáo viên, xe) trên mức được phép. Chỉ số tổng.
+          properties:
+            flow_value: { type: number, nullable: true }
+            in_training: { type: integer, format: int64 }
+            allowed: { type: number, nullable: true }
+        urgent_alerts: { type: integer, format: int64 }
+        courses_open: { type: integer, format: int64 }
 
     OwnerDashboardResponse:
       type: object
@@ -22387,6 +22757,8 @@ components:
       properties:
         course_id: {type: string, format: uuid}
         course_code: {type: string}
+        course_name: {type: string}
+        start_date: {type: string, format: date, nullable: true}
         investor_id: {type: string, format: uuid}
         allocated_slots: {type: integer}
         submitted_slots: {type: integer}
@@ -22409,6 +22781,36 @@ components:
         submissions_expected: {type: integer, format: int64}
         submissions_paid: {type: integer, format: int64}
         submissions_outstanding: {type: integer, format: int64}
+        upcoming_exam:
+          $ref: '#/components/schemas/UpcomingExam'
+
+    UpcomingExam:
+      type: object
+      description: Kỳ sát hạch gần nhất chưa thi xong, kèm thí sinh trong
+        phạm vi của tài khoản. Không trả khi chưa có kỳ nào.
+      required: [id, code, exam_date, candidates]
+      properties:
+        id: {type: string, format: uuid}
+        code: {type: string}
+        name: {type: string}
+        exam_date: {type: string, format: date}
+        exam_time: {type: string}
+        location: {type: string}
+        status: {type: string}
+        candidates:
+          type: array
+          items:
+            type: object
+            required: [enrollment_id, full_name, fee_due]
+            properties:
+              enrollment_id: {type: string, format: uuid}
+              full_name: {type: string}
+              sbd: {type: string, nullable: true}
+              exam_parts: {type: string, nullable: true}
+              fee_due:
+                type: integer
+                format: int64
+                description: Lệ phí sát hạch còn phải nộp.
 
     TeacherDashboard:
       type: object
@@ -22429,17 +22831,7 @@ components:
             permit_expires_at: {type: string, format: date, nullable: true}
             insurance_expires_at: {type: string, format: date, nullable: true}
         upcoming_exam:
-          # Kỳ sát hạch sắp tới có thí sinh là HV của GV (ORM-142).
-          type: object
-          nullable: true
-          properties:
-            id: {type: string, format: uuid}
-            code: {type: string}
-            name: {type: string}
-            exam_date: {type: string, format: date}
-            exam_time: {type: string}
-            location: {type: string}
-            status: {type: string}
+          $ref: '#/components/schemas/UpcomingExam'
 
     StudentDashboard:
       type: object
@@ -22451,6 +22843,14 @@ components:
         fee_amount: {type: integer, format: int64}
         fee_paid: {type: integer, format: int64}
         fee_debt: {type: integer, format: int64}
+        course_code: {type: string}
+        course_name: {type: string}
+        instructor_name: {type: string}
+        instructor_phone: {type: string}
+        center_name: {type: string}
+        center_phone: {type: string}
+        center_address: {type: string}
+        deferment_months: {type: integer}
 
     # ---- envelope wrappers ----
 
@@ -23069,10 +23469,10 @@ components:
           readOnly: true
           description: Số phiên bản của dòng (trigger audit tăng khi nội dung đổi).
         code: { type: string, example: TA }
-        short_name: { type: string, example: 'Phường Long An' }
-        name: { type: string, example: 'Trường Cao đẳng Long An – Trung tâm đào tạo lái xe' }
-        address: { type: string, example: 'Số 740, đường Đỗ Trình Thoại, Phường Long An, tỉnh Tây Ninh' }
-        phone: { type: string, example: '0393 121 280' }
+        short_name: { type: string, example: 'Cơ sở 1' }
+        name: { type: string, example: 'Trung tâm Đào tạo lái xe Mẫu – Cơ sở 1' }
+        address: { type: string, example: 'Số 1 đường Mẫu, Phường Mẫu, tỉnh Mẫu' }
+        phone: { type: string, example: '0900 000 000' }
         is_active: { type: boolean, example: true }
         sort_order: { type: integer, example: 10 }
         class_codes:
@@ -23087,10 +23487,10 @@ components:
       type: object
       required: [short_name, name, address, phone]
       properties:
-        short_name: { type: string, example: 'Phường Long An' }
-        name: { type: string, example: 'Trường Cao đẳng Long An – Trung tâm đào tạo lái xe' }
-        address: { type: string, example: 'Số 740, đường Đỗ Trình Thoại, Phường Long An, tỉnh Tây Ninh' }
-        phone: { type: string, example: '0393 121 280' }
+        short_name: { type: string, example: 'Cơ sở 1' }
+        name: { type: string, example: 'Trung tâm Đào tạo lái xe Mẫu – Cơ sở 1' }
+        address: { type: string, example: 'Số 1 đường Mẫu, Phường Mẫu, tỉnh Mẫu' }
+        phone: { type: string, example: '0900 000 000' }
         is_active: { type: boolean, example: true }
         sort_order: { type: integer, example: 10 }
         class_codes:
@@ -23271,6 +23671,10 @@ components:
                 duration_months: { type: number }
                 total_hours: { type: number }
                 practice_hours: { type: number }
+                yard_hours: { type: number, nullable: true }
+                yard_km: { type: number, nullable: true }
+                road_hours: { type: number, nullable: true }
+                duration_days: { type: integer, nullable: true }
 
     PublicCatalogProgram:
       type: object
@@ -23285,6 +23689,10 @@ components:
         duration_months: { type: number, nullable: true }
         total_hours:     { type: number, nullable: true }
         practice_hours:  { type: number, nullable: true }
+        yard_hours:      { type: number, nullable: true }
+        yard_km:         { type: number, nullable: true }
+        road_hours:      { type: number, nullable: true }
+        duration_days:   { type: integer, nullable: true }
 
     PublicAdmissionReceipt:
       type: object

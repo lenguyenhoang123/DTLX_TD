@@ -30,7 +30,16 @@ export interface Schedule {
   start_at?: string;
   /** @nullable */
   end_at?: string | null;
+  /** location, content; buổi cabin có machine_no, shift. */
   meta?: ScheduleMeta;
+  /** Đợt lịch cabin/DAT; không có = buổi thêm ở Thời khoá biểu. */
+  plan_id?: string;
+  course_name?: string;
+  instructor_name?: string;
+  vehicle_plate?: string;
+  auto_vehicle_plate?: string;
+  /** Chỉ có ở dòng thuộc đợt lịch cabin/DAT. */
+  student_name?: string;
   participants?: Participant[];
   created_at?: string;
   updated_at?: string;

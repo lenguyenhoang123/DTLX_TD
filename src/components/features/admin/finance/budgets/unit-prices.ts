@@ -37,30 +37,50 @@ export function unitPriceEntries(value: unknown): UnitPriceEntry[] {
 }
 
 /**
- * So bản nháp với dữ liệu đang hiện: chỉ trả amount của khoản đã đổi.
+ * So bản nháp với giá gốc của ô, kể cả khi lần tải nền đã bỏ ô đó.
  * Ô trống hoặc không phải số nguyên từ 0 trở lên → báo lỗi, không có dữ liệu gửi đi.
  */
 export function changedUnitPrices(
   entries: readonly UnitPriceEntry[],
   draft: Readonly<Record<string, string>>,
+  originalAmounts: Readonly<Record<string, number>> = {},
 ): UnitPriceChanges {
   const changed: Record<string, number> = {};
-  for (const entry of entries) {
-    const raw = draft[entry.code];
-    if (raw === undefined) continue;
+  for (const [code, raw] of Object.entries(draft)) {
+    const entry = entries.find((item) => item.code === code);
+    const original = Object.hasOwn(originalAmounts, code) ? originalAmounts[code] : entry?.amount;
+    if (original === undefined) continue;
+    const label = entry?.label ?? FALLBACK_LABEL;
     const text = raw.trim();
-    if (text === String(entry.amount)) continue;
-    if (!text) return { ok: false, error: `Chưa nhập số tiền cho "${entry.label}".` };
+    if (!text) return { ok: false, error: `Chưa nhập số tiền cho "${label}".` };
     const amount = Number(text);
+    if (amount === original) continue;
     if (!Number.isInteger(amount) || amount < 0) {
       return {
         ok: false,
-        error: `Số tiền của "${entry.label}" phải là số nguyên từ 0 trở lên.`,
+        error: `Số tiền của "${label}" phải là số nguyên từ 0 trở lên.`,
       };
     }
-    changed[entry.code] = amount;
+    changed[code] = amount;
   }
   return { ok: true, changed };
+}
+
+/** Mã đã bị đổi ở nơi khác kể từ lúc người dùng bắt đầu sửa ô. */
+export function conflictingUnitPrices(
+  latest: unknown,
+  changed: Readonly<Record<string, number>>,
+  originalAmounts: Readonly<Record<string, number>>,
+): string[] {
+  const value = latest && typeof latest === 'object' && !Array.isArray(latest)
+    ? (latest as Record<string, unknown>)
+    : {};
+  return Object.keys(changed).filter((code) => {
+    const item = value[code];
+    if (!item || typeof item !== 'object' || Array.isArray(item)) return true;
+    const amount = Number((item as Record<string, unknown>).amount);
+    return !Number.isFinite(amount) || amount !== originalAmounts[code];
+  });
 }
 
 /**

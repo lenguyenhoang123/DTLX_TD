@@ -26,6 +26,8 @@ export interface Enrollment {
   course_code?: string;
   /** Tên khóa học (join — read-only). */
   course_name?: string;
+  /** Hạng đào tạo của khóa (join — read-only). */
+  license_class?: string;
   /** @nullable */
   investor_id?: string | null;
   /** @nullable */

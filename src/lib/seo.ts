@@ -1,11 +1,26 @@
 import { isWorkspacePageSlug } from '../configs/app-routes';
 
 export const SITE_NAME = 'DTLX360';
-export const HOME_TITLE = 'Tuyển sinh học lái xe | Trường Cao đẳng Long An – DTLX360';
-export const HOME_DESCRIPTION =
-  'Trung tâm Đào tạo và Sát hạch lái xe – Trường Cao đẳng Long An. Xem thông báo tuyển sinh, học phí, lịch khai giảng, đăng ký và tra cứu hồ sơ trực tuyến.';
-export const SOCIAL_IMAGE_PATH = '/landing/san.jpg';
-export const LOGO_PATH = '/landing/logo.jpg';
+const configuredCenterName = import.meta.env?.VITE_CENTER_NAME?.trim();
+export function homeTitle(centerName?: string) {
+  const name = centerName?.trim();
+  return `Tuyển sinh học lái xe${name ? ` | ${name}` : ''} – DTLX360`;
+}
+export function homeDescription(centerName?: string) {
+  const name = centerName?.trim();
+  return `${name ? name + '. ' : ''}Xem thông báo tuyển sinh, học phí, lịch khai giảng, đăng ký và tra cứu hồ sơ trực tuyến.`;
+}
+export const HOME_TITLE = homeTitle(configuredCenterName);
+export const HOME_DESCRIPTION = homeDescription(configuredCenterName);
+/** Ảnh riêng của trung tâm (VITE_CENTER_ASSETS); không đặt thì không có ảnh, logo dùng bản chung. */
+export function centerImages(assets?: string) {
+  const prefix = assets?.trim().replace(/^\/+|\/+$/g, '');
+  return {
+    photo: prefix ? `/${prefix}/san.jpg` : undefined,
+    logo: prefix ? `${prefix}/logo.jpg` : 'logo.svg',
+  };
+}
+export const SOCIAL_IMAGE_PATH = centerImages(import.meta.env?.VITE_CENTER_ASSETS).photo;
 export const PRIVATE_ROBOTS = 'noindex, nofollow';
 export const PUBLIC_ROBOTS = 'index, follow, max-image-preview:large';
 
@@ -69,7 +84,12 @@ export function sitemapXml(origin: string | null, indexable: boolean): string | 
     '/</loc></url>\n</urlset>\n'
   );
 }
-export function structuredData(origin: string) {
+export function structuredData(
+  origin: string,
+  title = HOME_TITLE,
+  description = HOME_DESCRIPTION,
+  image = SOCIAL_IMAGE_PATH,
+) {
   return {
     '@context': 'https://schema.org',
     '@graph': [
@@ -78,29 +98,29 @@ export function structuredData(origin: string) {
         '@id': origin + '/#website',
         url: origin + '/',
         name: SITE_NAME,
-        description: HOME_DESCRIPTION,
+        description,
         inLanguage: 'vi',
       },
       {
         '@type': 'WebPage',
         '@id': origin + '/#webpage',
         url: origin + '/',
-        name: HOME_TITLE,
-        description: HOME_DESCRIPTION,
+        name: title,
+        description,
         inLanguage: 'vi',
         isPartOf: { '@id': origin + '/#website' },
-        primaryImageOfPage: { '@type': 'ImageObject', url: origin + SOCIAL_IMAGE_PATH },
+        ...(image ? { primaryImageOfPage: { '@type': 'ImageObject', url: origin + image } } : {}),
       },
       {
         '@type': 'WebApplication',
         '@id': origin + '/#app',
         name: SITE_NAME,
         url: origin + '/',
-        description: HOME_DESCRIPTION,
+        description,
         applicationCategory: 'EducationalApplication',
         operatingSystem: 'Web browser',
         inLanguage: 'vi',
-        image: origin + SOCIAL_IMAGE_PATH,
+        ...(image ? { image: origin + image } : {}),
       },
     ],
   };

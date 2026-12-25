@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/shared/Field';
 import { useListAdmissionCampuses, useListTrainingClasses } from '@/api/admissions';
 import { TRAINING_PROGRAM_DEFAULTS } from '@/configs/center-info';
+import { courseDurationLimit } from '@/configs/legal-limits';
 import {
   flattenProgramEntries,
   LICENSE_CLASSES,
@@ -11,31 +12,41 @@ import {
   num,
   type FormProps,
 } from '@/components/features/admin/settings/settings-meta';
+import { programHourChecks, type ProgramHours } from '@/components/features/admin/settings/training-program-hours';
 import { FormFooter } from '@/components/features/admin/settings/forms/FormFooter';
 
-interface ProgramRow {
+interface ProgramRow extends ProgramHours {
   /** '' = định mức mặc định áp dụng mọi cơ sở. */
   campus: string;
   cls: string;
-  theory_hours: string | number;
-  cabin_hours: string | number;
   dat_km: string | number;
   passing_score: string | number;
-  // Optional [D] tr.11 structure — '' = chưa cấu hình (không gửi key).
+  // Ô không bắt buộc để trống thì không gửi.
+  yard_km: string | number;
+  duration_days: string | number;
   duration_months: string | number;
-  total_hours: string | number;
-  practice_hours: string | number;
   dat_night_hours: string | number;
   dat_auto_hours: string | number;
 }
 
-const OPT_PROGRAM_FIELDS: Array<[keyof ProgramRow, string]> = [
+const OPT_PROGRAM_FIELDS = [
   ['duration_months', 'Thời lượng (tháng)'],
+  ['duration_days', 'Số ngày tối đa'],
   ['total_hours', 'Tổng giờ'],
   ['practice_hours', 'Giờ thực hành'],
+  ['yard_hours', 'Giờ sân'],
+  ['yard_km', 'Km sân'],
+  ['road_hours', 'Giờ đường'],
   ['dat_night_hours', 'Giờ DAT ban đêm'],
   ['dat_auto_hours', 'Giờ DAT số tự động'],
-];
+] as const satisfies ReadonlyArray<readonly [keyof ProgramRow, string]>;
+
+const hoursFormat = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 4 });
+
+function isMotorbikeClass(cls: string): boolean {
+  const code = cls.trim().toUpperCase();
+  return code === 'A1' || code === 'A';
+}
 
 function blankProgramRow(): ProgramRow {
   return {
@@ -45,6 +56,10 @@ function blankProgramRow(): ProgramRow {
     cabin_hours: 0,
     dat_km: 0,
     passing_score: 0,
+    yard_hours: '',
+    yard_km: '',
+    road_hours: '',
+    duration_days: '',
     duration_months: '',
     total_hours: '',
     practice_hours: '',
@@ -116,18 +131,26 @@ export function TrainingProgramsForm({ initial, onSave, pending, canManage }: Fo
   const [rows, setRows] = useState<ProgramRow[]>(() => {
     const entries = flattenProgramEntries(initial);
     for (const cls of ['A1', 'A'] as const) {
-      if (!entries.some((entry) => entry.cls.toUpperCase() === cls)) {
-        entries.push({ campus: '', cls, prog: TRAINING_PROGRAM_DEFAULTS[cls] });
+      if (!entries.some((entry) => entry.cls.trim().toUpperCase() === cls)) {
+        entries.push({
+          campus: '',
+          cls,
+          prog: { ...TRAINING_PROGRAM_DEFAULTS[cls], duration_days: courseDurationLimit(cls) },
+        });
       }
     }
     return entries.map(({ campus, cls, prog: p }) => {
-      const opt = (k: string) => (p[k] === undefined || p[k] === null ? '' : num(p[k]));
+      const opt = (k: string) => (p[k] == null || p[k] === '' ? '' : num(p[k]));
       return {
         campus,
         cls,
         theory_hours: num(p.theory_hours),
         cabin_hours: num(p.cabin_hours),
         dat_km: num(p.dat_km),
+        yard_hours: opt('yard_hours'),
+        yard_km: opt('yard_km'),
+        road_hours: opt('road_hours'),
+        duration_days: opt('duration_days'),
         passing_score: num(p.passing_score),
         duration_months: opt('duration_months'),
         total_hours: opt('total_hours'),
@@ -138,8 +161,16 @@ export function TrainingProgramsForm({ initial, onSave, pending, canManage }: Fo
     });
   });
   const [err, setErr] = useState('');
-  const patch = (i: number, k: keyof ProgramRow, val: string | number) =>
+  const patch = (i: number, k: keyof ProgramRow, val: string) =>
     setRows((rs) => rs.map((r, j) => (j === i ? { ...r, [k]: val } : r)));
+  const changeClass = (i: number, cls: string) =>
+    setRows((rs) => rs.map((r, j) => {
+      if (j !== i) return r;
+      if (isMotorbikeClass(cls) && !isMotorbikeClass(r.cls)) {
+        return { ...r, cls, duration_months: '', duration_days: courseDurationLimit(cls) ?? '' };
+      }
+      return { ...r, cls };
+    }));
   return (
     <form
       className="space-y-3"
@@ -163,17 +194,43 @@ export function TrainingProgramsForm({ initial, onSave, pending, canManage }: Fo
         }
         const value: JsonMap = {};
         for (const r of filled) {
+          const campus = r.campus.trim().toUpperCase();
+          const cls = r.cls.trim().toUpperCase();
+          const title = campus ? `Hạng ${cls} tại ${campus}` : `Hạng ${cls}`;
+          const theoryHours = num(r.theory_hours);
+          const cabinHours = num(r.cabin_hours);
+          const mismatch = programHourChecks({
+            ...r,
+            theory_hours: theoryHours,
+            cabin_hours: cabinHours,
+          }).find((check) => !check.matches);
+          if (mismatch) {
+            setErr(`${title}: ${mismatch.label.toLowerCase()} lệch ${hoursFormat.format(mismatch.difference)} giờ.`);
+            return;
+          }
+
+          if (r.duration_days !== '') {
+            const days = Number(r.duration_days);
+            const limit = courseDurationLimit(cls);
+            if (!Number.isSafeInteger(days) || days < 0) {
+              setErr(`${title}: Số ngày tối đa phải là số nguyên không âm.`);
+              return;
+            }
+            if (limit !== undefined && days > limit) {
+              setErr(`${title}: Số ngày tối đa không được vượt ${limit} ngày.`);
+              return;
+            }
+          }
+
           const prog: JsonMap = {
-            theory_hours: num(r.theory_hours),
-            cabin_hours: num(r.cabin_hours),
+            theory_hours: theoryHours,
+            cabin_hours: cabinHours,
             dat_km: num(r.dat_km),
             passing_score: num(r.passing_score),
           };
           for (const [k] of OPT_PROGRAM_FIELDS) {
             if (r[k] !== '') prog[k] = num(r[k]);
           }
-          const campus = r.campus.trim().toUpperCase();
-          const cls = r.cls.trim().toUpperCase();
           if (campus) {
             const group = (value[campus] ??= {} as JsonMap) as JsonMap;
             group[cls] = prog;
@@ -209,7 +266,7 @@ export function TrainingProgramsForm({ initial, onSave, pending, canManage }: Fo
             <Field label="Hạng" required>
               <Select
                 value={r.cls}
-                onChange={(e) => patch(i, 'cls', e.target.value)}
+                onChange={(e) => changeClass(i, e.target.value)}
                 disabled={!canManage}
               >
                 <option value="">-- Hạng --</option>
@@ -244,7 +301,7 @@ export function TrainingProgramsForm({ initial, onSave, pending, canManage }: Fo
                 onChange={(e) => patch(i, 'cabin_hours', e.target.value)}
               />
             </Field>
-            <Field label="Km DAT">
+            <Field label="Km đường (DAT)">
               <Input
                 type="number"
                 min={0}
@@ -277,12 +334,14 @@ export function TrainingProgramsForm({ initial, onSave, pending, canManage }: Fo
             )}
           </div>
           <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            {OPT_PROGRAM_FIELDS.map(([k, label]) => (
+            {OPT_PROGRAM_FIELDS.filter(([k]) =>
+              k !== 'duration_months' || !isMotorbikeClass(r.cls) || r.duration_months !== '',
+            ).map(([k, label]) => (
               <Field key={k} label={label} hint="Để trống = chưa cấu hình">
                 <Input
                   type="number"
                   min={0}
-                  step="any"
+                  step={k === 'duration_days' ? 1 : 'any'}
                   value={r[k]}
                   placeholder="Chưa cấu hình"
                   disabled={!canManage}
@@ -291,6 +350,11 @@ export function TrainingProgramsForm({ initial, onSave, pending, canManage }: Fo
               </Field>
             ))}
           </div>
+          {programHourChecks(r).map(({ label, difference, matches }) => (
+            <p key={label} className={matches ? 'text-xs text-muted-foreground' : 'text-xs text-destructive'}>
+              {label}: {matches ? 'khớp' : `lệch ${hoursFormat.format(difference)} giờ`}.
+            </p>
+          ))}
         </div>
       ))}
       {canManage && (

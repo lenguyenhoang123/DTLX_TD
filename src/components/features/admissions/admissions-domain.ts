@@ -161,39 +161,6 @@ export const API_TO_DOC_SLOT: Record<string, DocSlot> = {
   gplx: 'gplx',
 };
 
-export const CENTER_ADMISSION_INFO = {
-  parentOrg: 'Trường Cao đẳng Long An',
-  centerName: 'Trung tâm Đào tạo và Sát hạch lái xe – Trường Cao đẳng Long An',
-  slogan: 'Tận tâm – Tin tưởng – Thực tài',
-  admissionPhones: '02723 641 313 · 02723 871 242',
-  hotlinePrimary: '0393 121 280',
-  email: 'cdla@lac.edu.vn',
-  note: 'Văn phòng tuyển sinh nhận hồ sơ hằng ngày. Có hợp đồng đào tạo chính quy, thời gian học linh hoạt. Mô tô hạng A1: liên hệ phòng tuyển sinh.',
-  legalBases: [
-    'Luật Trật tự, an toàn giao thông đường bộ 36/2024/QH15',
-    'Nghị định 94/2026/NĐ-CP',
-    'Thông tư 17/2026/TT-BXD',
-    'Thông tư 108/2026/TT-BCA',
-  ],
-} as const;
-
-export const ADMISSION_CAMPUSES: readonly AdmissionCampus[] = [
-  {
-    id: 'TA',
-    shortName: 'Phường Long An',
-    name: 'Trường Cao đẳng Long An – Trung tâm đào tạo lái xe',
-    address: 'Số 740, đường Đỗ Trình Thoại, Phường Long An, tỉnh Tây Ninh',
-    phone: '0393 121 280',
-  },
-  {
-    id: 'BL',
-    shortName: 'Cơ sở Bến Lức',
-    name: 'Trường Cao đẳng Long An – Cơ sở Bến Lức',
-    address: 'Số 277, Quốc lộ 1A, xã Bến Lức, tỉnh Tây Ninh',
-    phone: '02723 871 242 · 02723 641 313',
-  },
-] as const;
-
 export const ADMISSION_PROGRAMS: readonly AdmissionProgram[] = [
   {
     id: 'B',
@@ -373,7 +340,7 @@ const UPGRADE_3_YEARS = new Set([
 ]);
 
 export function mapApiCampuses(list?: readonly ApiAdmissionCampus[]): AdmissionCampus[] {
-  if (!list || list.length === 0) return [...ADMISSION_CAMPUSES];
+  if (!list || list.length === 0) return [];
   return list.map((c) => ({
     id: c.code,
     shortName: c.short_name,
@@ -385,7 +352,7 @@ export function mapApiCampuses(list?: readonly ApiAdmissionCampus[]): AdmissionC
 }
 
 export function mapApiPrograms(list?: readonly ApiTrainingClass[]): AdmissionProgram[] {
-  if (!list || list.length === 0) return [...ADMISSION_PROGRAMS];
+  if (!list || list.length === 0) return [];
   return list.map((tc) => {
     const allowed = tc.allowed_existing_classes
       ? tc.allowed_existing_classes
@@ -471,9 +438,10 @@ export function splitFeaturedAndExtraPrograms(programs: readonly AdmissionProgra
 }
 
 export function mapApiCoursesToIntakes(
-  courses: readonly ApiPublicCatalogCourse[] = [],
+  courses?: readonly ApiPublicCatalogCourse[] | null,
 ): AdmissionIntake[] {
-  return courses.map((c) => ({
+  // Không có khóa nào đang tuyển thì máy chủ có thể trả null.
+  return (courses ?? []).map((c) => ({
     id: c.id,
     campus: c.campus_code || '',
     licenseClass: c.license_class,
@@ -557,13 +525,11 @@ export function formatVnDateTime(iso: string | undefined | null): string {
 
 export function campusById(
   id: string,
-  campuses: readonly AdmissionCampus[] = ADMISSION_CAMPUSES,
+  campuses: readonly AdmissionCampus[] = [],
 ): AdmissionCampus {
-  return (
-    campuses.find((c) => c.id.toUpperCase() === String(id ?? '').toUpperCase()) ??
-    campuses[0] ??
-    ADMISSION_CAMPUSES[0]
-  );
+  return campuses.find((c) => c.id.toUpperCase() === String(id ?? '').toUpperCase()) ?? {
+    id, shortName: id, name: '', address: '', phone: '',
+  };
 }
 
 export function programById(

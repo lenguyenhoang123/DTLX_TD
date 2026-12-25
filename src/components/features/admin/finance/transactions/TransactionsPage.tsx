@@ -338,7 +338,7 @@ export function TransactionsPage({ voucherPath, submissionPath }: { voucherPath?
             <div className="sm:col-span-2"><FinanceRejectionDetails transaction={tx} /></div>
           )}
           <div className="sm:col-span-2">
-            <HistoryDisclosure entityType="financial_transactions" entityId={tx.id} />
+            <HistoryDisclosure entityType="financial_transactions" entityId={tx.id} version={tx.version} />
           </div>
         </div>}
       </FormDialog>

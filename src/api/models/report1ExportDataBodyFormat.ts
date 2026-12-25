@@ -19,6 +19,5 @@ export type Report1ExportDataBodyFormat = typeof Report1ExportDataBodyFormat[key
 
 // eslint-disable-next-line @typescript-eslint/no-redeclare
 export const Report1ExportDataBodyFormat = {
-  clipboard: 'clipboard',
-  print: 'print',
+  word: 'word',
 } as const;

@@ -6,11 +6,15 @@ import { useState } from 'react';
 import { SchoolManagementSummary } from './SchoolManagementSummary';
 import { CheckCircle2, Eye, Pencil, PlayCircle, Plus } from 'lucide-react';
 import { toast } from 'sonner';
+import { useIfMatchHeader } from '@/lib/if-match';
+import { HistoryDisclosure } from '@/components/features/admin/operations/audit/HistoryDisclosure';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/shared/Field';
 import { FormDialog } from '@/components/shared/FormDialog';
 import { ServerTable, type ServerColumn } from '@/components/shared/ServerTable';
 import { Can } from '@/auth/PermissionGuard';
+import { useSearchParams } from 'react-router-dom';
+import { useDeepLinkParam } from '@/hooks/use-deep-link';
 import { useServerList } from '@/hooks/use-server-list';
 import { queryClient } from '@/lib/query-client';
 import { getErrorMessage } from '@/utils/error';
@@ -18,6 +22,7 @@ import { useListUsers } from '@/api/endpoints/users/users';
 import {
   useCompleteTask,
   useCreateTask,
+  useGetTask,
   useListOrgUnits,
   useListResolutions,
   useListTasks,
@@ -29,23 +34,29 @@ import { useAuthStore } from '@/stores/auth';
 import { DetailRow } from '../common';
 import { fmtDate } from '../format';
 import { taskStatusBadge, TASK_STATUS_LABELS } from './governance-meta';
+import { createTaskBody, receiverOptions, taskForm, updateTaskBody } from './task-form';
 
 type Task = ListTasks200DataItem;
 
 function invalidate() {
-  void queryClient.invalidateQueries({ queryKey: ['/api/v1/tasks'] });
   void queryClient.invalidateQueries({ queryKey: ['/api/v1/governance'] });
+  return queryClient.invalidateQueries({ queryKey: ['/api/v1/tasks'] });
 }
 
 export default function TasksPage({ schoolPath }: { schoolPath?: (page: string) => string }) {
   const me = useAuthStore((s) => s.user);
+  const [params] = useSearchParams();
   const list = useServerList<{
     status?: string;
     overdue?: string;
     due_soon?: string;
     org_unit_id?: string;
     mine?: string;
-  }>({ perPage: 15, sort: 'created_at' });
+  }>({
+    perPage: 15,
+    sort: 'created_at',
+    filters: { org_unit_id: params.get('org_unit_id') ?? undefined },
+  });
   const query = useListTasks(list.params);
   const permissions = useAuthStore((s) => s.permissions);
   const units = useListOrgUnits({}, { query: { enabled: permissions.has('org:read') } });
@@ -56,7 +67,14 @@ export default function TasksPage({ schoolPath }: { schoolPath?: (page: string) 
     query: { enabled: permissions.has('resolution:read') && permissions.has('task:manage') },
   });
   const [form, setForm] = useState<Task | 'new' | null>(null);
-  const [viewing, setViewing] = useState<Task | null>(null);
+  const [viewingId, setViewingId] = useState('');
+  useDeepLinkParam('task', setViewingId);
+  const detail = useGetTask(viewingId, { query: { enabled: !!viewingId } });
+  const listedViewing = viewingId
+    ? (query.data?.data ?? []).find((task) => task.id === viewingId)
+    : undefined;
+  const viewing = listedViewing ?? detail.data?.data ?? null;
+  const quickDone = useCompleteTask();
   const [progressing, setProgressing] = useState<Task | null>(null);
   const [completing, setCompleting] = useState<Task | null>(null);
 
@@ -67,6 +85,19 @@ export default function TasksPage({ schoolPath }: { schoolPath?: (page: string) 
   const resolutionOptions = (resolutions.data?.data ?? [])
     .filter((r) => r.status !== 'DONE' && r.status !== 'CANCELLED')
     .map((r) => ({ id: r.id, label: `${r.number} — ${r.title}` }));
+
+  const receivers = receiverOptions(units.data?.data ?? []);
+  const markDone = (t: Task) =>
+    quickDone.mutate(
+      { id: t.id, data: {} },
+      {
+        onSuccess: () => {
+          toast.success('Đã xong');
+          void invalidate();
+        },
+        onError: (err) => toast.error(getErrorMessage(err)),
+      },
+    );
 
   const openState = (t: Task) => t.status !== 'DONE' && t.status !== 'CANCELLED';
 
@@ -101,6 +132,24 @@ export default function TasksPage({ schoolPath }: { schoolPath?: (page: string) 
       cell: (t) => taskStatusBadge(t.status, t.overdue),
     },
     {
+      id: 'done',
+      header: '',
+      cell: (t) =>
+        t.can_complete ? (
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={quickDone.isPending}
+            onClick={(e) => {
+              e.stopPropagation();
+              markDone(t);
+            }}
+          >
+            Đã xong
+          </Button>
+        ) : null,
+    },
+    {
       id: 'actions',
       header: 'Thao tác',
       cell: (t) => (
@@ -110,7 +159,7 @@ export default function TasksPage({ schoolPath }: { schoolPath?: (page: string) 
             className="ops-row-action"
             title="Chi tiết"
             aria-label="Chi tiết"
-            onClick={() => setViewing(t)}
+            onClick={() => setViewingId(t.id)}
           >
             <Eye className="h-4 w-4" />
           </Button>
@@ -126,8 +175,7 @@ export default function TasksPage({ schoolPath }: { schoolPath?: (page: string) 
               <Pencil className="h-4 w-4" />
             </Button>
           </Can>
-          {(permissions.has('task:manage') ||
-            (permissions.has('task:update') && t.assignee_user_id === me?.id)) && (
+          {t.can_complete && (
             <>
               <Button
                 variant="ghost"
@@ -142,8 +190,8 @@ export default function TasksPage({ schoolPath }: { schoolPath?: (page: string) 
               <Button
                 variant="ghost"
                 className="ops-row-action"
-                title="Hoàn thành"
-                aria-label="Hoàn thành"
+                title="Ghi kết quả"
+                aria-label="Ghi kết quả"
                 disabled={!openState(t)}
                 onClick={() => setCompleting(t)}
               >
@@ -154,6 +202,28 @@ export default function TasksPage({ schoolPath }: { schoolPath?: (page: string) 
         </div>
       ),
     },
+  ];
+
+  // Trang Ban Giám hiệu: đúng các cột của mẫu.
+  const schoolColumns: ServerColumn<Task>[] = [
+    {
+      id: 'content',
+      header: 'Nội dung',
+      cell: (t) => <span className="whitespace-pre-wrap">{t.content || t.title}</span>,
+    },
+    {
+      id: 'unit',
+      header: 'Bộ phận nhận',
+      cell: (t) => (
+        <div>
+          {t.org_unit_name || t.assignee_name || '—'}
+          {t.org_unit_name && t.assignee_name && (
+            <div className="text-xs text-muted-foreground">{t.assignee_name}</div>
+          )}
+        </div>
+      ),
+    },
+    ...['assigner', 'due', 'status', 'done', 'actions'].flatMap((id) => columns.filter((x) => x.id === id)),
   ];
 
   return (
@@ -167,17 +237,17 @@ export default function TasksPage({ schoolPath }: { schoolPath?: (page: string) 
         </div>
         <Can permission="task:manage">
           <Button onClick={() => setForm('new')}>
-            <Plus className="h-4 w-4" /> Giao công việc
+            <Plus className="h-4 w-4" /> Giao việc
           </Button>
         </Can>
       </header>
 
-      {schoolPath && <SchoolManagementSummary path={schoolPath} />}
+      {schoolPath && <SchoolManagementSummary path={schoolPath} onOpenTask={setViewingId} />}
       <ServerTable
         data={query.data?.data}
         meta={query.data?.meta}
-        columns={columns}
-        preferenceKey="tasks"
+        columns={schoolPath ? schoolColumns : columns}
+        preferenceKey={schoolPath ? 'school-tasks' : 'tasks'}
         onResetFilters={list.resetFilters}
         filterKey={JSON.stringify(list.filters)}
         rowKey={(t) => t.id}
@@ -263,7 +333,7 @@ export default function TasksPage({ schoolPath }: { schoolPath?: (page: string) 
       {form !== null && (
         <TaskFormDialog
           task={form}
-          unitOptions={unitOptions}
+          unitOptions={receivers}
           userOptions={userOptions}
           resolutionOptions={resolutionOptions}
           onClose={() => setForm(null)}
@@ -275,7 +345,7 @@ export default function TasksPage({ schoolPath }: { schoolPath?: (page: string) 
 
       <FormDialog
         open={!!viewing}
-        onOpenChange={(o) => !o && setViewing(null)}
+        onOpenChange={(o) => !o && setViewingId('')}
         title={viewing?.title ?? ''}
       >
         {viewing && (
@@ -299,6 +369,12 @@ export default function TasksPage({ schoolPath }: { schoolPath?: (page: string) 
               <span className="whitespace-pre-wrap">{viewing.result || '—'}</span>
             </DetailRow>
             <DetailRow label="Hoàn thành lúc">{fmtDate(viewing.completed_at)}</DetailRow>
+            <HistoryDisclosure
+              key={viewing.id}
+              entityType="governance_tasks"
+              entityId={viewing.id}
+              version={listedViewing?.version ?? viewing.updated_at}
+            />
           </div>
         )}
       </FormDialog>
@@ -319,60 +395,29 @@ function TaskFormDialog({
   resolutionOptions: { id: string; label: string }[];
   onClose: () => void;
 }) {
-  const isNew = task === 'new';
-  const editing = isNew ? null : task;
-  const [f, setF] = useState({
-    title: editing?.title ?? '',
-    content: editing?.content ?? '',
-    assignee_user_id: editing?.assignee_user_id ?? '',
-    org_unit_id: editing?.org_unit_id ?? '',
-    resolution_id: editing?.resolution_id ?? '',
-    due_date: editing?.due_date ?? '',
-    status: editing?.status ?? 'ASSIGNED',
-  });
-  const create = useCreateTask();
-  const update = useUpdateTask();
+  const editing = task === 'new' ? null : task;
+  const [f, setF] = useState(() => taskForm(editing, unitOptions[0]?.id));
+  const create = useCreateTask({ mutation: { onSuccess: invalidate } });
+  const ifMatch = useIfMatchHeader('governance_tasks', editing?.id, editing?.version, onClose);
+  // Chờ danh sách mới về rồi mới nhả nút: thao tác kế tiếp phải mang version mới.
+  const update = useUpdateTask({ mutation: { onSuccess: invalidate }, request: { headers: ifMatch.header } });
   const pending = create.isPending || update.isPending;
 
+  const ready = !!f.content.trim() && (!!f.org_unit_id || !!f.assignee_user_id) && (!!editing || !!f.due_date);
+  // Việc cũ có thể đang gắn đơn vị ngoài năm bộ phận.
+  const units = editing?.org_unit_id && !unitOptions.some((o) => o.id === editing.org_unit_id)
+    ? [{ id: editing.org_unit_id, label: editing.org_unit_name || 'Đơn vị hiện tại' }, ...unitOptions]
+    : unitOptions;
+
   const submit = () => {
-    if (!f.title.trim() || pending) return;
+    if (!ready || pending) return;
     const onSuccess = () => {
-      toast.success(isNew ? 'Đã giao công việc' : 'Đã cập nhật công việc');
-      invalidate();
+      toast.success(editing ? 'Đã cập nhật công việc' : 'Đã giao việc');
       onClose();
     };
     const onError = (err: unknown) => toast.error(getErrorMessage(err));
-    if (isNew) {
-      if (!f.assignee_user_id) return;
-      create.mutate(
-        {
-          data: {
-            title: f.title.trim(),
-            content: f.content || null,
-            assignee_user_id: f.assignee_user_id,
-            org_unit_id: f.org_unit_id || null,
-            resolution_id: f.resolution_id || null,
-            due_date: f.due_date || null,
-          },
-        },
-        { onSuccess, onError },
-      );
-    } else if (editing?.id) {
-      update.mutate(
-        {
-          id: editing.id,
-          data: {
-            title: f.title || null,
-            content: f.content || null,
-            assignee_user_id: f.assignee_user_id || null,
-            org_unit_id: f.org_unit_id || null,
-            due_date: f.due_date || null,
-            ...(f.status === 'CANCELLED' ? { status: 'CANCELLED' } : {}),
-          },
-        },
-        { onSuccess, onError },
-      );
-    }
+    if (editing) update.mutate({ id: editing.id, data: updateTaskBody(f, editing) }, { onSuccess, onError });
+    else create.mutate({ data: createTaskBody(f) }, { onSuccess, onError });
   };
 
   return (
@@ -380,21 +425,45 @@ function TaskFormDialog({
       open
       onOpenChange={(o) => !o && onClose()}
       pending={pending}
-      title={isNew ? 'Giao công việc' : `Sửa: ${editing?.title ?? ''}`}
-      description="Chỉ người được giao hoặc người có quyền quản lý mới cập nhật được tiến độ."
+      title={editing ? 'Sửa việc đã giao' : 'Giao việc'}
     >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2">
-          <Field label="Tiêu đề" required>
-            <Input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
+          <Field label="Nội dung" required>
+            <textarea
+              value={f.content}
+              onChange={(e) => setF({ ...f, content: e.target.value })}
+              rows={2}
+              className="w-full rounded-md border bg-background p-2 text-sm focus:border-primary focus:outline-none"
+            />
           </Field>
         </div>
-        <Field label="Người phụ trách" required>
+        <Field label="Bộ phận nhận">
+          <Select value={f.org_unit_id} onChange={(e) => setF({ ...f, org_unit_id: e.target.value })}>
+            {!f.org_unit_id && <option value="">— Chọn bộ phận —</option>}
+            {units.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.label}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="Hạn" required={!editing}>
+          <Input
+            type="date"
+            value={f.due_date}
+            onChange={(e) => setF({ ...f, due_date: e.target.value })}
+          />
+        </Field>
+        <Field label="Người phụ trách (không bắt buộc)">
           <Select
             value={f.assignee_user_id}
             onChange={(e) => setF({ ...f, assignee_user_id: e.target.value })}
           >
-            <option value="">-- Chọn người phụ trách --</option>
+            {!editing?.assignee_user_id && <option value="">Cả bộ phận</option>}
+            {editing?.assignee_user_id && !userOptions.some((o) => o.id === editing.assignee_user_id) && (
+              <option value={editing.assignee_user_id}>{editing.assignee_name || 'Người phụ trách hiện tại'}</option>
+            )}
             {userOptions.map((o) => (
               <option key={o.id} value={o.id}>
                 {o.label}
@@ -402,68 +471,36 @@ function TaskFormDialog({
             ))}
           </Select>
         </Field>
-        <Field label="Đơn vị thực hiện">
-          <Select
-            value={f.org_unit_id ?? ''}
-            onChange={(e) => setF({ ...f, org_unit_id: e.target.value })}
-          >
-            <option value="">— Không gắn đơn vị —</option>
-            {unitOptions.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.label}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field label="Nghị quyết liên quan">
-          <Select
-            value={f.resolution_id ?? ''}
-            onChange={(e) => setF({ ...f, resolution_id: e.target.value })}
-          >
-            <option value="">— Không gắn nghị quyết —</option>
-            {resolutionOptions.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.label}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field label="Thời hạn">
-          <Input
-            type="date"
-            value={f.due_date ?? ''}
-            onChange={(e) => setF({ ...f, due_date: e.target.value })}
-          />
-        </Field>
-        {!isNew && (
+        {!editing && (
+          <Field label="Nghị quyết liên quan (không bắt buộc)">
+            <Select
+              value={f.resolution_id}
+              onChange={(e) => setF({ ...f, resolution_id: e.target.value })}
+            >
+              <option value="">— Không gắn nghị quyết —</option>
+              {resolutionOptions.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.label}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        )}
+        {editing && (
           <Field label="Trạng thái">
             <Select value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })}>
-              <option value={f.status}>{TASK_STATUS_LABELS[f.status] ?? f.status}</option>
+              <option value={editing.status}>{TASK_STATUS_LABELS[editing.status] ?? 'Đã giao'}</option>
               <option value="CANCELLED">Huỷ công việc</option>
             </Select>
           </Field>
         )}
-        <div className="sm:col-span-2">
-          <Field label="Nội dung">
-            <textarea
-              value={f.content ?? ''}
-              onChange={(e) => setF({ ...f, content: e.target.value })}
-              rows={3}
-              className="w-full rounded-md border bg-background p-2 text-sm focus:border-primary focus:outline-none"
-            />
-          </Field>
-        </div>
       </div>
       <div className="ops-dialog-actions mt-4">
         <Button variant="outline" onClick={onClose} disabled={pending}>
           Huỷ
         </Button>
-        <Button
-          onClick={submit}
-          disabled={!f.title.trim() || (isNew && !f.assignee_user_id)}
-          loading={pending}
-        >
-          {isNew ? 'Giao việc' : 'Lưu thay đổi'}
+        <Button onClick={submit} disabled={!ready} loading={pending}>
+          {editing ? 'Lưu' : 'Giao'}
         </Button>
       </div>
     </FormDialog>
@@ -472,7 +509,8 @@ function TaskFormDialog({
 
 function ProgressDialog({ task, onClose }: { task: Task; onClose: () => void }) {
   const [note, setNote] = useState(task.progress_note ?? '');
-  const progress = useProgressTask();
+  const ifMatch = useIfMatchHeader('governance_tasks', task.id, task.version, onClose);
+  const progress = useProgressTask({ mutation: { onSuccess: invalidate }, request: { headers: ifMatch.header } });
   const submit = () => {
     if (progress.isPending) return;
     progress.mutate(
@@ -480,7 +518,6 @@ function ProgressDialog({ task, onClose }: { task: Task; onClose: () => void }) 
       {
         onSuccess: () => {
           toast.success('Đã cập nhật tiến độ');
-          invalidate();
           onClose();
         },
         onError: (err) => toast.error(getErrorMessage(err)),
@@ -521,13 +558,13 @@ function CompleteDialog({ task, onClose }: { task: Task; onClose: () => void }) 
   const [result, setResult] = useState('');
   const complete = useCompleteTask();
   const submit = () => {
-    if (!result.trim() || complete.isPending) return;
+    if (complete.isPending) return;
     complete.mutate(
-      { id: task.id, data: { result: result.trim() } },
+      { id: task.id, data: result.trim() ? { result: result.trim() } : {} },
       {
         onSuccess: () => {
           toast.success('Đã ghi nhận hoàn thành — công việc đóng lại.');
-          invalidate();
+          void invalidate();
           onClose();
         },
         onError: (err) => toast.error(getErrorMessage(err)),
@@ -543,7 +580,7 @@ function CompleteDialog({ task, onClose }: { task: Task; onClose: () => void }) 
       description="Kết quả là bất biến sau khi ghi nhận hoàn thành."
     >
       <div className="space-y-4">
-        <Field label="Kết quả thực hiện" required>
+        <Field label="Kết quả thực hiện">
           <textarea
             value={result}
             onChange={(e) => setResult(e.target.value)}
@@ -555,7 +592,7 @@ function CompleteDialog({ task, onClose }: { task: Task; onClose: () => void }) 
           <Button variant="outline" onClick={onClose} disabled={complete.isPending}>
             Huỷ
           </Button>
-          <Button onClick={submit} disabled={!result.trim()} loading={complete.isPending}>
+          <Button onClick={submit} loading={complete.isPending}>
             Ghi hoàn thành
           </Button>
         </div>

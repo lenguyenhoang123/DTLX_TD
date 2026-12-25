@@ -37,5 +37,6 @@ export type ListOrgUnits200DataItem = {
   updated_at: string;
   /** @nullable */
   updated_by?: string | null;
+  version: number;
   id: string;
 };

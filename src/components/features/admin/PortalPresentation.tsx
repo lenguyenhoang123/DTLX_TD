@@ -18,10 +18,12 @@ export function PhonePortal({ children }: { children: ReactNode }) {
 export function PortalBanner({
   title,
   subtitle,
+  note,
   headingLevel = 'h1',
 }: {
   title: string;
   subtitle: string;
+  note?: string;
   headingLevel?: 'h1' | 'h2';
 }) {
   const Heading = headingLevel;
@@ -29,6 +31,7 @@ export function PortalBanner({
     <header className="ops-portal-banner">
       <p>{subtitle}</p>
       <Heading>{title}</Heading>
+      {note && <p>{note}</p>}
     </header>
   );
 }

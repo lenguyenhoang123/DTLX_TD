@@ -26,4 +26,12 @@ export interface PublicCatalogProgram {
   total_hours?: number | null;
   /** @nullable */
   practice_hours?: number | null;
+  /** @nullable */
+  yard_hours?: number | null;
+  /** @nullable */
+  yard_km?: number | null;
+  /** @nullable */
+  road_hours?: number | null;
+  /** @nullable */
+  duration_days?: number | null;
 }

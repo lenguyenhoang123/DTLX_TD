@@ -2,10 +2,12 @@ import { Link } from 'react-router-dom';
 import { useGetResourceAlerts, useListStudentAlerts } from '@/api/endpoints/alerts/alerts';
 import { MetricCard as StatCard } from '@/components/features/admin/MetricCard';
 import { panel } from '@/components/features/admin/finance/finance-panel';
-import { STUDENT_ALERT_LABELS, VEHICLE_ALERT_LABELS } from '@/components/features/admin/alerts-labels';
+import { useWorkSummary } from '@/api/endpoints/governance/governance';
+import { usePublicAdmissionCatalog } from '@/api/admissions';
+import { reportReceiver } from '@/components/features/admin/governance/wait-items';
+import { urgentStudentAlerts } from '@/components/features/admin/portals/investor/group-alerts';
+import { overviewTasks, type OverviewTask } from './overview-tasks';
 import type { CenterFlow } from '@/api/models/centerFlow';
-
-export type OverviewTask = { key: string; level: 'bad' | 'warn'; title: string; sub: string; page: string };
 
 const noData = 'Chưa có dữ liệu';
 const num = (n: number) => n.toLocaleString('vi-VN');
@@ -18,50 +20,30 @@ type OverviewProps = {
   instructorsActive?: number;
   canAllocation: boolean;
   path: (p: string) => string;
+  /** Trang không vào được thì không hiện nút Mở. */
+  pageAccessible?: (p: string) => boolean;
 };
 
-export function LiveCenterFlowOverview({ canAlerts, canStudentAlerts, ...props }: OverviewProps & {
+export function LiveCenterFlowOverview({ canAlerts, canStudentAlerts, canWork, ...props }: OverviewProps & {
   canAlerts: boolean;
   canStudentAlerts: boolean;
+  canWork: boolean;
 }) {
   const res = useGetResourceAlerts({ query: { enabled: canAlerts } });
   const stu = useListStudentAlerts(undefined, { query: { enabled: canAlerts && canStudentAlerts } });
-  const tasks: OverviewTask[] = [];
-  const r = canAlerts && res.isSuccess ? res.data?.data : undefined;
-  for (const v of r?.vehicles ?? []) {
-    const d = v.days_left;
-    tasks.push({
-      key: `v-${v.vehicle_id}-${v.alert_type}`,
-      level: d != null && d < 0 ? 'bad' : 'warn',
-      title: `Xe ${v.plate_number ?? ''} · ${VEHICLE_ALERT_LABELS[v.alert_type ?? ''] ?? 'Giấy tờ cần kiểm tra'}`,
-      sub: d == null ? '' : d < 0 ? `Đã hết hạn ${-d} ngày` : `Còn ${d} ngày`,
-      page: 'alerts',
-    });
-  }
-  for (const i of r?.instructors ?? []) {
-    const d = i.days_left;
-    tasks.push({
-      key: `i-${i.instructor_id}`,
-      level: d != null && d < 0 ? 'bad' : 'warn',
-      title: `Giáo viên ${i.full_name ?? i.code ?? ''} — chứng chỉ`,
-      sub: d == null ? '' : d < 0 ? `Đã hết hạn ${-d} ngày` : `Còn ${d} ngày`,
-      page: 'alerts',
-    });
-  }
-  const studentGroups = canAlerts && canStudentAlerts && stu.isSuccess ? stu.data?.data?.groups : undefined;
-  for (const [group, items] of Object.entries(studentGroups ?? {})) {
-    for (const a of items ?? []) {
-      tasks.push({
-        key: `s-${group}-${a.enrollment_id ?? a.student_id}`,
-        level: a.severity === 'GAP' ? 'bad' : 'warn',
-        title: `${a.full_name ?? a.student_code ?? 'Học viên'} · ${STUDENT_ALERT_LABELS[group] ?? 'Hồ sơ cần kiểm tra'}`,
-        sub: a.action || a.detail || '',
-        page: 'alerts',
-      });
-    }
-  }
-  const loading = canAlerts && (res.isPending || (canStudentAlerts && stu.isPending));
-  const complete = canAlerts && res.isSuccess && (!canStudentAlerts || stu.isSuccess);
+  const work = useWorkSummary({ query: { enabled: canWork } });
+  const catalog = usePublicAdmissionCatalog();
+  const resources = canAlerts && res.isSuccess ? res.data?.data : undefined;
+  const tasks = overviewTasks({
+    vehicles: resources?.vehicles,
+    instructors: resources?.instructors,
+    work: canWork && work.isSuccess ? work.data?.data : undefined,
+    urgentStudents: canAlerts && canStudentAlerts && stu.isSuccess ? urgentStudentAlerts(stu.data?.data) : 0,
+    investorNames: new Map((props.flow?.by_investor ?? []).map((i) => [i.investor_id ?? '', i.full_name ?? i.code ?? ''])),
+    receiver: reportReceiver(catalog.data?.data?.center?.authorities),
+  });
+  const loading = (canAlerts && (res.isPending || (canStudentAlerts && stu.isPending))) || (canWork && work.isPending);
+  const complete = canAlerts && res.isSuccess && (!canStudentAlerts || stu.isSuccess) && (!canWork || work.isSuccess);
   return <CenterFlowOverview {...props} tasks={complete || tasks.length ? tasks : undefined} loading={loading} />;
 }
 
@@ -71,6 +53,7 @@ export function CenterFlowOverview({
   instructorsActive,
   canAllocation,
   path,
+  pageAccessible = () => true,
   tasks,
   loading = false,
 }: OverviewProps & {
@@ -173,9 +156,11 @@ export function CenterFlowOverview({
                     <div className="truncate font-medium">{t.title}</div>
                     {t.sub && <div className="truncate text-xs text-muted-foreground">{t.sub}</div>}
                   </div>
-                  <Link className="shrink-0 rounded-md border px-2.5 py-1 text-xs hover:bg-muted" to={path(t.page)}>
-                    Mở
-                  </Link>
+                  {pageAccessible(t.page) && (
+                    <Link className="shrink-0 rounded-md border px-2.5 py-1 text-xs hover:bg-muted" to={path(t.page)}>
+                      Mở
+                    </Link>
+                  )}
                 </li>
               ))}
             </ul>

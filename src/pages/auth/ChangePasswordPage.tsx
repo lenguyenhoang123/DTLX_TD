@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { appConfig } from '@/configs/base';
+import { CenterLogo } from '@/components/shared/v10-landing';
 import { useChangePassword, useLogout } from '@/hooks/use-auth';
 import { toApiError, validationDetails, normalizeFieldName } from '@/lib/api-error';
 import '@/components/layout/admin-shell.css';
@@ -112,7 +112,7 @@ export default function ChangePasswordPage() {
     <main className="ops-login">
       <aside className="ops-login-brand">
         <div className="ops-login-wordmark">
-          <img src={appConfig.logoUrl} alt="" width={48} height={48} />
+          <CenterLogo alt="" width={48} height={48} />
           <span>
             DTLX360<small>SECURITY GATEWAY</small>
           </span>

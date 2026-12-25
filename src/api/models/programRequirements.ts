@@ -23,5 +23,13 @@ export interface ProgramRequirements {
   dat_km?: number;
   dat_night_hours?: number;
   dat_auto_hours?: number;
+  /** @nullable */
+  yard_hours?: number | null;
+  /** @nullable */
+  yard_km?: number | null;
+  /** @nullable */
+  road_hours?: number | null;
+  /** @nullable */
+  duration_days?: number | null;
   passing_score?: number;
 }
