@@ -1,5 +1,6 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Loading } from '@/components/shared/Feedback';
 import { toApiError } from '@/lib/api-error';
@@ -43,6 +44,7 @@ const FORM_BY_KEY: Partial<Record<SettingKey, (p: FormProps) => React.ReactNode>
 };
 
 export function SettingCard({ settingKey, configured }: { settingKey: SettingKey; configured: boolean }) {
+  const [open, setOpen] = useState(false);
   // CN-I05: key legal.faq chấp nhận quyền riêng legal:faq bên cạnh
   // setting:manage — các key khác vẫn bắt buộc setting:manage.
   const canManage = useAuthStore(
@@ -51,7 +53,7 @@ export function SettingCard({ settingKey, configured }: { settingKey: SettingKey
       (settingKey === 'legal.faq' && s.permissions.has('legal:faq')),
   );
   const detail = useGetSetting(settingKey, {
-    query: { enabled: configured, retry: false },
+    query: { enabled: configured && open, retry: false },
   });
   const upsert = useUpsertSetting();
   const meta = KEY_META[settingKey] ?? {
@@ -62,6 +64,7 @@ export function SettingCard({ settingKey, configured }: { settingKey: SettingKey
   const detailError = detail.isError ? toApiError(detail.error) : null;
   // 404 = key hợp lệ nhưng chưa cấu hình → trạng thái riêng, không phải lỗi.
   const notConfigured = !configured || detailError?.status === 404;
+  const panelId = `setting-panel-${settingKey.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
 
   const initial = useMemo<JsonMap>(() => {
     const v = detail.data?.data?.value;
@@ -101,42 +104,61 @@ export function SettingCard({ settingKey, configured }: { settingKey: SettingKey
 
   return (
     <section className={panel}>
-      <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="flex items-center gap-2 text-lg font-semibold">
-            {meta.title}
-            {notConfigured ? (
-              <StatusBadge label="Chưa cấu hình" tone="warn" />
-            ) : (
-              <StatusBadge label="Đã cấu hình" tone="good" />
-            )}
-          </h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">{meta.description}</p>
-        </div>
+      <header>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={() => setOpen((value) => !value)}
+          className="flex w-full items-center justify-between gap-3 text-left"
+        >
+          <span className="min-w-0">
+            <span className="flex flex-wrap items-center gap-2 text-lg font-semibold">
+              {meta.title}
+              {notConfigured ? (
+                <StatusBadge label="Chưa cấu hình" tone="warn" />
+              ) : (
+                <StatusBadge label="Đã cấu hình" tone="good" />
+              )}
+            </span>
+            <span className="mt-0.5 block text-sm font-normal text-muted-foreground">
+              {meta.description}
+            </span>
+          </span>
+          {open ? (
+            <ChevronDown aria-hidden="true" className="h-5 w-5 shrink-0 text-muted-foreground" />
+          ) : (
+            <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0 text-muted-foreground" />
+          )}
+        </button>
       </header>
 
-      {configured && detail.isPending && <Loading label="Đang tải cấu hình..." />}
-      {detailError && detailError.status !== 404 && (
-        <div role="alert" className="flex items-center justify-between gap-3 text-sm">
-          <p className="text-destructive">{getErrorMessage(detailError)}</p>
-          <Button variant="outline" onClick={() => detail.refetch()}>
-            Thử lại
-          </Button>
+      {open && (
+        <div id={panelId} className="mt-4 border-t pt-4">
+          {configured && detail.isPending && <Loading label="Đang tải cấu hình..." />}
+          {detailError && detailError.status !== 404 && (
+            <div role="alert" className="flex items-center justify-between gap-3 text-sm">
+              <p className="text-destructive">{getErrorMessage(detailError)}</p>
+              <Button variant="outline" onClick={() => detail.refetch()}>
+                Thử lại
+              </Button>
+            </div>
+          )}
+          {detail.data?.data?.updated_at && (
+            <p className="mb-3 text-xs text-muted-foreground">
+              Cập nhật lần cuối: {fmtDateTime(detail.data.data.updated_at)}
+              {detail.data.data.description ? ` — ${detail.data.data.description}` : ''}
+            </p>
+          )}
+          {(notConfigured || detail.data) &&
+            FORM_BY_KEY[settingKey]?.({
+              initial,
+              onSave: save,
+              pending: upsert.isPending,
+              canManage,
+            })}
         </div>
       )}
-      {detail.data?.data?.updated_at && (
-        <p className="mb-3 text-xs text-muted-foreground">
-          Cập nhật lần cuối: {fmtDateTime(detail.data.data.updated_at)}
-          {detail.data.data.description ? ` — ${detail.data.data.description}` : ''}
-        </p>
-      )}
-      {(notConfigured || detail.data) &&
-        FORM_BY_KEY[settingKey]?.({
-          initial,
-          onSave: save,
-          pending: upsert.isPending,
-          canManage,
-        })}
     </section>
   );
 }
