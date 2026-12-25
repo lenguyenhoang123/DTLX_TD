@@ -716,7 +716,7 @@ if(importCabinConfirmBody.file !== undefined) {
   
 
 
-export const getImportCabinConfirmMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse,
+export const getImportCabinConfirmMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importCabinConfirm>>, TError,{data: ImportCabinConfirmBody}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof importCabinConfirm>>, TError,{data: ImportCabinConfirmBody}, TContext> => {
 
@@ -743,12 +743,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type ImportCabinConfirmMutationResult = NonNullable<Awaited<ReturnType<typeof importCabinConfirm>>>
     export type ImportCabinConfirmMutationBody = ImportCabinConfirmBody
-    export type ImportCabinConfirmMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse
+    export type ImportCabinConfirmMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary POST /api/v1/import/cabin/confirm
  */
-export const useImportCabinConfirm = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse,
+export const useImportCabinConfirm = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importCabinConfirm>>, TError,{data: ImportCabinConfirmBody}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof importCabinConfirm>>,
@@ -846,7 +846,7 @@ export const importInstructorsConfirm = (
   
 
 
-export const getImportInstructorsConfirmMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse,
+export const getImportInstructorsConfirmMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importInstructorsConfirm>>, TError,void, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof importInstructorsConfirm>>, TError,void, TContext> => {
 
@@ -873,12 +873,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type ImportInstructorsConfirmMutationResult = NonNullable<Awaited<ReturnType<typeof importInstructorsConfirm>>>
     
-    export type ImportInstructorsConfirmMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse
+    export type ImportInstructorsConfirmMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary POST /api/v1/import/instructors/confirm
  */
-export const useImportInstructorsConfirm = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse,
+export const useImportInstructorsConfirm = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importInstructorsConfirm>>, TError,void, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof importInstructorsConfirm>>,

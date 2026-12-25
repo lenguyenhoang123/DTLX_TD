@@ -22,23 +22,24 @@ export const ORG_KIND_ORDER: readonly string[] = [
 
 export const RACI_LABELS: Record<string, string> = {
   '': 'Thành viên',
-  R: 'Responsible — Thực hiện',
-  A: 'Accountable — Chịu trách nhiệm',
-  C: 'Consulted — Tham vấn',
-  I: 'Informed — Được thông báo',
+  R: 'Thực hiện',
+  A: 'Phê duyệt',
+  C: 'Phối hợp',
+  I: 'Giám sát',
 };
 
 export const RACI_SHORT: Record<string, string> = {
   '': '—',
-  R: 'R',
-  A: 'A',
-  C: 'C',
-  I: 'I',
+  R: 'TH',
+  A: 'PD',
+  C: 'PH',
+  I: 'GS',
 };
 
 export const RESOLUTION_STATUS_LABELS: Record<string, string> = {
   ISSUED: 'Đã ban hành',
   IN_PROGRESS: 'Đang thực hiện',
+  PAUSED: 'Tạm dừng',
   DONE: 'Hoàn thành',
   CANCELLED: 'Đã huỷ',
 };
@@ -46,6 +47,7 @@ export const RESOLUTION_STATUS_LABELS: Record<string, string> = {
 const RESOLUTION_TONE: Record<string, 'good' | 'warn' | 'bad' | 'muted'> = {
   ISSUED: 'muted',
   IN_PROGRESS: 'warn',
+  PAUSED: 'muted',
   DONE: 'good',
   CANCELLED: 'muted',
 };

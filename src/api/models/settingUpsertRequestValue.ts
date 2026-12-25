@@ -17,7 +17,8 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 /**
  * JSON payload theo schema của key:
 - center.info: {name*, address?, phone?, email?, license_no?, director_name?}
-- training.programs: {"<license_class>": {theory_hours, cabin_hours, dat_km, dat_night_hours, dat_auto_hours, passing_score}}
+- training.programs: {"<license_class>": {theory_hours, cabin_hours, dat_km, dat_night_hours, dat_auto_hours, yard_hours?, yard_km?, road_hours?, duration_days?, passing_score}}
+- calendar.holidays: {days: [{date: YYYY-MM-DD, name}]}
 - fees.schedule: {"<fee_code>": {name*, amount>=0}}
 - spending.limits: {"<ROLE_CODE>": max_amount>=0}. Cấp cao nhất của bản trường là Hiệu trưởng. Bỏ qua quy tắc của Chủ tịch Hội đồng trường và Phó Hiệu trưởng (không duyệt chi).
 - alerts.config: {vehicle_expiry_warn_days, cert_expiry_warn_days, health_check_months, cash_warn_amount, deferment_months, deferment_warn_days}
@@ -25,7 +26,8 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
   {passing_scores?: {"<part>": 0-100},
    fee_codes: {"<purpose>": "<fee_code trong fees.schedule>"},
    parts?: {"GRADUATION"|"OFFICIAL_EXAM"|"OFFICIAL_EXAM:<class>":
-            [{code, label, fee_code, max_score?, pass_score?}]}}
+            [{code, label, fee_code, max_score?, pass_score?}]},
+   parts_by_date?: {"YYYY-MM-DD": <cùng dạng parts, áp dụng cho kỳ có ngày thi từ mốc này>}}
   Fee purposes: exam_L | exam_H | exam_D | exam_LH | exam_LD |
   exam_HD | exam_LHD | exam_<code>… | absent | extra |
   retake_<part>. Thứ tự thi L→H→Đ = thứ tự trong mảng

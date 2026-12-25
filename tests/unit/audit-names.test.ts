@@ -18,7 +18,7 @@ const ACTIONS = `
   DOSSIER_DOWNLOAD ENROLLMENT_CREATE ENROLLMENT_DELETE ENROLLMENT_DOCUMENT_DELETE
   ENROLLMENT_DOCUMENT_MARK ENROLLMENT_DOCUMENT_UPLOAD ENROLLMENT_GPLX_UPDATE
   ENROLLMENT_PROGRESS_MANUAL ENROLLMENT_RESTORE ENROLLMENT_TRANSITION ENROLLMENT_UPDATE
-  EXAM_CANDIDATE_ADD EXAM_CANDIDATE_REMOVE EXAM_CANDIDATE_UPDATE EXAM_FEE_PAYMENT
+   EXAM_CANDIDATE_ADD EXAM_CANDIDATE_IDENTITY EXAM_CANDIDATE_REMOVE EXAM_CANDIDATE_UPDATE EXAM_FEE_PAYMENT
   EXAM_FEE_REMIT EXAM_FILING_EXPORT EXAM_RESULT_SET EXAM_SESSION_CONFIRM EXAM_SESSION_CREATE
   EXAM_SESSION_DELETE EXAM_SESSION_RESTORE EXAM_SESSION_UPDATE GOV_MEMBER_ADD
   GOV_MEMBER_REMOVE GOV_MEMBER_UPDATE GOV_ORG_CREATE GOV_ORG_DELETE GOV_ORG_UPDATE
@@ -33,10 +33,11 @@ const ACTIONS = `
   RBAC_COPY_OVERRIDES RBAC_GRANT_PERMISSION RBAC_RESTORE_DEFAULTS RBAC_REVOKE_PERMISSION
   RBAC_ROLE_ACTIVATE RBAC_ROLE_CLONE RBAC_ROLE_CREATE RBAC_ROLE_DEACTIVATE RBAC_ROLE_UPDATE
   RBAC_ROLE_UPDATE_BASELINE RBAC_USER_RESET_OVERRIDES RBAC_USER_UPDATE_OVERRIDES
-  REFRESH_REUSE_REVOKED REFRESH_ROTATE REPORT1_APPROVE REPORT1_EXPORT REPORT1_FILE
+  REFRESH_REUSE_REVOKED REFRESH_ROTATE REPORT1_APPROVE REPORT1_EXPORT REPORT2_EXPORT REPORT1_FILE
   REPORT1_SUBMIT REPORT2_SUBMIT RULE_VERSION_CREATE RULE_VERSION_DELETE RULE_VERSION_UPDATE
   SATISFACTION_SET SCHEDULE_CREATE SCHEDULE_DELETE SCHEDULE_PARTICIPANT_ADD
   SCHEDULE_PARTICIPANT_REMOVE SCHEDULE_PARTICIPANT_RESULT SCHEDULE_PLAN_CONFIRM
+  SCHEDULE_PLAN_CREATE SCHEDULE_PLAN_DELETE
   SCHEDULE_UPDATE SETTING_LOGO_UPLOAD SETTING_UPDATE STUDENT_CREATE STUDENT_DELETE
   STUDENT_IDENTITY_VIEW STUDENT_RESTORE STUDENT_UPDATE SUBMISSION_CANCEL SUBMISSION_CREATE
   SUBMISSION_PAYMENT SUBMISSION_PROOF SUBMISSION_REFUND TRAINING_CLASS_UPSERT USER_CREATE
@@ -54,7 +55,7 @@ const TABLES = `
   documents online_admissions training_classes admission_campuses campus_training_classes
   rule_versions vehicle_odometer_logs vehicle_maintenance_records role_permission_overrides
   rbac_state org_units org_unit_members resolutions governance_tasks user_permission_overrides
-  custom_roles org_unit org_unit_member resolution governance_task governance import audit_logs
+  custom_roles org_unit org_unit_member resolution governance_task governance import audit_logs schedule_plans
 `.trim().split(/\s+/);
 
 const COLUMNS = `
@@ -66,7 +67,8 @@ const COLUMNS = `
   documents progress cert_no report2_sent satisfaction_score existing_license_class
   existing_license_no existing_license_issued_at existing_license_expires_at session_id
   enrollment_id sbd exam_parts scores retained_results fee_amount fee_paid result_status
-  rule_snapshot session_type exam_date reg_date location tx_type direction amount payment_method
+   rule_snapshot identity_status identity_reason identity_checked_by identity_checked_at digital suggested_cert_no
+   session_type exam_date reg_date location tx_type direction amount payment_method
   paid_by ref_type ref_id approval_status details content assigner_user_id assignee_user_id
   org_unit_id resolution_id assigned_date due_date progress_note result completed_at full_name
   instructor_type vehicle_id cert_expires_at has_zalo employment_type hired_at history compliance
@@ -83,7 +85,8 @@ const COLUMNS = `
   work_content cost invoice_id km recorded_at source previous_km plate_number ownership_type
   permit_no permit_expires_at inspection_expires_at insurance_expires_at rental_expires_at dat_imei
   dat_status inspection_step current_km km_updated_at maintenance_interval_km maintenance_warn_km
-  last_service_km last_service_at deleted_at
+  last_service_km last_service_at deleted_at plan_id auto_vehicle_id days_per_student
+  cabin_count shifts
 `.trim().split(/\s+/);
 
 describe('nhãn tiếng Việt của nhật ký', () => {

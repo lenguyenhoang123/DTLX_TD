@@ -59,6 +59,7 @@ import type {
   ListTasks200,
   ListTasksParams,
   NotFoundResponse,
+  PreconditionRequiredResponse,
   ProgressTask200,
   ProgressTaskBody,
   RecordResult200,
@@ -73,6 +74,7 @@ import type {
   UpdateResolutionBody,
   UpdateTask200,
   UpdateTaskBody,
+  VersionConflictResponse,
   WorkSummary200
 } from '../../models';
 
@@ -627,7 +629,7 @@ export const updateOrgUnit = (
   
 
 
-export const getUpdateOrgUnitMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const getUpdateOrgUnitMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOrgUnit>>, TError,{id: string;data: UpdateOrgUnitBody}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof updateOrgUnit>>, TError,{id: string;data: UpdateOrgUnitBody}, TContext> => {
 
@@ -654,12 +656,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type UpdateOrgUnitMutationResult = NonNullable<Awaited<ReturnType<typeof updateOrgUnit>>>
     export type UpdateOrgUnitMutationBody = UpdateOrgUnitBody
-    export type UpdateOrgUnitMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+    export type UpdateOrgUnitMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary PATCH /api/v1/org-units/{id}
  */
-export const useUpdateOrgUnit = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const useUpdateOrgUnit = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOrgUnit>>, TError,{id: string;data: UpdateOrgUnitBody}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateOrgUnit>>,
@@ -688,7 +690,7 @@ export const deleteOrgUnit = (
   
 
 
-export const getDeleteOrgUnitMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const getDeleteOrgUnitMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteOrgUnit>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof deleteOrgUnit>>, TError,{id: string}, TContext> => {
 
@@ -715,12 +717,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type DeleteOrgUnitMutationResult = NonNullable<Awaited<ReturnType<typeof deleteOrgUnit>>>
     
-    export type DeleteOrgUnitMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+    export type DeleteOrgUnitMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary DELETE /api/v1/org-units/{id}
  */
-export const useDeleteOrgUnit = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const useDeleteOrgUnit = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteOrgUnit>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof deleteOrgUnit>>,
@@ -818,7 +820,7 @@ export const updateMember = (
   
 
 
-export const getUpdateMemberMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const getUpdateMemberMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMember>>, TError,{id: string;mid: string;data: UpdateMemberBody}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof updateMember>>, TError,{id: string;mid: string;data: UpdateMemberBody}, TContext> => {
 
@@ -845,12 +847,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type UpdateMemberMutationResult = NonNullable<Awaited<ReturnType<typeof updateMember>>>
     export type UpdateMemberMutationBody = UpdateMemberBody
-    export type UpdateMemberMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+    export type UpdateMemberMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary PATCH /api/v1/org-units/{id}/members/{mid}
  */
-export const useUpdateMember = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const useUpdateMember = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMember>>, TError,{id: string;mid: string;data: UpdateMemberBody}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateMember>>,
@@ -880,7 +882,7 @@ export const removeMember = (
   
 
 
-export const getRemoveMemberMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const getRemoveMemberMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeMember>>, TError,{id: string;mid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof removeMember>>, TError,{id: string;mid: string}, TContext> => {
 
@@ -907,12 +909,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type RemoveMemberMutationResult = NonNullable<Awaited<ReturnType<typeof removeMember>>>
     
-    export type RemoveMemberMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+    export type RemoveMemberMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary DELETE /api/v1/org-units/{id}/members/{mid}
  */
-export const useRemoveMember = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const useRemoveMember = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeMember>>, TError,{id: string;mid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof removeMember>>,
@@ -1285,7 +1287,7 @@ export const updateResolution = (
   
 
 
-export const getUpdateResolutionMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const getUpdateResolutionMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateResolution>>, TError,{id: string;data: UpdateResolutionBody}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof updateResolution>>, TError,{id: string;data: UpdateResolutionBody}, TContext> => {
 
@@ -1312,12 +1314,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type UpdateResolutionMutationResult = NonNullable<Awaited<ReturnType<typeof updateResolution>>>
     export type UpdateResolutionMutationBody = UpdateResolutionBody
-    export type UpdateResolutionMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+    export type UpdateResolutionMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary PATCH /api/v1/resolutions/{id}
  */
-export const useUpdateResolution = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const useUpdateResolution = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateResolution>>, TError,{id: string;data: UpdateResolutionBody}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateResolution>>,
@@ -1350,7 +1352,7 @@ export const recordResult = (
   
 
 
-export const getRecordResultMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const getRecordResultMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordResult>>, TError,{id: string;data: RecordResultBody}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof recordResult>>, TError,{id: string;data: RecordResultBody}, TContext> => {
 
@@ -1377,12 +1379,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type RecordResultMutationResult = NonNullable<Awaited<ReturnType<typeof recordResult>>>
     export type RecordResultMutationBody = RecordResultBody
-    export type RecordResultMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+    export type RecordResultMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary POST /api/v1/resolutions/{id}/result
  */
-export const useRecordResult = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const useRecordResult = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordResult>>, TError,{id: string;data: RecordResultBody}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof recordResult>>,
@@ -1663,7 +1665,7 @@ export const updateTask = (
   
 
 
-export const getUpdateTaskMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const getUpdateTaskMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateTask>>, TError,{id: string;data: UpdateTaskBody}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof updateTask>>, TError,{id: string;data: UpdateTaskBody}, TContext> => {
 
@@ -1690,12 +1692,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type UpdateTaskMutationResult = NonNullable<Awaited<ReturnType<typeof updateTask>>>
     export type UpdateTaskMutationBody = UpdateTaskBody
-    export type UpdateTaskMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+    export type UpdateTaskMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary PATCH /api/v1/tasks/{id}
  */
-export const useUpdateTask = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const useUpdateTask = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateTask>>, TError,{id: string;data: UpdateTaskBody}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateTask>>,
@@ -1728,7 +1730,7 @@ export const completeTask = (
   
 
 
-export const getCompleteTaskMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const getCompleteTaskMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeTask>>, TError,{id: string;data: CompleteTaskBody}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof completeTask>>, TError,{id: string;data: CompleteTaskBody}, TContext> => {
 
@@ -1755,12 +1757,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type CompleteTaskMutationResult = NonNullable<Awaited<ReturnType<typeof completeTask>>>
     export type CompleteTaskMutationBody = CompleteTaskBody
-    export type CompleteTaskMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+    export type CompleteTaskMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary POST /api/v1/tasks/{id}/complete
  */
-export const useCompleteTask = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const useCompleteTask = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeTask>>, TError,{id: string;data: CompleteTaskBody}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof completeTask>>,
@@ -1793,7 +1795,7 @@ export const progressTask = (
   
 
 
-export const getProgressTaskMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const getProgressTaskMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof progressTask>>, TError,{id: string;data: ProgressTaskBody}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof progressTask>>, TError,{id: string;data: ProgressTaskBody}, TContext> => {
 
@@ -1820,12 +1822,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type ProgressTaskMutationResult = NonNullable<Awaited<ReturnType<typeof progressTask>>>
     export type ProgressTaskMutationBody = ProgressTaskBody
-    export type ProgressTaskMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+    export type ProgressTaskMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
 
     /**
  * @summary POST /api/v1/tasks/{id}/progress
  */
-export const useProgressTask = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+export const useProgressTask = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof progressTask>>, TError,{id: string;data: ProgressTaskBody}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof progressTask>>,

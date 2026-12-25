@@ -43,7 +43,7 @@ export function useLiveSidebarCounts({ enabled, user, permissions, listed }: Opt
   const resource = useGetResourceAlerts({ query: { enabled: resourceOn } });
   const admission = useListOnlineAdmissions({ per_page: 1 }, admissionOn);
   const finance = useListFinancialAlerts({ query: { enabled: financeAlertsOn } });
-  const vouchers = useListVouchers({ approvable: 'true', per_page: 1 }, {
+  const vouchers = useListVouchers({ approvable: true, per_page: 1 }, {
     query: { enabled: voucherOn },
   });
   const investor = useGetInvestorOverview(investorId, { query: { enabled: investorOn } });

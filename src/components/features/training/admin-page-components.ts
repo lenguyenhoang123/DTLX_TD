@@ -10,7 +10,6 @@ export const InvestorsPage = lazy(() => import('@/components/features/admin/Inve
 export const InstructorsPage = lazy(() => import('@/components/features/admin/InstructorsPage'));
 export const SettingsPage = lazy(() => import('@/components/features/admin/settings/SettingsPage'));
 export const StudentsPage = lazy(() => import('@/components/features/admin/students/StudentsPage'));
-export const SchedulesPage = lazy(() => import('@/components/features/admin/scheduling/SchedulesPage'));
 export const UsersPage = lazy(() => import('@/components/features/admin/UsersPage'));
 export const VehiclesPage = lazy(() => import('@/components/features/admin/VehiclesPage'));
 export const AuditLogPage = lazy(() =>

@@ -5,17 +5,21 @@
 import { useState, type ReactNode } from 'react';
 import { CheckCircle2, Eye, Pencil, Plus } from 'lucide-react';
 import { toast } from 'sonner';
+import { useIfMatchHeader } from '@/lib/if-match';
+import { HistoryDisclosure } from '@/components/features/admin/operations/audit/HistoryDisclosure';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/shared/Field';
 import { FormDialog } from '@/components/shared/FormDialog';
 import { ServerTable, type ServerColumn } from '@/components/shared/ServerTable';
 import { Can } from '@/auth/PermissionGuard';
+import { useDeepLinkParam } from '@/hooks/use-deep-link';
 import { useServerList } from '@/hooks/use-server-list';
 import { queryClient } from '@/lib/query-client';
 import { getErrorMessage } from '@/utils/error';
 import { useAuthStore } from '@/stores/auth';
 import {
   useCreateResolution,
+  useGetResolution,
   useListOrgUnits,
   useListResolutionAssignees,
   useListResolutions,
@@ -26,12 +30,14 @@ import type { ListResolutions200DataItem } from '@/api/models';
 import { DetailRow } from '../common';
 import { fmtDate } from '../format';
 import { resolutionStatusBadge, RESOLUTION_STATUS_LABELS } from './governance-meta';
+import { createResolutionBody, resolutionForm, updateResolutionBody } from './resolution-form';
+import { findReferenceUnit } from './school-org-reference';
 
 type Resolution = ListResolutions200DataItem;
 
 function invalidate() {
-  void queryClient.invalidateQueries({ queryKey: ['/api/v1/resolutions'] });
   void queryClient.invalidateQueries({ queryKey: ['/api/v1/governance'] });
+  return queryClient.invalidateQueries({ queryKey: ['/api/v1/resolutions'] });
 }
 
 export default function ResolutionsPage() {
@@ -48,10 +54,25 @@ export function ResolutionRegister({ school = false, renderHeading }: { school?:
   const units = useListOrgUnits({}, { query: { enabled: permissions.has('org:read') } });
   const assignees = useListResolutionAssignees({ query: { enabled: permissions.has('resolution:manage') } });
   const [form, setForm] = useState<Resolution | 'new' | null>(null);
-  const [viewing, setViewing] = useState<Resolution | null>(null);
+  const [openedId, setOpenedId] = useState('');
+  const [linkedId, setLinkedId] = useState('');
+  useDeepLinkParam('resolution', setLinkedId);
+  const viewingId = openedId || linkedId;
+  const detail = useGetResolution(viewingId, { query: { enabled: !!viewingId } });
+  const listedViewing = viewingId
+    ? (query.data?.data ?? []).find((resolution) => resolution.id === viewingId)
+    : undefined;
+  const viewing = listedViewing ?? detail.data?.data ?? null;
+  const setViewing = (r: Resolution | null) => {
+    setOpenedId(r?.id ?? '');
+    setLinkedId('');
+  };
   const [resulting, setResulting] = useState<Resolution | null>(null);
 
   const unitOptions = (units.data?.data ?? []).map((u) => ({ id: u.id, label: u.name }));
+  const centerId = findReferenceUnit(
+    units.data?.data ?? [], 'Trung tâm Đào tạo lái xe', 'CENTER', ['Trung tâm ĐTLX'],
+  )?.id;
   const userOptions = (assignees.data?.data ?? []).map((u) => ({
     id: u.id,
     label:
@@ -149,9 +170,18 @@ export function ResolutionRegister({ school = false, renderHeading }: { school?:
       header: 'Kết quả',
       cell: (r) => <span className="whitespace-pre-wrap">{r.result || '—'}</span>,
     },
-    ...(permissions.has('resolution:manage') || permissions.has('resolution:update')
-      ? columns.filter((c) => c.id === 'actions')
-      : []),
+    {
+      id: 'edit',
+      header: '',
+      cell: (r) => {
+        const closed = r.status === 'DONE' || r.status === 'CANCELLED';
+        if (permissions.has('resolution:manage'))
+          return <Button variant="outline" size="sm" disabled={closed} onClick={() => setForm(r)}>Sửa</Button>;
+        if (permissions.has('resolution:update'))
+          return <Button variant="outline" size="sm" disabled={closed} onClick={() => setResulting(r)}>Ghi kết quả</Button>;
+        return null;
+      },
+    },
   ];
 
   return (
@@ -244,6 +274,8 @@ export function ResolutionRegister({ school = false, renderHeading }: { school?:
       {form !== null && (
         <ResolutionFormDialog
           resolution={form}
+          school={school}
+          defaultUnitId={centerId}
           unitOptions={unitOptions}
           userOptions={userOptions}
           assigneesLoading={assignees.isLoading}
@@ -278,6 +310,12 @@ export function ResolutionRegister({ school = false, renderHeading }: { school?:
               <span className="whitespace-pre-wrap">{viewing.result || '—'}</span>
             </DetailRow>
             <DetailRow label="Hoàn thành lúc">{fmtDate(viewing.completed_at)}</DetailRow>
+            <HistoryDisclosure
+              key={viewing.id}
+              entityType="resolutions"
+              entityId={viewing.id}
+              version={listedViewing?.version ?? viewing.updated_at}
+            />
           </div>
         )}
       </FormDialog>
@@ -287,6 +325,8 @@ export function ResolutionRegister({ school = false, renderHeading }: { school?:
 
 function ResolutionFormDialog({
   resolution,
+  school,
+  defaultUnitId,
   unitOptions,
   userOptions,
   assigneesLoading,
@@ -294,79 +334,43 @@ function ResolutionFormDialog({
   onClose,
 }: {
   resolution: Resolution | 'new';
+  school: boolean;
+  defaultUnitId?: string;
   unitOptions: { id: string; label: string }[];
   userOptions: { id: string; label: string }[];
   assigneesLoading: boolean;
   assigneesError: boolean;
   onClose: () => void;
 }) {
-  const isNew = resolution === 'new';
-  const editing = isNew ? null : resolution;
-  const [f, setF] = useState({
-    number: editing?.number ?? '',
-    issued_date: editing?.issued_date ?? new Date().toISOString().slice(0, 10),
-    title: editing?.title ?? '',
-    content: editing?.content ?? '',
-    org_unit_id: editing?.org_unit_id ?? '',
-    owner_user_id: editing?.owner_user_id ?? '',
-    due_date: editing?.due_date ?? '',
-    status: editing?.status ?? 'ISSUED',
-  });
-  const create = useCreateResolution();
-  const update = useUpdateResolution();
+  const editing = resolution === 'new' ? null : resolution;
+  const [f, setF] = useState(() => resolutionForm(editing, defaultUnitId));
+  const create = useCreateResolution({ mutation: { onSuccess: invalidate } });
+  const ifMatch = useIfMatchHeader('resolutions', editing?.id, editing?.version, onClose);
+  // Chờ danh sách mới về rồi mới nhả nút: thao tác kế tiếp phải mang version mới.
+  const update = useUpdateResolution({ mutation: { onSuccess: invalidate }, request: { headers: ifMatch.header } });
   const pending = create.isPending || update.isPending;
+  const ready = !!f.number.trim() && !!f.issued_date && !!f.content.trim();
 
   const ownerOptions = [...userOptions];
-  if (
-    editing?.owner_user_id &&
-    !ownerOptions.some((o) => o.id === editing.owner_user_id)
-  ) {
+  if (editing?.owner_user_id && !ownerOptions.some((o) => o.id === editing.owner_user_id)) {
     ownerOptions.unshift({
       id: editing.owner_user_id,
       label: editing.owner_name ?? 'Người phụ trách hiện tại',
     });
   }
+  const statuses = ['IN_PROGRESS', 'DONE', 'PAUSED'];
+  if (editing?.status === 'ISSUED') statuses.unshift('ISSUED');
+  if (editing) statuses.push('CANCELLED');
 
   const submit = () => {
-    if (pending) return;
+    if (pending || !ready) return;
     const onSuccess = () => {
-      toast.success(isNew ? 'Đã ban hành nghị quyết' : 'Đã cập nhật nghị quyết');
-      invalidate();
+      toast.success(editing ? 'Đã cập nhật nghị quyết' : 'Đã ghi nghị quyết');
       onClose();
     };
     const onError = (err: unknown) => toast.error(getErrorMessage(err));
-    if (isNew) {
-      if (!f.number.trim() || !f.title.trim() || !f.issued_date) return;
-      create.mutate(
-        {
-          data: {
-            number: f.number.trim(),
-            issued_date: f.issued_date,
-            title: f.title.trim(),
-            content: f.content || null,
-            org_unit_id: f.org_unit_id || null,
-            owner_user_id: f.owner_user_id || null,
-            due_date: f.due_date || null,
-          },
-        },
-        { onSuccess, onError },
-      );
-    } else if (editing?.id) {
-      update.mutate(
-        {
-          id: editing.id,
-          data: {
-            title: f.title || null,
-            content: f.content || null,
-            org_unit_id: f.org_unit_id || null,
-            owner_user_id: f.owner_user_id || null,
-            due_date: f.due_date || null,
-            status: f.status,
-          },
-        },
-        { onSuccess, onError },
-      );
-    }
+    if (editing) update.mutate({ id: editing.id, data: updateResolutionBody(f, editing) }, { onSuccess, onError });
+    else create.mutate({ data: createResolutionBody(f) }, { onSuccess, onError });
   };
 
   return (
@@ -374,37 +378,32 @@ function ResolutionFormDialog({
       open
       onOpenChange={(o) => !o && onClose()}
       pending={pending}
-      title={isNew ? 'Ban hành nghị quyết' : `Sửa nghị quyết ${editing?.number ?? ''}`}
-      description="Số nghị quyết là duy nhất."
+      title={editing ? 'Sửa nghị quyết' : 'Ghi nghị quyết'}
     >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="Số nghị quyết" required>
-          <Input
-            value={f.number}
-            disabled={!isNew}
-            onChange={(e) => setF({ ...f, number: e.target.value })}
-            placeholder="VD: 01/2026/NQ-HĐT"
-          />
+          <Input value={f.number} onChange={(e) => setF({ ...f, number: e.target.value })} />
         </Field>
-        <Field label="Ngày ban hành" required>
+        <Field label="Ngày" required>
           <Input
             type="date"
             value={f.issued_date}
-            disabled={!isNew}
             onChange={(e) => setF({ ...f, issued_date: e.target.value })}
           />
         </Field>
         <div className="sm:col-span-2">
-          <Field label="Tiêu đề" required>
-            <Input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
+          <Field label="Nội dung" required>
+            <textarea
+              value={f.content}
+              onChange={(e) => setF({ ...f, content: e.target.value })}
+              rows={3}
+              className="w-full rounded-md border bg-background p-2 text-sm focus:border-primary focus:outline-none"
+            />
           </Field>
         </div>
         <Field label="Đơn vị thực hiện">
-          <Select
-            value={f.org_unit_id ?? ''}
-            onChange={(e) => setF({ ...f, org_unit_id: e.target.value })}
-          >
-            <option value="">— Chưa phân đơn vị —</option>
+          <Select value={f.org_unit_id} onChange={(e) => setF({ ...f, org_unit_id: e.target.value })}>
+            {!editing?.org_unit_id && <option value="">— Chưa phân đơn vị —</option>}
             {unitOptions.map((o) => (
               <option key={o.id} value={o.id}>
                 {o.label}
@@ -412,69 +411,62 @@ function ResolutionFormDialog({
             ))}
           </Select>
         </Field>
-        <Field
-          label="Người phụ trách"
-          hint={
-            assigneesError
-              ? 'Không tải được danh sách nhân sự — giữ nguyên người phụ trách hiện tại.'
-              : assigneesLoading
-                ? 'Đang tải danh sách nhân sự…'
-                : undefined
-          }
-        >
-          <Select
-            value={f.owner_user_id ?? ''}
-            disabled={assigneesLoading}
-            onChange={(e) => setF({ ...f, owner_user_id: e.target.value })}
-          >
-            <option value="">— Chưa phân công —</option>
-            {ownerOptions.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.label}
+        <Field label="Hạn">
+          <Input
+            type="date"
+            value={f.due_date}
+            onChange={(e) => setF({ ...f, due_date: e.target.value })}
+          />
+        </Field>
+        <Field label="Tình trạng">
+          <Select value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })}>
+            {statuses.map((value) => (
+              <option key={value} value={value}>
+                {value === 'CANCELLED' ? 'Huỷ nghị quyết' : RESOLUTION_STATUS_LABELS[value]}
               </option>
             ))}
           </Select>
         </Field>
-        <Field label="Thời hạn">
-          <Input
-            type="date"
-            value={f.due_date ?? ''}
-            onChange={(e) => setF({ ...f, due_date: e.target.value })}
-          />
+        <Field label="Kết quả">
+          <Input value={f.result} onChange={(e) => setF({ ...f, result: e.target.value })} />
         </Field>
-        {!isNew && (
-          <Field label="Trạng thái" hint="Chỉ chuyển tiến: Đã ban hành → Đang thực hiện; Hoàn thành qua ghi kết quả.">
+        {!school && (
+          <Field
+            label="Người phụ trách"
+            hint={
+              assigneesError
+                ? 'Không tải được danh sách nhân sự — giữ nguyên người phụ trách hiện tại.'
+                : assigneesLoading
+                  ? 'Đang tải danh sách nhân sự…'
+                  : undefined
+            }
+          >
             <Select
-              value={f.status}
-              onChange={(e) => setF({ ...f, status: e.target.value })}
+              value={f.owner_user_id}
+              disabled={assigneesLoading}
+              onChange={(e) => setF({ ...f, owner_user_id: e.target.value })}
             >
-              <option value="ISSUED">Đã ban hành</option>
-              <option value="IN_PROGRESS">Đang thực hiện</option>
-              <option value="CANCELLED">Huỷ nghị quyết</option>
+              {!editing?.owner_user_id && <option value="">— Chưa phân công —</option>}
+              {ownerOptions.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.label}
+                </option>
+              ))}
             </Select>
           </Field>
         )}
-        <div className="sm:col-span-2">
-          <Field label="Nội dung">
-            <textarea
-              value={f.content ?? ''}
-              onChange={(e) => setF({ ...f, content: e.target.value })}
-              rows={4}
-              className="w-full rounded-md border bg-background p-2 text-sm focus:border-primary focus:outline-none"
-            />
-          </Field>
-        </div>
       </div>
+      {editing && (
+        <div className="mt-4">
+          <HistoryDisclosure entityType="resolutions" entityId={editing.id} version={editing.version} />
+        </div>
+      )}
       <div className="ops-dialog-actions mt-4">
         <Button variant="outline" onClick={onClose} disabled={pending}>
           Huỷ
         </Button>
-        <Button
-          onClick={submit}
-          disabled={!f.title.trim() || (isNew && !f.number.trim())}
-          loading={pending}
-        >
-          {isNew ? 'Ban hành' : 'Lưu thay đổi'}
+        <Button onClick={submit} disabled={!ready} loading={pending}>
+          Lưu
         </Button>
       </div>
     </FormDialog>
@@ -490,7 +482,8 @@ function ResultDialog({
 }) {
   const [result, setResult] = useState(resolution.result ?? '');
   const [status, setStatus] = useState<'DONE' | 'CANCELLED'>('DONE');
-  const record = useRecordResult();
+  const ifMatch = useIfMatchHeader('resolutions', resolution.id, resolution.version, onClose);
+  const record = useRecordResult({ request: { headers: ifMatch.header } });
 
   const submit = () => {
     if (!result.trim() || record.isPending) return;
@@ -499,7 +492,7 @@ function ResultDialog({
       {
         onSuccess: () => {
           toast.success('Đã ghi kết quả nghị quyết');
-          invalidate();
+          void invalidate();
           onClose();
         },
         onError: (err) => toast.error(getErrorMessage(err)),

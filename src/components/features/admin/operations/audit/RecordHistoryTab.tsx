@@ -12,7 +12,11 @@ export type HistoryEntityType =
   | 'courses'
   | 'investors'
   | 'exam_sessions'
-  | 'financial_transactions';
+  | 'financial_transactions'
+  | 'settings'
+  | 'org_units'
+  | 'resolutions'
+  | 'governance_tasks';
 
 /**
  * Tab Lịch sử của một hồ sơ. Chỉ gọi API khi tab được mở (`enabled`);
@@ -28,17 +32,17 @@ export function RecordHistoryTab({
   enabled?: boolean;
 }) {
   const [page, setPage] = useState(1);
-  const [rows, setRows] = useState<AuditLogEntry[]>([]);
-  useEffect(() => {
-    setPage(1);
-    setRows([]);
-  }, [entityType, entityId]);
   const q = useListRecordAuditLogs(
     entityType,
     entityId ?? '',
     { page, per_page: 20 },
-    { query: { enabled: enabled && !!entityId, retry: false } },
+    { query: { enabled: enabled && !!entityId, retry: false, refetchOnMount: 'always' } },
   );
+  const [rows, setRows] = useState<AuditLogEntry[]>(() => q.data?.data ?? []);
+  useEffect(() => {
+    setPage(1);
+    setRows([]);
+  }, [entityType, entityId]);
   useEffect(() => {
     const data = q.data?.data;
     if (!data) return;
@@ -61,7 +65,7 @@ export function RecordHistoryTab({
   return (
     <AuditTimeline
       entries={rows}
-      isPending={q.isPending && page === 1}
+      isPending={q.isPending || (q.isFetching && page === 1)}
       isError={q.isError}
       error={q.error}
       onRetry={() => void q.refetch()}

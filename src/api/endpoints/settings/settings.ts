@@ -185,7 +185,7 @@ _Trạng thái: đã triển khai._
  * @summary Đọc một nhóm cấu hình
  */
 export const getSetting = (
-    key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'org.model' | 'vehicle.maintenance' | 'legal.faq',
+    key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'org.model' | 'vehicle.maintenance' | 'calendar.holidays' | 'legal.faq',
  options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
 ) => {
       
@@ -199,14 +199,14 @@ export const getSetting = (
 
 
 
-export const getGetSettingQueryKey = (key?: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'org.model' | 'vehicle.maintenance' | 'legal.faq',) => {
+export const getGetSettingQueryKey = (key?: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'org.model' | 'vehicle.maintenance' | 'calendar.holidays' | 'legal.faq',) => {
     return [
     `/api/v1/settings/${key}`
     ] as const;
     }
 
     
-export const getGetSettingQueryOptions = <TData = Awaited<ReturnType<typeof getSetting>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'org.model' | 'vehicle.maintenance' | 'legal.faq', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSetting>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+export const getGetSettingQueryOptions = <TData = Awaited<ReturnType<typeof getSetting>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'org.model' | 'vehicle.maintenance' | 'calendar.holidays' | 'legal.faq', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSetting>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -229,7 +229,7 @@ export type GetSettingQueryError = ValidationErrorResponse | UnauthorizedRespons
 
 
 export function useGetSetting<TData = Awaited<ReturnType<typeof getSetting>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
- key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'org.model' | 'vehicle.maintenance' | 'legal.faq', options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSetting>>, TError, TData>> & Pick<
+ key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'org.model' | 'vehicle.maintenance' | 'calendar.holidays' | 'legal.faq', options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSetting>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getSetting>>,
           TError,
@@ -239,7 +239,7 @@ export function useGetSetting<TData = Awaited<ReturnType<typeof getSetting>>, TE
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetSetting<TData = Awaited<ReturnType<typeof getSetting>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
- key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'org.model' | 'vehicle.maintenance' | 'legal.faq', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSetting>>, TError, TData>> & Pick<
+ key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'org.model' | 'vehicle.maintenance' | 'calendar.holidays' | 'legal.faq', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSetting>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getSetting>>,
           TError,
@@ -249,7 +249,7 @@ export function useGetSetting<TData = Awaited<ReturnType<typeof getSetting>>, TE
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetSetting<TData = Awaited<ReturnType<typeof getSetting>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
- key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'org.model' | 'vehicle.maintenance' | 'legal.faq', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSetting>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'org.model' | 'vehicle.maintenance' | 'calendar.holidays' | 'legal.faq', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSetting>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
@@ -257,7 +257,7 @@ export function useGetSetting<TData = Awaited<ReturnType<typeof getSetting>>, TE
  */
 
 export function useGetSetting<TData = Awaited<ReturnType<typeof getSetting>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
- key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'org.model' | 'vehicle.maintenance' | 'legal.faq', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSetting>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'org.model' | 'vehicle.maintenance' | 'calendar.holidays' | 'legal.faq', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSetting>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient 
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
@@ -285,7 +285,7 @@ _Trạng thái: đã triển khai._
  * @summary Tạo/cập nhật cấu hình (có validation)
  */
 export const upsertSetting = (
-    key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'org.model' | 'vehicle.maintenance' | 'legal.faq',
+    key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'org.model' | 'vehicle.maintenance' | 'calendar.holidays' | 'legal.faq',
     settingUpsertRequest: SettingUpsertRequest,
  options?: SecondParameter<typeof customInstance>,) => {
       
@@ -301,8 +301,8 @@ export const upsertSetting = (
 
 
 export const getUpsertSettingMutationOptions = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | VersionConflictResponse | PreconditionRequiredResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof upsertSetting>>, TError,{key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'org.model' | 'vehicle.maintenance' | 'legal.faq';data: SettingUpsertRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof upsertSetting>>, TError,{key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'org.model' | 'vehicle.maintenance' | 'legal.faq';data: SettingUpsertRequest}, TContext> => {
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof upsertSetting>>, TError,{key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'org.model' | 'vehicle.maintenance' | 'calendar.holidays' | 'legal.faq';data: SettingUpsertRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof upsertSetting>>, TError,{key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'org.model' | 'vehicle.maintenance' | 'calendar.holidays' | 'legal.faq';data: SettingUpsertRequest}, TContext> => {
 
 const mutationKey = ['upsertSetting'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
@@ -314,7 +314,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof upsertSetting>>, {key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'org.model' | 'vehicle.maintenance' | 'legal.faq';data: SettingUpsertRequest}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof upsertSetting>>, {key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'org.model' | 'vehicle.maintenance' | 'calendar.holidays' | 'legal.faq';data: SettingUpsertRequest}> = (props) => {
           const {key,data} = props ?? {};
 
           return  upsertSetting(key,data,requestOptions)
@@ -333,11 +333,11 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  * @summary Tạo/cập nhật cấu hình (có validation)
  */
 export const useUpsertSetting = <TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | VersionConflictResponse | PreconditionRequiredResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof upsertSetting>>, TError,{key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'org.model' | 'vehicle.maintenance' | 'legal.faq';data: SettingUpsertRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof upsertSetting>>, TError,{key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'org.model' | 'vehicle.maintenance' | 'calendar.holidays' | 'legal.faq';data: SettingUpsertRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof upsertSetting>>,
         TError,
-        {key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'org.model' | 'vehicle.maintenance' | 'legal.faq';data: SettingUpsertRequest},
+        {key: 'center.info' | 'training.programs' | 'fees.schedule' | 'spending.limits' | 'alerts.config' | 'quota.config' | 'exam.config' | 'documents.rules' | 'quality.targets' | 'ekyc.roadmap' | 'org.model' | 'vehicle.maintenance' | 'calendar.holidays' | 'legal.faq';data: SettingUpsertRequest},
         TContext
       > => {
 
@@ -520,7 +520,7 @@ export function useListAuditLogs<TData = Awaited<ReturnType<typeof listAuditLogs
  * @summary Lịch sử của một hồ sơ (ai mở được hồ sơ thì xem được)
  */
 export const listRecordAuditLogs = (
-    entityType: 'students' | 'enrollments' | 'instructors' | 'vehicles' | 'courses' | 'investors' | 'exam_sessions' | 'financial_transactions',
+    entityType: 'students' | 'enrollments' | 'instructors' | 'vehicles' | 'courses' | 'investors' | 'exam_sessions' | 'financial_transactions' | 'settings' | 'org_units' | 'org_unit_members' | 'resolutions' | 'governance_tasks' | 'rule_versions',
     entityId: string,
     params?: ListRecordAuditLogsParams,
  options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
@@ -537,7 +537,7 @@ export const listRecordAuditLogs = (
 
 
 
-export const getListRecordAuditLogsQueryKey = (entityType?: 'students' | 'enrollments' | 'instructors' | 'vehicles' | 'courses' | 'investors' | 'exam_sessions' | 'financial_transactions',
+export const getListRecordAuditLogsQueryKey = (entityType?: 'students' | 'enrollments' | 'instructors' | 'vehicles' | 'courses' | 'investors' | 'exam_sessions' | 'financial_transactions' | 'settings' | 'org_units' | 'org_unit_members' | 'resolutions' | 'governance_tasks' | 'rule_versions',
     entityId?: string,
     params?: ListRecordAuditLogsParams,) => {
     return [
@@ -546,7 +546,7 @@ export const getListRecordAuditLogsQueryKey = (entityType?: 'students' | 'enroll
     }
 
     
-export const getListRecordAuditLogsQueryOptions = <TData = Awaited<ReturnType<typeof listRecordAuditLogs>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(entityType: 'students' | 'enrollments' | 'instructors' | 'vehicles' | 'courses' | 'investors' | 'exam_sessions' | 'financial_transactions',
+export const getListRecordAuditLogsQueryOptions = <TData = Awaited<ReturnType<typeof listRecordAuditLogs>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(entityType: 'students' | 'enrollments' | 'instructors' | 'vehicles' | 'courses' | 'investors' | 'exam_sessions' | 'financial_transactions' | 'settings' | 'org_units' | 'org_unit_members' | 'resolutions' | 'governance_tasks' | 'rule_versions',
     entityId: string,
     params?: ListRecordAuditLogsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecordAuditLogs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
 ) => {
@@ -571,7 +571,7 @@ export type ListRecordAuditLogsQueryError = ValidationErrorResponse | Unauthoriz
 
 
 export function useListRecordAuditLogs<TData = Awaited<ReturnType<typeof listRecordAuditLogs>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
- entityType: 'students' | 'enrollments' | 'instructors' | 'vehicles' | 'courses' | 'investors' | 'exam_sessions' | 'financial_transactions',
+ entityType: 'students' | 'enrollments' | 'instructors' | 'vehicles' | 'courses' | 'investors' | 'exam_sessions' | 'financial_transactions' | 'settings' | 'org_units' | 'org_unit_members' | 'resolutions' | 'governance_tasks' | 'rule_versions',
     entityId: string,
     params: undefined |  ListRecordAuditLogsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecordAuditLogs>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -583,7 +583,7 @@ export function useListRecordAuditLogs<TData = Awaited<ReturnType<typeof listRec
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useListRecordAuditLogs<TData = Awaited<ReturnType<typeof listRecordAuditLogs>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
- entityType: 'students' | 'enrollments' | 'instructors' | 'vehicles' | 'courses' | 'investors' | 'exam_sessions' | 'financial_transactions',
+ entityType: 'students' | 'enrollments' | 'instructors' | 'vehicles' | 'courses' | 'investors' | 'exam_sessions' | 'financial_transactions' | 'settings' | 'org_units' | 'org_unit_members' | 'resolutions' | 'governance_tasks' | 'rule_versions',
     entityId: string,
     params?: ListRecordAuditLogsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecordAuditLogs>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -595,7 +595,7 @@ export function useListRecordAuditLogs<TData = Awaited<ReturnType<typeof listRec
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useListRecordAuditLogs<TData = Awaited<ReturnType<typeof listRecordAuditLogs>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
- entityType: 'students' | 'enrollments' | 'instructors' | 'vehicles' | 'courses' | 'investors' | 'exam_sessions' | 'financial_transactions',
+ entityType: 'students' | 'enrollments' | 'instructors' | 'vehicles' | 'courses' | 'investors' | 'exam_sessions' | 'financial_transactions' | 'settings' | 'org_units' | 'org_unit_members' | 'resolutions' | 'governance_tasks' | 'rule_versions',
     entityId: string,
     params?: ListRecordAuditLogsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecordAuditLogs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
@@ -605,7 +605,7 @@ export function useListRecordAuditLogs<TData = Awaited<ReturnType<typeof listRec
  */
 
 export function useListRecordAuditLogs<TData = Awaited<ReturnType<typeof listRecordAuditLogs>>, TError = ValidationErrorResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
- entityType: 'students' | 'enrollments' | 'instructors' | 'vehicles' | 'courses' | 'investors' | 'exam_sessions' | 'financial_transactions',
+ entityType: 'students' | 'enrollments' | 'instructors' | 'vehicles' | 'courses' | 'investors' | 'exam_sessions' | 'financial_transactions' | 'settings' | 'org_units' | 'org_unit_members' | 'resolutions' | 'governance_tasks' | 'rule_versions',
     entityId: string,
     params?: ListRecordAuditLogsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecordAuditLogs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient 

@@ -28,7 +28,6 @@ export type MaintenanceHistory200DataItem = {
   /** @nullable */
   note?: string | null;
   vehicle_plate?: string;
-  version: number;
   created_at: string;
   /** @nullable */
   created_by?: string | null;

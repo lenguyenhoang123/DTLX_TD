@@ -20,7 +20,7 @@ import {
 import { Link, useNavigate } from 'react-router-dom';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { appRoutes } from '@/configs/app-routes';
-import { appConfig } from '@/configs/base';
+import { CenterLogo } from '@/components/shared/v10-landing';
 import { cn } from '@/lib/utils';
 import type { Profile } from './learner-storage';
 import type { License } from './v16j-domain';
@@ -120,7 +120,7 @@ export function PublicSiteShell({
             aria-label="DTLX360 - Trang chủ"
           >
             <span className="site-brand-mark site-brand-logo">
-              <img src={appConfig.logoUrl} alt="" width={48} height={48} />
+              <CenterLogo alt="" width={48} height={48} />
             </span>
             <span>
               <strong>
@@ -242,7 +242,7 @@ export function PublicSiteShell({
         <div className="site-footer-inner">
           <div className="site-footer-brand">
             <div className="site-footer-wordmark">
-              <img src={appConfig.logoUrl} alt="" width={52} height={52} />
+              <CenterLogo alt="" width={52} height={52} />
               <strong>DTLX360</strong>
             </div>
             <p>Ôn tập lý thuyết, thi thử và thực hành lái xe.</p>

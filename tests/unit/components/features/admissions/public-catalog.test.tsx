@@ -79,13 +79,13 @@ describe('Danh mục tuyển sinh công khai', () => {
     for (const name of ['B số sàn', 'B số tự động', 'C1', 'Mô tô A1', 'Mô tô A']) {
       expect(html).toContain(`>${name}</b>`);
     }
-    expect(html).toContain('1 tháng · 12 giờ');
-    expect(html).toContain('1 tháng · 32 giờ');
+    expect(html).toContain('Không quá 10 ngày · 12 giờ');
+    expect(html).toContain('Không quá 10 ngày · 32 giờ');
     const configured = render('/login', {
       ...catalog,
       training_programs: { '': { A1: { total_hours: 15, theory_hours: 10, practice_hours: 5 } } },
     });
-    expect(configured).toContain('1 tháng · 15 giờ');
+    expect(configured).toContain('Không quá 10 ngày · 15 giờ');
     expect(configured).toContain('Lý thuyết 10 giờ · thực hành 5 giờ');
   });
 

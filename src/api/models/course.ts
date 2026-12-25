@@ -23,6 +23,8 @@ export interface Course {
   readonly version?: number;
   id?: string;
   code?: string;
+  /** Mã khóa chính thức theo Phụ lục XXVII; `code` là mã nội bộ. */
+  official_code?: string;
   name?: string;
   license_class?: string;
   /**
@@ -52,6 +54,23 @@ Giá trị 0 ≠ "không áp dụng"; trường vắng = chưa cấu hình.
   report1_status?: CourseReport1Status;
   /** @nullable */
   report1_submitted_at?: string | null;
+  /**
+   * Hạn nộp Báo cáo 1 nội bộ, lùi số ngày lịch theo cấu hình từ ngày khai giảng (mặc định 7 ngày).
+   * @nullable
+   */
+  readonly report1_internal_due?: string | null;
+  /**
+   * Hạn Báo cáo 1 theo quy định, tính theo hạng và lịch nghỉ.
+   * @nullable
+   */
+  readonly report1_legal_due?: string | null;
+  /**
+   * Số ngày đào tạo tối đa theo hạng; null nếu không có trần.
+   * @nullable
+   */
+  readonly max_days?: number | null;
+  /** Đúng khi số ngày từ khai giảng đến bế giảng, tính cả hai mốc, vượt trần. */
+  readonly duration_exceeds_limit?: boolean;
   /**
    * TRAINING_PROGRAM rule version resolve được lúc tạo khóa
 (V5.2) — nguồn của program_snapshot; null = khóa cũ/

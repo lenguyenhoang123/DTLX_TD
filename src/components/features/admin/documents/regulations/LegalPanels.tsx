@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { ChevronDown, ChevronRight } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Loading, EmptyState } from '@/components/shared/Feedback';
@@ -20,9 +19,8 @@ import { useAuthStore } from '@/stores/auth';
 import { fmtDateTime } from '@/components/features/admin/format';
 import { openDownload } from '@/components/features/admin/documents/document-helpers';
 import { StatusBadge } from '@/components/features/admin/common';
+import { daysRemaining, vnToday } from '@/components/features/admin/vehicles/vehicle-meta';
 import { panel } from '@/components/features/admin/settings/settings-meta';
-
-const DAY_MS = 86_400_000;
 
 function ddmmyyyy(date: string): string {
   const d = new Date(date);
@@ -38,7 +36,7 @@ export function LegalTimelinePanel() {
   const update = useUpdateDocument();
   const canReady = hasPermission(useAuthStore((s) => s.permissions), 'legal:ready');
   const [pendingKey, setPendingKey] = useState<string | null>(null);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = vnToday();
 
   const toggle = async (it: LegalTimeline200DataItemsItem, key: string) => {
     if (!it.document_id || pendingKey) return;
@@ -96,9 +94,6 @@ export function LegalTimelinePanel() {
               {items.map((it, i) => {
                 const key = `${it.document_id}-${i}`;
                 const past = !it.date || it.date <= today;
-                const daysLeft = past
-                  ? 0
-                  : Math.ceil((new Date(it.date).getTime() - new Date(today).getTime()) / DAY_MS);
                 return (
                   <tr key={key} className="border-t align-top odd:bg-muted/30">
                     <td className="whitespace-nowrap px-3 py-2.5">
@@ -106,7 +101,7 @@ export function LegalTimelinePanel() {
                         {it.date ? ddmmyyyy(it.date) : '—'}
                       </p>
                       <p className="mt-0.5 text-xs text-muted-foreground">
-                        {past ? 'đã áp dụng' : `còn ${daysLeft} ngày`}
+                        {past ? 'đã áp dụng' : `còn ${daysRemaining(it.date, today)} ngày`}
                       </p>
                     </td>
                     <td className="px-3 py-2.5">
@@ -166,17 +161,16 @@ export function LegalTimelinePanel() {
 export function LegalFaqPanel({school = false}: {school?: boolean}) {
   const q = useLegalFaq();
   const topics = q.data?.data?.topics ?? [];
-  const [open, setOpen] = useState<Record<string, boolean>>({});
   return (
     <section className={panel}>
       <header className="mb-3">
         <h2 className="text-lg font-semibold">{school ? 'Vướng mắc thường gặp' : 'Vướng mắc thường gặp và cách xử lý'}</h2>
         <p className="mt-0.5 text-sm text-muted-foreground">
-          Nội dung tham khảo được quản trị tại Cài đặt → FAQ pháp lý. Mục "Đã xác
-          nhận" do quản trị viên đánh dấu — mục chưa xác nhận chỉ mang tính tham khảo.
+          Tổng hợp từ ý kiến các trung tâm và trao đổi trong nhóm Trung tâm sát hạch lái xe
+          Toàn quốc, tháng 11/2026.
         </p>
       </header>
-      {q.isPending && <Loading label="Đang tải FAQ..." />}
+      {q.isPending && <Loading label="Đang tải câu hỏi..." />}
       {q.isError && (
         <div role="alert" className="flex items-center justify-between gap-3 text-sm">
           <p className="text-destructive">{getErrorMessage(q.error)}</p>
@@ -185,59 +179,20 @@ export function LegalFaqPanel({school = false}: {school?: boolean}) {
           </Button>
         </div>
       )}
-      {q.data && !topics.length && <EmptyState title="Chưa cấu hình nội dung FAQ" />}
-      {topics.map((t) => (
-        <div key={t.code} className="mb-2 rounded-md border">
-          <button
-            className="flex w-full items-center gap-2 px-3 py-2 text-left font-medium"
-            aria-expanded={!!open[t.code]}
-            onClick={() => setOpen((o) => ({ ...o, [t.code]: !o[t.code] }))}
-          >
-            {open[t.code] ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
-            {t.label}
-            <span className="ml-auto text-xs font-normal text-muted-foreground">
-              {t.items?.length ?? 0} mục
-            </span>
-          </button>
-          {open[t.code] && (
-            <div className="space-y-2 border-t px-3 py-3">
-              {(t.items ?? []).map((it, i) => {
-                const k = `${t.code}-${i}`;
-                const expanded = !!open[k];
-                return (
-                  <div key={i} className="rounded-md border">
-                    <button
-                      className="flex w-full flex-wrap items-center gap-2 px-3 py-2 text-left text-sm font-medium"
-                      aria-expanded={expanded}
-                      onClick={() => setOpen((o) => ({ ...o, [k]: !o[k] }))}
-                    >
-                      {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                      {it.q}
-                      {!it.verified && (
-                        <StatusBadge label="Chưa xác minh" tone="warn" />
-                      )}
-                    </button>
-                    {expanded && (
-                      <div className="space-y-1.5 border-t px-4 py-2.5">
-                        <p className="whitespace-pre-line text-sm">{it.a}</p>
-                        {it.cc && (
-                          <p className="text-xs text-muted-foreground">Căn cứ: {it.cc}</p>
-                        )}
-                        {it.pm && (
-                          <p className="text-xs text-muted-foreground">
-                            Trong phần mềm: {it.pm}
-                          </p>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-              {!t.items?.length && (
-                <p className="px-1 text-sm text-muted-foreground">Chủ đề chưa có nội dung.</p>
-              )}
-            </div>
-          )}
+      {q.data && !topics.length && <EmptyState title="Chưa có câu hỏi nào" />}
+      {topics.filter((t) => t.items?.length).map((t) => (
+        <div key={t.code}>
+          <h3 className="mb-1.5 mt-4 font-semibold">{t.label}</h3>
+          {(t.items ?? []).map((it, i) => (
+            <details key={i} className="my-1.5 rounded-md border px-3.5 py-2.5 text-sm">
+              <summary className="cursor-pointer font-semibold">
+                {it.q} {!it.verified && <StatusBadge label="Chưa xác minh" tone="warn" />}
+              </summary>
+              <p className="my-2 whitespace-pre-line">{it.a}</p>
+              {it.cc && <p className="text-xs text-muted-foreground">Căn cứ: {it.cc}</p>}
+              {it.pm && <p className="mt-1 text-xs">Trong phần mềm: {it.pm}</p>}
+            </details>
+          ))}
         </div>
       ))}
     </section>

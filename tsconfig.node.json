@@ -9,7 +9,7 @@
     "isolatedModules": true,
     "noEmit": true,
     "strict": true,
-    "types": ["node"],
+    "types": ["node", "vite/client"],
     "allowImportingTsExtensions": true
   },
   "include": ["vite.config.ts", "orval.config.ts", "tailwind.config.ts"]

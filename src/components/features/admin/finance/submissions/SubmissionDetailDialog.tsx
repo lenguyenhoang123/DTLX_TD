@@ -186,6 +186,7 @@ export function SubmissionDetailDialog({
           <HistoryDisclosure
             entityType="financial_transactions"
             entityId={view.id}
+            version={view.version}
           />
           <div className="flex justify-end gap-2">
             {/* ORM-064 — in phiếu nộp (bản in nội bộ; phôi phiếu thu

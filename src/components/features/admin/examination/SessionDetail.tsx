@@ -13,11 +13,11 @@ import { useAuthStore } from '@/stores/auth';
 import { getErrorMessage } from '@/utils/error';
 import { queryClient } from '@/lib/query-client';
 import { StatusBadge } from '@/components/features/admin/common';
-import { fmtDate } from '@/components/features/admin/format';
-import { exportExamCandidates, useConfirmExamResultsImport, useConfirmExamSession, useConfirmSbdImport, useExamSessionStats, useListExamCandidates, useListExamRetakes, usePreviewExamResultsImport, usePreviewSbdImport, useRemoveExamCandidate } from '@/api/endpoints/examination/examination';
+import { fmtDate, fmtDateTime } from '@/components/features/admin/format';
+import { exportExamCandidates, useConfirmExamResultsImport, useConfirmExamSession, useConfirmSbdImport, useExamSessionStats, useGetExamSession, useListExamCandidates, useListExamRetakes, usePreviewExamResultsImport, usePreviewSbdImport, useRemoveExamCandidate } from '@/api/endpoints/examination/examination';
 import { useExamSessionFees } from '@/api/endpoints/exam-fees/exam-fees';
 import type { ExamCandidateView, ExamFeeRemitView, ExamSession } from '@/api/models';
-import { panel, SESSION_STATUS, SESSION_TONE, RESULT_LABELS, RESULT_TONE, ELIGIBILITY_LABELS, ELIGIBILITY_TONE, partLabel, parseParts, sessionTabs, candidateColumns, candidateWarnings, filterCandidates, resultOverview } from '@/components/features/admin/examination/exam-meta';
+import { panel, SESSION_STATUS, SESSION_TONE, RESULT_LABELS, RESULT_TONE, ELIGIBILITY_LABELS, ELIGIBILITY_TONE, identityReminderText, identityStatusLabel, identityStatusTone, partLabel, parseParts, sessionTabs, candidateColumns, candidateWarnings, filterCandidates, resultOverview } from '@/components/features/admin/examination/exam-meta';
 import type { CandidateFilter, SessionTabKey } from '@/components/features/admin/examination/exam-meta';
 import { SessionFees } from '@/components/features/admin/examination/SessionFees';
 import { SessionRetakes } from '@/components/features/admin/examination/SessionRetakes';
@@ -28,6 +28,7 @@ import { AddCandidateDialog } from '@/components/features/admin/examination/AddC
 import { PayFeeDialog } from '@/components/features/admin/examination/PayFeeDialog';
 import { RemitExamFeeDialog } from '@/components/features/admin/examination/RemitExamFeeDialog';
 import { RecordHistoryTab } from '@/components/features/admin/operations/audit/RecordHistoryTab';
+import { IdentityDialog } from '@/components/features/admin/examination/IdentityDialog';
 
 const filingHeaders = ['SBD', 'Họ và tên', 'Số CCCD', 'Năm sinh', 'Hạng', 'Nội dung'];
 type FilingCandidate = {
@@ -41,10 +42,14 @@ type FilingCandidate = {
 
 export function SessionDetail({ session: sourceSession }: { session: ExamSession }) {
   const [confirmedHere, setConfirmedHere] = useState<string | null>(null);
+  const sessionDetail = useGetExamSession(sourceSession.id ?? '', {
+    query: { enabled: !!sourceSession.id && sourceSession.session_type !== 'GRADUATION' },
+  });
   const session: ExamSession =
     sourceSession.id && sourceSession.id === confirmedHere
       ? { ...sourceSession, status: 'CONFIRMED' }
       : sourceSession;
+  const identityRequired = sessionDetail.data?.data?.identity_required;
   const isGrad = session.session_type === 'GRADUATION';
   const candidates = useListExamCandidates(session.id ?? '');
   const stats = useExamSessionStats(session.id ?? '');
@@ -62,11 +67,12 @@ export function SessionDetail({ session: sourceSession }: { session: ExamSession
   const [remitView, setRemitView] = useState<ExamFeeRemitView | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
-  const [filter, setFilter] = useState<CandidateFilter>({ text: '', owner: '', debtOnly: false });
+  const [filter, setFilter] = useState<CandidateFilter>({ text: '', owner: '', debtOnly: false, identityStatus: '' });
   const fees = useExamSessionFees(session.id ?? '', {
     query: { enabled: tab === 'fees' },
   });
   const [exporting, setExporting] = useState(false);
+  const [identityFor, setIdentityFor] = useState<ExamCandidateView | null>(null);
   const permissions = useAuthStore((s) => s.permissions);
   const user = useAuthStore((s) => s.user);
   const editable = session.status === 'OPEN';
@@ -75,37 +81,28 @@ export function SessionDetail({ session: sourceSession }: { session: ExamSession
   const canCollectFee =
     hasPermission(permissions, 'finance:write') && !isEntityScopedRole(user?.role);
   const canExportFiling = session.session_type === 'OFFICIAL_EXAM' &&
-    permissions.has('exam:read') && permissions.has('exam:manage') &&
+    permissions.has('exam:read') && permissions.has('report:download') &&
     !isEntityScopedRole(user?.role) && !isAggregateOnlyRole(user?.role);
 
-  const loadFilingRows = async (format: 'clipboard' | 'csv' | 'print') => {
+  const loadFilingRows = async () => {
     if (!session.id || !canExportFiling) return [];
     const response = await customInstance<{ data: FilingCandidate[] }>({
       method: 'POST',
       url: `/api/v1/exam-sessions/${session.id}/candidates/filing-export`,
-      data: { format },
+      data: { format: 'csv' },
     });
     return response.data.map((row) => [
       row.sbd ?? '', row.full_name,
-      format === 'clipboard' && row.cccd_number?.startsWith('0') ? "'" + row.cccd_number : (row.cccd_number ?? ''),
+      row.cccd_number ?? '',
       row.birth_year ?? '',
       row.license_class, parseParts(row.exam_parts).map(partLabel).join(' → '),
     ]);
   };
 
-  const exportFiling = async (format: 'csv' | 'print') => {
+  const exportFiling = async () => {
     setExporting(true);
     try {
-      const rows = await loadFilingRows(format);
-      if (format === 'print') {
-        await printPages(printTableHtml({
-          title: 'Danh sách đăng ký dự sát hạch',
-          subtitle: [session.code, session.name, fmtDate(session.exam_date)].filter(Boolean).join(' · '),
-          headers: filingHeaders,
-          rows,
-        }));
-        return;
-      }
+      const rows = await loadFilingRows();
       const csv = [filingHeaders, ...rows].map((r) =>
         r.map((cell) => `"${sanitizeCell(cell).replaceAll('"', '""')}"`).join(','),
       ).join('\r\n');
@@ -159,6 +156,10 @@ export function SessionDetail({ session: sourceSession }: { session: ExamSession
 
   const s = stats.data?.data;
   const allCandidates = candidates.data?.data ?? [];
+  const identityReminder = identityReminderText(
+    identityRequired,
+    allCandidates.filter((c) => c.identity_status !== 'VERIFIED').length,
+  );
   const shownCandidates = filterCandidates(allCandidates, filter);
   const owners = (key: 'instructor_name' | 'investor_name') =>
     [...new Set(allCandidates.map((c) => c[key]).filter((name): name is string => !!name))].sort((a, b) => a.localeCompare(b, 'vi'));
@@ -213,19 +214,10 @@ export function SessionDetail({ session: sourceSession }: { session: ExamSession
               Xuất danh sách nội bộ
             </Button>
             {canExportFiling && (
-              <>
-                <Button variant="outline" onClick={() => void exportFiling('csv')} disabled={exporting}>
-                  Xuất CSV đăng ký sát hạch
-                </Button>
-                <CopyTableButton label="Sao chép danh sách dự sát hạch" scope="filtered"
-                  headers={filingHeaders} rows={() => loadFilingRows('clipboard')} />
-                <Button variant="outline" onClick={() => void exportFiling('print')} disabled={exporting}>
-                  In danh sách đăng ký sát hạch
-                </Button>
-              </>
+              <Button variant="outline" onClick={() => void exportFiling()} disabled={exporting}>
+                Tải danh sách sát hạch (Báo cáo 2)
+              </Button>
             )}
-            {/* HDSD §16: "Bấm Sao chép danh sách dự sát hạch khi cần
-                gửi danh sách." */}
             <CopyTableButton
               label="Sao chép danh sách nội bộ"
               scope="filtered"
@@ -392,7 +384,12 @@ export function SessionDetail({ session: sourceSession }: { session: ExamSession
               )}
             </div>
           )}
-          <div className="grid gap-3 p-3 sm:grid-cols-3">
+          {!isGrad && identityReminder && (
+            <p className="mx-3 mt-3 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm text-warning" role="status">
+              {identityReminder}
+            </p>
+          )}
+          <div className="grid gap-3 p-3 sm:grid-cols-4">
             <Field label="Tìm tên, mã, số báo danh">
               <Input aria-label="Tìm thí sinh" value={filter.text} onChange={(e) => setFilter({ ...filter, text: e.target.value })} />
             </Field>
@@ -409,6 +406,20 @@ export function SessionDetail({ session: sourceSession }: { session: ExamSession
                 <option value="debt">Chưa đóng đủ</option>
               </Select>
             </Field>
+            {!isGrad && (
+              <Field label="Định danh">
+                <Select
+                  aria-label="Định danh"
+                  value={filter.identityStatus ?? ''}
+                  onChange={(e) => setFilter({ ...filter, identityStatus: e.target.value })}
+                >
+                  <option value="">Tất cả</option>
+                  <option value="UNVERIFIED">Chưa xác thực</option>
+                  <option value="VERIFIED">Đã xác thực</option>
+                  <option value="FAILED">Chưa xác thực được</option>
+                </Select>
+              </Field>
+            )}
           </div>
           <div className="ops-table-scroll">
             <table>
@@ -482,6 +493,27 @@ export function SessionDetail({ session: sourceSession }: { session: ExamSession
                           </span>
                         )}
                       </td>
+                      {!isGrad && (
+                        <td className="text-xs">
+                          <div title={c.identity_reason || undefined}>
+                            <StatusBadge
+                              label={identityStatusLabel(c.identity_status)}
+                              tone={identityStatusTone(c.identity_status, identityRequired)}
+                            />
+                            {c.identity_checked_by_name && (
+                              <span className="mt-1 block text-muted-foreground">
+                                {c.identity_checked_by_name}
+                                {c.identity_checked_at ? ` · ${fmtDateTime(c.identity_checked_at)}` : ''}
+                              </span>
+                            )}
+                            {c.identity_reason && (
+                              <span className="mt-1 block max-w-48 truncate text-destructive" title={c.identity_reason}>
+                                {c.identity_reason}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                      )}
                       <td>
                         {c.result_status ? (
                           <StatusBadge
@@ -503,6 +535,11 @@ export function SessionDetail({ session: sourceSession }: { session: ExamSession
                               ? 'Ghi kết quả'
                               : 'Xem kết quả'}
                           </Button>
+                          {!isGrad && editable && hasPermission(permissions, 'exam:manage') && (
+                            <Button variant="outline" size="sm" onClick={() => setIdentityFor(c)}>
+                              Định danh
+                            </Button>
+                          )}
                           {canCollectFee && (
                             <Button variant="outline" size="sm" onClick={() => setPayFor(c)}>
                               Thu phí
@@ -712,6 +749,12 @@ export function SessionDetail({ session: sourceSession }: { session: ExamSession
         session={session}
         candidate={resultFor}
         onClose={() => setResultFor(null)}
+      />
+      <IdentityDialog
+        key={`identity-${identityFor?.id ?? 'none'}-${identityFor?.version ?? 'none'}`}
+        session={identityFor ? session : null}
+        candidate={identityFor}
+        onClose={() => setIdentityFor(null)}
       />
       <PayFeeDialog key={`pay-${payFor?.id ?? 'none'}`} candidate={payFor} onClose={() => setPayFor(null)} />
       <RemitExamFeeDialog

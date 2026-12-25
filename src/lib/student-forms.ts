@@ -3,6 +3,9 @@ import { maskStudentIdentity } from '@/lib/mask-student-identity';
 
 /** Dữ liệu thêm cho phiếu học viên, đề nghị sát hạch, xác nhận hoàn thành. */
 export interface StudentFormData extends IntakePrintData {
+  gender?: string | null;
+  cccd_issued_at?: string | null;
+  cccd_issued_place?: string | null;
   course_start_date?: string | null;
   course_end_date?: string | null;
   existing_license_no?: string | null;
@@ -32,7 +35,7 @@ export function studentProfileFormHtml(d: StudentFormData): string {
   return page(`<div style="display:flex;justify-content:space-between">${text(d.center_name)}<span>Số: ${text(d.student_code, 12)}</span></div>
   ${title('PHIẾU HỌC VIÊN')}
   <p><b>I. Thông tin học viên</b></p>
-  <p>1. Họ và tên: ${name(d)} &nbsp; Nam, Nữ: ${dots(12)}</p>
+  <p>1. Họ và tên: ${name(d)} &nbsp; Nam, Nữ: ${text(d.gender, 12)}</p>
   <p>2. Năm sinh: ${text(d.birth_year, 12)} &nbsp; Số CCCD: ${text(identity(d))}</p>
   <p>3. Nơi thường trú: ${text(d.address, 90)}</p>
   <p>4. Nghề nghiệp, nơi làm việc: ${dots(50)} Điện thoại: ${text(d.phone ? maskStudentIdentity(d.phone) : '', 20)}</p>
@@ -49,7 +52,7 @@ export function examRequestFormHtml(d: StudentFormData): string {
   <p style="text-align:center">Kính gửi: Phòng Cảnh sát giao thông</p>
   <p>Tôi là: ${name(d)}</p>
   <p>Năm sinh: ${text(d.birth_year, 12)} &nbsp; Quốc tịch: Việt Nam</p>
-  <p>Số căn cước công dân hoặc căn cước: ${text(identity(d))} &nbsp; Ngày cấp: ${dots(16)} Nơi cấp: ${dots(24)}</p>
+  <p>Số căn cước công dân hoặc căn cước: ${text(identity(d))} &nbsp; Ngày cấp: ${date(d.cccd_issued_at)} Nơi cấp: ${text(d.cccd_issued_place, 24)}</p>
   <p>Đã có giấy phép lái xe số: ${text(d.existing_license_no)} &nbsp; hạng ${text(d.existing_license_class, 8)}</p>
   <p>Đã hoàn thành nội dung chương trình đào tạo lái xe hạng ${text(d.license_class, 8)} tại ${text(d.center_name, 50)} (khoá ${text(course(d), 16)}).</p>
   <p>Đề nghị cho tôi được dự sát hạch để cấp giấy phép lái xe hạng: ${text(d.license_class, 8)}</p>

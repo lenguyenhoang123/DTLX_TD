@@ -16,8 +16,8 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 
 export interface IssueCertificateRequest {
   /**
-   * Số chứng chỉ do người dùng nhập — duy nhất toàn hệ thống.
+   * Số nhập tay; bỏ trống để dùng mã chính thức học viên ghép với hạng của khóa.
    * @maxLength 50
    */
-  cert_no: string;
+  cert_no?: string;
 }

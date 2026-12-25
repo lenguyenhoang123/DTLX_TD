@@ -23,6 +23,7 @@ import { GPLX_CLASSES_ORDERED } from '@/components/features/admissions/admission
 import { StatusBadge } from '@/components/features/admin/common';
 import { queryClient } from '@/lib/query-client';
 import { useAuthStore } from '@/stores/auth';
+import { normalizeFieldName, validationDetails } from '@/lib/api-error';
 import { getErrorMessage } from '@/utils/error';
 
 interface ClassDraft {
@@ -53,10 +54,16 @@ interface CampusDraft {
   name: string;
   address: string;
   phone: string;
+  official_code: string;
   sort_order: string;
   is_active: boolean;
   class_codes: string[];
 }
+
+const CAMPUS_FORM_FIELDS = new Set([
+  'code', 'short_name', 'name', 'address', 'phone', 'official_code', 'sort_order',
+  'class_codes', 'is_active',
+]);
 
 const COMMON_PRIMARY_CODES = ['A1', 'A', 'B.01', 'B', 'C1', 'C', 'D'];
 
@@ -68,7 +75,7 @@ function toClassDraft(tc?: ApiTrainingClass): ClassDraft {
       name: '',
       short_label: '',
       license_class: '',
-      legal_basis: '35/2024/TT-BGTVT',
+      legal_basis: '',
       min_age: '18',
       seniority_years: '0',
       safe_km: '0',
@@ -117,6 +124,7 @@ function toCampusDraft(
       name: '',
       address: '',
       phone: '',
+      official_code: '',
       sort_order: '30',
       is_active: true,
       class_codes: [...defaultClassCodes],
@@ -129,6 +137,7 @@ function toCampusDraft(
     name: cp.name,
     address: cp.address,
     phone: cp.phone,
+    official_code: cp.official_code ?? '',
     sort_order: String(cp.sort_order),
     is_active: cp.is_active,
     class_codes: [...(cp.class_codes ?? [])],
@@ -160,6 +169,7 @@ export function AdmissionCatalogManager({
 
   const [editingClass, setEditingClass] = useState<ClassDraft | null>(null);
   const [editingCampus, setEditingCampus] = useState<CampusDraft | null>(null);
+  const [campusErrors, setCampusErrors] = useState<Record<string, string>>({});
   const [deletingCampus, setDeletingCampus] = useState<ApiAdmissionCampus | null>(null);
 
   const classes = useMemo(() => classesQuery.data?.data ?? [], [classesQuery.data]);
@@ -313,8 +323,14 @@ export function AdmissionCatalogManager({
 
   const handleSaveCampus = async (e: FormEvent) => {
     e.preventDefault();
-    if (!editingCampus) return;
+    if (!editingCampus || upsertCampus.isPending) return;
+    setCampusErrors({});
     const cleanCode = editingCampus.code.trim().toUpperCase();
+    const officialCode = editingCampus.official_code.trim();
+    if (officialCode !== '' && !/^[0-9]{5}$/.test(officialCode)) {
+      setCampusErrors({ official_code: 'Mã do Sở Xây dựng cấp phải gồm đúng 5 chữ số.' });
+      return;
+    }
     if (
       !cleanCode ||
       !editingCampus.short_name.trim() ||
@@ -333,6 +349,7 @@ export function AdmissionCatalogManager({
           name: editingCampus.name.trim(),
           address: editingCampus.address.trim(),
           phone: editingCampus.phone.trim(),
+          official_code: officialCode,
           sort_order: Number(editingCampus.sort_order) || 100,
           is_active: editingCampus.is_active,
           class_codes: editingCampus.class_codes,
@@ -343,7 +360,15 @@ export function AdmissionCatalogManager({
       setEditingCampus(null);
       toast.success(`Đã lưu nơi ghi danh ${cleanCode} và danh mục hạng của cơ sở`);
     } catch (err) {
-      toast.error(getErrorMessage(err));
+      const fields = Object.fromEntries(validationDetails(err).flatMap(({ field, message }) => {
+        const key = normalizeFieldName(field ?? '');
+        return CAMPUS_FORM_FIELDS.has(key) && message ? [[key, message] as const] : [];
+      }));
+      if (Object.keys(fields).length) {
+        setCampusErrors(fields);
+      } else {
+        toast.error(getErrorMessage(err));
+      }
     }
   };
 
@@ -379,6 +404,7 @@ export function AdmissionCatalogManager({
               <Field
                 label="Mã nơi ghi danh"
                 required
+                error={campusErrors.code}
                 hint="Mã ngắn dùng để gắn khóa học & hạng xe theo cơ sở (VD: CS1, CS2, TA, BL)"
               >
                 <Input
@@ -388,9 +414,9 @@ export function AdmissionCatalogManager({
                   onChange={(e) => setEditingCampus({ ...editingCampus, code: e.target.value })}
                 />
               </Field>
-              <Field label="Tên gọi tắt" required>
+              <Field label="Tên gọi tắt" required error={campusErrors.short_name}>
                 <Input
-                  placeholder="VD: Cơ sở 1, Cơ sở Bến Lức"
+                  placeholder="VD: Cơ sở 1, Cơ sở 2"
                   value={editingCampus.short_name}
                   onChange={(e) =>
                     setEditingCampus({ ...editingCampus, short_name: e.target.value })
@@ -400,15 +426,16 @@ export function AdmissionCatalogManager({
               <Field
                 label="Tên trường / đơn vị & điểm ghi danh hiển thị trên thẻ chọn"
                 required
+                error={campusErrors.name}
                 className="sm:col-span-2"
               >
                 <Input
-                  placeholder="VD: Trường Cao đẳng ... – Trung tâm đào tạo lái xe"
+                  placeholder="VD: Trường ... – Trung tâm đào tạo lái xe"
                   value={editingCampus.name}
                   onChange={(e) => setEditingCampus({ ...editingCampus, name: e.target.value })}
                 />
               </Field>
-              <Field label="Địa chỉ tiếp nhận hồ sơ" required className="sm:col-span-2">
+              <Field label="Địa chỉ tiếp nhận hồ sơ" required error={campusErrors.address} className="sm:col-span-2">
                 <Input
                   placeholder="Số nhà, đường, phường/xã, tỉnh/thành phố"
                   value={editingCampus.address}
@@ -417,14 +444,29 @@ export function AdmissionCatalogManager({
                   }
                 />
               </Field>
-              <Field label="Số điện thoại tuyển sinh của cơ sở" required>
+              <Field label="Số điện thoại tuyển sinh của cơ sở" required error={campusErrors.phone}>
                 <Input
-                  placeholder="02723 641 313"
+                  placeholder="02xx xxx xxx"
                   value={editingCampus.phone}
                   onChange={(e) => setEditingCampus({ ...editingCampus, phone: e.target.value })}
                 />
               </Field>
-              <Field label="Thứ tự hiển thị">
+              <Field
+                label="Mã do Sở Xây dựng cấp"
+                error={campusErrors.official_code}
+                hint="Mã chính thức của khóa và học viên bắt đầu bằng mã này"
+              >
+                <Input
+                  inputMode="numeric"
+                  placeholder="Ví dụ: 12345"
+                  value={editingCampus.official_code}
+                  onChange={(e) => {
+                    setCampusErrors((errors) => ({ ...errors, official_code: '' }));
+                    setEditingCampus({ ...editingCampus, official_code: e.target.value });
+                  }}
+                />
+              </Field>
+              <Field label="Thứ tự hiển thị" error={campusErrors.sort_order}>
                 <Input
                   type="number"
                   value={editingCampus.sort_order}
@@ -517,6 +559,9 @@ export function AdmissionCatalogManager({
                   );
                 })}
               </div>
+              {campusErrors.class_codes && (
+                <p role="alert" className="text-xs text-destructive">{campusErrors.class_codes}</p>
+              )}
             </fieldset>
 
             <label className="flex items-center gap-2 text-sm">
@@ -529,8 +574,16 @@ export function AdmissionCatalogManager({
               />
               Đang mở tiếp nhận hồ sơ trực tuyến tại nơi ghi danh này
             </label>
+            {campusErrors.is_active && (
+              <p role="alert" className="text-xs text-destructive">{campusErrors.is_active}</p>
+            )}
             <div className="flex justify-end gap-2 border-t pt-3">
-              <Button type="button" variant="outline" onClick={() => setEditingCampus(null)}>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={upsertCampus.isPending}
+                onClick={() => setEditingCampus(null)}
+              >
                 Huỷ
               </Button>
               <Button type="submit" disabled={upsertCampus.isPending}>
@@ -548,9 +601,10 @@ export function AdmissionCatalogManager({
               {canManage && (
                 <Button
                   size="sm"
-                  onClick={() =>
-                    setEditingCampus(toCampusDraft(undefined, defaultNewCampusClasses))
-                  }
+                  onClick={() => {
+                    setCampusErrors({});
+                    setEditingCampus(toCampusDraft(undefined, defaultNewCampusClasses));
+                  }}
                 >
                   <Plus size={15} />
                   Thêm nơi ghi danh
@@ -562,6 +616,7 @@ export function AdmissionCatalogManager({
                 <thead className="bg-muted/80 text-xs uppercase text-muted-foreground">
                   <tr>
                     <th className="px-3 py-2.5">Mã</th>
+                    <th className="px-3 py-2.5">Mã chính thức</th>
                     <th className="px-3 py-2.5">Tên trường / Điểm ghi danh &amp; Địa chỉ</th>
                     <th className="px-3 py-2.5">Hạng đào tạo mở tại cơ sở</th>
                     <th className="px-3 py-2.5">Điện thoại</th>
@@ -576,6 +631,7 @@ export function AdmissionCatalogManager({
                     return (
                       <tr key={cp.code} className="hover:bg-muted/30">
                         <td className="px-3 py-2.5 font-mono font-semibold">{cp.code}</td>
+                        <td className="px-3 py-2.5 font-mono text-xs">{cp.official_code || '—'}</td>
                         <td className="px-3 py-2.5">
                           <div className="font-semibold text-foreground">
                             {cp.name}{' '}
@@ -640,9 +696,10 @@ export function AdmissionCatalogManager({
                                 type="button"
                                 variant="ghost"
                                 size="sm"
-                                onClick={() =>
-                                  setEditingCampus(toCampusDraft(cp, defaultNewCampusClasses))
-                                }
+                                onClick={() => {
+                                  setCampusErrors({});
+                                  setEditingCampus(toCampusDraft(cp, defaultNewCampusClasses));
+                                }}
                               >
                                 <Pencil size={14} />
                                 Sửa
@@ -666,7 +723,7 @@ export function AdmissionCatalogManager({
                   {campuses.length === 0 && (
                     <tr>
                       <td
-                        colSpan={canManage ? 6 : 5}
+                        colSpan={canManage ? 7 : 6}
                         className="px-3 py-6 text-center text-muted-foreground"
                       >
                         Chưa có nơi ghi danh nào. Bấm “Thêm nơi ghi danh” để khai báo cơ sở của
@@ -724,7 +781,7 @@ export function AdmissionCatalogManager({
             </Field>
             <Field label="Căn cứ pháp lý">
               <Input
-                placeholder="35/2024/TT-BGTVT"
+                placeholder="Văn bản căn cứ hiện hành"
                 value={editingClass.legal_basis}
                 onChange={(e) =>
                   setEditingClass({ ...editingClass, legal_basis: e.target.value })

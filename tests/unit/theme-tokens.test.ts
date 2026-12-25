@@ -55,9 +55,9 @@ it('does not use Tailwind green/emerald/teal utilities for brand or action UI', 
 it('declares brand, status and surface tokens once in the root stylesheet', () => {
   const globals = readFileSync(join(srcRoot, 'styles', 'globals.css'), 'utf8');
   const tokens: Record<string, string> = {
-    '--brand': '#1565C0',
-    '--brand-d': '#0D47A1',
-    '--brand-l': '#E8F1FC',
+    '--brand': '#166DAC',
+    '--brand-d': '#104972',
+    '--brand-l': '#E9F1F6',
     '--ink': '#14202E',
     '--muted': '#5A6676',
     '--line': '#DDE3EB',

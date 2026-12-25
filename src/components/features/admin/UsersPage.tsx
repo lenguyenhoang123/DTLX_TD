@@ -622,13 +622,29 @@ export default function UsersPage() {
       cell: (u) => (u.role ? ROLE_LABELS[u.role] : '—'),
     },
     {
+      id: 'linked',
+      header: 'Gắn với',
+      cell: (u) => u.linked_entity_name || '—',
+    },
+    {
+      id: 'extra',
+      header: 'Quyền thêm',
+      cell: (u) => (
+        <span className="text-xs">
+          {(u.extra_permissions ?? []).map((p) => PERMISSION_LABELS[p] ?? 'Quyền khác').join('; ') || '—'}
+        </span>
+      ),
+    },
+    {
       id: 'status',
       header: 'Trạng thái',
       cell: (u) =>
-        u.is_active ? (
-          <StatusBadge label="Hoạt động" tone="good" />
-        ) : (
+        !u.is_active ? (
           <StatusBadge label="Đã khoá" tone="bad" />
+        ) : u.must_change_pwd ? (
+          <StatusBadge label="Chưa đổi mật khẩu tạm" tone="warn" />
+        ) : (
+          <StatusBadge label="Hoạt động" tone="good" />
         ),
     },
     {

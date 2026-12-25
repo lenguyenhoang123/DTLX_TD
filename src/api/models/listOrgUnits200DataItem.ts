@@ -31,12 +31,12 @@ export type ListOrgUnits200DataItem = {
   parent_name?: string;
   member_count: number;
   members?: ListOrgUnits200DataItemMembersItem[];
-  version: number;
   created_at: string;
   /** @nullable */
   created_by?: string | null;
   updated_at: string;
   /** @nullable */
   updated_by?: string | null;
+  version: number;
   id: string;
 };

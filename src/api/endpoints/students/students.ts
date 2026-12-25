@@ -61,7 +61,8 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
 /**
- * Tìm kiếm (code/full_name/phone/CCCD), lọc `cccd_number`,
+ * Tìm kiếm theo mã nội bộ, mã chính thức, họ tên, điện thoại, số giấy tờ hoặc email.
+Lọc theo `official_code`, `email`, `cccd_number`,
 `cccd_last4` (4 số cuối), `alert` (nhóm cảnh báo:
 `health_check_expired|dossier_incomplete|c08_violations|
 ekyc_unverified|progress_below_standard|

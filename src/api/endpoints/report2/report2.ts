@@ -44,6 +44,7 @@ import type {
   PreconditionRequiredResponse,
   PrintCertificate200,
   PrintCertificateBody,
+  Report2ExportDataBody,
   Report2PreviewResponse,
   SubmitReport2Body,
   ValidationErrorResponse
@@ -58,8 +59,9 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 /**
  * Học viên đã đạt tốt nghiệp (PASS trong kỳ GRADUATION) chưa
-`report2_sent` → eligible; kèm danh sách hồ sơ thiếu và trạng
-thái đã gửi. Chỉ đọc. Perm: `report:read`. _Đã triển khai._
+`report2_sent` → eligible. Chỉ người có enrollment:write hoặc
+report:approve nhận entries; người khác nhận mảng rỗng cùng số đếm.
+Perm: `report:read`.
 
  * @summary Preview Báo cáo 2 của khóa
  */
@@ -153,6 +155,72 @@ export function usePreviewReport2<TData = Awaited<ReturnType<typeof previewRepor
 
 
 /**
+ * Ghi nhật ký REPORT2_EXPORT trước khi trả dữ liệu; nhật ký không chứa dữ liệu cá nhân.
+ * @summary Lấy dữ liệu đầy đủ Báo cáo 2 để tải Word
+ */
+export const report2ExportData = (
+    id: string,
+    report2ExportDataBody: Report2ExportDataBody,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<Report2PreviewResponse>(
+      {url: `/api/v1/courses/${id}/report2/export-data`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: report2ExportDataBody, signal
+    },
+      options);
+    }
+  
+
+
+export const getReport2ExportDataMutationOptions = <TError = ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof report2ExportData>>, TError,{id: string;data: Report2ExportDataBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof report2ExportData>>, TError,{id: string;data: Report2ExportDataBody}, TContext> => {
+
+const mutationKey = ['report2ExportData'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof report2ExportData>>, {id: string;data: Report2ExportDataBody}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  report2ExportData(id,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type Report2ExportDataMutationResult = NonNullable<Awaited<ReturnType<typeof report2ExportData>>>
+    export type Report2ExportDataMutationBody = Report2ExportDataBody
+    export type Report2ExportDataMutationError = ForbiddenResponse | NotFoundResponse
+
+    /**
+ * @summary Lấy dữ liệu đầy đủ Báo cáo 2 để tải Word
+ */
+export const useReport2ExportData = <TError = ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof report2ExportData>>, TError,{id: string;data: Report2ExportDataBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof report2ExportData>>,
+        TError,
+        {id: string;data: Report2ExportDataBody},
+        TContext
+      > => {
+
+      const mutationOptions = getReport2ExportDataMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
  * Đặt `report2_sent=true` cho các enrollment được chọn trong
 1 tx (`enrollment_ids` rỗng/không gửi body = "Chọn cả khoá" —
 toàn bộ eligible). Danh sách chọn được re-check trong tx: id
@@ -419,13 +487,11 @@ export function useGetCertificate<TData = Awaited<ReturnType<typeof getCertifica
 
 
 /**
- * Yêu cầu bằng chứng đã đạt tốt nghiệp; `cert_no` do người dùng
-nhập — duy nhất toàn hệ thống → `409`. Hệ thống KHÔNG tự sinh
-số (chưa có quy tắc đánh số). Upload scan chứng chỉ dùng
-endpoint documents hiện có. Perm: `exam:manage`.
-_Đã triển khai._
+ * Yêu cầu bằng chứng đã đạt tốt nghiệp. Nếu bỏ trống `cert_no`, dùng
+`<mã chính thức học viên>-<hạng của khóa>` khi đã có mã chính thức.
+Nếu chưa có mã chính thức thì nhập số bằng tay. Số giấy xác nhận trùng trả `409`.
 
- * @summary Ghi nhận số chứng chỉ sơ cấp đã cấp
+ * @summary Cấp số giấy xác nhận hoàn thành khóa học
  */
 export const issueCertificate = (
     id: string,
@@ -473,7 +539,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type IssueCertificateMutationError = ValidationErrorResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse
 
     /**
- * @summary Ghi nhận số chứng chỉ sơ cấp đã cấp
+ * @summary Cấp số giấy xác nhận hoàn thành khóa học
  */
 export const useIssueCertificate = <TError = ValidationErrorResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof issueCertificate>>, TError,{id: string;data: IssueCertificateRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
@@ -490,8 +556,9 @@ export const useIssueCertificate = <TError = ValidationErrorResponse | Forbidden
     }
     /**
  * Trả về đầy đủ dữ liệu cần để in giấy xác nhận hoàn thành khóa
-học / chứng chỉ / thẻ học viên đi đường trường. Đọc-only —
-KHÔNG cấp số chứng chỉ. Biểu mẫu pháp lý chưa có phôi chính
+học / chứng chỉ / thẻ học viên đi đường trường. Nếu chưa có số đã cấp,
+`suggested_cert_no` gợi ý số dựa trên mã chính thức của học viên.
+Xem trước chỉ đọc. Biểu mẫu pháp lý chưa có phôi chính
 thức → NOT VERIFIED. Perm: `exam:read`. _Đã triển khai (BC-05.6)._
 
  * @summary Preview dữ liệu in chứng chỉ/thẻ học viên (không cấp số)
@@ -587,8 +654,9 @@ export function useCertPreview<TData = Awaited<ReturnType<typeof certPreview>>, 
 
 /**
  * Quy tắc cấp số khi in theo hướng dẫn sử dụng:
-- Lần in đầu tiên: `cert_no` bắt buộc trong body — phát hành
-  (ghi `meta.cert_no` của enrollment) rồi trả dữ liệu in.
+- Lần in đầu tiên: dùng `cert_no` nhập tay; để trống thì lấy
+  mã chính thức của học viên ghép `-` và hạng của khóa. Chưa có
+  mã chính thức mà để trống → 400.
 - In lại: sử dụng lại số đã cấp, `reprint=true` — KHÔNG sinh
   số mới; `cert_no` khác số đã cấp → 409.
 - Chưa đạt tốt nghiệp → 409. Concurrent issuance: advisory

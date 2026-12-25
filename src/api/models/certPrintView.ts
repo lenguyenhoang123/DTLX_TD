@@ -29,6 +29,8 @@ export interface CertPrintView {
   course_id?: string;
   license_class?: string;
   cert_no?: string;
+  /** Số dự kiến khi chưa cấp số và đã có mã chính thức của học viên. */
+  suggested_cert_no?: string;
   issued?: boolean;
   graduated?: boolean;
   workflow_step?: number;

@@ -13,6 +13,7 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 
  * OpenAPI spec version: 1.0.0
  */
+import type { ResetUserOverrides200DataPermissionsItemLockKind } from './resetUserOverrides200DataPermissionsItemLockKind';
 
 export type ResetUserOverrides200DataPermissionsItem = {
   code: string;
@@ -27,5 +28,5 @@ export type ResetUserOverrides200DataPermissionsItem = {
   /** @nullable */
   lock_reason?: string | null;
   /** @nullable */
-  lock_kind?: string | null;
+  lock_kind?: ResetUserOverrides200DataPermissionsItemLockKind;
 };

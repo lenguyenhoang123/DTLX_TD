@@ -18,6 +18,11 @@ export interface AdmissionCampus {
   /** Số phiên bản của dòng (trigger audit tăng khi nội dung đổi). */
   readonly version?: number;
   code: string;
+  /**
+   * Mã cơ sở đào tạo do Sở Xây dựng cấp.
+   * @pattern ^[0-9]{5}$
+   */
+  official_code?: string;
   short_name: string;
   name: string;
   address: string;

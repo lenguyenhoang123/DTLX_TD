@@ -288,9 +288,10 @@
 /* Personal Portals (Owner / Investor / Teacher / Student) */
 .ops-portal {
   width: 100%;
-  max-width: 100%;
+  max-width: 420px;
+  margin-inline: auto;
   display: grid;
-  gap: 16px;
+  gap: 12px;
   min-width: 0;
 }
 

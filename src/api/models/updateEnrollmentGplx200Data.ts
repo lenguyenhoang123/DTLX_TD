@@ -13,6 +13,7 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 
  * OpenAPI spec version: 1.0.0
  */
+import type { UpdateEnrollmentGplx200DataTheoryMode } from './updateEnrollmentGplx200DataTheoryMode';
 import type { UpdateEnrollmentGplx200DataDocuments } from './updateEnrollmentGplx200DataDocuments';
 import type { UpdateEnrollmentGplx200DataProgress } from './updateEnrollmentGplx200DataProgress';
 
@@ -20,6 +21,7 @@ import type { UpdateEnrollmentGplx200DataProgress } from './updateEnrollmentGplx
  * @nullable
  */
 export type UpdateEnrollmentGplx200Data = {
+  readonly version?: number;
   student_id: string;
   course_id: string;
   /** @nullable */
@@ -38,6 +40,20 @@ export type UpdateEnrollmentGplx200Data = {
   existing_license_issued_at?: string | null;
   /** @nullable */
   existing_license_expires_at?: string | null;
+  /**
+   * @maxLength 150
+   * @nullable
+   */
+  existing_license_issued_place?: string | null;
+  /**
+   * @minimum 0
+   * @maximum 60
+   * @nullable
+   */
+  safe_driving_years?: number | null;
+  /** @nullable */
+  license_revoked?: boolean | null;
+  theory_mode?: UpdateEnrollmentGplx200DataTheoryMode;
   workflow_step: number;
   documents: UpdateEnrollmentGplx200DataDocuments;
   progress: UpdateEnrollmentGplx200DataProgress;
@@ -48,7 +64,6 @@ export type UpdateEnrollmentGplx200Data = {
   satisfaction_score?: number | null;
   course_code?: string;
   course_name?: string;
-  version: number;
   created_at: string;
   /** @nullable */
   created_by?: string | null;

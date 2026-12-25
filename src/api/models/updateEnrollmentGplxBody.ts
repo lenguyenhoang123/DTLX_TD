@@ -13,15 +13,21 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 
  * OpenAPI spec version: 1.0.0
  */
+import type { UpdateEnrollmentGplxBodyStatus } from './updateEnrollmentGplxBodyStatus';
 
 export type UpdateEnrollmentGplxBody = {
-  status: string;
-  /** @maxLength 50 */
+  status: UpdateEnrollmentGplxBodyStatus;
+  /**
+   * Bỏ khoảng trắng và đổi thành chữ hoa trước khi lưu.
+   * @maxLength 50
+   */
   license_no?: string;
   /** @maxLength 20 */
   issued_date?: string;
   /** @maxLength 20 */
   delivered_date?: string;
+  /** Đã có bản GPLX điện tử. */
+  digital?: boolean;
   /** @maxLength 150 */
   receiver_name?: string;
   /** @maxLength 80 */

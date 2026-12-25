@@ -12,6 +12,7 @@ import { certPreview, printCertificate } from '@/api/endpoints/report2/report2';
 import { printPages } from '@/lib/print';
 import type { CertificateView, CertPrintView } from '@/api/models';
 import { certPageHtml } from '@/components/features/admin/graduation/certificates/cert-print';
+import { certNoInput } from '@/components/features/admin/graduation/certificates/certificate-rows';
 
 export function BatchCertDialog({
   certs,
@@ -30,12 +31,14 @@ export function BatchCertDialog({
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const rows = previews.data?.map((r) => r.data) ?? [];
+  const certNoOf = (d: CertPrintView) =>
+    certNoInput(certNos[d.enrollment_id ?? ''], d.suggested_cert_no);
   const allReady =
     rows.length > 0 &&
     rows.every(
       (d) =>
         d?.graduated &&
-        (d.cert_no || (certNos[d.enrollment_id ?? ''] ?? '').trim()),
+        (d.cert_no || certNoOf(d).trim()),
     );
 
   const run = async () => {
@@ -46,7 +49,7 @@ export function BatchCertDialog({
       if (!d?.enrollment_id) continue;
       try {
         const resp = await printCertificate(d.enrollment_id, {
-          cert_no: d.cert_no ? undefined : certNos[d.enrollment_id],
+          cert_no: d.cert_no ? undefined : certNoOf(d),
         });
         if (resp.data) printed.push(resp.data);
       } catch (err) {
@@ -79,8 +82,8 @@ export function BatchCertDialog({
       ) : (
         <div className="space-y-3">
           <p className="text-xs text-muted-foreground">
-            Số chứng chỉ cấp khi in lần đầu — nhập số cho từng học viên chưa cấp; in lại dùng số
-            cũ. Mỗi học viên một trang.
+            Số chứng chỉ cấp khi in lần đầu — điền sẵn theo mã chính thức, sửa được trước khi in; in
+            lại dùng số cũ. Mỗi học viên một trang.
           </p>
           <table className="w-full text-left text-sm">
             <thead className="bg-muted">
@@ -104,7 +107,8 @@ export function BatchCertDialog({
                       <span className="font-mono text-xs">{d.cert_no}</span>
                     ) : (
                       <Input
-                        value={certNos[d?.enrollment_id ?? ''] ?? ''}
+                        className="min-w-72"
+                        value={d ? certNoOf(d) : ''}
                         onChange={(e) =>
                           setCertNos((prev) => ({
                             ...prev,
@@ -113,6 +117,11 @@ export function BatchCertDialog({
                         }
                         placeholder="Nhập số cấp lần đầu"
                       />
+                    )}
+                    {!d?.cert_no && !d?.suggested_cert_no?.trim() && (
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Khóa chưa có mã chính thức, nhập số giấy xác nhận.
+                      </p>
                     )}
                   </td>
                   <td className="p-2 text-xs text-destructive">

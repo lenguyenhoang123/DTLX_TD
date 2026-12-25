@@ -15,13 +15,12 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
  */
 
 export type CreateMaintenanceRecordBody = {
+  performed_at: string;
   /**
    * @minimum 1
    * @maximum 1000000
-   * @nullable
    */
-  next_interval_km?: number | null;
-  performed_at: string;
+  next_interval_km?: number;
   km_at_service: number;
   /** @maxLength 2000 */
   work_content: string;

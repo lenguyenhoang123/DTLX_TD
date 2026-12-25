@@ -30,20 +30,18 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
+/** Giữ đúng thứ tự mục máy chủ gửi; chỉ gom các mục đứng liền nhau cùng nhóm. */
 export function groupMenuItems<Entry extends { group: string }, Item>(
   entries: readonly Entry[],
   toItem: (entry: Entry) => Item,
 ): { title: string; items: Item[] }[] {
-  const groups = new Map<string, { title: string; items: Item[] }>();
+  const groups: { title: string; items: Item[] }[] = [];
   for (const entry of entries) {
-    let group = groups.get(entry.group);
-    if (!group) {
-      group = { title: entry.group, items: [] };
-      groups.set(entry.group, group);
-    }
-    group.items.push(toItem(entry));
+    const last = groups[groups.length - 1];
+    if (last?.title === entry.group) last.items.push(toItem(entry));
+    else groups.push({ title: entry.group, items: [toItem(entry)] });
   }
-  return [...groups.values()];
+  return groups;
 }
 
 export const adminNavigationIcons: Record<string, LucideIcon> = {

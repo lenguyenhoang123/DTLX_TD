@@ -8,8 +8,10 @@ import { Field, Input, Select } from '@/components/shared/Field';
 import { FormDialog } from '@/components/shared/FormDialog';
 import { toApiError } from '@/lib/api-error';
 import { getErrorMessage } from '@/utils/error';
+import { useIfMatchHeader } from '@/lib/if-match';
 import { queryClient } from '@/lib/query-client';
 import {
+  getListRuleVersionsQueryKey,
   useCreateRuleVersion,
   useUpdateRuleVersion,
 } from '@/api/endpoints/settings/settings';
@@ -17,6 +19,7 @@ import {
   ExamSessionType,
   RuleType,
   type RuleVersion,
+  type RuleVersionListResponse,
   type RuleVersionRequest,
 } from '@/api/models';
 import {
@@ -84,7 +87,8 @@ interface Props {
 
 export function RuleVersionFormDialog({ open, onClose, editing }: Props) {
   const create = useCreateRuleVersion();
-  const update = useUpdateRuleVersion();
+  const ifMatch = useIfMatchHeader('rule_versions', editing?.id, editing?.version, onClose);
+  const update = useUpdateRuleVersion({ request: { headers: ifMatch.header } });
   const [submitErr, setSubmitErr] = useState('');
   const isNew = !editing;
 
@@ -125,6 +129,10 @@ export function RuleVersionFormDialog({ open, onClose, editing }: Props) {
 
   const onSubmit = handleSubmit((v) => {
     setSubmitErr('');
+    if (!isNew && !ifMatch.header) {
+      setSubmitErr('Không xác định được phiên bản quy tắc. Vui lòng tải lại danh sách.');
+      return;
+    }
     const payload = JSON.parse(v.payload_text) as Record<string, unknown>;
     const req: RuleVersionRequest = {
       rule_type: v.rule_type,
@@ -182,10 +190,26 @@ export function RuleVersionFormDialog({ open, onClose, editing }: Props) {
       update.mutate(
         { id: editing.id, data: req },
         {
-          onSuccess: () => {
-            void queryClient.invalidateQueries({
-              queryKey: ['/api/v1/rule-versions'],
-            });
+          onSuccess: (response) => {
+            const saved = response.data;
+            const queryKey = getListRuleVersionsQueryKey();
+            if (saved) {
+              // Có thể bấm Sửa lại trước khi danh sách tải xong.
+              queryClient.setQueriesData<RuleVersionListResponse>({ queryKey }, (previous) => {
+                const items = previous?.data?.items;
+                if (!items?.some((row) => row.id === saved.id)) return previous;
+                return {
+                  ...previous,
+                  data: {
+                    ...previous?.data,
+                    items: items.map((row) =>
+                      row.id === saved.id && (row.version ?? 0) <= (saved.version ?? 0) ? saved : row,
+                    ),
+                  },
+                };
+              });
+            }
+            void queryClient.invalidateQueries({ queryKey });
             toast.success(`Đã cập nhật ${v.version_code}`);
             onClose();
           },

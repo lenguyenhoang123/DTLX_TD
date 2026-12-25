@@ -1,10 +1,10 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
+import type { ApiPublicAdmissionCatalog } from '@/api/admissions';
 import { Phone } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { appRoutes } from '@/configs/app-routes';
-import { appConfig } from '@/configs/base';
-import type { ApiPublicAdmissionCatalog } from '@/api/admissions';
+import { appConfig, centerAsset } from '@/configs/base';
 import { intakeStatus, mapApiCoursesToIntakes } from '@/components/features/admissions/admissions-domain';
 import {
   publicCenterDetails,
@@ -42,28 +42,45 @@ export const v10Pill = (tone: keyof typeof V10_PILL = 'gray') =>
     V10_PILL[tone],
   );
 
-const LOGO = import.meta.env.BASE_URL + 'landing/logo.jpg';
-// Logo động: GET /public/logo 302 → presigned MinIO (center.info
-// .logo_file_key). 404/lỗi → rớt về asset tĩnh.
 const LOGO_API = `${appConfig.apiBaseUrl}/api/v1/public/logo`;
-function BannerLogo({ className, name }: { className?: string; name: string }) {
-  const [src, setSrc] = useState(LOGO_API);
+const DEFAULT_LOGO = `${import.meta.env.BASE_URL}logo.svg`;
+const LOGO_FALLBACK = centerAsset('logo') ?? DEFAULT_LOGO;
+let logoApiFailed = false;
+export function CenterLogo({ alt = 'Logo trung tâm', ...props }: ComponentProps<'img'>) {
+  const [src, setSrc] = useState(logoApiFailed ? LOGO_FALLBACK : LOGO_API);
   return (
     <img
+      {...props}
       src={src}
       onError={() => {
-        if (src !== LOGO) setSrc(LOGO);
+        if (src === LOGO_API && !logoApiFailed) {
+          logoApiFailed = true;
+          setSrc(LOGO_FALLBACK);
+        } else if (src !== DEFAULT_LOGO) {
+          setSrc(DEFAULT_LOGO);
+        }
       }}
-      alt={name}
-      className={className}
-      width={62}
-      height={62}
-      decoding="async"
+      alt={alt}
     />
   );
 }
-export const landingImg = (key: string) =>
-  import.meta.env.BASE_URL + 'landing/' + key + '.jpg';
+export const landingImg = (key: string) => centerAsset(key);
+
+const classLabel = (label: string) => label.replace(/^(Hạng|Nâng hạng)\s+/i, '');
+
+export function admissionHeadline(labels: Array<{ label: string; upgrade?: boolean }>) {
+  const names = (upgrade: boolean) => [
+    ...new Set(labels.filter((item) => !!item.upgrade === upgrade).map((item) => classLabel(item.label))),
+  ];
+  const ordinary = names(false);
+  const upgrades = names(true);
+  const parts = [
+    ordinary.length ? `Học lái xe hạng ${ordinary.join(', ')}` : '',
+    upgrades.length > 4 ? 'nhận nâng hạng' : upgrades.length ? `nâng hạng ${upgrades.join(', ')}` : '',
+  ].filter(Boolean);
+  const text = parts.join(' · ');
+  return text ? text[0].toUpperCase() + text.slice(1) : 'Thông tin tuyển sinh';
+}
 
 export const vnDate = (iso: string) => {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
@@ -82,7 +99,7 @@ export function LacPhotos() {
   ];
   return (
     <div className="grid grid-cols-2 gap-2">
-      {shots.map(([k, alt]) => (
+      {shots.map(([k, alt]) => landingImg(k) && (
         <img
           key={k}
           src={landingImg(k)}
@@ -142,7 +159,7 @@ export function V10LacBanner({
     <div
       className="relative bg-primary-dark bg-cover text-white"
       style={{
-        backgroundImage: `url(${landingImg(bg)})`,
+        backgroundImage: landingImg(bg) ? `url(${landingImg(bg)})` : undefined,
         backgroundPosition: pos,
       }}
     >
@@ -150,8 +167,11 @@ export function V10LacBanner({
       <div className="relative">
         <div className="h-1.5 bg-[linear-gradient(90deg,#E31E24_0_33%,#F6C343_33%_66%,#2E9E4A_66%_100%)]" />
         <div className="mx-auto flex max-w-[1180px] flex-wrap items-center gap-3.5 px-5 py-3.5">
-          <BannerLogo
-            name={center.name}
+          <CenterLogo
+            alt={center.name}
+            width={62}
+            height={62}
+            decoding="async"
             className="h-[62px] w-[62px] rounded-full bg-white object-cover p-0.5 shadow-[0_2px_10px_rgba(0,0,0,0.25)]"
           />
           <div>
@@ -280,7 +300,7 @@ export function V10LacBanner({
             )}
           </div>
           <div className="flex w-full max-w-[420px] flex-col gap-3 justify-self-end max-[900px]:justify-self-start">
-            {side === 'photos' ? <LacPhotos /> : side}
+            {side === 'photos' ? (centerAsset('san') ? <LacPhotos /> : null) : side}
           </div>
         </div>
       </div>

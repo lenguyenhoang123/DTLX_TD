@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { FileSpreadsheet, Printer } from 'lucide-react';
+import { FileDown, FileSpreadsheet } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { EmptyState, Loading } from '@/components/shared/Feedback';
@@ -12,17 +12,20 @@ import {
 import { useAuthStore } from '@/stores/auth';
 import { getErrorMessage } from '@/utils/error';
 import { StatusBadge } from '@/components/features/admin/common';
-import { usePreviewReport2, useSubmitReport2 } from '@/api/endpoints/report2/report2';
-import { printPages, printTableHtml } from '@/lib/print';
-import { CopyTableButton } from '@/components/shared/CopyTableButton';
+import { report2ExportData, usePreviewReport2, useSubmitReport2 } from '@/api/endpoints/report2/report2';
+import { printTableHtml } from '@/lib/print';
+import { saveWord } from '@/lib/download';
+import { missingLabels } from '@/components/features/admin/courses/course-meta';
 import { panel } from '@/components/features/admin/graduation/graduation-meta';
 import { useCoursePicker } from '@/components/features/admin/graduation/useCoursePicker';
 
 export function Report2Page() {
-  const { courseId, picker } = useCoursePicker();
+  const { courseId, picker, courses } = useCoursePicker();
+  const course = courses.data?.data?.find((item) => item.id === courseId);
   const q = usePreviewReport2(courseId, { query: { enabled: !!courseId } });
   const submit = useSubmitReport2();
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
   // ORM-085/§14: lập BC2 theo HV được chọn — tick từng HV hoặc cả khoá.
   const [selected, setSelected] = useState<Set<string>>(new Set());
   useEffect(() => {
@@ -55,6 +58,40 @@ export function Report2Page() {
     (hasPermission(permissions, 'enrollment:write') ||
       hasPermission(permissions, 'report:approve')) &&
     !isEntityScopedRole(user?.role) && !isAggregateOnlyRole(user?.role);
+  const canExportReport2 = permissions.has('report:read') && permissions.has('report:download') &&
+    !isEntityScopedRole(user?.role) && !isAggregateOnlyRole(user?.role);
+
+  const onExport = async () => {
+    if (!courseId || !canExportReport2 || exporting) return;
+    setExporting(true);
+    try {
+      const response = await report2ExportData(courseId, { format: 'word' });
+      const report = response.data;
+      if (!report) throw new Error('Không nhận được dữ liệu Báo cáo 2.');
+      const rows = (report.entries ?? []).map((e) => [
+        `${e.student_code ?? ''} ${e.full_name ?? ''}`.trim(),
+        e.cert_no ?? '',
+        e.graduated ? 'Đã TN' : 'Chưa',
+        e.health_expired ? 'Hết hạn' : 'Còn hạn',
+        e.ekyc_missing ? 'Thiếu' : 'Đủ',
+        missingLabels(e.missing),
+        e.sent ? 'Đã gửi' : 'Chưa gửi',
+      ]);
+      const code = course?.code || courseId.slice(0, 8);
+      const html = printTableHtml({
+        title: 'Báo cáo 2 — danh sách tốt nghiệp',
+        subtitle: `Khoá ${code} · ${report.total ?? 0} học viên · ${report.sent_count ?? 0} đã gửi`,
+        headers: ['Học viên', 'Số CC', 'Đã TN', 'Sức khoẻ', 'eKYC', 'Hồ sơ thiếu', 'Đã gửi'],
+        rows,
+      });
+      saveWord(html, `bao-cao-2-${code}.doc`, true);
+      toast.success('Đã tải Báo cáo 2');
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setExporting(false);
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -63,7 +100,7 @@ export function Report2Page() {
           <h1>Báo cáo 2 — danh sách tốt nghiệp</h1>
           <p>
             Rà soát điều kiện sức khỏe, định danh và hồ sơ học viên trước khi lập danh sách đề nghị
-            sát hạch. Bản xuất dùng cho đối chiếu nội bộ.
+            sát hạch. Phòng Đào tạo và Ban lãnh đạo tải Báo cáo 2 về dạng Word.
           </p>
         </div>
       </header>
@@ -96,83 +133,22 @@ export function Report2Page() {
               {`Ghi nhận đã lập BC2 (${selectedCount})`}
             </Button>
           )}
-          {d && (
-            <>
-              {/* HDSD §15.2/§20.2 — In + Sao chép BC2; bản in nội bộ,
-              không phải biểu mẫu pháp lý của Sở. */}
-              <CopyTableButton
-                label="Sao chép bảng BC2"
-                scope="filtered"
-                headers={[
-                  'Học viên',
-                  'Số CC',
-                  'Đã TN',
-                  'Sức khoẻ',
-                  'eKYC',
-                  'Hồ sơ thiếu',
-                  'Đã gửi',
-                  'ĐK đưa BC2',
-                ]}
-                rows={() =>
-                  (d.entries ?? []).map((e) => [
-                    `${e.student_code ?? ''} ${e.full_name ?? ''}`.trim(),
-                    e.cert_no ?? '',
-                    e.graduated ? 'Đã TN' : 'Chưa',
-                    e.health_expired ? 'Hết hạn' : 'Còn hạn',
-                    e.ekyc_missing ? 'Thiếu' : 'Đủ',
-                    (e.missing ?? []).join(', '),
-                    e.sent ? 'Đã gửi' : 'Chưa gửi',
-                    e.eligible ? 'Đưa vào' : 'Không',
-                  ])
-                }
-              />
-              <Button
-                variant="outline"
-                onClick={() =>
-                  void printPages(
-                    printTableHtml({
-                      title: 'Báo cáo 2 — danh sách tốt nghiệp',
-                      subtitle: `Khoá ${courseId.slice(0, 8)} · ${d.total ?? 0} học viên · ${d.sent_count ?? 0} đã gửi`,
-                      headers: [
-                        'Học viên',
-                        'Số CC',
-                        'Đã TN',
-                        'Sức khoẻ',
-                        'eKYC',
-                        'Hồ sơ thiếu',
-                        'Đã gửi',
-                      ],
-                      rows: (d.entries ?? []).map((e) => [
-                        `${e.student_code ?? ''} ${e.full_name ?? ''}`.trim(),
-                        e.cert_no ?? '',
-                        e.graduated ? 'Đã TN' : 'Chưa',
-                        e.health_expired ? 'Hết hạn' : 'Còn hạn',
-                        e.ekyc_missing ? 'Thiếu' : 'Đủ',
-                        (e.missing ?? []).join(', '),
-                        e.sent ? 'Đã gửi' : 'Chưa gửi',
-                      ]),
-                      draftNote: 'Bản in nội bộ — không phải biểu mẫu pháp lý của Sở.',
-                    }),
-                  )
-                }
-              >
-                <Printer size={15} />
-                In
-              </Button>
-            </>
-          )}
+          {d && canExportReport2 && <Button variant="outline" onClick={() => void onExport()} disabled={exporting}>
+            <FileDown size={15} />
+            {exporting ? 'Đang tải...' : 'Tải Báo cáo 2'}
+          </Button>}
         </div>
         {d && (
           <div className="mt-3 flex flex-wrap gap-2">
             <StatusBadge label={`${d.total ?? 0} học viên`} tone="muted" />
             <StatusBadge label={`${d.eligible_count ?? 0} đưa vào BC2`} tone="good" />
-            <StatusBadge label={`${selectedCount} đã chọn`} tone="muted" />
+            {canMarkReport2 && <StatusBadge label={`${selectedCount} đã chọn`} tone="muted" />}
             <StatusBadge label={`${d.sent_count ?? 0} đã gửi`} tone="warn" />
           </div>
         )}
       </div>
-      {courseId &&
-        (q.isPending ? (
+      {courseId ? (
+        q.isPending ? (
           <Loading label="Đang lập báo cáo..." />
         ) : q.isError ? (
           <div role="alert" className={panel}>
@@ -181,13 +157,13 @@ export function Report2Page() {
               Thử lại
             </Button>
           </div>
-        ) : (
+        ) : canMarkReport2 ? (
           <div className="overflow-x-auto rounded-lg border bg-card">
             <table className="w-full text-left text-sm">
               <thead className="bg-muted">
                 <tr>
                   {[
-                    ...(canMarkReport2 ? ['Chọn'] : []),
+                    'Chọn',
                     'Học viên',
                     'Số CC',
                     'Đã TN',
@@ -248,19 +224,7 @@ export function Report2Page() {
                       )}
                     </td>
                     <td className="p-3 text-xs">
-                      {(e.missing ?? []).length
-                        ? (e.missing ?? [])
-                            .map(
-                              (k) =>
-                                ({
-                                  health_check_date: 'Ngày khám sức khỏe',
-                                  instructor_id: 'Giáo viên phụ trách',
-                                  cccd_number: 'Số CCCD',
-                                  documents: 'Giấy tờ hồ sơ',
-                                })[k] ?? k,
-                            )
-                            .join(', ')
-                        : '—'}
+                      {e.missing?.length ? missingLabels(e.missing) : '—'}
                     </td>
                     <td className="p-3">
                       <StatusBadge
@@ -286,8 +250,8 @@ export function Report2Page() {
               </tbody>
             </table>
           </div>
-        ))}
-      {!courseId && <EmptyState title="Chọn khoá để xem Báo cáo 2" />}
+        ) : null
+      ) : <EmptyState title="Chọn khoá để xem Báo cáo 2" />}
       <ConfirmDialog
         confirmLabel="Ghi nhận đã lập BC2"
         tone="success"

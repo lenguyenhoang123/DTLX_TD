@@ -13,6 +13,7 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 
  * OpenAPI spec version: 1.0.0
  */
+import type { EnrollmentTheoryMode } from './enrollmentTheoryMode';
 import type { EnrollmentDocuments } from './enrollmentDocuments';
 import type { EnrollmentProgress } from './enrollmentProgress';
 
@@ -26,6 +27,12 @@ export interface Enrollment {
   course_code?: string;
   /** Tên khóa học (join — read-only). */
   course_name?: string;
+  /** Hạng đào tạo của khóa (join — read-only). */
+  license_class?: string;
+  /** Mã học viên (join — read-only). */
+  student_code?: string;
+  /** Họ tên học viên (join — read-only). */
+  student_name?: string;
   /** @nullable */
   investor_id?: string | null;
   /** @nullable */
@@ -54,6 +61,20 @@ export interface Enrollment {
    * @nullable
    */
   existing_license_expires_at?: string | null;
+  /**
+   * @maxLength 150
+   * @nullable
+   */
+  existing_license_issued_place?: string | null;
+  /**
+   * @minimum 0
+   * @maximum 60
+   * @nullable
+   */
+  safe_driving_years?: number | null;
+  /** @nullable */
+  license_revoked?: boolean | null;
+  theory_mode?: EnrollmentTheoryMode;
   /**
    * Hệ thống quản lý — FE không ghi trực tiếp.
    * @minimum 1

@@ -41,6 +41,8 @@ import type {
   DashboardTrainingResponse,
   FinanceReportResponse,
   ForbiddenResponse,
+  InvestorDashboardResponse,
+  NotFoundResponse,
   QualityReportResponse,
   UnauthorizedResponse
 } from '../../models';
@@ -506,6 +508,99 @@ export function useDashboardMe<TData = Awaited<ReturnType<typeof dashboardMe>>, 
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getDashboardMeQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+/**
+ * Nhà đầu tư chỉ xem được nhóm của mình; nhân viên trung tâm có đủ quyền thì chọn nhóm bất kỳ.
+ * @summary Số liệu trang Nhóm của tôi của một nhà đầu tư
+ */
+export const dashboardInvestor = (
+    id: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<InvestorDashboardResponse>(
+      {url: `/api/v1/dashboard/investors/${id}`, method: 'GET', signal
+    },
+      options);
+    }
+  
+
+
+
+export const getDashboardInvestorQueryKey = (id?: string,) => {
+    return [
+    `/api/v1/dashboard/investors/${id}`
+    ] as const;
+    }
+
+    
+export const getDashboardInvestorQueryOptions = <TData = Awaited<ReturnType<typeof dashboardInvestor>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dashboardInvestor>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getDashboardInvestorQueryKey(id);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof dashboardInvestor>>> = ({ signal }) => dashboardInvestor(id, requestOptions, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof dashboardInvestor>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type DashboardInvestorQueryResult = NonNullable<Awaited<ReturnType<typeof dashboardInvestor>>>
+export type DashboardInvestorQueryError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+
+
+export function useDashboardInvestor<TData = Awaited<ReturnType<typeof dashboardInvestor>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof dashboardInvestor>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof dashboardInvestor>>,
+          TError,
+          Awaited<ReturnType<typeof dashboardInvestor>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDashboardInvestor<TData = Awaited<ReturnType<typeof dashboardInvestor>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dashboardInvestor>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof dashboardInvestor>>,
+          TError,
+          Awaited<ReturnType<typeof dashboardInvestor>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDashboardInvestor<TData = Awaited<ReturnType<typeof dashboardInvestor>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dashboardInvestor>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Số liệu trang Nhóm của tôi của một nhà đầu tư
+ */
+
+export function useDashboardInvestor<TData = Awaited<ReturnType<typeof dashboardInvestor>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dashboardInvestor>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getDashboardInvestorQueryOptions(id,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

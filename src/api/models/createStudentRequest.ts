@@ -14,13 +14,25 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
  * OpenAPI spec version: 1.0.0
  */
 import type { EkycInfo } from './ekycInfo';
+import type { CreateStudentRequestGender } from './createStudentRequestGender';
+import type { CreateStudentRequestIdDocumentType } from './createStudentRequestIdDocumentType';
+import type { CreateStudentRequestCccdIssuedAt } from './createStudentRequestCccdIssuedAt';
+import type { CreateStudentRequestEmail } from './createStudentRequestEmail';
 
 export interface CreateStudentRequest {
   /** @maxLength 50 */
-  code: string;
-  /** @maxLength 150 */
+  code?: string;
+  /**
+   * Bỏ trống thì tự cấp khi ghi danh vào khóa của cơ sở đã có mã. Trùng mã đã cấp trả 409.
+   * @nullable
+   */
+  official_code?: string | null;
+  /** @maxLength 50 */
   full_name: string;
-  /** @maxLength 20 */
+  /**
+   * CCCD đúng 12 chữ số; hộ chiếu gồm 6–20 chữ cái hoặc chữ số và được chuẩn hóa chữ hoa.
+   * @maxLength 20
+   */
   cccd_number?: string;
   /** @nullable */
   date_of_birth?: string | null;
@@ -31,4 +43,13 @@ export interface CreateStudentRequest {
   address?: string;
   ekyc_info?: EkycInfo;
   cccd_address_changed?: boolean;
+  gender?: CreateStudentRequestGender;
+  id_document_type?: CreateStudentRequestIdDocumentType;
+  /** Ngày cấp không trước ngày sinh và không ở tương lai. */
+  cccd_issued_at?: CreateStudentRequestCccdIssuedAt;
+  /** @maxLength 150 */
+  cccd_issued_place?: string;
+  email?: CreateStudentRequestEmail;
+  /** Gửi true để ghi thời điểm đồng ý sử dụng dữ liệu. */
+  data_consent?: boolean;
 }

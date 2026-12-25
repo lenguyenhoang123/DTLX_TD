@@ -4,6 +4,7 @@ import type {
   ApiPublicCatalogCourse,
   ApiTrainingClass,
 } from '@/api/admissions';
+import { normalizeFieldName, toApiError, validationDetails } from '@/lib/api-error';
 
 export type CampusId = string;
 export type AdmissionClass = string;
@@ -101,6 +102,9 @@ export interface AdmissionFormInput {
   existingLicenseNo?: string;
   existingLicenseDate: string;
   existingLicenseExpiryDate?: string;
+  existingLicenseIssuedPlace?: string;
+  safeDrivingYears?: string;
+  licenseRevoked?: boolean;
   declaredSafeKm?: string;
   fullName: string;
   birthDate: string;
@@ -138,6 +142,29 @@ export const ADMISSIONS_STORAGE_KEY = 'dtlx360:online-admissions:v1';
 export const ADMISSIONS_IMAGES_PREFIX = 'dtlx360:online-admissions-img:';
 export const RECENT_ADMISSION_SESSION_KEY = 'dtlx360:recent-online-admission:v1';
 
+export function isLowResolutionPortrait(width: number, height: number): boolean {
+  return width > 0 && height > 0 && (width < 400 || height < 600);
+}
+
+export async function readImageDimensions(file: File): Promise<{ width: number; height: number } | null> {
+  try {
+    const image = new Image();
+    const url = URL.createObjectURL(file);
+    try {
+      const loaded = await new Promise<boolean>((resolve) => {
+        image.onload = () => resolve(true);
+        image.onerror = () => resolve(false);
+        image.src = url;
+      });
+      return loaded ? { width: image.naturalWidth, height: image.naturalHeight } : null;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  } catch {
+    return null;
+  }
+}
+
 export const DOC_SLOT_TO_API: Record<DocSlot, string> = {
   anh: 'portrait',
   cccdT: 'cccd_front',
@@ -160,39 +187,6 @@ export const API_TO_DOC_SLOT: Record<string, DocSlot> = {
   don: 'don',
   gplx: 'gplx',
 };
-
-export const CENTER_ADMISSION_INFO = {
-  parentOrg: 'Trường Cao đẳng Long An',
-  centerName: 'Trung tâm Đào tạo và Sát hạch lái xe – Trường Cao đẳng Long An',
-  slogan: 'Tận tâm – Tin tưởng – Thực tài',
-  admissionPhones: '02723 641 313 · 02723 871 242',
-  hotlinePrimary: '0393 121 280',
-  email: 'cdla@lac.edu.vn',
-  note: 'Văn phòng tuyển sinh nhận hồ sơ hằng ngày. Có hợp đồng đào tạo chính quy, thời gian học linh hoạt. Mô tô hạng A1: liên hệ phòng tuyển sinh.',
-  legalBases: [
-    'Luật Trật tự, an toàn giao thông đường bộ 36/2024/QH15',
-    'Nghị định 94/2026/NĐ-CP',
-    'Thông tư 17/2026/TT-BXD',
-    'Thông tư 108/2026/TT-BCA',
-  ],
-} as const;
-
-export const ADMISSION_CAMPUSES: readonly AdmissionCampus[] = [
-  {
-    id: 'TA',
-    shortName: 'Phường Long An',
-    name: 'Trường Cao đẳng Long An – Trung tâm đào tạo lái xe',
-    address: 'Số 740, đường Đỗ Trình Thoại, Phường Long An, tỉnh Tây Ninh',
-    phone: '0393 121 280',
-  },
-  {
-    id: 'BL',
-    shortName: 'Cơ sở Bến Lức',
-    name: 'Trường Cao đẳng Long An – Cơ sở Bến Lức',
-    address: 'Số 277, Quốc lộ 1A, xã Bến Lức, tỉnh Tây Ninh',
-    phone: '02723 871 242 · 02723 641 313',
-  },
-] as const;
 
 export const ADMISSION_PROGRAMS: readonly AdmissionProgram[] = [
   {
@@ -373,7 +367,7 @@ const UPGRADE_3_YEARS = new Set([
 ]);
 
 export function mapApiCampuses(list?: readonly ApiAdmissionCampus[]): AdmissionCampus[] {
-  if (!list || list.length === 0) return [...ADMISSION_CAMPUSES];
+  if (!list || list.length === 0) return [];
   return list.map((c) => ({
     id: c.code,
     shortName: c.short_name,
@@ -385,7 +379,7 @@ export function mapApiCampuses(list?: readonly ApiAdmissionCampus[]): AdmissionC
 }
 
 export function mapApiPrograms(list?: readonly ApiTrainingClass[]): AdmissionProgram[] {
-  if (!list || list.length === 0) return [...ADMISSION_PROGRAMS];
+  if (!list || list.length === 0) return [];
   return list.map((tc) => {
     const allowed = tc.allowed_existing_classes
       ? tc.allowed_existing_classes
@@ -471,9 +465,10 @@ export function splitFeaturedAndExtraPrograms(programs: readonly AdmissionProgra
 }
 
 export function mapApiCoursesToIntakes(
-  courses: readonly ApiPublicCatalogCourse[] = [],
+  courses?: readonly ApiPublicCatalogCourse[] | null,
 ): AdmissionIntake[] {
-  return courses.map((c) => ({
+  // Không có khóa nào đang tuyển thì máy chủ có thể trả null.
+  return (courses ?? []).map((c) => ({
     id: c.id,
     campus: c.campus_code || '',
     licenseClass: c.license_class,
@@ -557,13 +552,11 @@ export function formatVnDateTime(iso: string | undefined | null): string {
 
 export function campusById(
   id: string,
-  campuses: readonly AdmissionCampus[] = ADMISSION_CAMPUSES,
+  campuses: readonly AdmissionCampus[] = [],
 ): AdmissionCampus {
-  return (
-    campuses.find((c) => c.id.toUpperCase() === String(id ?? '').toUpperCase()) ??
-    campuses[0] ??
-    ADMISSION_CAMPUSES[0]
-  );
+  return campuses.find((c) => c.id.toUpperCase() === String(id ?? '').toUpperCase()) ?? {
+    id, shortName: id, name: '', address: '', phone: '',
+  };
 }
 
 export function programById(
@@ -589,6 +582,39 @@ export function isUpgradeClass(
   // if no explicit DM_HangDT program row overrides it.
   if (upper === 'C' && !program) return true;
   return UPGRADE_CLASSES.has(upper) || upper.includes('-');
+}
+
+export function appendUpgradeLicenseFields(
+  data: FormData,
+  input: AdmissionFormInput,
+  program?: AdmissionProgram,
+): void {
+  if (!isUpgradeClass(input.licenseClass, program)) return;
+
+  const issuedPlace = input.existingLicenseIssuedPlace?.trim();
+  const safeDrivingYears = input.safeDrivingYears?.trim();
+  if (issuedPlace) data.append('existing_license_issued_place', issuedPlace);
+  if (safeDrivingYears) data.append('safe_driving_years', String(Number(safeDrivingYears)));
+  if (input.licenseRevoked !== undefined) data.append('license_revoked', String(input.licenseRevoked));
+}
+
+/**
+ * Khóa có nhận được hồ sơ này không (đúng hạng, đúng cơ sở). Khóa nâng hạng lưu
+ * mã hạng đào tạo (Cm-Dm) còn hồ sơ có cả mã đó lẫn hạng GPLX (D).
+ */
+export function courseFitsAdmission(
+  course: { license_class?: string | null; campus_code?: string | null },
+  admission: {
+    training_class_code?: string | null;
+    license_class?: string | null;
+    campus_code?: string | null;
+  },
+): boolean {
+  const norm = (value?: string | null) => (value ?? '').trim().toUpperCase();
+  const classes = [norm(admission.training_class_code), norm(admission.license_class)].filter(Boolean);
+  if (classes.length && !classes.includes(norm(course.license_class))) return false;
+  const campus = norm(admission.campus_code);
+  return !campus || norm(course.campus_code) === campus;
 }
 
 export function upgradeSafeYears(fromClass: string, toClass: string): number | null {
@@ -762,6 +788,17 @@ export function parseCccdQrPayload(raw: string): ParsedCccdQr | null {
   };
 }
 
+export function getAdmissionFieldErrors(error: unknown): Record<string, string> {
+  const apiError = toApiError(error);
+  const errors: Record<string, string> = {};
+  if (apiError.code !== 'VALIDATION_FAILED') return errors;
+
+  for (const { field, message } of validationDetails(apiError)) {
+    if (field && message) errors[normalizeFieldName(field)] = message;
+  }
+  return errors;
+}
+
 export function validateAdmissionApplication(
   input: AdmissionFormInput,
   uploadedSlots: ReadonlySet<DocSlot>,
@@ -811,6 +848,13 @@ export function validateAdmissionApplication(
     return 'Ngày hết hạn GPLX đã có không được nhỏ hơn ngày cấp.';
   }
   if (upgrade) {
+    if ((input.existingLicenseIssuedPlace?.trim().length ?? 0) > 150) {
+      return 'Nơi cấp giấy phép lái xe tối đa 150 ký tự.';
+    }
+    const safeDrivingYears = input.safeDrivingYears?.trim();
+    if (safeDrivingYears && (!/^\d+$/.test(safeDrivingYears) || Number(safeDrivingYears) > 60)) {
+      return 'Số năm lái xe an toàn phải là số nguyên từ 0 đến 60.';
+    }
     if (!input.existingLicense || /^A/i.test(input.existingLicense)) {
       return `${program.label} là hạng nâng hạng: cần có giấy phép lái xe ô tô hạng thấp hơn và đủ thời gian lái xe an toàn theo Luật 36/2024/QH15.`;
     }

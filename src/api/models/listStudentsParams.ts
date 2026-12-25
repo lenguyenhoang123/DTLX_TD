@@ -51,6 +51,14 @@ cccd_number?: string;
  */
 cccd_last4?: string;
 /**
+ * Tìm theo một phần mã chính thức.
+ */
+official_code?: string;
+/**
+ * Tìm theo một phần địa chỉ email.
+ */
+email?: string;
+/**
  * Chỉ học viên đang mang nhóm cảnh báo này.
  */
 alert?: ListStudentsAlert;

@@ -16,7 +16,7 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 
 export type PrintCertificateBody = {
   /**
-   * Bắt buộc khi cấp lần đầu.
+   * Để trống khi cấp lần đầu thì số được tạo từ mã chính thức.
    * @maxLength 50
    */
   cert_no?: string;

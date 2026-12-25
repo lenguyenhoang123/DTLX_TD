@@ -46,7 +46,7 @@ export function FinanceOverviewPage({ path }: { path: (page: string) => string }
   return <main className="school-fidelity finance-overview space-y-4">
     <header className="ops-page-heading"><h1>Tổng quan tài chính</h1><div className="flex items-center gap-2">
       <Select className="w-36 shrink-0" aria-label="Năm báo cáo" value={String(year)} onChange={e => setYear(Number(e.target.value))}>{Array.from({length: 6}, (_, i) => vnYear() - i).map(item => <option key={item}>{item}</option>)}</Select>
-      {canOpen('vouchers') ? <Button variant="outline" asChild><Link to={path('vouchers')}>Sổ thu chi</Link></Button> : <Button variant="outline" disabled>Sổ thu chi</Button>}
+      {canOpen('transactions') ? <Button variant="outline" asChild><Link to={path('transactions')}>Sổ thu chi</Link></Button> : <Button variant="outline" disabled>Sổ thu chi</Button>}
       {canBudget ? <Button variant="outline" asChild><Link to={path('budgets')}>Ngân sách</Link></Button> : <Button variant="outline" disabled>Ngân sách</Button>}
     </div></header>
     <section className="school-fidelity-card flex items-center justify-between gap-3" aria-label="Khoản chi chờ duyệt">

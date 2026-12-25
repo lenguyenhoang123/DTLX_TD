@@ -34,12 +34,12 @@ export type CreateOrgUnit201Data = {
   parent_name?: string;
   member_count: number;
   members?: CreateOrgUnit201DataMembersItem[];
-  version: number;
   created_at: string;
   /** @nullable */
   created_by?: string | null;
   updated_at: string;
   /** @nullable */
   updated_by?: string | null;
+  version: number;
   id: string;
 } | null;

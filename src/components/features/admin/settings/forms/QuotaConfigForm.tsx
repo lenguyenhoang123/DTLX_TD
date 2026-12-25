@@ -4,6 +4,12 @@ import { Button } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/shared/Field';
 import { useListTrainingClasses } from '@/api/admissions';
 import { LICENSE_CLASSES, type JsonMap, num, type FormProps } from '@/components/features/admin/settings/settings-meta';
+import { learnersPerVehicleLimit } from '@/configs/legal-limits';
+import {
+  MAX_UNCAPPED_QUOTA_COEFFICIENT,
+  MIN_QUOTA_COEFFICIENT,
+  quotaCoefficientError,
+} from '@/components/features/admin/settings/quota-coefficients';
 import { FormFooter } from '@/components/features/admin/settings/forms/FormFooter';
 
 interface CoeffRow {
@@ -69,6 +75,10 @@ export function QuotaConfigForm({ initial, onSave, pending, canManage }: FormPro
     numInit(initial.facility_yards),
   );
   const [err, setErr] = useState('');
+  const coefficientRows = rows.map((row) => {
+    const limit = learnersPerVehicleLimit(row.cls);
+    return { ...row, limit, error: quotaCoefficientError(row.coef, limit) };
+  });
   const patch = (i: number, k: keyof CoeffRow, val: string | number) =>
     setRows((rs) => rs.map((r, j) => (j === i ? { ...r, [k]: val } : r)));
   const patchKv = (i: number, k: keyof KvRow, val: string) =>
@@ -78,9 +88,10 @@ export function QuotaConfigForm({ initial, onSave, pending, canManage }: FormPro
       className="space-y-3"
       onSubmit={(e) => {
         e.preventDefault();
-        const filled = rows.filter((r) => r.cls.trim());
-        if (filled.some((r) => !(num(r.coef) >= 0.01 && num(r.coef) <= 1000))) {
-          setErr('Hệ số phải từ 0,01 đến 1000.');
+        const filled = coefficientRows.filter((r) => r.cls.trim());
+        const invalid = filled.find((r) => r.error);
+        if (invalid) {
+          setErr(`Hạng ${invalid.cls}: ${invalid.error}`);
           return;
         }
         if (deptMax !== '' && num(deptMax) < 0) {
@@ -118,7 +129,7 @@ export function QuotaConfigForm({ initial, onSave, pending, canManage }: FormPro
         Điểm lưu lượng của mỗi giáo viên thực hành tính theo hạng của giáo viên.
         Hạng chưa khai báo dùng hệ số mặc định nếu có.
       </p>
-      {rows.map((r, i) => (
+      {coefficientRows.map((r, i) => (
         <div key={i} className="grid grid-cols-2 items-end gap-3 sm:grid-cols-3">
           <Field label="Hạng giáo viên" required>
             <Select
@@ -138,10 +149,15 @@ export function QuotaConfigForm({ initial, onSave, pending, canManage }: FormPro
               ))}
             </Select>
           </Field>
-          <Field label="Hệ số HV/GV thực hành">
+          <Field
+            label="Hệ số HV/GV thực hành"
+            hint={r.limit === undefined ? undefined : `Tối đa theo quy định: ${r.limit}`}
+            error={r.cls.trim() && r.coef !== '' ? r.error : undefined}
+          >
             <Input
               type="number"
-              min={0}
+              min={MIN_QUOTA_COEFFICIENT}
+              max={r.limit ?? MAX_UNCAPPED_QUOTA_COEFFICIENT}
               step="any"
               value={r.coef}
               onChange={(e) => patch(i, 'coef', e.target.value)}
