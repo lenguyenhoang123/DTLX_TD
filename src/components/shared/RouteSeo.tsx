@@ -1,72 +1,33 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import {
-  HOME_DESCRIPTION,
-  HOME_TITLE,
-  SITE_NAME,
-  SOCIAL_IMAGE_PATH,
-  normalizeSiteUrl,
-  isPublicPage,
-  pageTitle,
-  robotsDirective,
-  structuredData,
-} from '@/lib/seo';
+import { SEO_TAG_ATTRIBUTE, pageSeo, siteOrigin, verificationToken } from '@/lib/seo';
 
-function setMeta(attribute: 'name' | 'property', key: string, content: string | null) {
-  let node = document.head.querySelector<HTMLMetaElement>('meta[' + attribute + '="' + key + '"]');
-  if (content === null) {
-    node?.remove();
-    return;
-  }
-  if (!node) {
-    node = document.createElement('meta');
-    node.setAttribute(attribute, key);
-    document.head.append(node);
-  }
-  node.content = content;
-}
+const origin = siteOrigin(import.meta.env.VITE_SITE_URL);
+const indexable = import.meta.env.PROD && import.meta.env.MODE === 'production';
+const googleToken = verificationToken(import.meta.env.VITE_GOOGLE_SITE_VERIFICATION);
+
 export function RouteSeo() {
   const { pathname } = useLocation();
   useEffect(() => {
-    const origin = normalizeSiteUrl(import.meta.env.VITE_SITE_URL);
-    const indexable = import.meta.env.PROD && !!origin;
-    const home = isPublicPage(pathname);
-    document.title = pageTitle(pathname);
-    setMeta('name', 'robots', robotsDirective(pathname, indexable));
-    setMeta('name', 'description', home ? HOME_DESCRIPTION : null);
-    setMeta('property', 'og:title', home ? HOME_TITLE : null);
-    setMeta('property', 'og:description', home ? HOME_DESCRIPTION : null);
-    setMeta('property', 'og:type', home ? 'website' : null);
-    setMeta('property', 'og:site_name', home ? SITE_NAME : null);
-    setMeta('property', 'og:locale', home ? 'vi_VN' : null);
-    setMeta('property', 'og:url', home && origin ? origin + '/' : null);
-    setMeta('property', 'og:image', home && origin ? origin + SOCIAL_IMAGE_PATH : null);
-    setMeta('property', 'og:image:alt', home && origin ? 'Sân tập lái xe' : null);
-    setMeta('name', 'twitter:card', home ? 'summary_large_image' : null);
-    setMeta('name', 'twitter:title', home ? HOME_TITLE : null);
-    setMeta('name', 'twitter:description', home ? HOME_DESCRIPTION : null);
-    setMeta('name', 'twitter:image', home && origin ? origin + SOCIAL_IMAGE_PATH : null);
-    setMeta('name', 'twitter:image:alt', home && origin ? 'Sân tập lái xe' : null);
-    // Initial canonical and structured data are provided by the HTML build.
-    let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
-    if (home && origin) {
-      if (!canonical) {
-        canonical = document.createElement('link');
-        canonical.rel = 'canonical';
-        document.head.append(canonical);
-      }
-      canonical.href = origin + '/';
-    } else canonical?.remove();
-    let schema = document.head.querySelector<HTMLScriptElement>('#dtlx-seo-schema');
-    if (home && origin) {
-      if (!schema) {
-        schema = document.createElement('script');
-        schema.id = 'dtlx-seo-schema';
-        schema.type = 'application/ld+json';
-        document.head.append(schema);
-      }
-      schema.textContent = JSON.stringify(structuredData(origin));
-    } else schema?.remove();
+    const { title, robots, tags } = pageSeo(pathname, origin, indexable, googleToken);
+    document.title = title;
+    const robotsTag =
+      document.head.querySelector<HTMLMetaElement>('meta[name="robots"]') ??
+      document.head.appendChild(document.createElement('meta'));
+    robotsTag.name = 'robots';
+    robotsTag.content = robots;
+
+    // The same tags may already be present in the HTML served for the initial route.
+    document.head.querySelectorAll(`[${SEO_TAG_ATTRIBUTE}]`).forEach((node) => node.remove());
+    const nextTags = document.createDocumentFragment();
+    for (const { tag, attrs, children } of tags) {
+      const node = document.createElement(tag);
+      node.setAttribute(SEO_TAG_ATTRIBUTE, '');
+      for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value);
+      if (children) node.textContent = children;
+      nextTags.append(node);
+    }
+    document.head.append(nextTags);
   }, [pathname]);
   return null;
 }

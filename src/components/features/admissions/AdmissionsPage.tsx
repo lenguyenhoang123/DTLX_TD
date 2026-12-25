@@ -46,9 +46,14 @@ import {
   v10Pill,
 } from '@/components/shared/v10-landing';
 import {
+  publicBannerFees,
+  publicCenterDetails,
+  publicPhoneLink,
+  splitPublicPhones,
+} from '@/lib/public-center';
+import {
   API_TO_DOC_SLOT,
   ADMISSION_DOC_SLOTS,
-  CENTER_ADMISSION_INFO,
   DOC_SLOT_TO_API,
   addMonthsIso,
   ageAtOffsetDays,
@@ -122,9 +127,6 @@ const INITIAL_FORM: AdmissionFormInput = {
 };
 
 const FEATURED_PRIORITY_ORDER = ['B', 'B.01', 'C1', 'D', 'C', 'A1', 'A'];
-
-/** Học phí tĩnh dự phòng khi catalog chưa trả tuition_fee (theo thông báo tuyển sinh). */
-const STATIC_FEES: Record<string, number> = { B: 17000000, 'B.01': 17000000, C1: 20000000 };
 
 const feeText = (phi: number | null | undefined) =>
   phi ? `${phi.toLocaleString('vi-VN')}đ` : 'Liên hệ';
@@ -394,32 +396,31 @@ export default function AdmissionsPage({
   const maxUploadMB = Math.min(catalog?.max_upload_mb ?? MAX_DOC_SIZE_MB, MAX_DOC_SIZE_MB);
 
   const campuses = useMemo(() => mapApiCampuses(catalog?.campuses), [catalog?.campuses]);
+  // Danh sách dự phòng là dữ liệu mẫu, chỉ dùng cho giá trị mặc định của form.
+  const listedCampuses = catalog?.campuses?.length ? campuses : [];
   const programs = useMemo(() => mapApiPrograms(catalog?.classes), [catalog?.classes]);
   const intakes = useMemo(
     () => mapApiCoursesToIntakes(catalog?.courses),
     [catalog?.courses],
   );
 
+  const publicCenter = useMemo(
+    () => publicCenterDetails(catalog?.center),
+    [catalog?.center],
+  );
+
   const centerInfo = useMemo(() => {
     const raw = (catalog?.center ?? {}) as Record<string, unknown>;
-    const hasConfiguredCenter =
-      typeof raw.name === 'string' && String(raw.name).trim() !== '';
-    const str = (key: string, fallback: string) =>
-      typeof raw[key] === 'string' && String(raw[key]).trim() ? String(raw[key]).trim() : fallback;
+    const str = (key: string) =>
+      publicCenter.configured && typeof raw[key] === 'string' ? String(raw[key]).trim() : '';
     return {
-      parentOrg: str('parent_org', CENTER_ADMISSION_INFO.parentOrg),
-      centerName: str('center_name', CENTER_ADMISSION_INFO.centerName),
-      slogan: hasConfiguredCenter
-        ? typeof raw.slogan === 'string'
-          ? raw.slogan.trim()
-          : ''
-        : str('slogan', CENTER_ADMISSION_INFO.slogan),
-      admissionPhones: hasConfiguredCenter
-        ? str('admission_phones', str('phone', ''))
-        : str('admission_phones', CENTER_ADMISSION_INFO.admissionPhones),
-      note: str('note', CENTER_ADMISSION_INFO.note),
+      parentOrg: publicCenter.parentOrg,
+      centerName: publicCenter.name,
+      slogan: publicCenter.slogan,
+      admissionPhones: publicCenter.admissionPhones,
+      note: str('note'),
     };
-  }, [catalog?.center]);
+  }, [catalog?.center, publicCenter]);
 
   const activeTab: AdmissionsViewMode = useMemo(() => {
     const hash = location.hash.toLowerCase();
@@ -547,16 +548,12 @@ export default function AdmissionsPage({
   const upgradeSelected = isUpgradeClass(form.licenseClass, selectedProgram);
   const activeDocSlots = useMemo(() => visibleDocSlots(upgradeSelected), [upgradeSelected]);
 
-  const programFee = (p: AdmissionProgram) =>
-    p.tuitionFee ?? STATIC_FEES[p.licenseClass ?? p.id] ?? null;
+  const programFee = (p: AdmissionProgram) => p.tuitionFee ?? null;
 
   const bannerFees = useMemo(
     () =>
-      featuredPrograms.slice(0, 3).map((p) => ({
-        hang: p.shortLabel.replace(/^Hạng /, ''),
-        phi: programFee(p),
-      })),
-    [featuredPrograms],
+      publicCenter.configured ? publicBannerFees(featuredPrograms) : [],
+    [featuredPrograms, publicCenter.configured],
   );
 
   const handleCampusOrClassChange = (nextCampus: CampusId, requestedClass: AdmissionClass) => {
@@ -760,6 +757,10 @@ export default function AdmissionsPage({
 
   const handleSubmitApplication = async (event: FormEvent) => {
     event.preventDefault();
+    if (listedCampuses.length === 0) {
+      setFormError('Chưa tải được danh sách cơ sở ghi danh. Vui lòng tải lại trang rồi thử lại.');
+      return;
+    }
     if (form.intakeCode && !intakeOptions.some((opt) => opt.value === form.intakeCode && opt.isOpen)) {
       setFormError('Khoá đã chọn đã ngừng nhận hồ sơ. Vui lòng chọn khoá khác.');
       return;
@@ -900,17 +901,17 @@ export default function AdmissionsPage({
 
   return (
     <div className="min-h-screen bg-background font-sans text-[14px] leading-[1.45] text-foreground">
-      <V10LacBanner
-        compact
-        side="photos"
-        bg={activeTab === 'lookup' ? 'daxe' : 'xe'}
-        pos={activeTab === 'lookup' ? 'center 40%' : 'center 65%'}
-        catalog={catalog}
-        catalogError={catalogQuery.isError}
-        fees={bannerFees}
-      />
-
-      {activeTab === 'apply' ? (
+      <main>
+        <V10LacBanner
+          compact
+          side="photos"
+          bg={activeTab === 'lookup' ? 'daxe' : 'xe'}
+          pos={activeTab === 'lookup' ? 'center 40%' : 'center 65%'}
+          catalog={catalog}
+          catalogError={catalogQuery.isError}
+          fees={bannerFees}
+        />
+        {activeTab === 'apply' ? (
         submittedReceipt ? (
           /* ============ Màn xác nhận đã gửi ============ */
           <div className="mx-auto max-w-[640px] px-4 py-[18px] pb-[34px]">
@@ -1017,7 +1018,7 @@ export default function AdmissionsPage({
                       role="radiogroup"
                       aria-label="Chọn cơ sở ghi danh"
                     >
-                      {campuses.map((campus) => (
+                      {listedCampuses.map((campus) => (
                         <label key={campus.id} className={radioCard}>
                           <input
                             type="radio"
@@ -1569,7 +1570,14 @@ export default function AdmissionsPage({
               <div>
                 <div className={v10Card}>
                   <h2 id="thong-bao-tuyen-sinh" className="text-base font-semibold">Thông báo tuyển sinh</h2>
-                  {campuses.map((campus) => {
+                  {listedCampuses.length === 0 && (
+                    <p className="text-[13px] text-muted-foreground">
+                      {catalogQuery.isPending
+                        ? 'Đang tải thông tin tuyển sinh…'
+                        : 'Chưa có thông tin cơ sở tuyển sinh.'}
+                    </p>
+                  )}
+                  {listedCampuses.map((campus) => {
                     const campusProgramsForCard = programsForCampus(
                       campus.id,
                       programs,
@@ -1599,7 +1607,7 @@ export default function AdmissionsPage({
                         <div className="mb-1 text-[12.5px]">
                           ĐT:{' '}
                           <a
-                            href={`tel:${digitsOnly(campus.phone.split('·')[0])}`}
+                            href={`tel:${publicPhoneLink(splitPublicPhones(campus.phone)[0] ?? '')}`}
                             className="text-primary"
                           >
                             {campus.phone}
@@ -1630,7 +1638,7 @@ export default function AdmissionsPage({
                   })}
                   <div className="flex flex-wrap gap-2.5">
                     {programs
-                      .filter((p) => !p.id.includes('-'))
+                      .filter((p) => !p.id.includes('-') && programFee(p) != null)
                       .slice(0, 4)
                       .map((p) => (
                         <div key={p.id}>
@@ -1643,7 +1651,11 @@ export default function AdmissionsPage({
                         </div>
                       ))}
                   </div>
-                  <p className="mb-0 mt-2 text-[12.5px] text-muted-foreground">{centerInfo.note}</p>
+                  {centerInfo.note && (
+                    <p className="mb-0 mt-2 text-[12.5px] text-muted-foreground">
+                      {centerInfo.note}
+                    </p>
+                  )}
                 </div>
 
                 {/* <div className={cn(v10Card, 'mt-3 p-2.5')}>
@@ -1920,7 +1932,7 @@ export default function AdmissionsPage({
                       Hồ sơ chưa được tiếp nhận:{' '}
                       {foundLookup.rejection_reason || foundLookup.review_note}. Liên hệ{' '}
                       <a
-                        href={`tel:${digitsOnly(lookupCampus.phone.split('·')[0])}`}
+                        href={`tel:${publicPhoneLink(splitPublicPhones(lookupCampus.phone)[0] ?? '')}`}
                         className="font-bold underline"
                       >
                         {lookupCampus.phone}
@@ -2041,9 +2053,10 @@ export default function AdmissionsPage({
               );
             })()}
         </div>
-      )}
+        )}
+      </main>
 
-      <V10Footer />
+      <V10Footer catalog={catalog} />
 
       {/* Xem ảnh phóng to */}
       <Dialog.Root open={Boolean(lightbox)} onOpenChange={(open) => !open && setLightbox(null)}>

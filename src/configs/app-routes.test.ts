@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import vercelConfig from '../../vercel.json';
 import { adminPagePath, adminReturnPath, appRoutes, canPreviewAdmin } from './app-routes';
 import { pageTitle, robotsDirective } from '@/lib/seo';
 
@@ -48,5 +49,27 @@ describe('workspace route policy (without /admin prefix)', () => {
     expect(pageTitle('/students')).toContain('Quản lý đào tạo');
     expect(robotsDirective('/login', true)).toBe('noindex, nofollow');
     expect(robotsDirective('/students', true)).toBe('noindex, nofollow');
+  });
+});
+
+describe('Vercel route indexing policy', () => {
+  it('omits X-Robots-Tag only for indexable pages and applies it to private SPA routes', () => {
+    const robotsRules = vercelConfig.headers.filter(({ headers }) =>
+      headers.some(({ key, value }) => key.toLowerCase() === 'x-robots-tag' && value.includes('noindex')),
+    );
+    // The consolidated Vercel source is a slash followed by a regex capture (no named parameters).
+    expect(robotsRules).toHaveLength(1);
+    const [rule] = robotsRules;
+    expect(rule.source).toMatch(/^\/\(.+\)$/);
+    const blocked = new RegExp(`^${rule.source}$`);
+    const matches = (url: string) => blocked.test(new URL(url, 'https://training.example.com').pathname);
+
+    for (const url of ['/', '/?utm_source=x', '/tuyen-sinh', '/tuyen-sinh/', '/tuyen-sinh?x=1']) {
+      expect(matches(url), url).toBe(false);
+    }
+    for (const url of ['/login', '/login/', '/tuyen-sinh/tra-cuu', '/tuyen-sinh/tra-cuu?q=x', '/students', '/admin/login']) {
+      expect(matches(url), url).toBe(true);
+    }
+    expect(rule.headers).toContainEqual({ key: 'X-Robots-Tag', value: 'noindex, nofollow' });
   });
 });

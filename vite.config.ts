@@ -1,15 +1,14 @@
 import { fileURLToPath, URL } from 'node:url';
-import { defineConfig, loadEnv, type Plugin, type HtmlTagDescriptor } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { appRoutes } from './src/configs/app-routes';
 import {
-  normalizeSiteUrl,
-  robotsDirective,
+  SEO_TAG_ATTRIBUTE,
+  pageSeo,
   robotsTxt,
+  siteOrigin,
   sitemapXml,
-  structuredData,
   verificationToken,
-  SOCIAL_IMAGE_PATH,
-  PRIVATE_ROBOTS,
 } from './src/lib/seo';
 
 const aliases = {
@@ -24,41 +23,40 @@ const aliases = {
   '@utils': 'src/utils',
 };
 
-function seoPlugin(origin: string | null, indexable: boolean, googleToken: string | null): Plugin {
+function escapeHtml(value: string) {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('"', '&quot;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;');
+}
+
+function renderSeoHtml(html: string, { title, robots, tags }: ReturnType<typeof pageSeo>) {
+  const headTags = tags.map(({ tag, attrs, children }) => {
+    const attributes = Object.entries(attrs)
+      .map(([name, value]) => `${name}="${escapeHtml(value)}"`)
+      .join(' ');
+    const openingTag = `    <${tag} ${attributes} ${SEO_TAG_ATTRIBUTE}>`;
+    return tag === 'script' ? `${openingTag}${children}</script>` : openingTag;
+  });
+
+  return html
+    .replace(/<title>[^<]*<\/title>/, () => `<title>${escapeHtml(title)}</title>`)
+    .replace(/<meta name="robots" content="[^"]*"\s*\/?>/, `<meta name="robots" content="${robots}" />`)
+    .replace(/^[ \t]*<\/head>/m, () => [...headTags, '  </head>'].join('\n'));
+}
+
+function seoPlugin(origin: string | null, googleToken: string | null): Plugin {
+  let indexable = false;
   return {
     name: 'dtlx360-seo',
+    configResolved(config) {
+      indexable = config.command === 'build' && config.mode === 'production' && config.isProduction;
+    },
     transformIndexHtml(html, context) {
+      if (!context.server) return;
       const pathname = (context.originalUrl || context.path).split('?')[0];
-      const home = !context.server || pathname === '/' || pathname === '/index.html';
-      const tags: HtmlTagDescriptor[] = [];
-      if (home && origin) {
-        tags.push(
-          { tag: 'link', attrs: { rel: 'canonical', href: origin + '/' }, injectTo: 'head' },
-          { tag: 'meta', attrs: { property: 'og:url', content: origin + '/' } },
-          { tag: 'meta', attrs: { property: 'og:image', content: origin + SOCIAL_IMAGE_PATH } },
-          { tag: 'meta', attrs: { property: 'og:image:alt', content: 'Sân tập lái xe' } },
-          { tag: 'meta', attrs: { name: 'twitter:image', content: origin + SOCIAL_IMAGE_PATH } },
-          { tag: 'meta', attrs: { name: 'twitter:image:alt', content: 'Sân tập lái xe' } },
-          {
-            tag: 'script',
-            attrs: { id: 'dtlx-seo-schema', type: 'application/ld+json' },
-            children: JSON.stringify(structuredData(origin)),
-            injectTo: 'head',
-          },
-        );
-      }
-      if (home && googleToken && indexable)
-        tags.push({
-          tag: 'meta',
-          attrs: { name: 'google-site-verification', content: googleToken },
-        });
-      return {
-        html: html.replace(
-          'content="' + PRIVATE_ROBOTS + '"',
-          'content="' + robotsDirective(home ? '/' : pathname, indexable) + '"',
-        ),
-        tags,
-      };
+      return renderSeoHtml(html, pageSeo(pathname, origin, indexable, googleToken));
     },
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
@@ -74,25 +72,40 @@ function seoPlugin(origin: string | null, indexable: boolean, googleToken: strin
         res.end(robotsTxt(origin, false));
       });
     },
-    generateBundle() {
-      this.emitFile({
-        type: 'asset',
-        fileName: 'robots.txt',
-        source: robotsTxt(origin, indexable),
-      });
-      const sitemap = sitemapXml(origin, indexable);
-      if (sitemap) this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemap });
+    generateBundle: {
+      order: 'post',
+      handler(_options, bundle) {
+        const index = bundle['index.html'];
+        if (index?.type !== 'asset' || typeof index.source !== 'string') {
+          this.error('SEO requires the final Vite index.html asset.');
+        }
+        // Reuse the final HTML so all entry points load the same hashed assets.
+        const template = index.source;
+        index.source = renderSeoHtml(template, pageSeo(appRoutes.home, origin, indexable, googleToken));
+        this.emitFile({
+          type: 'asset',
+          fileName: 'tuyen-sinh.html',
+          source: renderSeoHtml(template, pageSeo(appRoutes.admissions, origin, indexable)),
+        });
+        this.emitFile({ type: 'asset', fileName: 'app.html', source: template });
+        this.emitFile({
+          type: 'asset',
+          fileName: 'robots.txt',
+          source: robotsTxt(origin, indexable),
+        });
+        const sitemap = sitemapXml(origin, indexable);
+        if (sitemap) this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemap });
+      },
     },
   };
 }
-export default defineConfig(({ command, mode }) => {
+export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
-  const origin = normalizeSiteUrl(env.VITE_SITE_URL);
-  const indexable = command === 'build' && mode === 'production' && !!origin;
+  const origin = siteOrigin(env.VITE_SITE_URL);
   return {
     plugins: [
       react(),
-      seoPlugin(origin, indexable, verificationToken(env.VITE_GOOGLE_SITE_VERIFICATION)),
+      seoPlugin(origin, verificationToken(env.VITE_GOOGLE_SITE_VERIFICATION)),
     ],
     resolve: {
       alias: Object.fromEntries(

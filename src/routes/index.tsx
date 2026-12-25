@@ -35,7 +35,12 @@ function PublicHomeRoute() {
   if (normalizedHash === '#tracuu') {
     return <Navigate to={appRoutes.admissionsLookup} replace />;
   }
-  return <Navigate to={appRoutes.login} replace />;
+  return <GuestGuard />;
+}
+
+function LegacyIndexRedirect() {
+  const { search, hash } = useLocation();
+  return <Navigate to={{ pathname: appRoutes.home, search, hash }} replace />;
 }
 
 function LegacyWorkspaceRedirect({ demoMode = false }: { demoMode?: boolean }) {
@@ -91,6 +96,11 @@ export function AppRoutes() {
           <Route path="/preview" element={<LegacyWorkspaceRedirect />} />
           <Route path="/preview/:page" element={<LegacyWorkspaceRedirect />} />
 
+          <Route path={appRoutes.home} element={<PublicHomeRoute />}>
+            <Route index element={<LoginPage />} />
+          </Route>
+          <Route path="/index.html" element={<LegacyIndexRedirect />} />
+
           {/* Unified Login Portal (all 12 roles) */}
           <Route element={<GuestGuard />}>
             <Route path={appRoutes.login} element={<LoginPage />} />
@@ -134,10 +144,8 @@ export function AppRoutes() {
           <Route path="/tracuu" element={<Navigate to={appRoutes.admissionsLookup} replace />} />
           <Route path="/dang-ky" element={<Navigate to={appRoutes.admissions} replace />} />
           <Route path="/dangky" element={<Navigate to={appRoutes.admissions} replace />} />
-          <Route path="/index.html" element={<PublicHomeRoute />} />
 
           {/* Public Driving Theory Practice Portal */}
-          <Route path="/" element={<PublicHomeRoute />} />
           <Route path="/practice" element={<PracticePage />} />
           <Route path="/403" element={<ErrorPage code={403} />} />
           <Route path="/500" element={<ErrorPage code={500} />} />

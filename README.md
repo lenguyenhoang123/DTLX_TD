@@ -2,7 +2,7 @@
 
 Frontend for **DTLX360**, a management system for driving-training centres and schools (_hệ thống quản lý trung tâm đào tạo lái xe_). One SPA serves three audiences:
 
-- **Public site**: landing page, online admissions (`/tuyen-sinh`, `/tuyen-sinh/tra-cuu`) and a learner practice portal for the GPLX theory test.
+- **Public site**: training centre and sign-in page (`/`), online admissions (`/tuyen-sinh`) and application status lookup (`/tuyen-sinh/tra-cuu`).
 - **Role workspaces**: authenticated back-office screens for each staff role (director, accountant, document staff, technician, instructors, investors, school roles, and others).
 - **Previews**: data-free demo and role-preview routes used for design review and QA.
 
@@ -30,7 +30,7 @@ All `VITE_*` variables are **public**: they are embedded into the bundle at buil
 | ------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------- |
 | `VITE_API_BASE_URL`             | yes      | Backend **origin** only, e.g. `http://localhost:8080`. Do **not** append `/api/v1`: generated endpoints include it.  |
 | `VITE_ADMIN_DEMO`               | no       | `true` / `1` / `yes` keeps the public, data-free demo workspace (`/demo`) enabled. Leave empty for real deployments. |
-| `VITE_SITE_URL`                 | prod     | Public HTTPS origin (no path). Enables canonical URLs, OG tags, `sitemap.xml` and indexing. See [SEO](#seo).         |
+| `VITE_SITE_URL`                 | no       | Overrides the official public origin in `src/configs/brand.ts` (HTTPS, no path). `off` blocks indexing. See [SEO](#seo). |
 | `VITE_GOOGLE_SITE_VERIFICATION` | no       | Google Search Console HTML-tag token.                                                                                |
 | `OPENAPI_SPEC`                  | codegen  | Path or URL of the backend OpenAPI document, used by `pnpm gen:api` and `pnpm check:api`.                            |
 
@@ -90,7 +90,7 @@ Defined in [src/routes/index.tsx](src/routes/index.tsx), with slugs and paths in
 
 | Path                                 | Access | Notes                                                                |
 | ------------------------------------ | ------ | -------------------------------------------------------------------- |
-| `/`                                  | public | Landing page and learner practice portal                             |
+| `/`                                  | public | Training centre and sign-in page; signed-in users go to their workspace |
 | `/tuyen-sinh`, `/tuyen-sinh/tra-cuu` | public | Online admission form and status lookup                              |
 | `/login`                             | guest  | `GuestGuard` redirects signed-in users                               |
 | `/change-password`                   | auth   |                                                                      |
@@ -99,7 +99,7 @@ Defined in [src/routes/index.tsx](src/routes/index.tsx), with slugs and paths in
 | `/role-preview/:role?/:page?`        | public | Static role previews for design and QA                               |
 | `/403`, `/500`, `*`                  | public | Error pages                                                          |
 
-Legacy `/admin/*` and `/preview/*` URLs redirect to the current routes.
+Legacy `/admin/*` and `/preview/*` URLs redirect to the current routes. `/index.html` redirects to `/`, and the legacy `/#dangky` and `/#tracuu` links lead to the admissions and status lookup pages respectively.
 
 ## Authentication and authorization
 
@@ -133,27 +133,27 @@ All generated calls go through `customInstance` ([src/api/mutator/](src/api/muta
 
 ### Vercel
 
-`vercel.json` adds an SPA rewrite to `index.html`, the `/practice` → `/` redirect, and `X-Robots-Tag: noindex` on private routes. Set the `VITE_*` variables in the Vercel project settings. Changing them requires a rebuild.
+`vercel.json` serves `index.html` at `/`, rewrites `/tuyen-sinh` (with or without a trailing slash) to `tuyen-sinh.html`, and uses `app.html` for other SPA routes. It redirects `/practice` and `/index.html` to `/` and sends `X-Robots-Tag: noindex, nofollow` for login, application lookup and workspace routes. Set the `VITE_*` variables in the Vercel project settings. Changing them requires a rebuild.
 
 ### Docker and Nginx
 
 ```bash
 docker build \
   --build-arg VITE_API_BASE_URL=https://api.example.invalid \
-  --build-arg VITE_SITE_URL=https://www.example.invalid \
+  --build-arg VITE_SITE_URL=https://training.example.com \
   -t dtlx360-fe .
 docker run --rm -p 8080:80 dtlx360-fe
 ```
 
 > **Note:** the current `Dockerfile` still copies `package-lock.json` and runs `npm ci`, but the project uses pnpm and has no npm lockfile. Update it to pnpm (for example with `corepack enable && pnpm install --frozen-lockfile`) before you rely on the image.
 
-The bundled `nginx.conf` serves only static files: SPA fallback, cached `/assets/`, `robots.txt` and `sitemap.xml`. It returns **404 for `/api/`**. If you use a same-origin API, route `/api` to the backend at your gateway.
+The bundled `nginx.conf` serves the same HTML entry points and redirects as Vercel, along with cached `/assets/`, `robots.txt` and `sitemap.xml` when present. It uses the original request path to apply `X-Robots-Tag` even when a URL has a query string. It returns **404 for `/api/`**. If you use a same-origin API, route `/api` to the backend at your gateway.
 
 ## SEO
 
-The site is indexable only for a production build with a valid `VITE_SITE_URL` (HTTPS, no localhost, no subpath). In that case the build adds canonical, Open Graph and Twitter tags and JSON-LD to the home page, and emits `robots.txt` and a `sitemap.xml` that lists only `/`. Every other build is `noindex` and gets a restrictive `robots.txt`.
+Only `/` and `/tuyen-sinh` are indexable, and only in a production build with a valid public origin. The origin comes from `BRAND.siteUrl` in `src/configs/brand.ts`; `VITE_SITE_URL` (HTTPS, no subpath) overrides it. Set `VITE_SITE_URL=off` for staging builds that must not be indexed. Their distinct canonical URLs, Open Graph and Twitter tags, and JSON-LD are included in the initial HTML. The sitemap lists those two URLs. Without a valid origin, every page is `noindex`, `robots.txt` disallows crawling, and no sitemap is generated. The dev server also keeps `noindex`.
 
-Admin, login, preview and error routes are always `noindex`. This does not replace authentication. After you deploy, check the home page HTML and headers, `robots.txt` and `sitemap.xml`, then submit the sitemap in Google Search Console.
+The application lookup (`/tuyen-sinh/tra-cuu`), admin, login, preview and error routes are always `noindex`. After deployment, check the HTML and headers of both indexable pages, `robots.txt` and `sitemap.xml`, then submit the sitemap in Google Search Console.
 
 ## Further reading
 

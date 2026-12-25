@@ -7,6 +7,8 @@ import { appConfig } from '@/configs/base';
 import { usePublicAdmissionCatalog, type ApiPublicAdmissionCatalog } from '@/api/admissions';
 import type { PublicAdmissionCatalogCenter } from '@/api/models/publicAdmissionCatalogCenter';
 import { publicTrainingCards } from '@/configs/center-info';
+import { mapApiPrograms } from '@/components/features/admissions/admissions-domain';
+import { publicBannerFees, publicCenterDetails, publicPhoneLink } from '@/lib/public-center';
 import { useLogin } from '@/hooks/use-auth';
 import { toApiError, validationDetails, normalizeFieldName } from '@/lib/api-error';
 import { useAuthStore } from '@/stores/auth';
@@ -226,6 +228,7 @@ const carr = (m: PublicAdmissionCatalogCenter | undefined, k: string): string[] 
     : [];
 
 function OrgSection({ center }: { center?: PublicAdmissionCatalogCenter }) {
+  if (!cstr(center, 'name')) return null;
   const li = (items: readonly string[]) => (
     <ul className="ml-[18px] mt-1 list-disc text-[13px] leading-[1.65]">
       {items.map((x, i) => (
@@ -248,7 +251,7 @@ function OrgSection({ center }: { center?: PublicAdmissionCatalogCenter }) {
   const webHost = website.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
   const contactName = cstr(center, 'contact_name');
   const contactPhone = cstr(center, 'contact_phone');
-  const contactTel = contactPhone.replace(/[^\d+]/g, '');
+  const contactTel = publicPhoneLink(contactPhone);
   const name = cstr(center, 'name');
   const parentOrg = cstr(center, 'parent_org');
   const authority = cstr(center, 'authority');
@@ -274,8 +277,8 @@ function OrgSection({ center }: { center?: PublicAdmissionCatalogCenter }) {
   );
   const hasCard2 = departments.length + faculties.length > 0;
   const hasCard3 = !!(
-    name || trainingScope || examScope || enrollmentPhones ||
-    enrollmentPoints || subUnits.length || facilities.length
+    trainingScope || examScope || enrollmentPhones || enrollmentPoints ||
+    carr(center, 'leaders').length || subUnits.length || facilities.length
   );
   const hasBottom = authorities.length + legalBases.length > 0;
   return (
@@ -476,23 +479,30 @@ function OrgSection({ center }: { center?: PublicAdmissionCatalogCenter }) {
 export default function LoginPage() {
   const catalogQuery = usePublicAdmissionCatalog();
   const catalog = catalogQuery.data?.data;
+  const center = publicCenterDetails(catalog?.center);
+  const fees = center.configured
+    ? publicBannerFees(mapApiPrograms(catalog?.classes))
+    : [];
   return (
     <div className="min-h-screen bg-background font-sans text-[14px] leading-[1.45] text-foreground">
-      <V10LacBanner
-        catalog={catalog}
-        catalogError={catalogQuery.isError}
-        pos="center 55%"
-        side={
-          <div className={cn(card, 'text-foreground')}>
-            <LoginCardInner />
-          </div>
-        }
-      />
-      <div className="mx-auto max-w-[1180px] px-5 pb-7">
-        <ProgramsSection catalog={catalog} />
-        <OrgSection center={catalog?.center} />
-      </div>
-      <V10Footer />
+      <main>
+        <V10LacBanner
+          catalog={catalog}
+          catalogError={catalogQuery.isError}
+          pos="center 55%"
+          fees={fees}
+          side={
+            <div className={cn(card, 'text-foreground')}>
+              <LoginCardInner />
+            </div>
+          }
+        />
+        <div className="mx-auto max-w-[1180px] px-5 pb-7">
+          <ProgramsSection catalog={catalog} />
+          <OrgSection center={catalog?.center} />
+        </div>
+      </main>
+      <V10Footer catalog={catalog} />
     </div>
   );
 }
