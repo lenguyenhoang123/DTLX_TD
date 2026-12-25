@@ -16,7 +16,7 @@ import { useSummary } from '@/api/endpoints/reports/reports';
 import type { Course } from '@/api/models';
 import { StatusBadge } from '@/components/features/admin/common';
 import { fmtDate } from '@/components/features/admin/format';
-import { courseStage, planLines, report1State, REPORT1_LEAD_DAYS } from '@/components/features/admin/courses/course-progress';
+import { courseStage, planLines, report1State } from '@/components/features/admin/courses/course-progress';
 import { useTrainingClassOptions } from '@/components/features/admin/courses/useLicenseClasses';
 import { CourseFormDialog } from '@/components/features/admin/courses/CourseFormDialog';
 import { CourseDetail, type CourseTab } from '@/components/features/admin/courses/CourseDetail';
@@ -97,10 +97,15 @@ export default function CoursesPage({ mode = 'courses' }: { mode?: 'courses' | '
         id: 'dates',
         header: 'Khai giảng – bế giảng',
         cell: (c) => (
-          <span className="whitespace-nowrap">
-            {fmtDate(c.start_date)} –<br />
-            {fmtDate(c.end_date)}
-          </span>
+          <div>
+            <span className="whitespace-nowrap">
+              {fmtDate(c.start_date)} –<br />
+              {fmtDate(c.end_date)}
+            </span>
+            {c.duration_exceeds_limit && c.max_days != null && (
+              <div className="mt-1 text-xs text-destructive">Dài hơn {c.max_days} ngày cho phép</div>
+            )}
+          </div>
         ),
       },
       {
@@ -211,8 +216,8 @@ export default function CoursesPage({ mode = 'courses' }: { mode?: 'courses' | '
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {mode === 'report1'
-              ? `Rà soát danh sách học viên, lập và in Báo cáo 1. Gửi Sở Xây dựng trước khai giảng ${REPORT1_LEAD_DAYS} ngày.`
-              : `Kế hoạch đào tạo lý thuyết, sa hình, đường trường, tốt nghiệp; xuất Báo cáo 1 gửi Sở Xây dựng trước khai giảng ${REPORT1_LEAD_DAYS} ngày.`}
+              ? 'Rà soát danh sách học viên và lập Báo cáo 1. Xem hạn của từng khóa ở cột Báo cáo 1.'
+              : 'Theo dõi kế hoạch đào tạo và lập Báo cáo 1 gửi Sở Xây dựng. Xem hạn của từng khóa ở cột Báo cáo 1.'}
           </p>
         </div>
         {mode !== 'report1' && (

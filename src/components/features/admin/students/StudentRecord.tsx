@@ -148,7 +148,7 @@ function InfoTab({ student, enrollment, contact }: {
             </>
           )}
           <div className="mt-3 flex flex-wrap gap-2">
-            {student && perms.has('student:manage') && (
+            {student && staff && perms.has('student:manage') && (
               <Button variant="outline" onClick={() => setEditing('student')}>Sửa thông tin cá nhân</Button>
             )}
             {enrollment && staff && perms.has('enrollment:write') && editing !== 'enrollment' && (

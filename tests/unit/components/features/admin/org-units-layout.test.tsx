@@ -2,6 +2,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import OrgUnitsPage from '@/components/features/admin/governance/OrgUnitsPage';
 
+vi.mock('@/api/admissions', () => ({ usePublicAdmissionCatalog: () => ({ data: undefined }) }));
+
 const mocks = vi.hoisted(() => ({
   permissions: new Set<string>(),
   units: undefined as Record<string, unknown>[] | undefined,

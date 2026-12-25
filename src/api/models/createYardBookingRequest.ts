@@ -17,8 +17,9 @@ import type { CreateYardBookingRequestShift } from './createYardBookingRequestSh
 
 /**
  * Đăng ký giờ tập sân (BC-05 §11). Đơn giá từ
-exam.config.fee_codes.yard → fees.schedule — thiếu → 409
-CONFIGURATION_REQUIRED. Đăng ký ≠ đã thanh toán.
+exam.config.fee_codes.yard nếu mã có trong fees.schedule, nếu
+không dùng fees.schedule[YARD_HOUR]. Thiếu cả hai → 409 CONFIGURATION_REQUIRED.
+Đăng ký ≠ đã thanh toán.
  */
 export interface CreateYardBookingRequest {
   /** Bỏ trống được khi có exam_session_id. */

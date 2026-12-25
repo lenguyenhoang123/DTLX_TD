@@ -1,12 +1,11 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { SchoolOrgReference } from '@/components/features/admin/governance/SchoolOrgReference';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('@/api/admissions', () => ({ usePublicAdmissionCatalog: () => ({ data: undefined }) }));
 import type { ListOrgUnits200DataItem as Unit } from '@/api/models';
 import {
-  departments,
-  faculties,
-  campuses,
   workAreas,
   responsibilityColumns,
   responsibilityRows,
@@ -25,13 +24,12 @@ const unit = (name: string, id: string, active = true, kind = 'DEPARTMENT'): Uni
   member_count: 0,
   created_at: '',
   updated_at: '',
+  version: 1,
 });
 
 describe('School organization reference', () => {
   it('contains the full organization chart and five operational areas', () => {
-    expect([departments.length, faculties.length, campuses.length, workAreas.length]).toEqual([
-      5, 7, 4, 5,
-    ]);
+    expect(workAreas.length).toBe(5);
     expect(workAreas.every((area) => area.duties.length === 4 && area.roles.length > 0)).toBe(true);
   });
   it('includes all nine workflow rows and nine responsibility columns', () => {
@@ -72,7 +70,7 @@ it('renders chart, operational cards, workflow matrix, and people in reference o
   expect(positions).toEqual([...positions].sort((a, b) => a - b));
   expect(html).toContain('Chưa liên kết đơn vị');
   expect(html).toContain('Chưa có nhân sự được phân công.');
-  expect(html).toContain('Số 277 QL1A');
+  expect(html).toContain('Chưa khai báo trong Cài đặt');
   expect(html).not.toContain('Lê Quốc Hùng');
 });
 

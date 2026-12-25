@@ -18,7 +18,7 @@ import type { Report1PreviewCenter } from './report1PreviewCenter';
 import type { TrainingPlan } from './trainingPlan';
 import type { Report1PreviewStatus } from './report1PreviewStatus';
 import type { Report1QuotaLine } from './report1QuotaLine';
-import type { Report1Entry } from './report1Entry';
+import type { Report1IncompleteStudent } from './report1IncompleteStudent';
 import type { Report1Instructor } from './report1Instructor';
 
 export interface Report1Preview {
@@ -39,7 +39,7 @@ export interface Report1Preview {
   quota_check?: Report1QuotaLine[];
   /** true khi tổng hồ sơ vượt `target_students`. */
   exceeds_target?: boolean;
-  students?: Report1Entry[];
+  students?: Report1IncompleteStudent[];
   /** Danh sách giáo viên của khóa (mẫu phụ BC1 / sổ phân
 công): mọi GV được enrollments tham chiếu qua
 `instructor_id` (GV phụ trách) hoặc

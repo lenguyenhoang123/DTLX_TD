@@ -31,5 +31,6 @@ export type ListOrgUnits200DataItemMembersItem = {
   updated_at: string;
   /** @nullable */
   updated_by?: string | null;
+  version: number;
   id: string;
 };

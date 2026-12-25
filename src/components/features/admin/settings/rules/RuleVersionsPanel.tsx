@@ -9,8 +9,11 @@ import { StatusBadge } from '@/components/features/admin/common';
 import { toApiError } from '@/lib/api-error';
 import { getErrorMessage } from '@/utils/error';
 import { queryClient } from '@/lib/query-client';
+import { ifMatchHeader } from '@/lib/if-match';
 import { useAuthStore } from '@/stores/auth';
 import {
+  getGetRuleVersionQueryKey,
+  getListRuleVersionsQueryKey,
   useDeleteRuleVersion,
   useListRuleVersions,
   useTransitionRuleStatus,
@@ -21,6 +24,7 @@ import {
   RuleType,
   type ListRuleVersionsParams,
   type RuleVersion,
+  type RuleVersionResponse,
 } from '@/api/models';
 import { fmtDate, fmtDateTime } from '@/components/features/admin/format';
 import { panel } from '@/components/features/admin/settings/settings-meta';
@@ -85,12 +89,13 @@ export function RuleVersionsPanel() {
     );
   }, [items, search]);
 
-  const transition = useTransitionRuleStatus();
+  const transitionHeaders = ifMatchHeader('rule_versions', confirm?.v.id, confirm?.v.version);
+  const transition = useTransitionRuleStatus({ request: { headers: transitionHeaders } });
   const remove = useDeleteRuleVersion();
   const busy = transition.isPending || remove.isPending;
 
   const invalidate = () =>
-    queryClient.invalidateQueries({ queryKey: ['/api/v1/rule-versions'] });
+    queryClient.invalidateQueries({ queryKey: getListRuleVersionsQueryKey() });
   const onActionError = (err: unknown) => {
     const apiErr = toApiError(err);
     toast.error(
@@ -121,6 +126,11 @@ export function RuleVersionsPanel() {
       );
       return;
     }
+    if (!transitionHeaders) {
+      toast.error('Không xác định được phiên bản quy tắc. Vui lòng tải lại danh sách.');
+      setConfirm(null);
+      return;
+    }
     transition.mutate(
       {
         id: v.id,
@@ -140,13 +150,22 @@ export function RuleVersionsPanel() {
         onError: (err) => {
           onActionError(err);
           setConfirm(null);
+          if (toApiError(err).code === 'VERSION_CONFLICT') setViewing(null);
         },
       },
     );
   };
 
   const openEdit = (v: RuleVersion) => {
-    setEditing(v);
+    const latest = queryClient.getQueryData(list.queryKey)?.data?.items?.find((row) => row.id === v.id);
+    const listed = latest ?? v;
+    const detail = queryClient.getQueryData<RuleVersionResponse>(getGetRuleVersionQueryKey(v.id))?.data;
+    const original = detail && (detail.version ?? 0) > (listed.version ?? 0) ? detail : listed;
+    if (original.status !== 'DRAFT') {
+      toast.error('Chỉ sửa được bản nháp chưa áp dụng.');
+      return;
+    }
+    setEditing(original);
     setFormOpen(true);
     setViewing(null);
   };
@@ -385,11 +404,9 @@ export function RuleVersionsPanel() {
         </div>
       )}
 
-      <RuleVersionFormDialog
-        open={formOpen}
-        onClose={() => setFormOpen(false)}
-        editing={editing}
-      />
+      {formOpen && (
+        <RuleVersionFormDialog open={formOpen} onClose={() => setFormOpen(false)} editing={editing} />
+      )}
       <RuleVersionDetailDialog
         open={!!viewing}
         onClose={() => setViewing(null)}

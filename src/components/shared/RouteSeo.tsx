@@ -40,13 +40,13 @@ export function RouteSeo() {
     setMeta('property', 'og:site_name', home ? SITE_NAME : null);
     setMeta('property', 'og:locale', home ? 'vi_VN' : null);
     setMeta('property', 'og:url', home && origin ? origin + '/' : null);
-    setMeta('property', 'og:image', home && origin ? origin + SOCIAL_IMAGE_PATH : null);
-    setMeta('property', 'og:image:alt', home && origin ? 'Sân tập lái xe' : null);
+    setMeta('property', 'og:image', home && origin && SOCIAL_IMAGE_PATH ? origin + SOCIAL_IMAGE_PATH : null);
+    setMeta('property', 'og:image:alt', home && origin && SOCIAL_IMAGE_PATH ? 'Sân tập lái xe' : null);
     setMeta('name', 'twitter:card', home ? 'summary_large_image' : null);
     setMeta('name', 'twitter:title', home ? HOME_TITLE : null);
     setMeta('name', 'twitter:description', home ? HOME_DESCRIPTION : null);
-    setMeta('name', 'twitter:image', home && origin ? origin + SOCIAL_IMAGE_PATH : null);
-    setMeta('name', 'twitter:image:alt', home && origin ? 'Sân tập lái xe' : null);
+    setMeta('name', 'twitter:image', home && origin && SOCIAL_IMAGE_PATH ? origin + SOCIAL_IMAGE_PATH : null);
+    setMeta('name', 'twitter:image:alt', home && origin && SOCIAL_IMAGE_PATH ? 'Sân tập lái xe' : null);
     // Initial canonical and structured data are provided by the HTML build.
     let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (home && origin) {

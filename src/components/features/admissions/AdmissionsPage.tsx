@@ -48,7 +48,6 @@ import {
 import {
   API_TO_DOC_SLOT,
   ADMISSION_DOC_SLOTS,
-  CENTER_ADMISSION_INFO,
   DOC_SLOT_TO_API,
   addMonthsIso,
   ageAtOffsetDays,
@@ -98,7 +97,7 @@ interface SelectedDocFile {
 }
 
 const INITIAL_FORM: AdmissionFormInput = {
-  campus: 'TA',
+  campus: '',
   licenseClass: 'B',
   courseId: undefined,
   intakeCode: '',
@@ -124,8 +123,6 @@ const INITIAL_FORM: AdmissionFormInput = {
 const FEATURED_PRIORITY_ORDER = ['B', 'B.01', 'C1', 'D', 'C', 'A1', 'A'];
 
 /** Học phí tĩnh dự phòng khi catalog chưa trả tuition_fee (theo thông báo tuyển sinh). */
-const STATIC_FEES: Record<string, number> = { B: 17000000, 'B.01': 17000000, C1: 20000000 };
-
 const feeText = (phi: number | null | undefined) =>
   phi ? `${phi.toLocaleString('vi-VN')}đ` : 'Liên hệ';
 
@@ -404,21 +401,8 @@ export default function AdmissionsPage({
     const raw = (catalog?.center ?? {}) as Record<string, unknown>;
     const hasConfiguredCenter =
       typeof raw.name === 'string' && String(raw.name).trim() !== '';
-    const str = (key: string, fallback: string) =>
-      typeof raw[key] === 'string' && String(raw[key]).trim() ? String(raw[key]).trim() : fallback;
-    return {
-      parentOrg: str('parent_org', CENTER_ADMISSION_INFO.parentOrg),
-      centerName: str('center_name', CENTER_ADMISSION_INFO.centerName),
-      slogan: hasConfiguredCenter
-        ? typeof raw.slogan === 'string'
-          ? raw.slogan.trim()
-          : ''
-        : str('slogan', CENTER_ADMISSION_INFO.slogan),
-      admissionPhones: hasConfiguredCenter
-        ? str('admission_phones', str('phone', ''))
-        : str('admission_phones', CENTER_ADMISSION_INFO.admissionPhones),
-      note: str('note', CENTER_ADMISSION_INFO.note),
-    };
+    const str = (key: string) => typeof raw[key] === 'string' ? String(raw[key]).trim() : '';
+    return { parentOrg: str('parent_org'), centerName: hasConfiguredCenter ? str('center_name') || str('name') : '', slogan: str('slogan'), admissionPhones: str('admission_phones') || str('phone'), note: str('admission_note') || str('note') };
   }, [catalog?.center]);
 
   const activeTab: AdmissionsViewMode = useMemo(() => {
@@ -490,12 +474,12 @@ export default function AdmissionsPage({
     setForm((prev) => {
       const nextCampus = campuses.some((c) => c.id.toUpperCase() === prev.campus.toUpperCase())
         ? prev.campus
-        : (campuses[0]?.id ?? 'TA');
+        : (campuses[0]?.id ?? '');
       const allowedAtCampus = programsForCampus(nextCampus, programs, campuses);
-      const pool = allowedAtCampus.length > 0 ? allowedAtCampus : programs;
+        const pool = allowedAtCampus;
       const nextClass = pool.some((p) => p.id.toUpperCase() === prev.licenseClass.toUpperCase())
         ? prev.licenseClass
-        : (pool.find((p) => p.id === 'B')?.id ?? pool[0]?.id ?? 'B');
+        : (pool.find((p) => p.id === 'B')?.id ?? pool[0]?.id ?? '');
       const prog = programById(nextClass, pool);
       const opts = intakesForSelection(nextCampus, nextClass, todayIsoDate(), intakes, prog);
       const matchedOpt =
@@ -547,21 +531,11 @@ export default function AdmissionsPage({
   const upgradeSelected = isUpgradeClass(form.licenseClass, selectedProgram);
   const activeDocSlots = useMemo(() => visibleDocSlots(upgradeSelected), [upgradeSelected]);
 
-  const programFee = (p: AdmissionProgram) =>
-    p.tuitionFee ?? STATIC_FEES[p.licenseClass ?? p.id] ?? null;
-
-  const bannerFees = useMemo(
-    () =>
-      featuredPrograms.slice(0, 3).map((p) => ({
-        hang: p.shortLabel.replace(/^Hạng /, ''),
-        phi: programFee(p),
-      })),
-    [featuredPrograms],
-  );
+  const programFee = (p: AdmissionProgram) => p.tuitionFee ?? null;
 
   const handleCampusOrClassChange = (nextCampus: CampusId, requestedClass: AdmissionClass) => {
     const allowedAtNextCampus = programsForCampus(nextCampus, programs, campuses);
-    const pool = allowedAtNextCampus.length > 0 ? allowedAtNextCampus : programs;
+    const pool = allowedAtNextCampus;
     const nextClass = pool.some((p) => p.id.toUpperCase() === requestedClass.toUpperCase())
       ? requestedClass
       : (pool.find((p) => p.id === 'B')?.id ?? pool[0]?.id ?? requestedClass);
@@ -907,7 +881,6 @@ export default function AdmissionsPage({
         pos={activeTab === 'lookup' ? 'center 40%' : 'center 65%'}
         catalog={catalog}
         catalogError={catalogQuery.isError}
-        fees={bannerFees}
       />
 
       {activeTab === 'apply' ? (
@@ -1041,7 +1014,9 @@ export default function AdmissionsPage({
                       ))}
                     </div>
 
-                    {campusPrograms.length === 0 ? (
+                    {campuses.length === 0 ? (
+                      <p className="mt-2.5 rounded-[10px] border border-warning/30 bg-warning-soft p-3 text-xs text-warning">Trung tâm chưa mở điểm ghi danh.</p>
+                    ) : campusPrograms.length === 0 ? (
                       <p className="mt-2.5 rounded-[10px] border border-warning/30 bg-warning-soft p-3 text-xs text-warning">
                         Nơi ghi danh này hiện chưa cấu hình hạng mở đăng ký trực tuyến. Vui
                         lòng chọn cơ sở ghi danh khác hoặc liên hệ trực tiếp số điện thoại
@@ -1648,7 +1623,7 @@ export default function AdmissionsPage({
 
                 {/* <div className={cn(v10Card, 'mt-3 p-2.5')}>
                   <div className="grid grid-cols-2 gap-2">
-                    {(['tuyensinh', 'san', 'xe', 'daxe'] as const).map((k) => (
+                    {(['tuyensinh', 'san', 'xe', 'daxe'] as const).map((k) => landingImg(k) && (
                       <img
                         key={k}
                         src={landingImg(k)}
@@ -1777,7 +1752,7 @@ export default function AdmissionsPage({
                     address: foundLookup.campus.address,
                     phone: foundLookup.campus.phone,
                   }
-                : campusById(foundLookup.campus_code || 'TA', campuses);
+                : campusById(foundLookup.campus_code || '', campuses);
               const courseLabel =
                 foundLookup.course_code || foundLookup.intake_code
                   ? ` · khoá ${foundLookup.course_code || foundLookup.intake_code}`

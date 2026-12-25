@@ -75,37 +75,28 @@ export function SessionDetail({ session: sourceSession }: { session: ExamSession
   const canCollectFee =
     hasPermission(permissions, 'finance:write') && !isEntityScopedRole(user?.role);
   const canExportFiling = session.session_type === 'OFFICIAL_EXAM' &&
-    permissions.has('exam:read') && permissions.has('exam:manage') &&
+    permissions.has('exam:read') && permissions.has('report:download') &&
     !isEntityScopedRole(user?.role) && !isAggregateOnlyRole(user?.role);
 
-  const loadFilingRows = async (format: 'clipboard' | 'csv' | 'print') => {
+  const loadFilingRows = async () => {
     if (!session.id || !canExportFiling) return [];
     const response = await customInstance<{ data: FilingCandidate[] }>({
       method: 'POST',
       url: `/api/v1/exam-sessions/${session.id}/candidates/filing-export`,
-      data: { format },
+      data: { format: 'csv' },
     });
     return response.data.map((row) => [
       row.sbd ?? '', row.full_name,
-      format === 'clipboard' && row.cccd_number?.startsWith('0') ? "'" + row.cccd_number : (row.cccd_number ?? ''),
+      row.cccd_number ?? '',
       row.birth_year ?? '',
       row.license_class, parseParts(row.exam_parts).map(partLabel).join(' → '),
     ]);
   };
 
-  const exportFiling = async (format: 'csv' | 'print') => {
+  const exportFiling = async () => {
     setExporting(true);
     try {
-      const rows = await loadFilingRows(format);
-      if (format === 'print') {
-        await printPages(printTableHtml({
-          title: 'Danh sách đăng ký dự sát hạch',
-          subtitle: [session.code, session.name, fmtDate(session.exam_date)].filter(Boolean).join(' · '),
-          headers: filingHeaders,
-          rows,
-        }));
-        return;
-      }
+      const rows = await loadFilingRows();
       const csv = [filingHeaders, ...rows].map((r) =>
         r.map((cell) => `"${sanitizeCell(cell).replaceAll('"', '""')}"`).join(','),
       ).join('\r\n');
@@ -213,19 +204,10 @@ export function SessionDetail({ session: sourceSession }: { session: ExamSession
               Xuất danh sách nội bộ
             </Button>
             {canExportFiling && (
-              <>
-                <Button variant="outline" onClick={() => void exportFiling('csv')} disabled={exporting}>
-                  Xuất CSV đăng ký sát hạch
-                </Button>
-                <CopyTableButton label="Sao chép danh sách dự sát hạch" scope="filtered"
-                  headers={filingHeaders} rows={() => loadFilingRows('clipboard')} />
-                <Button variant="outline" onClick={() => void exportFiling('print')} disabled={exporting}>
-                  In danh sách đăng ký sát hạch
-                </Button>
-              </>
+              <Button variant="outline" onClick={() => void exportFiling()} disabled={exporting}>
+                Tải danh sách sát hạch (Báo cáo 2)
+              </Button>
             )}
-            {/* HDSD §16: "Bấm Sao chép danh sách dự sát hạch khi cần
-                gửi danh sách." */}
             <CopyTableButton
               label="Sao chép danh sách nội bộ"
               scope="filtered"

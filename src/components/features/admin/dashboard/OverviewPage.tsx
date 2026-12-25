@@ -35,7 +35,8 @@ export function OverviewPage({ path, pageAccessible }: {
     );
   const res = d && 'resources' in d ? d.resources : undefined;
   const t = d && 'training' in d ? d.training : undefined;
-  const flow = d && 'flow' in d ? d.flow : undefined;
+  // Hội đồng cũng có số lưu lượng tổng, nhưng không có khối nguồn lực của trang này.
+  const flow = d && 'resources' in d ? d.flow : undefined;
   const counts = t?.by_workflow_step ?? (d && 'by_workflow_step' in d ? d.by_workflow_step : undefined);
   // CN-B03 — tài khoản nội bộ có khối lưu lượng: bố cục theo HTML mẫu.
   const aggregate = isAggregateOnlyRole(user?.role);
@@ -48,7 +49,9 @@ export function OverviewPage({ path, pageAccessible }: {
           instructorsActive={res?.instructors_active}
           canAlerts={pageAccessible('alerts') && perms.has('alert:read')}
           canStudentAlerts={!aggregate && perms.has('student:read')}
+          canWork={perms.has('dashboard:read')}
           canAllocation={pageAccessible('allocation')}
+          pageAccessible={pageAccessible}
           path={path}
         /> : (
           <section className={panel}>

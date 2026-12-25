@@ -17,7 +17,7 @@ const groups = [
     title: 'Ban Giám hiệu',
     roles: [
       ['PRINCIPAL', 'Điều hành chung, chủ tài khoản, duyệt chi lớn, ký báo cáo gửi Sở Xây dựng'],
-      ['VICE_PRINCIPAL', 'Chỉ đạo Trung tâm ĐTLX, kế hoạch đào tạo, sát hạch, cơ sở Bến Lức'],
+      ['VICE_PRINCIPAL', 'Chỉ đạo Trung tâm ĐTLX, kế hoạch đào tạo, sát hạch, các cơ sở'],
     ],
   },
   {
@@ -91,5 +91,14 @@ export function demoPeople(records: Records, role: DemoPersonRole): DemoPerson[]
   return records[personPortals[role].entity].flatMap(({ id, values }) =>
     values.name?.trim() ? [{ role, id, name: values.name }] : [],
   );
+}
+
+/** Tên kèm xe của giáo viên, bước của học viên để phân biệt người trùng tên. */
+export function demoPersonLabel(records: Records, { role, id, name }: DemoPerson): string {
+  const values = records[personPortals[role].entity].find((row) => row.id === id)?.values;
+  const detail = role === 'TEACHER'
+    ? records.vehicles.find((row) => row.id === values?.vehicle)?.values.plate
+    : role === 'STUDENT' ? values?.stage : undefined;
+  return detail ? `${name} · ${detail}` : name;
 }
 

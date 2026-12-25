@@ -17,6 +17,9 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 export interface QuotaRow {
   course_id?: string;
   course_code?: string;
+  course_name?: string;
+  /** @nullable */
+  start_date?: string | null;
   investor_id?: string;
   allocated_slots?: number;
   submitted_slots?: number;

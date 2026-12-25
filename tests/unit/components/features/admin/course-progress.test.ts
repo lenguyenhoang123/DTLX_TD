@@ -7,6 +7,7 @@ import {
   report1State,
 } from '@/components/features/admin/courses/course-progress';
 import { report1DocumentHtml } from '@/components/features/admin/courses/report1/report1-document';
+import { wordHtml } from '@/lib/download';
 
 const course = { status: 'OPEN', start_date: '2027-01-20', end_date: '2027-04-20' } as const;
 
@@ -20,15 +21,44 @@ describe('trạng thái khoá học', () => {
     expect(courseStage({ status: 'OPEN', start_date: null }, '2027-02-01').label).toBe('Chưa có lịch');
   });
 
-  it('Báo cáo 1 nhắc hạn trước khai giảng 7 ngày, gửi rồi thì thôi', () => {
-    expect(report1State(course, '2027-01-01')).toEqual({ label: 'Chưa gửi', tone: 'warn', note: 'Hạn gửi 13/01/2027' });
-    expect(report1State(course, '2027-01-06').tone).toBe('bad');
-    expect(report1State(course, '2027-01-13').note).toBe('Hạn gửi 13/01/2027');
-    expect(report1State(course, '2027-01-14').note).toBe('Quá hạn gửi 13/01/2027');
-    expect(report1State({ ...course, report1_status: 'APPROVED' }, '2027-01-14').tone).toBe('bad');
-    expect(
-      report1State({ ...course, report1_status: 'FILED', report1_submitted_at: '2027-01-10T03:00:00Z' }, '2027-02-01'),
-    ).toEqual({ label: 'Đã gửi Sở', tone: 'good', note: 'Lập 10/01/2027' });
+  const deadlines = {
+    ...course,
+    report1_internal_due: '2027-01-13',
+    report1_legal_due: '2027-01-29',
+  };
+
+  it.each([
+    ['2027-01-01', 'warn', 'Hạn nội bộ 13/01/2027'],
+    ['2027-01-13', 'warn', 'Hạn nội bộ 13/01/2027'],
+    ['2027-01-14', 'warn', 'Đã qua mốc nội bộ, hạn gửi Sở 29/01/2027'],
+    ['2027-01-29', 'warn', 'Đã qua mốc nội bộ, hạn gửi Sở 29/01/2027'],
+    ['2027-01-30', 'bad', 'Quá hạn gửi Sở 29/01/2027'],
+  ])('hiện đúng hạn Báo cáo 1 vào %s', (today, tone, note) => {
+    expect(report1State(deadlines, today)).toEqual({ label: 'Chưa gửi', tone, note });
+  });
+
+  it('giữ trạng thái duyệt và không nhắc hạn khi khoá đã đóng hoặc thiếu hạn', () => {
+    expect(report1State({ ...deadlines, report1_status: 'SUBMITTED' }, '2027-01-15')).toEqual({
+      label: 'Chờ duyệt', tone: 'warn', note: 'Đã qua mốc nội bộ, hạn gửi Sở 29/01/2027',
+    });
+    expect(report1State({ ...deadlines, report1_status: 'APPROVED' }, '2027-01-30')).toEqual({
+      label: 'Đã duyệt, chưa gửi', tone: 'bad', note: 'Quá hạn gửi Sở 29/01/2027',
+    });
+    expect(report1State({ ...deadlines, status: 'CLOSED' }, '2027-02-01')).toEqual({
+      label: 'Chưa gửi', tone: 'warn', note: undefined,
+    });
+    expect(report1State(course, '2027-02-01')).toEqual({
+      label: 'Chưa gửi', tone: 'warn', note: undefined,
+    });
+    expect(report1State({ ...deadlines, report1_legal_due: null }, '2027-02-01').note).toBeUndefined();
+  });
+
+  it('không nhắc hạn khi đã gửi Sở', () => {
+    expect(report1State({
+      ...deadlines,
+      report1_status: 'FILED',
+      report1_submitted_at: '2027-01-10T03:00:00Z',
+    }, '2027-02-01')).toEqual({ label: 'Đã gửi Sở', tone: 'good', note: 'Lập 10/01/2027' });
   });
 });
 
@@ -56,23 +86,23 @@ describe('văn bản Báo cáo 1', () => {
     course: { name: 'Khoá <b>', license_class: 'B' },
     center: { name: 'Trung tâm Mẫu' },
     students: [{
+      enrollment_id: 'e1', student_code: 'HV001', complete: false,
       full_name: 'Học viên Mẫu', cccd_number: '012345678901', address: 'Xã mẫu', existing_license_class: 'A1',
       missing: ['health_check_date', 'instructor_id'],
     }],
     instructors: [{ full_name: 'GV Mẫu', instructor_type: 'PRACTICE', cert_expires_at: '2027-05-01' }],
   };
 
-  it('xem trước che căn cước và nơi cư trú, bản in có đủ', () => {
-    const preview = report1DocumentHtml(data, { full: false });
-    expect(preview).not.toContain('012345678901');
-    expect(preview).not.toContain('Xã mẫu');
-    const print = report1DocumentHtml(data, { full: true });
+  it('văn bản tải có đủ dữ liệu và khai báo khổ giấy', () => {
+    const print = report1DocumentHtml(data);
     expect(print).toContain('012345678901');
     expect(print).toContain('Xã mẫu');
+    expect(wordHtml(print)).toContain('@page Trang{size:21cm 29.7cm');
+    expect(wordHtml(print, true)).toContain('mso-page-orientation:landscape');
   });
 
-  it('không lộ mã thô, không chèn được HTML', () => {
-    const html = report1DocumentHtml(data, { full: false });
+  it('escape dữ liệu HTML và nhãn hồ sơ', () => {
+    const html = report1DocumentHtml(data);
     expect(html).toContain('Thực hành');
     expect(html).toContain('Thiếu: giấy khám SK, giáo viên phụ trách');
     expect(html).toContain('Khoá &lt;b&gt;');

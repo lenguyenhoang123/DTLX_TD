@@ -1,17 +1,11 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
+import { usePublicAdmissionCatalog, type ApiPublicAdmissionCatalog } from '@/api/admissions';
 import { Phone } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { appRoutes } from '@/configs/app-routes';
-import { appConfig } from '@/configs/base';
-import type { ApiPublicAdmissionCatalog } from '@/api/admissions';
+import { appConfig, centerAsset } from '@/configs/base';
 import { intakeStatus, mapApiCoursesToIntakes } from '@/components/features/admissions/admissions-domain';
-import {
-  CENTER_INFO,
-  LAC_INFO,
-  TS_COSO,
-  TS_HOCPHI,
-} from '@/configs/center-info';
 
 // ============ Design tokens sitev10 (scoped bằng class Tailwind) ============
 // brand #1565C0 / brand-d #0D47A1 / brand-l #E8F1FC / ink #14202E /
@@ -43,25 +37,45 @@ export const v10Pill = (tone: keyof typeof V10_PILL = 'gray') =>
     V10_PILL[tone],
   );
 
-const LOGO = import.meta.env.BASE_URL + 'landing/logo.jpg';
-// Logo động: GET /public/logo 302 → presigned MinIO (center.info
-// .logo_file_key). 404/lỗi → rớt về asset tĩnh.
 const LOGO_API = `${appConfig.apiBaseUrl}/api/v1/public/logo`;
-function BannerLogo({ className }: { className?: string }) {
-  const [src, setSrc] = useState(LOGO_API);
+const DEFAULT_LOGO = `${import.meta.env.BASE_URL}logo.svg`;
+const LOGO_FALLBACK = centerAsset('logo') ?? DEFAULT_LOGO;
+let logoApiFailed = false;
+export function CenterLogo({ alt = 'Logo trung tâm', ...props }: ComponentProps<'img'>) {
+  const [src, setSrc] = useState(logoApiFailed ? LOGO_FALLBACK : LOGO_API);
   return (
     <img
+      {...props}
       src={src}
       onError={() => {
-        if (src !== LOGO) setSrc(LOGO);
+        if (src === LOGO_API && !logoApiFailed) {
+          logoApiFailed = true;
+          setSrc(LOGO_FALLBACK);
+        } else if (src !== DEFAULT_LOGO) {
+          setSrc(DEFAULT_LOGO);
+        }
       }}
-      alt="Logo trung tâm"
-      className={className}
+      alt={alt}
     />
   );
 }
-export const landingImg = (key: string) =>
-  import.meta.env.BASE_URL + 'landing/' + key + '.jpg';
+export const landingImg = (key: string) => centerAsset(key);
+
+const classLabel = (label: string) => label.replace(/^(Hạng|Nâng hạng)\s+/i, '');
+
+export function admissionHeadline(labels: Array<{ label: string; upgrade?: boolean }>) {
+  const names = (upgrade: boolean) => [
+    ...new Set(labels.filter((item) => !!item.upgrade === upgrade).map((item) => classLabel(item.label))),
+  ];
+  const ordinary = names(false);
+  const upgrades = names(true);
+  const parts = [
+    ordinary.length ? `Học lái xe hạng ${ordinary.join(', ')}` : '',
+    upgrades.length > 4 ? 'nhận nâng hạng' : upgrades.length ? `nâng hạng ${upgrades.join(', ')}` : '',
+  ].filter(Boolean);
+  const text = parts.join(' · ');
+  return text ? text[0].toUpperCase() + text.slice(1) : 'Thông tin tuyển sinh';
+}
 
 export const vnDate = (iso: string) => {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
@@ -69,10 +83,6 @@ export const vnDate = (iso: string) => {
 };
 
 // ============ Banner .lacb (2 chế độ: landing đầy đủ / compact) ============
-
-export type V10BannerFee = { hang: string; phi: number | null };
-
-const DEFAULT_FEES: V10BannerFee[] = TS_HOCPHI.map((f) => ({ ...f }));
 
 export function LacPhotos() {
   const shots: Array<[string, string]> = [
@@ -82,7 +92,7 @@ export function LacPhotos() {
   ];
   return (
     <div className="grid grid-cols-2 gap-2">
-      {shots.map(([k, alt]) => (
+      {shots.map(([k, alt]) => landingImg(k) && (
         <img
           key={k}
           src={landingImg(k)}
@@ -120,7 +130,6 @@ export function V10LacBanner({
   pos = 'center 60%',
   catalog,
   catalogError = false,
-  fees = DEFAULT_FEES,
 }: {
   /** compact = banner của trang nộp hồ sơ / tra cứu (không CTA, link nav) */
   compact?: boolean;
@@ -130,15 +139,23 @@ export function V10LacBanner({
   pos?: string;
   catalog?: ApiPublicAdmissionCatalog;
   catalogError?: boolean;
-  fees?: V10BannerFee[];
 }) {
   const courses = mapApiCoursesToIntakes(catalog?.courses);
-  const tels = TS_COSO.map((c) => c.dt.split('·')[0].trim());
+  const center = catalog?.center as Record<string, unknown> | undefined;
+  const parentOrg = typeof center?.parent_org === 'string' ? center.parent_org.trim() : '';
+  const centerName = typeof center?.center_name === 'string' && center.center_name.trim()
+    ? center.center_name.trim()
+    : typeof center?.name === 'string' ? center.name.trim() : '';
+  const headline = typeof center?.admission_headline === 'string' ? center.admission_headline.trim() : '';
+  const activeClasses = (catalog?.classes ?? []).filter((item) => item.is_active);
+  const telList = (catalog?.campuses ?? []).map((campus) => campus.phone?.split('·')[0].trim()).filter((phone): phone is string => Boolean(phone));
+  const tels = telList.length ? telList : typeof center?.hotline_primary === 'string' && center.hotline_primary.trim() ? [center.hotline_primary.trim()] : [];
+  const admissionPhones = typeof center?.admission_phones === 'string' ? center.admission_phones.trim() : '';
   return (
     <div
       className="relative bg-primary-dark bg-cover text-white"
       style={{
-        backgroundImage: `url(${landingImg(bg)})`,
+        backgroundImage: landingImg(bg) ? `url(${landingImg(bg)})` : undefined,
         backgroundPosition: pos,
       }}
     >
@@ -146,13 +163,13 @@ export function V10LacBanner({
       <div className="relative">
         <div className="h-1.5 bg-[linear-gradient(90deg,#E31E24_0_33%,#F6C343_33%_66%,#2E9E4A_66%_100%)]" />
         <div className="mx-auto flex max-w-[1180px] flex-wrap items-center gap-3.5 px-5 py-3.5">
-          <BannerLogo className="h-[62px] w-[62px] rounded-full bg-white object-cover p-0.5 shadow-[0_2px_10px_rgba(0,0,0,0.25)]" />
+          <CenterLogo className="h-[62px] w-[62px] rounded-full bg-white object-cover p-0.5 shadow-[0_2px_10px_rgba(0,0,0,0.25)]" />
           <div>
             <div className="text-xs font-bold uppercase tracking-[0.08em] text-primary-soft">
-              Trường Cao đẳng Long An
+              {parentOrg && parentOrg !== centerName && !centerName.includes(parentOrg) && <>{parentOrg}</>}
             </div>
             <div className="text-lg font-bold leading-[1.2]">
-              Trung tâm Đào tạo và Sát hạch lái xe
+              {centerName || (!catalog && catalogError ? 'Trung tâm Đào tạo và Sát hạch lái xe' : '')}
             </div>
           </div>
           <div className="flex-1" />
@@ -182,16 +199,10 @@ export function V10LacBanner({
               Thông báo tuyển sinh
             </span>
             <h1 className="mb-1.5 mt-3 text-[38px] font-extrabold leading-[1.15] tracking-[-0.01em] [text-shadow:0_2px_12px_rgba(0,0,0,0.25)] max-[600px]:text-[28px]">
-              Học lái xe ô tô <em className="not-italic text-primary-soft">hạng B, C1</em>
-              {!compact && (
-                <>
-                  <br />
-                  nâng hạng D · mô tô A1, A
-                </>
-              )}
+              {headline || admissionHeadline(activeClasses.map((item) => ({ label: item.short_label || item.name || item.code, upgrade: item.is_upgrade })))}
             </h1>
             <p className="mb-4 font-serif text-[19px] italic text-primary-soft max-[600px]:text-base">
-              {LAC_INFO.slogan}
+              {typeof center?.slogan === 'string' ? center.slogan : ''}
             </p>
             <div className="flex max-h-56 max-w-[560px] flex-col gap-2 overflow-y-auto">
               {!catalog && (catalogError ? (
@@ -228,18 +239,18 @@ export function V10LacBanner({
                 );
               })}
             </div>
-            {fees.length > 0 && (
+            {activeClasses.length > 0 && (
               <div className="mt-3.5 flex flex-wrap gap-2.5">
-                {fees.map((f) => (
+                {[...activeClasses.filter((item) => item.tuition_fee), ...activeClasses.filter((item) => !item.tuition_fee)].slice(0, 3).map((item) => (
                   <div
-                    key={f.hang}
+                    key={item.code}
                     className="rounded-xl border-l-[5px] border-l-primary bg-white px-3.5 py-2 text-foreground"
                   >
                     <small className="block text-xs text-muted-foreground">
-                      Học phí hạng {f.hang}
+                      Học phí {String(item.short_label || item.name || item.code).replace(/^Hạng\s+/i, 'hạng ')}
                     </small>
                     <b className="text-[21px] text-primary-dark">
-                      {f.phi ? `${f.phi.toLocaleString('vi-VN')}đ` : 'Liên hệ'}
+                      {item.tuition_fee ? `${item.tuition_fee.toLocaleString('vi-VN')}đ` : 'Liên hệ'}
                     </b>
                   </div>
                 ))}
@@ -262,12 +273,11 @@ export function V10LacBanner({
               </div>
             )}
             <div className="mt-2.5 text-[12.5px] text-primary-soft">
-              Có hợp đồng đào tạo, không phát sinh chi phí · Văn phòng nhận hồ sơ hằng ngày
-              · Phòng tuyển sinh {LAC_INFO.tsDt}
+              {admissionPhones && <>Phòng tuyển sinh {admissionPhones}</>}
             </div>
           </div>
           <div className="flex w-full max-w-[420px] flex-col gap-3 justify-self-end max-[900px]:justify-self-start">
-            {side === 'photos' ? <LacPhotos /> : side}
+            {side === 'photos' ? (centerAsset('san') ? <LacPhotos /> : null) : side}
           </div>
         </div>
       </div>
@@ -328,6 +338,12 @@ export function V10Steps({
 }
 
 export function V10Footer() {
+  const query = usePublicAdmissionCatalog();
+  const catalog = query.data?.data;
+  const center = catalog?.center as Record<string, unknown> | undefined;
+  const centerName = typeof center?.center_name === 'string' && center.center_name.trim()
+    ? center.center_name
+    : typeof center?.name === 'string' ? center.name : '';
   return (
     <footer className="flex flex-wrap gap-[18px] bg-[#0F2A47] px-[22px] py-3.5 text-[12.5px] text-primary-soft">
       <span>
@@ -337,10 +353,10 @@ export function V10Footer() {
         </a>
       </span>
       <span>
-        <b className="text-white">{CENTER_INFO.ten}</b>
+        <b className="text-white">{centerName || (!catalog && query.isError ? 'Trung tâm Đào tạo và Sát hạch lái xe' : '')}</b>
       </span>
-      <span>{CENTER_INFO.diachi}</span>
-      <span>{CENTER_INFO.dt}</span>
+      {typeof center?.address === 'string' && center.address && <span>{center.address}</span>}
+      {typeof center?.hotline_primary === 'string' && center.hotline_primary && <span>{center.hotline_primary}</span>}
       <span>Dữ liệu lưu trên máy chủ của trung tâm.</span>
     </footer>
   );

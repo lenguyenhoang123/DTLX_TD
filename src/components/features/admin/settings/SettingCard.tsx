@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -6,14 +6,18 @@ import { Loading } from '@/components/shared/Feedback';
 import { toApiError } from '@/lib/api-error';
 import { getErrorMessage } from '@/utils/error';
 import { queryClient } from '@/lib/query-client';
+import { useIfMatchHeader } from '@/lib/if-match';
+import { useVersionConflictReloadEpoch } from '@/lib/version-conflict';
 import { useAuthStore } from '@/stores/auth';
-import { useGetSetting, useUpsertSetting } from '@/api/endpoints/settings/settings';
+import { HistoryDisclosure } from '@/components/features/admin/operations/audit/HistoryDisclosure';
+import { getGetSettingQueryKey, getListSettingsQueryKey, useGetSetting, useUpsertSetting } from '@/api/endpoints/settings/settings';
 import { getLegalFaqQueryKey, getOrgMetaQueryKey } from '@/api/endpoints/health/health';
 import { PUBLIC_ADMISSION_CATALOG_KEY } from '@/api/admissions';
-import { type SettingKey } from '@/api/models';
+import type { SettingKey, SettingResponseData } from '@/api/models';
 import { StatusBadge } from '@/components/features/admin/common';
 import { fmtDateTime } from '@/components/features/admin/format';
 import { panel, type JsonMap, KEY_META, type FormProps } from '@/components/features/admin/settings/settings-meta';
+import { canCreateSetting } from '@/components/features/admin/settings/setting-write';
 import { CenterInfoForm } from '@/components/features/admin/settings/forms/CenterInfoForm';
 import { TrainingProgramsForm } from '@/components/features/admin/settings/forms/TrainingProgramsForm';
 import { FeeScheduleForm } from '@/components/features/admin/settings/forms/FeeScheduleForm';
@@ -25,6 +29,7 @@ import { DocumentsRulesForm } from '@/components/features/admin/settings/forms/D
 import { QualityTargetsForm } from '@/components/features/admin/settings/forms/QualityTargetsForm';
 import { EkycRoadmapForm } from '@/components/features/admin/settings/forms/EkycRoadmapForm';
 import { OrgModelForm } from '@/components/features/admin/settings/forms/OrgModelForm';
+import { HolidaysForm } from '@/components/features/admin/settings/forms/HolidaysForm';
 import { LegalFaqForm } from '@/components/features/admin/settings/forms/LegalFaqForm';
 
 // Partial: key không có form = key ẩn khỏi UI (xem KEY_META).
@@ -34,6 +39,7 @@ const FORM_BY_KEY: Partial<Record<SettingKey, (p: FormProps) => React.ReactNode>
   'fees.schedule': (p) => <FeeScheduleForm {...p} />,
   'spending.limits': (p) => <SpendingLimitsForm {...p} />,
   'alerts.config': (p) => <AlertsConfigForm {...p} />,
+  'calendar.holidays': (p) => <HolidaysForm {...p} />,
   'quota.config': (p) => <QuotaConfigForm {...p} />,
   'exam.config': (p) => <ExamConfigForm {...p} />,
   'documents.rules': (p) => <DocumentsRulesForm {...p} />,
@@ -43,19 +49,17 @@ const FORM_BY_KEY: Partial<Record<SettingKey, (p: FormProps) => React.ReactNode>
   'org.model': (p) => <OrgModelForm {...p} />,
 };
 
-export function SettingCard({ settingKey, configured }: { settingKey: SettingKey; configured: boolean }) {
+type CardProps = { settingKey: SettingKey; configured: boolean };
+
+export function SettingCard({ settingKey, configured }: CardProps) {
   const [open, setOpen] = useState(false);
-  // CN-I05: key legal.faq chấp nhận quyền riêng legal:faq bên cạnh
-  // setting:manage — các key khác vẫn bắt buộc setting:manage.
-  const canManage = useAuthStore(
-    (s) =>
-      s.permissions.has('setting:manage') ||
-      (settingKey === 'legal.faq' && s.permissions.has('legal:faq')),
-  );
   const detail = useGetSetting(settingKey, {
     query: { enabled: configured && open, retry: false },
   });
-  const upsert = useUpsertSetting();
+  const saved = detail.data?.data;
+  const reloadEpoch = useVersionConflictReloadEpoch('settings', saved?.id, settingKey);
+  // Form chỉ dựng từ dữ liệu vừa tải: bản nhớ tạm có thể đã cũ.
+  const fresh = detail.isFetchedAfterMount;
   const meta = KEY_META[settingKey] ?? {
     title: settingKey,
     description: 'Nhóm cấu hình chưa được khai báo trên giao diện.',
@@ -63,44 +67,8 @@ export function SettingCard({ settingKey, configured }: { settingKey: SettingKey
 
   const detailError = detail.isError ? toApiError(detail.error) : null;
   // 404 = key hợp lệ nhưng chưa cấu hình → trạng thái riêng, không phải lỗi.
-  const notConfigured = !configured || detailError?.status === 404;
+  const notConfigured = detailError?.status === 404 || (!configured && !(fresh && saved));
   const panelId = `setting-panel-${settingKey.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
-
-  const initial = useMemo<JsonMap>(() => {
-    const v = detail.data?.data?.value;
-    return v && typeof v === 'object' && !Array.isArray(v) ? (v as JsonMap) : {};
-  }, [detail.data]);
-
-  const save = (value: JsonMap) => {
-    if (upsert.isPending) return;
-    upsert.mutate(
-      { key: settingKey, data: { value } },
-      {
-        onSuccess: () => {
-          void queryClient.invalidateQueries({ queryKey: ['/api/v1/settings'] });
-          if (settingKey === 'center.info' || settingKey === 'training.programs') {
-            void queryClient.invalidateQueries({ queryKey: PUBLIC_ADMISSION_CATALOG_KEY });
-          }
-          if (settingKey === 'legal.faq') {
-            // Panel FAQ trên trang Văn bản & giải đáp đọc qua
-            // GET /documents/faq — key khác namespace /settings.
-            void queryClient.invalidateQueries({
-              queryKey: getLegalFaqQueryKey(),
-            });
-          }
-          if (settingKey === 'org.model') {
-            // V5.1: đổi mô hình tổ chức → role catalog/menus đổi
-            // theo — invalidate org meta cho mọi nơi đang đọc.
-            void queryClient.invalidateQueries({
-              queryKey: getOrgMetaQueryKey(),
-            });
-          }
-          toast.success(`Đã lưu cấu hình ${meta.title}`);
-        },
-        onError: (err) => toast.error(getErrorMessage(err)),
-      },
-    );
-  };
 
   return (
     <section className={panel}>
@@ -135,7 +103,7 @@ export function SettingCard({ settingKey, configured }: { settingKey: SettingKey
 
       {open && (
         <div id={panelId} className="mt-4 border-t pt-4">
-          {configured && detail.isPending && <Loading label="Đang tải cấu hình..." />}
+          {configured && !fresh && <Loading label="Đang tải cấu hình..." />}
           {detailError && detailError.status !== 404 && (
             <div role="alert" className="flex items-center justify-between gap-3 text-sm">
               <p className="text-destructive">{getErrorMessage(detailError)}</p>
@@ -150,15 +118,69 @@ export function SettingCard({ settingKey, configured }: { settingKey: SettingKey
               {detail.data.data.description ? ` — ${detail.data.data.description}` : ''}
             </p>
           )}
-          {(notConfigured || detail.data) &&
-            FORM_BY_KEY[settingKey]?.({
-              initial,
-              onSave: save,
-              pending: upsert.isPending,
-              canManage,
-            })}
+          <SettingEditor
+            key={`${settingKey}:${reloadEpoch}`}
+            settingKey={settingKey}
+            title={meta.title}
+            saved={notConfigured ? undefined : fresh && saved ? saved : null}
+          />
+          <div className="mt-4">
+            <HistoryDisclosure entityType="settings" entityId={saved?.id} version={saved?.version} />
+          </div>
         </div>
       )}
     </section>
   );
+}
+
+function SettingEditor({ settingKey, title, saved }: {
+  settingKey: SettingKey;
+  title: string;
+  saved: SettingResponseData | null | undefined;
+}) {
+  // Giá trị và version phải cùng thuộc bản được mở khi bắt đầu nhập.
+  // null: chưa tải xong; undefined: có thể bắt đầu nhập cấu hình mới.
+  const [original, setOriginal] = useState(saved);
+  if (original === null && saved !== null) setOriginal(saved);
+  const value = original?.value;
+  const initial = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+  const [pending, setPending] = useState(false);
+  const canManage = useAuthStore((s) =>
+    s.permissions.has('setting:manage') ||
+    (settingKey === 'legal.faq' && s.permissions.has('legal:faq')),
+  );
+  const ifMatch = useIfMatchHeader('settings', original?.id, original?.version);
+  const upsert = useUpsertSetting({ request: { headers: ifMatch.header } });
+
+  const save = async (value: JsonMap) => {
+    if (original === null || pending || !canManage) return;
+    setPending(true);
+    try {
+      if (!ifMatch.header && !(await canCreateSetting(settingKey, title))) return;
+      const response = await upsert.mutateAsync({ key: settingKey, data: { value } });
+      const queryKey = getGetSettingQueryKey(settingKey);
+      await queryClient.cancelQueries({ queryKey, exact: true });
+      ifMatch.adopt(response.data?.version, response.data?.id);
+      if (response.data) setOriginal(response.data);
+      queryClient.setQueryData(queryKey, response);
+      void queryClient.invalidateQueries({ queryKey: getListSettingsQueryKey() });
+      if (settingKey === 'center.info' || settingKey === 'training.programs') {
+        void queryClient.invalidateQueries({ queryKey: PUBLIC_ADMISSION_CATALOG_KEY });
+      }
+      if (settingKey === 'legal.faq') {
+        void queryClient.invalidateQueries({ queryKey: getLegalFaqQueryKey() });
+      }
+      if (settingKey === 'org.model') {
+        void queryClient.invalidateQueries({ queryKey: getOrgMetaQueryKey() });
+      }
+      toast.success(`Đã lưu cấu hình ${title}`);
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+    } finally {
+      setPending(false);
+    }
+  };
+
+  if (original === null) return null;
+  return FORM_BY_KEY[settingKey]?.({ initial, onSave: (value) => void save(value), pending, canManage, ifMatch });
 }

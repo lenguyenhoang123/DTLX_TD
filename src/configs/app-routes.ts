@@ -49,6 +49,7 @@ export const WORKSPACE_PAGE_SLUGS: ReadonlySet<string> = new Set([
   'students',
   'online-admissions',
   'report1',
+  'timetable',
   'cabins',
   'dat',
   'graduation-sessions',

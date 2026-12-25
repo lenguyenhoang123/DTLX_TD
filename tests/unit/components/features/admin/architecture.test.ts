@@ -15,7 +15,6 @@ const compatibilityEntries = new Set([
   'GraduationPages.tsx',
   'OperationsPages.tsx',
   'PortalPages.tsx',
-  'SchedulesPage.tsx',
   'SettingsPage.tsx',
   'StudentsPage.tsx',
 ]);

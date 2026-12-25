@@ -1990,8 +1990,8 @@ export function useListYardBookings<TData = Awaited<ReturnType<typeof listYardBo
 
 
 /**
- * Đơn giá từ exam.config.fee_codes.yard → fees.schedule —
-thiếu → 409 CONFIGURATION_REQUIRED. Conflict HV/GV trùng giờ
+ * Đơn giá từ exam.config.fee_codes.yard nếu mã có trong fees.schedule,
+nếu không dùng fees.schedule[YARD_HOUR]. Thiếu cả hai → 409 CONFIGURATION_REQUIRED. Conflict HV/GV trùng giờ
 → 409 kèm conflicts[]. Đăng ký ≠ đã thanh toán.
  * @summary Giáo viên đăng ký giờ tập sân (ngày + ca + giờ + HV)
  */

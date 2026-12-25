@@ -15,7 +15,7 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
  */
 import type { TeacherDashboardByWorkflowStep } from './teacherDashboardByWorkflowStep';
 import type { TeacherDashboardVehicle } from './teacherDashboardVehicle';
-import type { TeacherDashboardUpcomingExam } from './teacherDashboardUpcomingExam';
+import type { UpcomingExam } from './upcomingExam';
 
 export interface TeacherDashboard {
   assigned_students?: number;
@@ -23,6 +23,5 @@ export interface TeacherDashboard {
   by_workflow_step?: TeacherDashboardByWorkflowStep;
   /** @nullable */
   vehicle?: TeacherDashboardVehicle;
-  /** @nullable */
-  upcoming_exam?: TeacherDashboardUpcomingExam;
+  upcoming_exam?: UpcomingExam;
 }

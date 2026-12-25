@@ -38,7 +38,8 @@ import { stepLabel } from '@/components/features/admin/students/student-shared';
 import { ProgressPanel } from '@/components/features/admin/enrollments/ProgressPanel';
 import { EnrollmentEditDialog } from '@/components/features/admin/enrollments/EnrollmentEditDialog';
 
-export function EnrollmentsTab() {
+/** Bảng học viên theo khoá. Có `groupId` thì chỉ xem học viên của nhóm đó. */
+export function EnrollmentsTab({ groupId }: { groupId?: string } = {}) {
   const [record, setRecord] = useState<Enrollment | null>(null);
   // ORM-073 — deep-link từ Quy trình khóa học: ?course_id&workflow_step
   // pre-fill bộ lọc (bấm số HV từng bước → danh sách tương ứng).
@@ -59,6 +60,7 @@ export function EnrollmentsTab() {
   });
   const params = {
     ...list.params,
+    ...(groupId ? { investor_id: groupId } : {}),
     ...(list.filters.workflow_step ? { workflow_step: Number(list.filters.workflow_step) } : {}),
   };
   const perms = useAuthStore((s) => s.permissions);
@@ -71,11 +73,11 @@ export function EnrollmentsTab() {
   );
   const investors = useListInvestors(
     { per_page: 100 },
-    { query: { enabled: hasPermission(perms, 'investor:read') } },
+    { query: { enabled: !groupId && hasPermission(perms, 'investor:read') } },
   );
   const instructors = useListInstructors(
     { per_page: 100 },
-    { query: { enabled: hasPermission(perms, 'instructor:read') } },
+    { query: { enabled: !groupId && hasPermission(perms, 'instructor:read') } },
   );
   const [deleting, setDeleting] = useState<Enrollment | null>(null);
   const [docsFor, setDocsFor] = useState<Enrollment | null>(null);
@@ -210,8 +212,8 @@ export function EnrollmentsTab() {
       <ServerTable
         data={query.data?.data}
         meta={query.data?.meta}
-        columns={columns}
-        preferenceKey="enrollments-summary"
+        columns={groupId ? columns.filter((c) => c.id !== 'investor' && c.id !== 'actions') : columns}
+        preferenceKey={groupId ? 'group-enrollments' : 'enrollments-summary'}
         rowKey={(e) => e.id ?? ''}
         isPending={query.isPending}
         isError={query.isError}
@@ -243,7 +245,7 @@ export function EnrollmentsTab() {
                 </option>
               ))}
             </Select>
-            <Select
+            {!groupId && <Select
               value={list.filters.investor_id ?? ''}
               onChange={(e) => list.setFilter('investor_id', e.target.value || undefined)}
               aria-label="Lọc nhà đầu tư"
@@ -255,8 +257,8 @@ export function EnrollmentsTab() {
                   {i.code}
                 </option>
               ))}
-            </Select>
-            <Select
+            </Select>}
+            {!groupId && <Select
               value={list.filters.instructor_id ?? ''}
               onChange={(e) => list.setFilter('instructor_id', e.target.value || undefined)}
               aria-label="Lọc giáo viên"
@@ -268,7 +270,7 @@ export function EnrollmentsTab() {
                   {t.full_name}
                 </option>
               ))}
-            </Select>
+            </Select>}
             <Select
               value={list.filters.workflow_step ?? ''}
               onChange={(e) => list.setFilter('workflow_step', e.target.value || undefined)}
@@ -282,7 +284,7 @@ export function EnrollmentsTab() {
                 </option>
               ))}
             </Select>
-            {permissions.has('data:export') && <StudentExportMenu
+            {!groupId && permissions.has('data:export') && <StudentExportMenu
               onExport={async (bundle) => {
                 const selectedCourseCode = list.filters.course_id
                   ? courseLabel(list.filters.course_id)

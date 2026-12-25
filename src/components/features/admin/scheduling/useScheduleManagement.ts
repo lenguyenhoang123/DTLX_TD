@@ -4,7 +4,8 @@ import {
   isEntityScopedRole,
 } from '@/auth/permissions';
 
-export function useScheduleManagement(action: 'manage' | 'edit' = 'manage') {
+/** manage: lập, xoá đợt lịch cabin và DAT; edit: thêm, sửa, xoá buổi học. */
+export function useScheduleManagement(action: 'manage' | 'edit') {
   const permissions = useAuthStore((s) => s.permissions);
   const role = useAuthStore((s) => s.user?.role);
   return !isEntityScopedRole(role) && !isAggregateOnlyRole(role) &&

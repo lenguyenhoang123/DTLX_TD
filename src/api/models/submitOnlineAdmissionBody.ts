@@ -26,7 +26,7 @@ export type SubmitOnlineAdmissionBody = {
   email?: string;
   address: string;
   health_check_date?: string;
-  /** Mã cơ sở ghi danh (`TA` Phường Long An, `BL` Cơ sở Bến Lức; hỗ trợ bí danh `campus`). */
+  /** Mã cơ sở ghi danh trong danh mục cơ sở của trung tâm (hỗ trợ bí danh `campus`). */
   campus_code?: string;
   /** Mã hạng đào tạo trong DM_HangDT (VD `B`, `B.01`, `C1`, `C`, `D`, `A1`, `B-D2`, `Cm-Dm`; hỗ trợ bí danh `license_class`). */
   training_class_code: string;

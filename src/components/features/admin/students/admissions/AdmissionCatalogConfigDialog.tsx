@@ -390,7 +390,7 @@ export function AdmissionCatalogManager({
               </Field>
               <Field label="Tên gọi tắt" required>
                 <Input
-                  placeholder="VD: Cơ sở 1, Cơ sở Bến Lức"
+                  placeholder="VD: Cơ sở 1, Cơ sở 2"
                   value={editingCampus.short_name}
                   onChange={(e) =>
                     setEditingCampus({ ...editingCampus, short_name: e.target.value })
@@ -403,7 +403,7 @@ export function AdmissionCatalogManager({
                 className="sm:col-span-2"
               >
                 <Input
-                  placeholder="VD: Trường Cao đẳng ... – Trung tâm đào tạo lái xe"
+                  placeholder="VD: Trường ... – Trung tâm đào tạo lái xe"
                   value={editingCampus.name}
                   onChange={(e) => setEditingCampus({ ...editingCampus, name: e.target.value })}
                 />
@@ -419,7 +419,7 @@ export function AdmissionCatalogManager({
               </Field>
               <Field label="Số điện thoại tuyển sinh của cơ sở" required>
                 <Input
-                  placeholder="02723 641 313"
+                  placeholder="02xx xxx xxx"
                   value={editingCampus.phone}
                   onChange={(e) => setEditingCampus({ ...editingCampus, phone: e.target.value })}
                 />

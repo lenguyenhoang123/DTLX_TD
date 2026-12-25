@@ -31,5 +31,6 @@ export const SettingKey = {
   ekycroadmap: 'ekyc.roadmap',
   orgmodel: 'org.model',
   vehiclemaintenance: 'vehicle.maintenance',
+  calendarholidays: 'calendar.holidays',
   legalfaq: 'legal.faq',
 } as const;
