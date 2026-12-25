@@ -5,9 +5,9 @@
 @layer base {
   :root {
     --font-sans: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
-    --brand: #166DAC;
-    --brand-d: #104972;
-    --brand-l: #E9F1F6;
+    --brand: #1565C0;
+    --brand-d: #0D47A1;
+    --brand-l: #E8F1FC;
     --ink: #14202E;
     --muted: #5A6676;
     --line: #DDE3EB;
