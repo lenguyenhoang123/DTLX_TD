@@ -4,6 +4,7 @@ import type {
   ApiPublicCatalogCourse,
   ApiTrainingClass,
 } from '@/api/admissions';
+import { normalizeFieldName, toApiError, validationDetails } from '@/lib/api-error';
 
 export type CampusId = string;
 export type AdmissionClass = string;
@@ -101,6 +102,9 @@ export interface AdmissionFormInput {
   existingLicenseNo?: string;
   existingLicenseDate: string;
   existingLicenseExpiryDate?: string;
+  existingLicenseIssuedPlace?: string;
+  safeDrivingYears?: string;
+  licenseRevoked?: boolean;
   declaredSafeKm?: string;
   fullName: string;
   birthDate: string;
@@ -137,6 +141,29 @@ export interface RecentAdmissionRef {
 export const ADMISSIONS_STORAGE_KEY = 'dtlx360:online-admissions:v1';
 export const ADMISSIONS_IMAGES_PREFIX = 'dtlx360:online-admissions-img:';
 export const RECENT_ADMISSION_SESSION_KEY = 'dtlx360:recent-online-admission:v1';
+
+export function isLowResolutionPortrait(width: number, height: number): boolean {
+  return width > 0 && height > 0 && (width < 400 || height < 600);
+}
+
+export async function readImageDimensions(file: File): Promise<{ width: number; height: number } | null> {
+  try {
+    const image = new Image();
+    const url = URL.createObjectURL(file);
+    try {
+      const loaded = await new Promise<boolean>((resolve) => {
+        image.onload = () => resolve(true);
+        image.onerror = () => resolve(false);
+        image.src = url;
+      });
+      return loaded ? { width: image.naturalWidth, height: image.naturalHeight } : null;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  } catch {
+    return null;
+  }
+}
 
 export const DOC_SLOT_TO_API: Record<DocSlot, string> = {
   anh: 'portrait',
@@ -557,6 +584,39 @@ export function isUpgradeClass(
   return UPGRADE_CLASSES.has(upper) || upper.includes('-');
 }
 
+export function appendUpgradeLicenseFields(
+  data: FormData,
+  input: AdmissionFormInput,
+  program?: AdmissionProgram,
+): void {
+  if (!isUpgradeClass(input.licenseClass, program)) return;
+
+  const issuedPlace = input.existingLicenseIssuedPlace?.trim();
+  const safeDrivingYears = input.safeDrivingYears?.trim();
+  if (issuedPlace) data.append('existing_license_issued_place', issuedPlace);
+  if (safeDrivingYears) data.append('safe_driving_years', String(Number(safeDrivingYears)));
+  if (input.licenseRevoked !== undefined) data.append('license_revoked', String(input.licenseRevoked));
+}
+
+/**
+ * Khóa có nhận được hồ sơ này không (đúng hạng, đúng cơ sở). Khóa nâng hạng lưu
+ * mã hạng đào tạo (Cm-Dm) còn hồ sơ có cả mã đó lẫn hạng GPLX (D).
+ */
+export function courseFitsAdmission(
+  course: { license_class?: string | null; campus_code?: string | null },
+  admission: {
+    training_class_code?: string | null;
+    license_class?: string | null;
+    campus_code?: string | null;
+  },
+): boolean {
+  const norm = (value?: string | null) => (value ?? '').trim().toUpperCase();
+  const classes = [norm(admission.training_class_code), norm(admission.license_class)].filter(Boolean);
+  if (classes.length && !classes.includes(norm(course.license_class))) return false;
+  const campus = norm(admission.campus_code);
+  return !campus || norm(course.campus_code) === campus;
+}
+
 export function upgradeSafeYears(fromClass: string, toClass: string): number | null {
   const key = `${fromClass.trim().toUpperCase()}-${toClass.trim().toUpperCase()}`;
   if (UPGRADE_2_YEARS.has(key)) return 2;
@@ -728,6 +788,17 @@ export function parseCccdQrPayload(raw: string): ParsedCccdQr | null {
   };
 }
 
+export function getAdmissionFieldErrors(error: unknown): Record<string, string> {
+  const apiError = toApiError(error);
+  const errors: Record<string, string> = {};
+  if (apiError.code !== 'VALIDATION_FAILED') return errors;
+
+  for (const { field, message } of validationDetails(apiError)) {
+    if (field && message) errors[normalizeFieldName(field)] = message;
+  }
+  return errors;
+}
+
 export function validateAdmissionApplication(
   input: AdmissionFormInput,
   uploadedSlots: ReadonlySet<DocSlot>,
@@ -777,6 +848,13 @@ export function validateAdmissionApplication(
     return 'Ngày hết hạn GPLX đã có không được nhỏ hơn ngày cấp.';
   }
   if (upgrade) {
+    if ((input.existingLicenseIssuedPlace?.trim().length ?? 0) > 150) {
+      return 'Nơi cấp giấy phép lái xe tối đa 150 ký tự.';
+    }
+    const safeDrivingYears = input.safeDrivingYears?.trim();
+    if (safeDrivingYears && (!/^\d+$/.test(safeDrivingYears) || Number(safeDrivingYears) > 60)) {
+      return 'Số năm lái xe an toàn phải là số nguyên từ 0 đến 60.';
+    }
     if (!input.existingLicense || /^A/i.test(input.existingLicense)) {
       return `${program.label} là hạng nâng hạng: cần có giấy phép lái xe ô tô hạng thấp hơn và đủ thời gian lái xe an toàn theo Luật 36/2024/QH15.`;
     }
