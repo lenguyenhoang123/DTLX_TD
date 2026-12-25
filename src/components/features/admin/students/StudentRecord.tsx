@@ -25,6 +25,7 @@ import { StudentFormDialog } from './StudentFormDialog';
 import { StudentIdentityDetails } from './StudentIdentityDetails';
 import { StudentPrintPanel } from './StudentPrintPanel';
 import { stepLabel } from './student-shared';
+import { GENDER_LABELS, ID_DOCUMENT_TYPE_LABELS, THEORY_MODE_LABELS } from '@/lib/student-profile-labels';
 
 const tabs = [
   { value: 'info', label: 'Thông tin, cảnh báo' },
@@ -70,7 +71,7 @@ export function StudentRecord({ studentId, enrollmentId }: { studentId?: string;
           <h2 className="text-lg font-semibold">{student?.full_name ?? 'Hồ sơ ghi danh'}</h2>
           <p className="text-sm text-muted-foreground">
             {[
-              student?.code,
+              [student?.code, student?.official_code].filter(Boolean).join(' · '),
               enrollment?.course_name || enrollment?.course_code,
               details?.course?.license_class && `hạng ${details.course.license_class}`,
               details?.investor?.full_name ?? details?.investor?.code,
@@ -94,6 +95,7 @@ export function StudentRecord({ studentId, enrollmentId }: { studentId?: string;
         <div className="space-y-3">
           {enrollment ? <EnrollmentDocumentsPanel key={enrollment.id} enrollment={enrollment} />
             : <EmptyState title={canEnrollment ? 'Chưa ghi danh khoá nào nên chưa có giấy tờ theo khoá' : 'Bạn chưa được cấp quyền xem giấy tờ theo khoá học'} />}
+          {enrollment?.documents?.portrait?.files?.some((file) => file.low_resolution) && <p className="text-sm text-warning">Ảnh nhỏ hơn 400 x 600</p>}
           {student?.id && <EkycPanel studentId={student.id} ekyc={(student.ekyc_info ?? {}) as Record<string, unknown>} />}
         </div>
       )}
@@ -132,6 +134,13 @@ function InfoTab({ student, enrollment, contact }: {
           {student?.id && (
             <>
               <DetailRow label="Họ tên">{student.full_name ?? '—'}</DetailRow>
+              <DetailRow label="Mã chính thức">{student.official_code || '—'}</DetailRow>
+              <DetailRow label="Giới tính">{student.gender ? GENDER_LABELS[student.gender] ?? student.gender : '—'}</DetailRow>
+              <DetailRow label="Loại giấy tờ">{student.id_document_type ? ID_DOCUMENT_TYPE_LABELS[student.id_document_type] ?? student.id_document_type : '—'}</DetailRow>
+              <DetailRow label="Ngày cấp">{student.cccd_issued_at ? fmtDate(student.cccd_issued_at) : '—'}</DetailRow>
+              <DetailRow label="Nơi cấp">{student.cccd_issued_place || '—'}</DetailRow>
+              <DetailRow label="Email">{student.email || '—'}</DetailRow>
+              <DetailRow label="Đồng ý xử lý dữ liệu">{student.data_consent_at ? fmtDate(student.data_consent_at) : '—'}</DetailRow>
               <StudentIdentityDetails key={student.id} studentId={student.id} cccd_number={student.cccd_number} phone={student.phone} />
               <DetailRow label="Ngày sinh">{student.date_of_birth ? fmtDate(student.date_of_birth) : (student.birth_year ?? '—')}</DetailRow>
               <DetailRow label="Địa chỉ">{student.address ?? '—'}</DetailRow>
@@ -145,6 +154,10 @@ function InfoTab({ student, enrollment, contact }: {
               <DetailRow label="Đầu mối nộp hồ sơ"><ContactInfo contact={contact} /></DetailRow>
               <DetailRow label="Ngày khám sức khoẻ">{fmtDate(enrollment.health_check_date)}</DetailRow>
               <DetailRow label="Giấy phép lái xe đã có">{[enrollment.existing_license_class, enrollment.existing_license_no].filter(Boolean).join(' · ') || 'Không'}</DetailRow>
+              <DetailRow label="Nơi cấp giấy phép">{enrollment.existing_license_issued_place || '—'}</DetailRow>
+              <DetailRow label="Số năm lái xe an toàn">{enrollment.safe_driving_years ?? '—'}</DetailRow>
+              <DetailRow label="Đã từng bị tước giấy phép">{enrollment.license_revoked === undefined || enrollment.license_revoked === null ? '—' : enrollment.license_revoked ? 'Có' : 'Không'}</DetailRow>
+              <DetailRow label="Hình thức học lý thuyết">{enrollment.theory_mode ? THEORY_MODE_LABELS[enrollment.theory_mode] ?? enrollment.theory_mode : '—'}</DetailRow>
             </>
           )}
           <div className="mt-3 flex flex-wrap gap-2">

@@ -27,7 +27,8 @@ import { useListInstructors, useUpdateInstructor } from '@/api/endpoints/instruc
 import type { CreateStudentRequest, Student } from '@/api/models';
 import { completeIntake } from '@/components/features/admin/student-intake';
 import { DOC_TYPES, type DocType } from '@/components/features/admin/enrollments/document-types';
-import { intakeSchema, type IntakeValues, INTAKE_RECEIVED_DOCS } from '@/components/features/admin/students/intake/intake.schema';
+import { intakeFullNameError, intakeSchema, type IntakeValues, INTAKE_RECEIVED_DOCS } from '@/components/features/admin/students/intake/intake.schema';
+import { GENDER_LABELS, ID_DOCUMENT_TYPE_LABELS, THEORY_MODE_LABELS } from '@/lib/student-profile-labels';
 
 export function IntakeDialog({ onClose, existing }: { onClose: () => void; existing?: Student }) {
   const [savedId, setSavedId] = useState<string | null>(existing?.id ?? null);
@@ -81,6 +82,12 @@ export function IntakeDialog({ onClose, existing }: { onClose: () => void; exist
       code: existing?.code ?? '',
       full_name: existing?.full_name ?? '',
       cccd_number: '',
+      gender: existing?.gender ?? '',
+      id_document_type: existing?.id_document_type === 'PASSPORT' ? 'PASSPORT' : 'CCCD',
+      cccd_issued_at: existing?.cccd_issued_at?.slice(0, 10) ?? '',
+      cccd_issued_place: existing?.cccd_issued_place ?? '',
+      email: existing?.email ?? '',
+      data_consent: !!existing?.data_consent_at,
       birth_year: existing?.birth_year ? String(existing.birth_year) : '',
       phone: existing?.phone ?? '',
       address: existing?.address ?? '',
@@ -93,9 +100,14 @@ export function IntakeDialog({ onClose, existing }: { onClose: () => void; exist
       existing_license_class: '',
       existing_license_issued_at: '',
       existing_license_expires_at: '',
+      existing_license_issued_place: '',
+      safe_driving_years: '',
+      license_revoked: '',
+      theory_mode: 'CENTER',
     },
   });
 
+  const idDocumentType = watch('id_document_type');
   const selectedCourse = (courses.data?.data ?? []).find((c) => c.id === watch('course_id'));
   const matchedTrainingClass = (trainingClasses.data?.data ?? []).find(
     (tc) =>
@@ -119,7 +131,9 @@ export function IntakeDialog({ onClose, existing }: { onClose: () => void; exist
   );
 
   const applyParsed = (d: NonNullable<Awaited<ReturnType<typeof parseQR.mutateAsync>>>) => {
+    setValue('id_document_type', 'CCCD');
     if (d.cccd_number) setValue('cccd_number', d.cccd_number);
+    if (d.gender) setValue('gender', d.gender);
     if (d.full_name) setValue('full_name', d.full_name);
     if (d.birth_year) setValue('birth_year', String(d.birth_year));
     if (d.address) setValue('address', d.address);
@@ -177,6 +191,7 @@ export function IntakeDialog({ onClose, existing }: { onClose: () => void; exist
         // Endpoint parse không dùng được → điền từ parse cục bộ
         // (mất phần kiểm tra hồ sơ tồn tại, vẫn còn guard CONFLICT khi lưu).
         const p = parseCccdQrPayload(raw)!;
+        setValue('id_document_type', 'CCCD');
         setValue('cccd_number', p.cccd);
         setValue('full_name', p.fullName);
         if (p.birthDate) setValue('birth_year', p.birthDate.slice(0, 4));
@@ -197,6 +212,11 @@ export function IntakeDialog({ onClose, existing }: { onClose: () => void; exist
       (!savedIdRef.current && !permissions.has('student:manage'))
     )
       return;
+    const fullNameError = intakeFullNameError(values.full_name, !!savedIdRef.current);
+    if (fullNameError) {
+      setError('full_name', { type: 'manual', message: fullNameError });
+      return;
+    }
     if (
       values.existing_license_issued_at &&
       values.existing_license_expires_at &&
@@ -238,6 +258,20 @@ export function IntakeDialog({ onClose, existing }: { onClose: () => void; exist
         });
         missingUpgradeInfo = true;
       }
+      if (!values.existing_license_issued_place.trim()) {
+        setError('existing_license_issued_place', {
+          type: 'manual',
+          message: 'Bắt buộc nhập nơi cấp GPLX đã có khi nâng hạng',
+        });
+        missingUpgradeInfo = true;
+      }
+      if (!values.safe_driving_years.trim()) {
+        setError('safe_driving_years', {
+          type: 'manual',
+          message: 'Bắt buộc nhập số năm lái xe an toàn khi nâng hạng',
+        });
+        missingUpgradeInfo = true;
+      }
       if (missingUpgradeInfo) return;
     }
     inFlight.current = true;
@@ -245,6 +279,12 @@ export function IntakeDialog({ onClose, existing }: { onClose: () => void; exist
       code: values.code.trim(),
       full_name: values.full_name.trim(),
       ...(values.cccd_number ? { cccd_number: values.cccd_number.trim() } : {}),
+      ...(values.gender ? { gender: values.gender } : {}),
+      id_document_type: values.id_document_type,
+      ...(values.cccd_issued_at ? { cccd_issued_at: values.cccd_issued_at } : {}),
+      ...(values.cccd_issued_place.trim() ? { cccd_issued_place: values.cccd_issued_place.trim() } : {}),
+      ...(values.email.trim() ? { email: values.email.trim() } : {}),
+      ...(values.data_consent ? { data_consent: true } : {}),
       ...(values.birth_year ? { birth_year: Number(values.birth_year) } : {}),
       ...(values.phone ? { phone: values.phone } : {}),
       ...(values.address ? { address: values.address } : {}),
@@ -271,6 +311,16 @@ export function IntakeDialog({ onClose, existing }: { onClose: () => void; exist
           ...(values.existing_license_expires_at
             ? { existing_license_expires_at: values.existing_license_expires_at }
             : {}),
+          ...(values.existing_license_issued_place.trim()
+            ? { existing_license_issued_place: values.existing_license_issued_place.trim() }
+            : {}),
+          ...(values.safe_driving_years.trim()
+            ? { safe_driving_years: Number(values.safe_driving_years) }
+            : {}),
+          ...(values.license_revoked !== ''
+            ? { license_revoked: values.license_revoked === 'true' }
+            : {}),
+          theory_mode: values.theory_mode,
         },
         {
           createStudent: async (data) => {
@@ -302,9 +352,12 @@ export function IntakeDialog({ onClose, existing }: { onClose: () => void; exist
       onClose();
     } catch (err) {
       if (savedIdRef.current) {
+        const mapped = applyServerValidation(err, setError);
         setError('root', {
           type: 'server',
-          message: `Hồ sơ đã được lưu. Có thể sửa thông tin ghi danh và thử lại: ${getErrorMessage(err)}`,
+          message: mapped
+            ? 'Hồ sơ đã được lưu. Sửa các ô báo lỗi ở phần ghi danh rồi thử lại.'
+            : `Hồ sơ đã được lưu. Có thể sửa thông tin ghi danh và thử lại: ${getErrorMessage(err)}`,
         });
       } else if (toApiError(err).code === 'CONFLICT') {
         setError('cccd_number', {
@@ -407,8 +460,32 @@ export function IntakeDialog({ onClose, existing }: { onClose: () => void; exist
           >
             <Input readOnly={!!savedId} {...register('full_name')} />
           </Field>
-          <Field label="Số CCCD" error={errors.cccd_number?.message}>
-            {savedId ? <span>{maskStudentIdentity(existing?.cccd_number ?? watch('cccd_number'))}</span> : <Input type="password" inputMode="numeric" autoComplete="off" {...register('cccd_number')} />}
+          <Field
+            label={idDocumentType === 'PASSPORT' ? 'Số hộ chiếu' : 'Số căn cước công dân'}
+            hint={idDocumentType === 'PASSPORT' ? 'Gồm 6–20 chữ hoặc số.' : 'Gồm đúng 12 chữ số.'}
+            error={errors.cccd_number?.message}
+          >
+            {savedId ? <span>{maskStudentIdentity(existing?.cccd_number ?? watch('cccd_number'))}</span> : <Input type="password" inputMode={idDocumentType === 'PASSPORT' ? 'text' : 'numeric'} autoComplete="off" {...register('cccd_number')} />}
+          </Field>
+          <Field label="Giới tính" error={errors.gender?.message}>
+            <Select disabled={!!savedId} {...register('gender')}>
+              <option value="">—</option>
+              {Object.entries(GENDER_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </Select>
+          </Field>
+          <Field label="Loại giấy tờ" error={errors.id_document_type?.message}>
+            <Select disabled={!!savedId} {...register('id_document_type')}>
+              {Object.entries(ID_DOCUMENT_TYPE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </Select>
+          </Field>
+          <Field label="Ngày cấp" error={errors.cccd_issued_at?.message}>
+            <Input type="date" readOnly={!!savedId} {...register('cccd_issued_at')} />
+          </Field>
+          <Field label="Nơi cấp" error={errors.cccd_issued_place?.message}>
+            <Input readOnly={!!savedId} {...register('cccd_issued_place')} />
+          </Field>
+          <Field label="Email" error={errors.email?.message}>
+            <Input type="email" readOnly={!!savedId} {...register('email')} />
           </Field>
           <Field label="Năm sinh" error={errors.birth_year?.message}>
             <Input type="number" min={1900} readOnly={!!savedId} {...register('birth_year')} />
@@ -419,6 +496,10 @@ export function IntakeDialog({ onClose, existing }: { onClose: () => void; exist
           <Field label="Địa chỉ" error={errors.address?.message} className="sm:col-span-3">
             <Input readOnly={!!savedId} {...register('address')} />
           </Field>
+          <label className="flex items-center gap-2 text-sm sm:col-span-3">
+            <input type="checkbox" disabled={!!savedId} {...register('data_consent')} />
+            Đồng ý xử lý dữ liệu cá nhân
+          </label>
         </fieldset>
 
         <fieldset disabled={pending} className="grid gap-4 sm:grid-cols-2">
@@ -560,6 +641,32 @@ export function IntakeDialog({ onClose, existing }: { onClose: () => void; exist
               error={errors.existing_license_expires_at?.message}
             >
               <Input type="date" {...register('existing_license_expires_at')} />
+            </Field>
+            <Field
+              label="Nơi cấp GPLX đã có"
+              required={isUpgradeCourse}
+              error={errors.existing_license_issued_place?.message}
+            >
+              <Input {...register('existing_license_issued_place')} />
+            </Field>
+            <Field
+              label="Số năm lái xe an toàn"
+              required={isUpgradeCourse}
+              error={errors.safe_driving_years?.message}
+            >
+              <Input type="number" min={0} max={60} step={1} {...register('safe_driving_years')} />
+            </Field>
+            <Field label="Đã bị tước giấy phép" error={errors.license_revoked?.message}>
+              <Select {...register('license_revoked')}>
+                <option value="">Chưa khai</option>
+                <option value="false">Không</option>
+                <option value="true">Có</option>
+              </Select>
+            </Field>
+            <Field label="Hình thức học lý thuyết" error={errors.theory_mode?.message}>
+              <Select {...register('theory_mode')}>
+                {Object.entries(THEORY_MODE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </Select>
             </Field>
           </div>
         </fieldset>
