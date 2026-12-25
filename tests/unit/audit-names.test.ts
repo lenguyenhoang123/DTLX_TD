@@ -18,7 +18,7 @@ const ACTIONS = `
   DOSSIER_DOWNLOAD ENROLLMENT_CREATE ENROLLMENT_DELETE ENROLLMENT_DOCUMENT_DELETE
   ENROLLMENT_DOCUMENT_MARK ENROLLMENT_DOCUMENT_UPLOAD ENROLLMENT_GPLX_UPDATE
   ENROLLMENT_PROGRESS_MANUAL ENROLLMENT_RESTORE ENROLLMENT_TRANSITION ENROLLMENT_UPDATE
-  EXAM_CANDIDATE_ADD EXAM_CANDIDATE_REMOVE EXAM_CANDIDATE_UPDATE EXAM_FEE_PAYMENT
+   EXAM_CANDIDATE_ADD EXAM_CANDIDATE_IDENTITY EXAM_CANDIDATE_REMOVE EXAM_CANDIDATE_UPDATE EXAM_FEE_PAYMENT
   EXAM_FEE_REMIT EXAM_FILING_EXPORT EXAM_RESULT_SET EXAM_SESSION_CONFIRM EXAM_SESSION_CREATE
   EXAM_SESSION_DELETE EXAM_SESSION_RESTORE EXAM_SESSION_UPDATE GOV_MEMBER_ADD
   GOV_MEMBER_REMOVE GOV_MEMBER_UPDATE GOV_ORG_CREATE GOV_ORG_DELETE GOV_ORG_UPDATE
@@ -67,7 +67,8 @@ const COLUMNS = `
   documents progress cert_no report2_sent satisfaction_score existing_license_class
   existing_license_no existing_license_issued_at existing_license_expires_at session_id
   enrollment_id sbd exam_parts scores retained_results fee_amount fee_paid result_status
-  rule_snapshot session_type exam_date reg_date location tx_type direction amount payment_method
+   rule_snapshot identity_status identity_reason identity_checked_by identity_checked_at digital suggested_cert_no
+   session_type exam_date reg_date location tx_type direction amount payment_method
   paid_by ref_type ref_id approval_status details content assigner_user_id assignee_user_id
   org_unit_id resolution_id assigned_date due_date progress_note result completed_at full_name
   instructor_type vehicle_id cert_expires_at has_zalo employment_type hired_at history compliance
