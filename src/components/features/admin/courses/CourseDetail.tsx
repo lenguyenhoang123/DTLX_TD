@@ -1,10 +1,20 @@
 import { useState } from 'react';
+import { toast } from 'sonner';
 import { Loading } from '@/components/shared/Feedback';
 import { StudentExportMenu } from '@/components/shared/StudentExportMenu';
 import { hasPermission } from '@/auth/permissions';
 import { getErrorMessage } from '@/utils/error';
 import { useAuthStore } from '@/stores/auth';
-import { useGetCourse } from '@/api/endpoints/courses/courses';
+import {
+  getGetCourseQueryKey,
+  getListCoursesQueryKey,
+  useAssignCourseOfficialCodes,
+  useGetCourse,
+} from '@/api/endpoints/courses/courses';
+import { getListEnrollmentsQueryKey } from '@/api/endpoints/enrollments/enrollments';
+import { getListStudentsQueryKey } from '@/api/endpoints/students/students';
+import { queryClient } from '@/lib/query-client';
+import { toApiError } from '@/lib/api-error';
 import { downloadEnrollmentsExcel } from '@/api/student-exports';
 import { cn } from '@/lib/utils';
 import { DetailRow, StatusBadge } from '@/components/features/admin/common';
@@ -26,23 +36,50 @@ export type CourseTab = 'info' | 'plan' | 'quota' | 'report1' | 'progress' | 'im
 
 export function CourseDetail({ courseId, initialTab = 'info' }: { courseId: string; initialTab?: CourseTab }) {
   const q = useGetCourse(courseId);
+  const c = q.data?.data;
   const [tab, setTab] = useState<CourseTab>(initialTab);
   const [ruleOpen, setRuleOpen] = useState(false);
   const permissions = useAuthStore((s) => s.permissions);
-  const canExportCourseStudents = hasPermission(permissions, 'student:read');
+  const canReadStudents = hasPermission(permissions, 'student:read');
+  const canAssignOfficialCodes = hasPermission(permissions, 'course:manage');
+  const assignOfficialCodes = useAssignCourseOfficialCodes({
+    mutation: {
+      onSuccess: async ({ data }, { id }) => {
+        toast.success(
+          data
+            ? `Đã cấp mã khóa ${data.official_code} và mã cho ${data.students_assigned}/${data.students_total} học viên`
+            : 'Đã cấp mã chính thức',
+        );
+        const relatedResources = [getListStudentsQueryKey()[0], getListEnrollmentsQueryKey()[0]];
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: getGetCourseQueryKey(id) }),
+          queryClient.invalidateQueries({ queryKey: getListCoursesQueryKey() }),
+          queryClient.invalidateQueries({
+            predicate: ({ queryKey: [path] }) =>
+              typeof path === 'string' && relatedResources.some(
+                (resource) => path === resource || path.startsWith(`${resource}/`),
+              ),
+          }),
+        ]);
+      },
+      onError: (error) => {
+        const apiError = toApiError(error);
+        toast.error(apiError.status === 409 ? apiError.message : getErrorMessage(error));
+      },
+    },
+  });
   // Quy tắc nghiệp vụ đã pin lúc tạo khoá (V5.2/V5.3) — hook phải
   // gọi trước mọi early-return.
   const ruleId = q.data?.data?.rule_version_id ?? '';
   const ruleQ = useGetRuleVersion(ruleId, { query: { enabled: !!ruleId } });
   const ruleVersion = ruleQ.data?.data ?? null;
   if (q.isPending) return <Loading label="Đang tải khoá học..." />;
-  if (q.isError || !q.data?.data)
+  if (q.isError || !c)
     return (
       <p role="alert" className="p-3 text-sm text-destructive">
         {getErrorMessage(q.error)}
       </p>
     );
-  const c = q.data.data;
   const snapshot = (c.program_snapshot ?? {}) as Record<string, unknown>;
   const tabs: Array<[typeof tab, string, boolean]> = [
     ['info', 'Thông tin & định mức', true],
@@ -75,21 +112,35 @@ export function CourseDetail({ courseId, initialTab = 'info' }: { courseId: stri
               </button>
             ))}
         </div>
-        {canExportCourseStudents && c.id && (
-          <div className="mb-1">
-            <StudentExportMenu
-              label="Xuất Excel học viên"
-              onExport={async (bundle) => {
-                if (!c.id) return;
-                await downloadEnrollmentsExcel({ course_id: c.id }, c.code, bundle);
-              }}
-            />
+        {(canAssignOfficialCodes || (canReadStudents && c.id)) && (
+          <div className="mb-1 flex flex-wrap items-center gap-2">
+            {canAssignOfficialCodes && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={assignOfficialCodes.isPending}
+                onClick={() => assignOfficialCodes.mutate({ id: courseId })}
+              >
+                {assignOfficialCodes.isPending ? 'Đang cấp mã...' : c.official_code ? 'Cấp mã cho học viên còn thiếu' : 'Cấp mã chính thức'}
+              </Button>
+            )}
+            {canReadStudents && c.id && (
+              <StudentExportMenu
+                label="Xuất Excel học viên"
+                onExport={async (bundle) => {
+                  if (!c.id) return;
+                  await downloadEnrollmentsExcel({ course_id: c.id }, c.code, bundle);
+                }}
+              />
+            )}
           </div>
         )}
       </div>
       {tab === 'info' && (
         <div>
           <DetailRow label="Mã khoá">{c.code}</DetailRow>
+          <DetailRow label="Mã chính thức">{c.official_code || '—'}</DetailRow>
           <DetailRow label="Tên khoá">{c.name}</DetailRow>
           <DetailRow label="Nơi ghi danh / Cơ sở">{c.campus_code || 'Tất cả cơ sở'}</DetailRow>
           <DetailRow label="Hạng đào tạo">

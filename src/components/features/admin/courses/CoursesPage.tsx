@@ -73,6 +73,9 @@ export default function CoursesPage({ mode = 'courses' }: { mode?: 'courses' | '
           <div>
             <b>{c.name || c.code}</b>
             {c.name && c.name !== c.code && <div className="text-xs text-muted-foreground">{c.code}</div>}
+            {c.official_code && (
+              <div className="text-xs text-muted-foreground">{c.official_code}</div>
+            )}
           </div>
         ),
       },
@@ -240,7 +243,7 @@ export default function CoursesPage({ mode = 'courses' }: { mode?: 'courses' | '
         onRetry={() => query.refetch()}
         searchInput={list.searchInput}
         onSearchInput={list.setSearchInput}
-        searchPlaceholder="Tìm theo mã, tên khoá..."
+        searchPlaceholder="Tìm theo mã, mã chính thức, tên khoá..."
         sort={list.sort}
         order={list.order}
         onToggleSort={list.toggleSort}

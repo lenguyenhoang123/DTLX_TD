@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/shared/Field';
@@ -47,6 +47,7 @@ export function CourseFormDialog({
 }) {
   const isNew = course === 'new';
   const editing = isNew ? null : course;
+  const lockedOfficialCode = editing?.report1_submitted_at ? editing.official_code : undefined;
   const create = useCreateCourse();
   const ifMatch = useIfMatchHeader('courses', editing?.id, editing?.version, onClose);
   const update = useUpdateCourse({ request: { headers: ifMatch.header } });
@@ -59,6 +60,7 @@ export function CourseFormDialog({
     editing && typeof editing.campus_code === 'string' ? editing.campus_code : '';
 
   const {
+    control,
     register,
     handleSubmit,
     watch,
@@ -71,6 +73,7 @@ export function CourseFormDialog({
       name: editing?.name ?? '',
       license_class: editing?.license_class ?? '',
       campus_code: editingCampusCode,
+      official_code: lockedOfficialCode ? '' : editing?.official_code ?? '',
       start_date: editing?.start_date?.slice(0, 10) ?? '',
       end_date: editing?.end_date?.slice(0, 10) ?? '',
       target_students: editing?.target_students ? String(editing.target_students) : '',
@@ -169,6 +172,7 @@ export function CourseFormDialog({
       const data: CreateCourseRequest = {
         name: values.name.trim(),
         license_class: values.license_class.trim(),
+        official_code: values.official_code ?? '',
         ...(values.campus_code?.trim() ? { campus_code: values.campus_code.trim() } : {}),
         ...(values.start_date ? { start_date: values.start_date } : {}),
         ...(values.end_date ? { end_date: values.end_date } : {}),
@@ -189,6 +193,7 @@ export function CourseFormDialog({
       );
     } else if (editing?.id) {
       const data: UpdateCourseRequest = {
+        ...(!lockedOfficialCode ? { official_code: values.official_code ?? '' } : {}),
         name: values.name.trim(),
         license_class: values.license_class.trim(),
         campus_code: values.campus_code?.trim() ?? '',
@@ -266,6 +271,7 @@ export function CourseFormDialog({
           </Field>
           <Field
             label="Nơi ghi danh / Cơ sở đào tạo"
+            error={errors.campus_code?.message}
             hint="Chọn cơ sở để lọc đúng các hạng xe mở tại cơ sở đó (để trống nếu mở chung toàn trường)"
           >
             <Select {...register('campus_code')}>
@@ -323,6 +329,29 @@ export function CourseFormDialog({
               />
             )}
           </Field>
+          <Controller
+            name="official_code"
+            control={control}
+            render={({ field }) => (
+              <Field
+                label="Mã chính thức"
+                error={errors.official_code?.message}
+                hint={
+                  lockedOfficialCode
+                    ? 'Khóa đã nộp Báo cáo 1 nên mã chính thức không thể thay đổi.'
+                    : 'Để trống, tự cấp khi cơ sở đã có mã'
+                }
+              >
+                <Input
+                  {...field}
+                  disabled={!!lockedOfficialCode}
+                  placeholder="12345K000001"
+                  value={lockedOfficialCode || field.value || ''}
+                  onChange={(event) => field.onChange(event.target.value.toUpperCase())}
+                />
+              </Field>
+            )}
+          />
           <Field label="Chỉ tiêu học viên" error={errors.target_students?.message}>
             <Input
               type="number"
