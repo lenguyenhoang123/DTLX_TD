@@ -1,4 +1,5 @@
 import { Expiry } from './Expiry';
+import { formatPlate } from '../format';
 import { useMemo, useState } from 'react';
 import { Download, Eye, Pencil, Plus, Printer, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -187,7 +188,7 @@ export default function VehiclesPage() {
         sortKey: 'plate_number',
         cell: (v) => (
           <div>
-            <div className="whitespace-nowrap font-semibold text-slate-800">{v.plate_number}</div>
+            <div className="whitespace-nowrap font-semibold text-slate-800">{formatPlate(v.plate_number)}</div>
             <div className="text-xs text-muted-foreground">{[v.license_class, v.compliance?.brand].filter(Boolean).join(' · ')}</div>
           </div>
         ),

@@ -13,7 +13,7 @@ import { useListMaintenance } from '@/api/endpoints/vehicles/vehicles';
 import { useListInvestors } from '@/api/endpoints/investors/investors';
 import type { ListMaintenance200DataItemsItem } from '@/api/models';
 import { MetricCard } from '@/components/features/admin/MetricCard';
-import { fmtDate } from '@/components/features/admin/format';
+import { fmtDate, formatPlate } from '@/components/features/admin/format';
 
 import { LICENSE_CLASSES, OWNERSHIP_LABELS } from './vehicle-meta';
 import { fmtKm, MAINT_STATE_LABELS, maintStateBadge } from './maintenance-meta';
@@ -63,7 +63,7 @@ export default function MaintenancePage() {
         sortKey: 'plate_number',
         cell: (v) => (
           <span className="font-semibold text-slate-800">
-            <span className="whitespace-nowrap">{v.plate_number}</span>
+            <span className="whitespace-nowrap">{formatPlate(v.plate_number)}</span>
             <span className="block text-xs font-normal text-muted-foreground">{[v.license_class, v.brand].filter(Boolean).join(' · ')}</span>
           </span>
         ),

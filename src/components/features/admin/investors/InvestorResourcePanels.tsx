@@ -2,7 +2,7 @@ import { EmptyState, Loading } from '@/components/shared/Feedback';
 import { getErrorMessage } from '@/utils/error';
 import { useGetInvestorOverview, useListInvestorInstructors, useListInvestorVehicles } from '@/api/endpoints/investors/investors';
 import { StatusBadge } from '@/components/features/admin/common';
-import { fmtDate } from '@/components/features/admin/format';
+import { fmtDate, formatPlate } from '@/components/features/admin/format';
 import { VEHICLE_STATUS_LABELS } from '@/components/features/admin/vehicles/vehicle-meta';
 import { INSTRUCTOR_STATUS_LABELS, INSTRUCTOR_TYPE_LABELS } from '@/components/features/admin/instructors/instructor-meta';
 
@@ -45,7 +45,7 @@ export function NestedVehicles({ investorId }: { investorId: string }) {
           const expired = exp ? exp < today : null;
           return (
             <tr key={v.id}>
-              <td className="font-semibold">{v.plate_number}</td>
+              <td className="font-semibold">{formatPlate(v.plate_number)}</td>
               <td>{v.license_class || '—'}</td>
               <td>
                 {exp ? (

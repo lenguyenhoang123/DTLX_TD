@@ -5,7 +5,7 @@ import { getErrorMessage } from '@/utils/error';
 import { useGetVehicle } from '@/api/endpoints/vehicles/vehicles';
 import { cn } from '@/lib/utils';
 import { DetailRow } from '@/components/features/admin/common';
-import { fmtDate } from '@/components/features/admin/format';
+import { fmtDate, formatPlate } from '@/components/features/admin/format';
 
 import { OWNERSHIP_LABELS, datStatusLabel, inspectionStepLabel } from './vehicle-meta';
 
@@ -63,7 +63,7 @@ export function VehicleDetailDialog({ vehicleId, onClose }: { vehicleId: string;
         <div className="space-y-4">
           {v.id && <VehiclePhoto vehicleId={v.id} photo={v.documents?.photo} />}
           <div>
-            <DetailRow label="Biển số">{v.plate_number}</DetailRow>
+            <DetailRow label="Biển số">{formatPlate(v.plate_number)}</DetailRow>
             <DetailRow label="Hiệu xe">
               {typeof v.compliance?.brand === 'string' && v.compliance.brand
                 ? v.compliance.brand

@@ -9,6 +9,7 @@ import { useAuthStore } from '@/stores/auth';
 import { useServerList } from '@/hooks/use-server-list';
 import { useVehicleExpiryWarnDays } from '@/hooks/use-vehicle-expiry-warn-days';
 import { fetchAllFiltered } from '@/lib/fetch-all';
+import { formatPlate } from '@/components/features/admin/format';
 import { queryClient } from '@/lib/query-client';
 import { ifMatchHeader } from '@/lib/if-match';
 import {
@@ -101,7 +102,7 @@ function InspectionsList({ warnDays }: { warnDays: number }) {
         sortKey: 'plate_number',
         cell: (v) => (
           <div>
-            <p className="whitespace-nowrap font-medium">{v.plate_number}</p>
+            <p className="whitespace-nowrap font-medium">{formatPlate(v.plate_number)}</p>
             <p className="text-xs text-muted-foreground">
               {[brandOf(v), v.license_class].filter(Boolean).join(' · ') || '—'}
             </p>
