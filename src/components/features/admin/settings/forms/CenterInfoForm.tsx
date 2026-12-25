@@ -3,6 +3,8 @@ import { Field, Input } from '@/components/shared/Field';
 import { type JsonMap, type FormProps, stripEmpty } from '@/components/features/admin/settings/settings-meta';
 import { FormFooter } from '@/components/features/admin/settings/forms/FormFooter';
 import { useUploadCenterLogo } from '@/api/endpoints/settings/settings';
+import { PUBLIC_ADMISSION_CATALOG_KEY } from '@/api/admissions';
+import { queryClient } from '@/lib/query-client';
 import { appConfig } from '@/configs/base';
 
 const textareaCls =
@@ -30,6 +32,8 @@ export function CenterInfoForm({ initial, onSave, pending, canManage }: FormProp
             setV((o) => ({ ...o, logo_file_key: key }));
           setLogoVer((n) => n + 1);
           setLogoMsg('Đã lưu logo.');
+          void queryClient.invalidateQueries({ queryKey: ['/api/v1/settings'] });
+          void queryClient.invalidateQueries({ queryKey: PUBLIC_ADMISSION_CATALOG_KEY });
         },
         onError: () => setLogoMsg('Upload thất bại — kiểm tra định dạng/dung lượng.'),
       },

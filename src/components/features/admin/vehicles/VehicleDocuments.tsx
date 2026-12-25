@@ -4,7 +4,7 @@ import { hasPermission } from '@/auth/permissions';
 import { getErrorMessage } from '@/utils/error';
 import { queryClient } from '@/lib/query-client';
 import { useAuthStore } from '@/stores/auth';
-import { downloadVehicleDocument, getGetVehicleQueryKey, useUploadVehicleDocument } from '@/api/endpoints/vehicles/vehicles';
+import { downloadVehicleDocument, getGetVehicleQueryKey, getListVehiclesQueryKey, useUploadVehicleDocument } from '@/api/endpoints/vehicles/vehicles';
 import type { DocEntry, Vehicle } from '@/api/models';
 import { DocumentsPanel, VEHICLE_DOC_SLOTS } from '@/components/features/admin/DocumentsPanel';
 import { EntityPhoto } from '@/components/features/admin/EntityPhoto';
@@ -40,6 +40,7 @@ export function VehiclePhoto({
           {
             onSuccess: () => {
               void queryClient.invalidateQueries({ queryKey: getGetVehicleQueryKey(vehicleId) });
+              void queryClient.invalidateQueries({ queryKey: getListVehiclesQueryKey() });
               toast.success('Đã cập nhật ảnh xe');
             },
             onError: (err) => toast.error(getErrorMessage(err)),
