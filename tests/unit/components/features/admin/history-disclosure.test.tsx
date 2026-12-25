@@ -276,6 +276,12 @@ describe('SettingCard', () => {
     let card = renderWithHooks(cardHarness, () =>
       SettingCard({ settingKey: 'legal.faq', configured: true }),
     );
+    // Thẻ cấu hình thu gọn sẵn, bấm tiêu đề để mở.
+    const header = findElement(card, (child) => child.type === 'button');
+    (header!.props as { onClick: () => void }).onClick();
+    card = renderWithHooks(cardHarness, () =>
+      SettingCard({ settingKey: 'legal.faq', configured: true }),
+    );
     let disclosureElement = settingHistory(card);
     let disclosure = renderDisclosure(disclosureElement, disclosureHarness);
     toggleDisclosure(disclosure);

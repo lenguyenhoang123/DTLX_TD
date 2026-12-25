@@ -20,7 +20,8 @@ describe('center specific literals', () => {
     const matches = files.flatMap((file) => {
       const content = readFileSync(file, 'utf8');
       const centerLiterals = forbidden.filter((value) => content.includes(value)).map((value) => `${relative(root, file)}: ${value}`);
-      const landingPath = relative(root, file) !== join('src', 'configs', 'base.ts') && content.includes('landing/')
+      // base.ts và icon trong index.html được trỏ thẳng tới thư mục ảnh của trung tâm.
+      const landingPath = ![join('src', 'configs', 'base.ts'), 'index.html'].includes(relative(root, file)) && content.includes('landing/')
         ? [`${relative(root, file)}: landing/`]
         : [];
       return [...centerLiterals, ...landingPath];
