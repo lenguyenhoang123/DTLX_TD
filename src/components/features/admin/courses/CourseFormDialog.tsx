@@ -17,6 +17,7 @@ import {
 import { PUBLIC_ADMISSION_CATALOG_KEY } from '@/api/admissions';
 import type { Course, CreateCourseRequest, UpdateCourseRequest } from '@/api/models';
 import { fmtDate } from '@/components/features/admin/format';
+import { courseDurationLimit } from '@/configs/legal-limits';
 import { formSchema, type FormValues } from '@/components/features/admin/courses/course.schema';
 import {
   addDaysToIsoDate,
@@ -142,7 +143,10 @@ export function CourseFormDialog({
 
   const suggestedEndDate = useMemo(() => {
     if (!watchedStartDate || !selectedOption || selectedOption.trainingDays <= 0) return '';
-    return addDaysToIsoDate(watchedStartDate, selectedOption.trainingDays);
+    // Số ngày tối đa theo luật tính cả ngày khai giảng.
+    const limit = courseDurationLimit(selectedOption.code);
+    const days = Math.min(selectedOption.trainingDays, limit ? limit - 1 : Infinity);
+    return addDaysToIsoDate(watchedStartDate, days);
   }, [watchedStartDate, selectedOption]);
 
   const groupedOptions = useMemo(() => {
@@ -258,7 +262,7 @@ export function CourseFormDialog({
             </div>
           </Field>
           <Field label="Tên khoá" required error={errors.name?.message}>
-            <Input placeholder="Khoá B số sàn đợt 1 — Phường Long An" {...register('name')} />
+            <Input placeholder="Khoá B số sàn đợt 1 — Cơ sở 1" {...register('name')} />
           </Field>
           <Field
             label="Nơi ghi danh / Cơ sở đào tạo"
@@ -336,7 +340,7 @@ export function CourseFormDialog({
             error={errors.end_date?.message}
             hint={
               suggestedEndDate && !watchedEndDate
-                ? `Để trống hệ thống sẽ tự tính ${fmtDate(suggestedEndDate)} (+${selectedOption?.trainingDays} ngày theo hạng ${selectedOption?.code}).`
+                ? 'Để trống thì hệ thống tự tính theo chương trình trong Cài đặt.'
                 : undefined
             }
           >
@@ -353,7 +357,7 @@ export function CourseFormDialog({
                   }
                   className="text-xs font-medium text-primary hover:text-primary/80 hover:underline"
                 >
-                  Điền nhanh theo chuẩn hạng ({fmtDate(suggestedEndDate)} · +{selectedOption?.trainingDays} ngày)
+                  Điền nhanh theo chuẩn hạng ({fmtDate(suggestedEndDate)})
                 </button>
               )}
             </div>

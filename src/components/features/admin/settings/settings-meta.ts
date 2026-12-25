@@ -18,7 +18,7 @@ export const KEY_META: Partial<Record<SettingKey, { title: string; description: 
   'training.programs': {
     title: 'Định mức chương trình đào tạo',
     description:
-      'Giờ lý thuyết, giờ cabin, km DAT và điều kiện đạt theo từng hạng — tự động áp dụng cố định vào khóa học tại thời điểm mở khóa.',
+      'Giờ học, quãng đường, thời lượng và điều kiện đạt theo từng hạng — tự động áp dụng cố định vào khóa học tại thời điểm mở khóa.',
   },
   'fees.schedule': {
     title: 'Biểu phí',
@@ -27,6 +27,10 @@ export const KEY_META: Partial<Record<SettingKey, { title: string; description: 
   'spending.limits': {
     title: 'Hạn mức duyệt chi',
     description: 'Khoản chi từ mức nào thì phải trình cấp nào duyệt.',
+  },
+  'calendar.holidays': {
+    title: 'Ngày nghỉ lễ',
+    description: 'Dùng để tính hạn theo ngày làm việc, ví dụ hạn gửi Báo cáo 1.',
   },
   'alerts.config': {
     title: 'Ngưỡng cảnh báo',
@@ -137,6 +141,7 @@ export const SETTING_TAB_BY_KEY: Partial<Record<SettingKey, 'center' | 'training
   'exam.config': 'exam',
   'quality.targets': 'exam',
   'alerts.config': 'exam',
+  'calendar.holidays': 'exam',
   'fees.schedule': 'finance',
   'spending.limits': 'finance',
   'legal.faq': 'center',

@@ -28,6 +28,7 @@ import { DocumentsRulesForm } from '@/components/features/admin/settings/forms/D
 import { QualityTargetsForm } from '@/components/features/admin/settings/forms/QualityTargetsForm';
 import { EkycRoadmapForm } from '@/components/features/admin/settings/forms/EkycRoadmapForm';
 import { OrgModelForm } from '@/components/features/admin/settings/forms/OrgModelForm';
+import { HolidaysForm } from '@/components/features/admin/settings/forms/HolidaysForm';
 import { LegalFaqForm } from '@/components/features/admin/settings/forms/LegalFaqForm';
 
 // Partial: key không có form = key ẩn khỏi UI (xem KEY_META).
@@ -37,6 +38,7 @@ const FORM_BY_KEY: Partial<Record<SettingKey, (p: FormProps) => React.ReactNode>
   'fees.schedule': (p) => <FeeScheduleForm {...p} />,
   'spending.limits': (p) => <SpendingLimitsForm {...p} />,
   'alerts.config': (p) => <AlertsConfigForm {...p} />,
+  'calendar.holidays': (p) => <HolidaysForm {...p} />,
   'quota.config': (p) => <QuotaConfigForm {...p} />,
   'exam.config': (p) => <ExamConfigForm {...p} />,
   'documents.rules': (p) => <DocumentsRulesForm {...p} />,
