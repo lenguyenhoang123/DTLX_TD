@@ -1,13 +1,18 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useDashboardOverview, useDashboardExam } from '@/api/endpoints/dashboard/dashboard';
 import { useAlerts, useListOrgUnits, useWorkSummary } from '@/api/endpoints/governance/governance';
-import { useListOnlineAdmissions } from '@/api/admissions';
+import { useListOnlineAdmissions, usePublicAdmissionCatalog } from '@/api/admissions';
 import { useAuthStore } from '@/stores/auth';
 import { canAccessUserPage } from '@/auth/permissions';
-import { StatusBadge } from '@/components/features/admin/common';
+import { DetailRow, StatusBadge } from '@/components/features/admin/common';
+import { Button } from '@/components/ui/button';
+import { FormDialog } from '@/components/shared/FormDialog';
 import { SchoolMembers } from './SchoolCouncilSummary';
 import { ImportantChangesCard } from '@/components/features/admin/operations/audit/ImportantChangesCard';
 import { fmtDate, fmtMoney } from '../format';
+import { centerAreas } from './school-org-reference';
+import { waitItems, type WaitItem } from './wait-items';
 import { readSchoolSupervision, latestResultSession } from '@/lib/school-supervision';
 import './school-governance.css';
 
@@ -38,61 +43,66 @@ function useSchoolManagementFacts() {
     workLoading:canWorkSummary&&work.isLoading, workError:canWorkSummary&&work.isError};
 }
 
-function Kpis({items}:{items:ReadonlyArray<readonly [string,number|string|undefined|null,string?]>}) {
-  return <div className="school-fidelity-kpis">{items.map(([label,value,hint])=><div key={label} className="school-fidelity-card school-fidelity-kpi"><span>{label}</span><strong>{display(value)}</strong>{hint&&<small>{hint}</small>}</div>)}</div>;
+type KpiItem=readonly [string,number|string|undefined|null,string?,('bad'|'warn')?];
+function Kpis({items}:{items:readonly KpiItem[]}) {
+  return <div className="school-fidelity-kpis">{items.map(([label,value,hint,tone])=><div key={label} className="school-fidelity-card school-fidelity-kpi"><span>{label}</span><strong style={tone&&{color:`var(--${tone})`}}>{display(value)}</strong>{hint&&<small>{hint}</small>}</div>)}</div>;
 }
 
-type WaitLevel='bad'|'warn';
-type WaitItem={level:WaitLevel;text:string;route?:string;query?:string};
-
-function WaitRow({item,path,can}:{item:WaitItem;path:(page:string)=>string;can:(route:string)=>boolean}) {
+function WaitRow({item,path,can,onOpen}:{item:WaitItem;path:(page:string)=>string;can:(route:string)=>boolean;onOpen:()=>void}) {
+  const route=item.routes?.find(can);
   return <div className="school-fidelity-member">
     <span style={{display:'flex',gap:8,alignItems:'flex-start'}}>
       <StatusBadge label={item.level==='bad'?'Gấp':'Chú ý'} tone={item.level}/>
       <span>{item.text}</span>
     </span>
-    {item.route&&can(item.route)&&<Link to={path(item.route)+(item.query??'')}>Xem</Link>}
+    {route?<Link className="shrink-0 rounded-md border px-3 py-1 text-xs hover:bg-muted" to={path(route)+(item.query??'')}>Xem</Link>
+      :<Button variant="outline" size="sm" onClick={onOpen}>Xem</Button>}
   </div>;
 }
 
-export function SchoolManagementSummary({path}:{path:(page:string)=>string}) {
+const BGH_NOTE='Hiệu trưởng: đại diện pháp luật, chủ tài khoản; ký báo cáo 1, hợp đồng thuê xe, đề nghị sát hạch. Phó Hiệu trưởng được phân công chỉ đạo trực tiếp Trung tâm ĐTLX.';
+
+export function SchoolManagementSummary({path,onOpenTask}:{path:(page:string)=>string;onOpenTask?:(id:string)=>void}) {
   const f=useSchoolManagementFacts();
   const perms=useAuthStore(s=>s.permissions);
   const user=useAuthStore(s=>s.user);
   const org=useListOrgUnits({members:'true'},{query:{enabled:perms.has('org:read')}});
+  const catalog=usePublicAdmissionCatalog();
+  const [opened,setOpened]=useState<WaitItem|null>(null);
   const can=(route:string)=>canAccessUserPage(user,route,perms,'SCHOOL_ATTACHED');
-  const firstAllowed=(...routes:string[])=>routes.find(r=>can(r));
   const ws=f.work;
-  const wait:WaitItem[]=[];
-  (f.alerts?.resolutions??[]).filter(r=>r.overdue).forEach(r=>wait.push({level:'bad',text:`Nghị quyết quá hạn: ${r.title} · ${fmtDate(r.due_date)}`,route:'school-council'}));
-  (f.alerts?.tasks??[]).forEach(t=>wait.push({level:t.overdue?'bad':'warn',text:`${t.title} · ${fmtDate(t.due_date)}${t.overdue?' (quá hạn)':' (sắp hạn)'}`,route:'tasks'}));
-  if(f.waiting!=null&&f.waiting>0)wait.push({level:'warn',text:`${f.waiting} hồ sơ online chờ xử lý`,route:'online-admissions'});
-  if(f.overdue!=null&&f.overdue>0)wait.push({level:'warn',text:`${f.overdue} hồ sơ online tồn quá 3 ngày`,route:'online-admissions',query:'?overdue=1'});
-  if(ws?.report1_to_sign)wait.push({level:'bad',text:`${ws.report1_to_sign} Báo cáo 1 chờ ký duyệt`,route:'courses'});
-  if(ws?.spending_pending?.count)wait.push({level:'warn',text:`${ws.spending_pending.count} khoản chi chờ duyệt · ${fmtMoney(ws.spending_pending.amount)}`,route:firstAllowed('vouchers','expenses')});
-  if(ws?.vehicles_permit_expired)wait.push({level:'warn',text:`${ws.vehicles_permit_expired} xe đã hết hạn giấy phép tập lái`,route:'inspections'});
-  if(ws?.upcoming_exam_unpaid)wait.push({level:'warn',text:`${ws.upcoming_exam_unpaid} thí sinh chưa nộp đủ lệ phí${ws.upcoming_exam?` kỳ ${ws.upcoming_exam.code}`:''}`,route:'exams'});
-  if(ws?.upcoming_exam)wait.push({level:'warn',text:`Kỳ sát hạch ${ws.upcoming_exam.code} ngày ${fmtDate(ws.upcoming_exam.date)}: ${ws.upcoming_exam.candidates} thí sinh`,route:'exams'});
+  const spending=ws?.spending_pending;
+  const wait=waitItems({work:ws,resolutions:f.alerts?.resolutions,tasks:f.alerts?.tasks,waiting:f.waiting,overdue:f.overdue,authorities:catalog.data?.data?.center?.authorities});
   return <div className="school-fidelity">
     <Kpis items={[
       [f.supervision?'Học viên đang đào tạo':'Lượt ghi danh đang đào tạo',f.active,'Từ tiếp nhận đến xét tốt nghiệp'],
       ['Tỷ lệ đạt kỳ gần nhất',f.latest?.pass_rate==null?undefined:Math.round(f.latest.pass_rate)+'%',f.supervision?'Kỳ đã chốt':'Kỳ đã có kết quả'],
-      ['Chi chờ duyệt',ws?.spending_pending?.count,ws?.spending_pending?fmtMoney(ws.spending_pending.amount):undefined],
-      ['Cảnh báo gấp',ws?.urgent_alerts],
+      ['Chi chờ duyệt',spending?.count,spending?.needs_principal?`${spending.needs_principal} khoản cần Hiệu trưởng`:spending?fmtMoney(spending.amount):undefined,spending?.count?'warn':undefined],
+      ['Cảnh báo gấp',ws?.urgent_alerts,undefined,ws?.urgent_alerts?'bad':undefined],
     ]}/>
     <ImportantChangesCard path={path} />
     <div className="school-fidelity-pair">
       <section className="school-fidelity-card"><h2>Việc chờ Ban Giám hiệu</h2>
         {f.alertsError?<p className="school-fidelity-muted">Chưa tải được cảnh báo quản trị.</p>:null}
         {f.workError?<p className="school-fidelity-muted">Chưa tải được số liệu việc chờ.</p>:null}
-        {wait.map((item,i)=><WaitRow key={`${item.text}-${i}`} item={item} path={path} can={can}/>)}
+        {wait.map((item)=><WaitRow key={item.key} item={item} path={path} can={can}
+          onOpen={()=>item.taskId&&onOpenTask?onOpenTask(item.taskId):setOpened(item)}/>)}
         {wait.length===0&&!f.alertsError&&!f.workLoading&&!f.workError&&<p className="school-fidelity-muted">Không có việc chờ xử lý.</p>}
       </section>
-      <SchoolMembers title="Thành viên và phân công" units={perms.has('org:read')&&org.isSuccess?org.data?.data:undefined} kind="EXECUTIVE" unavailable={!perms.has('org:read')||!org.isSuccess}/>
+      <SchoolMembers title="Thành viên và phân công" units={perms.has('org:read')&&org.isSuccess?org.data?.data:undefined} kind="EXECUTIVE" unavailable={!perms.has('org:read')||!org.isSuccess} note={BGH_NOTE}/>
     </div>
     <h2>Giao việc cho Trung tâm Đào tạo lái xe</h2>
+    <FormDialog open={!!opened} onOpenChange={(o)=>!o&&setOpened(null)} title="Việc chờ Ban Giám hiệu">
+      {opened&&<div>
+        <DetailRow label="Mức">{opened.level==='bad'?'Gấp':'Chú ý'}</DetailRow>
+        <DetailRow label="Nội dung">{opened.text}</DetailRow>
+        {opened.details?.map(([label,value])=><DetailRow key={label} label={label}>{value}</DetailRow>)}
+      </div>}
+    </FormDialog>
   </div>;
 }
+
+type CenterRow={label:string;value:number|string|undefined|null;route?:string;query?:string;bad?:boolean};
 
 export function SchoolCenterPage({path}:{path:(page:string)=>string}) {
   const f=useSchoolManagementFacts();
@@ -103,18 +113,26 @@ export function SchoolCenterPage({path}:{path:(page:string)=>string}) {
   const training=f.d?.training;
   const ws=f.work;
   const flow=f.flow;
+  const org=useListOrgUnits({},{query:{enabled:perms.has('org:read')}});
+  const areas=centerAreas(org.data?.data??[]);
   const spending=ws?.spending_pending;
-  const groups: {title:string;mission:string;rows:ReadonlyArray<readonly [string,number|string|undefined|null,string?,string?]>}[]=[
-    {title:'Ban Giám đốc trung tâm',mission:'Điều hành, quản lý và chịu trách nhiệm hoạt động của trung tâm trước Ban Giám hiệu.',rows:[['Cảnh báo gấp',ws?.urgent_alerts,'overview'],['Khoản chi chờ duyệt',spending?`${spending.count} khoản · ${fmtMoney(spending.amount)}`:undefined,'vouchers'],['Lưu lượng sử dụng',flow?`${flow.in_training??0} / ${flow.allowed??'—'}`:undefined,'allocation']]},
-    {title:'Bộ phận tuyển sinh',mission:'Tư vấn, tiếp nhận học viên, quản lý nguồn tuyển sinh.',rows:[['Hồ sơ online chờ xử lý',f.waiting,'online-admissions'],['Tồn quá 3 ngày',f.overdue,'online-admissions','?overdue=1'],['Hồ sơ mới 7 ngày',f.supervision?.online_new_7d],['Khoá đang tuyển',ws?.courses_open,'online-admissions'],['Suất còn nhận (khoá chưa chốt)',ws?.slots_remaining,'allocation']]},
-    {title:'Bộ phận hồ sơ – đào tạo',mission:'Kiểm tra hồ sơ, lập kế hoạch học, quản lý tiến độ.',rows:[['Báo cáo 1 sắp đến hạn',ws?.report1_due_soon,'courses'],['Học viên thiếu giấy tờ',training?.dossier_incomplete,'alerts'],['Đang học lý thuyết',f.counts?.['3'],'students'],['Đủ điều kiện xét tốt nghiệp',f.counts?.['5'],'workflow']]},
-    {title:'Bộ phận giáo viên – kỹ thuật',mission:'Quản lý giáo viên, xe tập lái và thiết bị đào tạo.',rows:[['Giáo viên đang dạy',resources?.instructors_active,'teachers'],['Giấy chứng nhận GV sắp hết hạn',resources?.instructor_certs_expiring,'teachers'],['Xe tập lái',resources?.vehicles_total,'vehicles'],['Xe sắp/đã hết giấy phép',f.supervision?.vehicles_permit_expiring,'inspections'],['Thiết bị DAT cần kiểm tra',ws?.dat_attention,'vehicles']]},
-    {title:'Bộ phận thi – sát hạch',mission:'Tổ chức kiểm tra, sát hạch và theo dõi kết quả.',rows:[['Kỳ sát hạch sắp tới',ws?.upcoming_exam?`${ws.upcoming_exam.code} · ${fmtDate(ws.upcoming_exam.date)}`:undefined,'exams'],['Thí sinh chưa nộp đủ lệ phí',ws?.upcoming_exam_unpaid,'exams'],['Đang thi lại',f.counts?.['8'],'candidate-report'],['Tỷ lệ đạt kỳ gần nhất',f.latest?.pass_rate==null?undefined:Math.round(f.latest.pass_rate)+'%','candidate-report']]},
+  const row=(label:string,value:CenterRow['value'],route?:string,bad=false,query?:string):CenterRow=>({label,value,route,bad:bad&&!!value,query});
+  const exam=ws?.upcoming_exam;
+  const rows:CenterRow[][]=[
+    [row('Cảnh báo gấp',ws?.urgent_alerts,'overview',true),row('Khoản chi chờ duyệt',spending?.count,'vouchers',true,'?approval_status=PENDING'),row('Lưu lượng sử dụng',flow?`${display(flow.flow_value)} / ${display(flow.allowed)}`:undefined,'allocation')],
+    [row('Hồ sơ online chờ xử lý',f.waiting,'online-admissions',true),row('Tồn quá 3 ngày',f.overdue,'online-admissions',true,'?overdue=1'),row('Hồ sơ mới 7 ngày',f.supervision?.online_new_7d),row('Khoá đang tuyển',ws?.courses_open,'online-admissions'),row('Suất còn nhận (khoá chưa chốt)',ws?.slots_remaining,'allocation')],
+    [row('Báo cáo 1 sắp đến hạn',ws?.report1_due_soon,'courses',true),row('Học viên thiếu giấy tờ',training?.dossier_incomplete,'alerts',true),row('Đang học lý thuyết',f.counts?.['3'],'students'),row('Đủ điều kiện xét tốt nghiệp',f.counts?.['5'],'workflow')],
+    [row('Giáo viên đang dạy',resources?.instructors_active,'teachers'),row('Giấy chứng nhận GV sắp hết hạn',resources?.instructor_certs_expiring,'teachers',true),row('Xe tập lái',resources?.vehicles_total,'vehicles'),row('Xe sắp/đã hết giấy phép',f.supervision?.vehicles_permit_expiring??ws?.vehicles_permit_expiring,'inspections',true),row('Thiết bị DAT cần kiểm tra',ws?.dat_attention,'vehicles',true)],
+    [row('Kỳ sát hạch sắp tới',exam?`${exam.code} · ${fmtDate(exam.date)}`:undefined,'exams',false,exam?`?session=${exam.session_id}`:undefined),row('Thí sinh chưa nộp đủ lệ phí',ws?.upcoming_exam_unpaid,'exams',true,exam?`?session=${exam.session_id}`:undefined),row('Đang thi lại',f.counts?.['8'],'candidate-report'),row('Tỷ lệ đạt kỳ gần nhất',f.latest?.pass_rate==null?undefined:Math.round(f.latest.pass_rate)+'%','candidate-report')],
   ];
+  const groups=areas.map(({title,description,unit},i)=>{
+    const open=unit&&ws?.open_tasks_by_unit?.find(t=>t.org_unit_id===unit.id)?.count;
+    return {title,mission:description,rows:open?[...rows[i],row('Việc được giao chưa xong',open,'tasks',true,`?org_unit_id=${unit.id}`)]:rows[i]};
+  });
   return <section className="school-fidelity">
     <header className="ops-page-heading"><div><h1>Điều hành Trung tâm Đào tạo lái xe</h1><p>Việc cần làm của 5 mảng nghiệp vụ. Bấm → để mở trang xử lý.</p></div></header>
-    <Kpis items={[['Đang đào tạo',f.active],['Hồ sơ online chờ',f.waiting],['Sát hạch sắp tới',ws?.upcoming_exam?fmtDate(ws.upcoming_exam.date):undefined,ws?.upcoming_exam?`${ws.upcoming_exam.candidates} thí sinh`:undefined],['Tỷ lệ đạt kỳ gần nhất',f.latest?.pass_rate==null?undefined:Math.round(f.latest.pass_rate)+'%']]}/>
-    <div className="school-fidelity-pair">{groups.map(g=><section className="school-fidelity-card" key={g.title}><h2>{g.title}</h2><p className="school-fidelity-muted">{g.mission}</p>{g.rows.map(([label,value,route,query])=><div className="school-fidelity-member" key={label}><span>{label}</span><b>{display(value)} {route&&can(route)&&<Link to={path(route)+(query??'')} aria-label={'Mở '+label}>→</Link>}</b></div>)}</section>)}</div>
-    <p className="school-fidelity-muted">Dấu —: chưa có dữ liệu tổng hợp tương ứng hoặc tài khoản chưa có quyền đọc. Không thay bằng số 0.</p>
+    <Kpis items={[['Đang đào tạo',f.active],['Hồ sơ online chờ',f.waiting,undefined,f.waiting?'warn':undefined],['Sát hạch sắp tới',ws?.upcoming_exam?fmtDate(ws.upcoming_exam.date):undefined,ws?.upcoming_exam?`${ws.upcoming_exam.candidates} thí sinh`:undefined],['Tỷ lệ đạt kỳ gần nhất',f.latest?.pass_rate==null?undefined:Math.round(f.latest.pass_rate)+'%']]}/>
+    <div className="school-fidelity-pair">{groups.map(g=><section className="school-fidelity-card" key={g.title}><h2>{g.title}</h2><p className="school-fidelity-muted">{g.mission}</p>{g.rows.map(({label,value,route,query,bad})=><div className="school-fidelity-member" key={label}><span>{label}</span><b><span style={bad?{color:'var(--bad)'}:undefined}>{display(value)}</span> {route&&can(route)&&<Link to={path(route)+(query??'')} aria-label={'Mở '+label}>→</Link>}</b></div>)}</section>)}</div>
+    <p className="school-fidelity-muted">Dấu —: chưa có dữ liệu tổng hợp tương ứng hoặc tài khoản chưa có quyền đọc.</p>
   </section>;
 }

@@ -61,6 +61,7 @@ const SettingsPage = lazy(() => import('@/components/features/admin/SettingsPage
 const StudentsPage = lazy(() => import('@/components/features/admin/StudentsPage'));
 const OnlineAdmissionsPage = lazy(() => import('@/components/features/admin/students/admissions/OnlineAdmissionsPage'));
 const TimetablePage = lazy(() => import('@/components/features/admin/scheduling/TimetablePage'));
+const CabinDatPage = lazy(() => import('@/components/features/admin/scheduling/CabinDatPage'));
 const UsersPage = lazy(() => import('@/components/features/admin/UsersPage'));
 const VehiclesPage = lazy(() => import('@/components/features/admin/VehiclesPage'));
 const MaintenancePage = lazy(() => import('@/components/features/admin/vehicles/MaintenancePage'));
@@ -240,6 +241,7 @@ import { AdminShell } from '@/components/layout/AdminShell';
 import { RoleChip } from '@/components/layout/RoleChip';
 import { adminNavigationIcons as navIcons } from '@/components/layout/admin-navigation';
 import { adminPagePath, appRoutes } from '@/configs/app-routes';
+import { useScheduleManagement } from '@/components/features/admin/scheduling/useScheduleManagement';
 import { customerMenuModel, customerRolesForModel, htmlMenuForRole, permittedHtmlNavigation } from '@/configs/html-fidelity';
 import { useLogout } from '@/hooks/use-auth';
 import { useAuthStore } from '@/stores/auth';
@@ -723,6 +725,7 @@ export default function TrainingAdmin({
   const logout = useLogout();
   const user = useAuthStore((s) => s.user);
   const permissions = useAuthStore((s) => s.permissions);
+  const canPlanSchedule = useScheduleManagement('manage');
   const { records, settings } = useTrainingSnapshot();
   // Phase 2 — page catalog từ BE: menu + accessible_routes +
   // pending_items + home đã resolve sẵn (effective perms ∪
@@ -838,8 +841,10 @@ export default function TrainingAdmin({
     students: <StudentsPage />,
     'online-admissions': pageIsReal ? <OnlineAdmissionsPage /> : apiOnly,
     report1: pageIsReal ? <CoursesPage mode="report1" /> : apiOnly,
-    cabins: <TimetablePage type="CABIN" />,
-    dat: <TimetablePage type="DAT" />,
+    timetable: pageIsReal ? <TimetablePage /> : apiOnly,
+    // Người không được lập đợt lịch chỉ xem Thời khoá biểu.
+    cabins: canPlanSchedule ? <CabinDatPage /> : <Navigate to={path('timetable')} replace />,
+    dat: canPlanSchedule ? <CabinDatPage /> : <Navigate to={path('timetable')} replace />,
     'graduation-sessions': <ExamSessionsPage type="GRADUATION" />,
     'graduation-results': <GraduationResultsPage />,
     report2: pageIsReal ? <Report2Page /> : apiOnly,

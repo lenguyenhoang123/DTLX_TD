@@ -22,4 +22,12 @@ export interface StudentDashboard {
   fee_amount?: number;
   fee_paid?: number;
   fee_debt?: number;
+  course_code?: string;
+  course_name?: string;
+  instructor_name?: string;
+  instructor_phone?: string;
+  center_name?: string;
+  center_phone?: string;
+  center_address?: string;
+  deferment_months?: number;
 }

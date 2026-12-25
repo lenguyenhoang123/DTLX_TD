@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import * as Dialog from '@radix-ui/react-dialog';
 import { StudentIdentityDetails } from '../StudentIdentityDetails';
 import {
   AlertTriangle,
@@ -7,6 +8,7 @@ import {
   ExternalLink,
   FileCheck2,
   Loader2,
+  X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -21,10 +23,17 @@ import { useListCourses } from '@/api/endpoints/courses/courses';
 import { useListInstructors } from '@/api/endpoints/instructors/instructors';
 import { useListInvestors } from '@/api/endpoints/investors/investors';
 import { DetailRow, StatusBadge } from '@/components/features/admin/common';
-import { formatVnDate, formatVnDateTime } from '@/components/features/admissions/admissions-domain';
+import {
+  courseFitsAdmission,
+  formatVnDate,
+  formatVnDateTime,
+  getAdmissionFieldErrors,
+  isUpgradeClass,
+} from '@/components/features/admissions/admissions-domain';
 import { Loading } from '@/components/shared/Feedback';
 import { Field, Input, Select } from '@/components/shared/Field';
 import { Button } from '@/components/ui/button';
+import { toApiError } from '@/lib/api-error';
 import { queryClient } from '@/lib/query-client';
 import { useAuthStore } from '@/stores/auth';
 import { useOrgModel } from '@/auth/org-meta';
@@ -94,6 +103,11 @@ export function OnlineAdmissionReviewDrawer({
   const [contactInstructorId, setContactInstructorId] = useState('');
   const [healthCheckDate, setHealthCheckDate] = useState('');
   const [openingDoc, setOpeningDoc] = useState<string | null>(null);
+  const [previewDialog, setPreviewDialog] = useState<{
+    open: boolean;
+    url: string;
+    title: string;
+  }>({ open: false, url: '', title: '' });
 
   useEffect(() => {
     if (!adm) return;
@@ -119,24 +133,19 @@ export function OnlineAdmissionReviewDrawer({
 
   const isFinal = adm.status === 'ENROLLED' || adm.status === 'REJECTED';
   const elig = adm.eligibility;
+  // Khai số năm lái xe an toàn thấp hơn mức hạng này yêu cầu: máy chủ sẽ không cho tiếp nhận.
+  const yearsShort = !!elig?.is_upgrade && adm.safe_driving_years != null &&
+    adm.safe_driving_years < elig.required_seniority_years;
+  const eligible = !!elig?.passed && !yearsShort;
+  const isUpgrade = elig?.is_upgrade ?? isUpgradeClass(adm.training_class_code || adm.license_class || '');
+  const reviewError = reviewMutation.variables?.id === adm.id && reviewMutation.error
+    ? toApiError(reviewMutation.error)
+    : null;
+  const reviewFieldErrors = reviewError ? getAdmissionFieldErrors(reviewError) : {};
 
   // Chỉ khóa đúng hạng + cơ sở thí sinh đăng ký — khóa đã gắn sẵn
   // trên hồ sơ vẫn hiện kể cả khi nằm ngoài tập lọc.
-  const admCls = (adm.license_class ?? '').trim().toUpperCase();
-  const admCampus = (adm.campus_code ?? '').trim().toUpperCase();
-  const enrollCourses = (courses.data?.data ?? []).filter((c) => {
-    if (
-      admCls &&
-      (c.license_class ?? '').trim().toUpperCase() !== admCls
-    ) {
-      return false;
-    }
-    if (admCampus) {
-      const cp = (c.campus_code ?? '').trim().toUpperCase();
-      if (cp !== admCampus) return false;
-    }
-    return true;
-  });
+  const enrollCourses = (courses.data?.data ?? []).filter((c) => courseFitsAdmission(c, adm));
   const courseOptions = enrollCourses.some((c) => c.id === courseId)
     ? enrollCourses
     : [
@@ -148,7 +157,18 @@ export function OnlineAdmissionReviewDrawer({
     setOpeningDoc(`${docType}:${view ? '1' : '0'}`);
     try {
       const res = await getOnlineAdmissionDocumentUrl(adm.id, docType, view);
-      window.open(res.data.url, '_blank', 'noopener,noreferrer');
+      if (view) {
+        // Mở dialog xem file
+        const docLabel = DOC_SLOTS_LABELS.find(([key]) => key === docType)?.[1] || 'Tệp đính kèm';
+        setPreviewDialog({
+          open: true,
+          url: res.data.url,
+          title: docLabel,
+        });
+      } else {
+        // Download file
+        window.open(res.data.url, '_blank', 'noopener,noreferrer');
+      }
     } catch (err) {
       toast.error(getErrorMessage(err));
     } finally {
@@ -196,7 +216,11 @@ export function OnlineAdmissionReviewDrawer({
       toast.success('Đã cập nhật kết quả xét duyệt hồ sơ');
       onDone?.();
     } catch (err) {
-      toast.error(getErrorMessage(err));
+      const error = toApiError(err);
+      if (error.status === 409) return;
+
+      const message = getAdmissionFieldErrors(error).safe_driving_years ?? getErrorMessage(error);
+      if (message) toast.error(message);
     }
   };
 
@@ -224,31 +248,37 @@ export function OnlineAdmissionReviewDrawer({
       {elig && (
         <div
           className={`rounded-xl border p-3.5 text-sm ${
-            elig.passed
+            eligible
               ? 'border-success/30 bg-success-soft/70 text-success'
               : 'border-destructive/30 bg-destructive-soft/80 text-destructive'
           }`}
         >
           <div className="flex items-center gap-2 font-semibold">
-            {elig.passed ? (
+            {eligible ? (
               <CheckCircle2 size={17} className="text-success" />
             ) : (
               <AlertTriangle size={17} className="text-destructive" />
             )}
             <span>
-              {elig.passed
+              {eligible
                 ? 'Đạt điều kiện độ tuổi & thâm niên theo danh mục hạng đào tạo'
                 : 'Cảnh báo chưa đạt điều kiện độ tuổi / nâng hạng'}
             </span>
           </div>
           <p className="mt-1 text-xs opacity-90">
-            Tuổi tại {elig.reference_label.toLowerCase()} ({formatVnDate(elig.reference_date)}):{' '}
+            Tuổi tại {elig.reference_label.charAt(0).toLowerCase() + elig.reference_label.slice(1)} ({formatVnDate(elig.reference_date)}):{' '}
             <strong>{elig.applicant_age} tuổi</strong> (tối thiểu {elig.min_age} tuổi · đủ tuổi từ{' '}
             {formatVnDate(elig.eligible_from_date)})
             {elig.is_upgrade && elig.required_seniority_years > 0
               ? ` · Thâm niên yêu cầu: ${elig.required_seniority_years} năm`
               : ''}
           </p>
+          {yearsShort && (
+            <p className="mt-1.5 text-xs font-medium">
+              Thí sinh khai {adm.safe_driving_years} năm lái xe an toàn, hạng này cần ít nhất{' '}
+              {elig.required_seniority_years} năm.
+            </p>
+          )}
           {elig.reasons && elig.reasons.length > 0 && (
             <ul className="mt-1.5 list-disc pl-5 text-xs font-medium">
               {elig.reasons.map((r) => (
@@ -278,10 +308,14 @@ export function OnlineAdmissionReviewDrawer({
             {adm.campus.name} ({adm.campus.short_name})
           </DetailRow>
         )}
-        {(adm.existing_license_class ||
+        {(isUpgrade ||
+          adm.existing_license_class ||
           adm.existing_license_no ||
           adm.existing_license_issued_at ||
-          adm.existing_license_expires_at) && (
+          adm.existing_license_expires_at ||
+          adm.existing_license_issued_place ||
+          adm.safe_driving_years != null ||
+          adm.license_revoked != null) && (
           <>
             <DetailRow label="Số GPLX đã có">{adm.existing_license_no || '—'}</DetailRow>
             <DetailRow label="Hạng GPLX đã có">
@@ -297,12 +331,31 @@ export function OnlineAdmissionReviewDrawer({
                 ? formatVnDate(adm.existing_license_expires_at)
                 : '—'}
             </DetailRow>
+            <DetailRow label="Nơi cấp GPLX đã có">
+              {adm.existing_license_issued_place || '—'}
+            </DetailRow>
+            <DetailRow label="Số năm lái xe an toàn">
+              {adm.safe_driving_years ?? '—'}
+              {reviewFieldErrors.safe_driving_years && (
+                <span role="alert" className="mt-1 block text-xs text-destructive">
+                  {reviewFieldErrors.safe_driving_years}
+                </span>
+              )}
+            </DetailRow>
+            <DetailRow label="Đã từng bị tước giấy phép">
+              {adm.license_revoked == null ? '—' : adm.license_revoked ? 'Có' : 'Không'}
+            </DetailRow>
             {Boolean(adm.declared_safe_km) && (
               <DetailRow label="Km lái xe an toàn">
                 {adm.declared_safe_km?.toLocaleString('vi-VN')} km
               </DetailRow>
             )}
           </>
+        )}
+        {isUpgrade && adm.safe_driving_years == null && (
+          <p role="status" className="mt-2 text-xs text-warning">
+            Chưa khai số năm lái xe an toàn, bổ sung sau khi tiếp nhận
+          </p>
         )}
         {adm.health_check_date && (
           <DetailRow label="Ngày khám sức khoẻ">{formatVnDate(adm.health_check_date)}</DetailRow>
@@ -337,6 +390,9 @@ export function OnlineAdmissionReviewDrawer({
                   <div className="truncate text-xs text-muted-foreground">
                     {hasFile ? title || 'Đã tải tệp lên' : 'Chưa đính kèm'}
                   </div>
+                  {docType === 'portrait' && files.some((file) => file.low_resolution) && (
+                    <div className="mt-1 text-xs text-warning">Ảnh chân dung có độ phân giải thấp</div>
+                  )}
                 </div>
                 {hasFile ? (
                   <div className="flex items-center gap-1.5">
@@ -376,7 +432,7 @@ export function OnlineAdmissionReviewDrawer({
             Thẩm định &amp; xử lý hồ sơ
           </h4>
 
-          <Field label="Quyết định xử lý" required>
+          <Field label="Quyết định xử lý" required error={reviewFieldErrors.action}>
             <Select
               value={action}
               onChange={(e) => setAction(e.target.value as ApiReviewAction)}
@@ -399,7 +455,7 @@ export function OnlineAdmissionReviewDrawer({
 
           {canEnroll && action === 'ENROLL' && (
             <div className="grid gap-3 rounded-lg border bg-muted/20 p-3 sm:grid-cols-2">
-              <Field label="Khóa học tiếp nhận" required className="sm:col-span-2">
+              <Field label="Khóa học tiếp nhận" required className="sm:col-span-2" error={reviewFieldErrors.course_id}>
                 <Select value={courseId} onChange={(e) => setCourseId(e.target.value)}>
                   <option value="">— Chọn khóa học đang mở —</option>
                   {courseOptions.map((c) => (
@@ -410,21 +466,21 @@ export function OnlineAdmissionReviewDrawer({
                   ))}
                 </Select>
               </Field>
-              <Field label="Mã học viên" hint="Để trống hệ thống tự cấp mã theo năm">
+              <Field label="Mã học viên" hint="Để trống hệ thống tự cấp mã theo năm" error={reviewFieldErrors.student_code}>
                 <Input
                   placeholder="Tự động cấp mã"
                   value={studentCode}
                   onChange={(e) => setStudentCode(e.target.value)}
                 />
               </Field>
-              <Field label="Ngày khám sức khoẻ">
+              <Field label="Ngày khám sức khoẻ" error={reviewFieldErrors.health_check_date}>
                 <Input
                   type="date"
                   value={healthCheckDate}
                   onChange={(e) => setHealthCheckDate(e.target.value)}
                 />
               </Field>
-              <Field label="Nhà đầu tư">
+              <Field label="Nhà đầu tư" error={reviewFieldErrors.investor_id}>
                 <Select value={investorId} onChange={(e) => setInvestorId(e.target.value)}>
                   <option value="">Không gắn nhà đầu tư</option>
                   {(investors.data?.data ?? []).map((inv) => (
@@ -434,7 +490,7 @@ export function OnlineAdmissionReviewDrawer({
                   ))}
                 </Select>
               </Field>
-              <Field label="Giáo viên phụ trách">
+              <Field label="Giáo viên phụ trách" error={reviewFieldErrors.instructor_id}>
                 <Select value={instructorId} onChange={(e) => setInstructorId(e.target.value)}>
                   <option value="">Chưa phân công</option>
                   {(instructors.data?.data ?? []).map((ins) => (
@@ -444,7 +500,7 @@ export function OnlineAdmissionReviewDrawer({
                   ))}
                 </Select>
               </Field>
-              <Field label="Đầu mối nộp hồ sơ (thầy)" className="sm:col-span-2">
+              <Field label="Đầu mối nộp hồ sơ (thầy)" className="sm:col-span-2" error={reviewFieldErrors.contact_instructor_id}>
                 <Select
                   value={contactInstructorId}
                   onChange={(e) => setContactInstructorId(e.target.value)}
@@ -469,6 +525,7 @@ export function OnlineAdmissionReviewDrawer({
                   : 'Ghi chú phản hồi / lịch hẹn nộp bản giấy'
             }
             required={action === 'REQUEST_SUPPLEMENT' || action === 'REJECT'}
+            error={reviewFieldErrors.review_note}
           >
             <textarea
               rows={2}
@@ -485,6 +542,9 @@ export function OnlineAdmissionReviewDrawer({
             />
           </Field>
 
+          {reviewError?.status === 409 && (
+            <p role="alert" className="text-sm text-destructive">{reviewError.message}</p>
+          )}
           <div className="flex justify-end">
             <Button type="submit" disabled={reviewMutation.isPending}>
               {reviewMutation.isPending ? (
@@ -522,6 +582,45 @@ export function OnlineAdmissionReviewDrawer({
           ))}
         </div>
       </div>
+
+      {/* File Preview Dialog */}
+      <Dialog.Root
+        open={previewDialog.open}
+        onOpenChange={(open) => setPreviewDialog({ ...previewDialog, open })}
+      >
+        <Dialog.Portal>
+          <Dialog.Overlay className="ui-overlay fixed inset-0 z-[100]" />
+          <Dialog.Content className="fixed left-1/2 top-1/2 z-[110] w-[calc(100%-2rem)] max-w-6xl h-[90vh] -translate-x-1/2 -translate-y-1/2 rounded-xl bg-card shadow-xl flex flex-col overflow-hidden">
+            <div className="flex items-center justify-between border-b px-6 py-4 shrink-0">
+              <Dialog.Title className="text-lg font-semibold">
+                {previewDialog.title}
+              </Dialog.Title>
+              <Dialog.Close asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setPreviewDialog({ open: false, url: '', title: '' })}
+                >
+                  <X size={16} />
+                </Button>
+              </Dialog.Close>
+            </div>
+            <Dialog.Description className="sr-only">
+              Xem trước tệp đính kèm
+            </Dialog.Description>
+            <div className="flex-1 min-h-0 overflow-auto bg-muted/30 flex items-center justify-center p-4">
+              {previewDialog.url && (
+                <img
+                  src={previewDialog.url}
+                  alt={previewDialog.title}
+                  className="max-w-full max-h-full object-contain"
+                />
+              )}
+            </div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
     </div>
   );
 }

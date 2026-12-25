@@ -4,10 +4,9 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/shared/Feedback';
 import { getErrorMessage } from '@/utils/error';
 import { downloadDocument } from '@/api/endpoints/documents/documents';
-import type { Document, Schedule } from '@/api/models';
-import { CATEGORY_LABELS, fmtDateTime } from '@/components/features/admin/format';
+import type { Document } from '@/api/models';
+import { CATEGORY_LABELS } from '@/components/features/admin/format';
 import { MetricCard } from '@/components/features/admin/MetricCard';
-import { scheduleTypeLabel } from '@/components/features/admin/scheduling/schedule-meta';
 
 export function Tile({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return <MetricCard label={label} value={value} hint={sub} />;
@@ -58,69 +57,38 @@ export function SimpleTable({
   );
 }
 
-/* ================= OWNER — Tổng quan chủ sở hữu ================= */
-
-export function ScheduleRows({ items }: { items: Schedule[] }) {
-  return (
-    <SimpleTable
-      rowKey={(s: Schedule) => s.id ?? ''}
-      rows={items}
-      cols={
-        [
-          {
-            h: 'Thời gian',
-            c: (s: Schedule) => `${fmtDateTime(s.start_at)}${s.end_at ? ` → ${fmtDateTime(s.end_at)}` : ''}`,
-          },
-          {
-            h: 'Loại',
-            c: (s: Schedule) => scheduleTypeLabel(s),
-          },
-          { h: 'HV', c: (s: Schedule) => s.participants?.length ?? '—' },
-        ] as never
-      }
-    />
-  );
-}
-
 export function DocRows({ docs }: { docs: Document[] }) {
   return (
-    <SimpleTable
-      rowKey={(d: Document) => d.id ?? ''}
-      rows={docs}
-      cols={
-        [
-          { h: 'Tài liệu', c: (d: Document) => d.title },
-          { h: 'Loại', c: (d: Document) => CATEGORY_LABELS[d.category ?? ''] ?? d.category },
-          { h: 'Khóa', c: (d: Document) => d.course_code ?? 'Dùng chung' },
-          {
-            h: 'Thao tác',
-            c: (d: Document) => (
-              <Button
-                variant="ghost"
-                size="icon"
-                className="ops-row-action"
-                title={`Tải ${d.title}`}
-                aria-label={`Tải ${d.title}`}
-                onClick={async () => {
-                  try {
-                    if (!d.id) throw new Error('Không xác định được tài liệu');
-                    const res = await downloadDocument(d.id);
-                    if (!res.data?.url) throw new Error('Không lấy được liên kết tải');
-                    window.open(res.data.url, '_blank', 'noopener');
-                  } catch (err) {
-                    toast.error(getErrorMessage(err));
-                  }
-                }}
-              >
-                <Download size={15} />
-              </Button>
-            ),
-          },
-        ] as never
-      }
-    />
+    <div>
+      {docs.map((d) => (
+        <div key={d.id} className="flex items-center justify-between gap-3 border-t py-2.5 text-sm first:border-t-0 first:pt-0 last:pb-0">
+          <div>
+            <div className="font-semibold">{d.title}</div>
+            <div className="text-xs text-muted-foreground">
+              {[CATEGORY_LABELS[d.category ?? ''] ?? d.category, d.course_code ?? 'Dùng chung'].filter(Boolean).join(' · ')}
+            </div>
+          </div>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="ops-row-action"
+            title={`Tải ${d.title}`}
+            aria-label={`Tải ${d.title}`}
+            onClick={async () => {
+              try {
+                if (!d.id) throw new Error('Không xác định được tài liệu');
+                const res = await downloadDocument(d.id);
+                if (!res.data?.url) throw new Error('Không lấy được liên kết tải');
+                window.open(res.data.url, '_blank', 'noopener');
+              } catch (err) {
+                toast.error(getErrorMessage(err));
+              }
+            }}
+          >
+            <Download size={15} />
+          </Button>
+        </div>
+      ))}
+    </div>
   );
 }
-
-/** Đăng ký giờ tập sân trong phạm vi GV — instructor_id = chính mình,
- * khóa lấy từ lịch dạy (GV không có course:read), HV theo scope. */

@@ -62,6 +62,30 @@ describe('School page catalog', () => {
 
 // Alignment-01 — regression cho các sửa quyền (BUG-03/05/06/07/08).
 describe('Alignment-01 permission matrix', () => {
+  it('limits report downloads to training leadership and the training department', () => {
+    const allowed = [
+      UserRole.ACADEMIC_DEPARTMENT,
+      UserRole.VICE_PRINCIPAL,
+      UserRole.PRINCIPAL,
+      UserRole.DIRECTOR,
+      UserRole.TRAINING_DIRECTOR,
+    ];
+    for (const role of allowed) {
+      expect(hasPermission(perms(role), 'report:download'), role).toBe(true);
+    }
+    for (const role of [
+      UserRole.DOCUMENT_STAFF,
+      UserRole.EXAM_STAFF,
+      UserRole.ACCOUNTANT,
+      UserRole.OWNER,
+      UserRole.BOARD_CHAIRMAN,
+      UserRole.BOARD_MEMBER,
+      UserRole.SYSTEM_ADMIN,
+    ]) {
+      expect(hasPermission(perms(role), 'report:download'), role).toBe(false);
+    }
+  });
+
   // BUG-03 (HDSD §11.4 tr.28): INVESTOR lập phiếu nộp hồ sơ cần
   // danh sách khóa → course:read. Vẫn KHÔNG được duyệt chi/phê BC.
   it('BUG-03: INVESTOR có course:read, vẫn chặn duyệt/thu tiền', () => {

@@ -13,6 +13,7 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 
  * OpenAPI spec version: 1.0.0
  */
+import type { DeleteEnrollmentDocument200DataTheoryMode } from './deleteEnrollmentDocument200DataTheoryMode';
 import type { DeleteEnrollmentDocument200DataDocuments } from './deleteEnrollmentDocument200DataDocuments';
 import type { DeleteEnrollmentDocument200DataProgress } from './deleteEnrollmentDocument200DataProgress';
 
@@ -20,6 +21,7 @@ import type { DeleteEnrollmentDocument200DataProgress } from './deleteEnrollment
  * @nullable
  */
 export type DeleteEnrollmentDocument200Data = {
+  readonly version?: number;
   student_id: string;
   course_id: string;
   /** @nullable */
@@ -38,6 +40,20 @@ export type DeleteEnrollmentDocument200Data = {
   existing_license_issued_at?: string | null;
   /** @nullable */
   existing_license_expires_at?: string | null;
+  /**
+   * @maxLength 150
+   * @nullable
+   */
+  existing_license_issued_place?: string | null;
+  /**
+   * @minimum 0
+   * @maximum 60
+   * @nullable
+   */
+  safe_driving_years?: number | null;
+  /** @nullable */
+  license_revoked?: boolean | null;
+  theory_mode?: DeleteEnrollmentDocument200DataTheoryMode;
   workflow_step: number;
   documents: DeleteEnrollmentDocument200DataDocuments;
   progress: DeleteEnrollmentDocument200DataProgress;
@@ -48,7 +64,6 @@ export type DeleteEnrollmentDocument200Data = {
   satisfaction_score?: number | null;
   course_code?: string;
   course_name?: string;
-  version: number;
   created_at: string;
   /** @nullable */
   created_by?: string | null;

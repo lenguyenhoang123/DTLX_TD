@@ -1,4 +1,4 @@
-import { appConfig } from '@/configs/base';
+import { CenterLogo } from '@/components/shared/v10-landing';
 import { useState, type FormEvent } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
@@ -20,9 +20,8 @@ export function LearnerLogin({ open, onOpenChange, defaultKind, onEnter }: Props
         <Dialog.Content className="fixed left-1/2 top-1/2 z-[60] max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border bg-white p-5 shadow-xl sm:p-7">
           <div className="mb-5 flex items-start justify-between gap-3">
             <div>
-              <img
-                src={appConfig.logoUrl}
-                alt="Logo T51"
+              <CenterLogo
+                alt="Logo trung tâm"
                 width={56}
                 height={56}
                 className="mb-3 h-14 w-14 bg-white object-contain"

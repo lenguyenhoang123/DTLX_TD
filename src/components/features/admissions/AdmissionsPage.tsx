@@ -59,6 +59,7 @@ import {
   ageAtOffsetDays,
   allowedExistingLicenses,
   apiStatusToVietnamese,
+  appendUpgradeLicenseFields,
   campusById,
   defaultIntakeForSelection,
   detectQrFromDataUrl,
@@ -67,9 +68,11 @@ import {
   formatFileSizeShort,
   formatVnDate,
   formatVnDateTime,
+  getAdmissionFieldErrors,
   intakesForSelection,
   intakeStatus,
   isCourseCompatibleWithProgram,
+  isLowResolutionPortrait,
   isPdfFileOrUrl,
   isUpgradeClass,
   mapApiCampuses,
@@ -79,6 +82,7 @@ import {
   programById,
   programsForCampus,
   readImageAsDataUrl,
+  readImageDimensions,
   readRecentSubmissionRef,
   saveRecentSubmissionRef,
   todayIsoDate,
@@ -100,10 +104,11 @@ interface SelectedDocFile {
   previewUrl: string;
   isPdf: boolean;
   sizeLabel: string;
+  lowResolution?: boolean;
 }
 
 const INITIAL_FORM: AdmissionFormInput = {
-  campus: 'TA',
+  campus: '',
   licenseClass: 'B',
   courseId: undefined,
   intakeCode: '',
@@ -111,6 +116,9 @@ const INITIAL_FORM: AdmissionFormInput = {
   existingLicenseNo: '',
   existingLicenseDate: '',
   existingLicenseExpiryDate: '',
+  existingLicenseIssuedPlace: '',
+  safeDrivingYears: '',
+  licenseRevoked: undefined,
   declaredSafeKm: '',
   fullName: '',
   birthDate: '',
@@ -172,6 +180,7 @@ function DocumentUploadSlot({
   required,
   hint,
   localFile,
+  error,
   serverPreviewUrl,
   serverFileName,
   alreadyOnServer,
@@ -186,6 +195,7 @@ function DocumentUploadSlot({
   required: boolean;
   hint: string;
   localFile?: SelectedDocFile;
+  error?: string;
   serverPreviewUrl?: string;
   serverFileName?: string;
   alreadyOnServer?: boolean;
@@ -349,6 +359,12 @@ function DocumentUploadSlot({
         )}
       </div>
       <p className="-mt-1 text-[11px] leading-snug text-muted-foreground">{hint}</p>
+      {localFile?.lowResolution && (
+        <p role="status" className="-mt-1 text-[11px] leading-snug text-warning">
+          Ảnh nhỏ hơn 400 x 600, nên chọn ảnh rõ hơn
+        </p>
+      )}
+      {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
     </div>
   );
 }
@@ -358,12 +374,14 @@ function FieldV10({
   required,
   hint,
   full,
+  error,
   children,
 }: {
   label: string;
   required?: boolean;
   hint?: string;
   full?: boolean;
+  error?: string;
   children: React.ReactNode;
 }) {
   return (
@@ -373,6 +391,7 @@ function FieldV10({
         {required && <span className="text-destructive"> *</span>}
       </span>
       {children}
+      {error && <span role="alert" className="text-xs text-destructive">{error}</span>}
       {hint && <span className="text-xs font-normal text-muted-foreground">{hint}</span>}
     </label>
   );
@@ -418,7 +437,7 @@ export default function AdmissionsPage({
       centerName: publicCenter.name,
       slogan: publicCenter.slogan,
       admissionPhones: publicCenter.admissionPhones,
-      note: str('note'),
+      note: str('admission_note') || str('note'),
     };
   }, [catalog?.center, publicCenter]);
 
@@ -441,6 +460,7 @@ export default function AdmissionsPage({
   const [qrRawInput, setQrRawInput] = useState('');
   const [qrNotice, setQrNotice] = useState<{ tone: 'ok' | 'warn'; text: string } | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [serverFieldErrors, setServerFieldErrors] = useState<Record<string, string>>({});
   const [submittedReceipt, setSubmittedReceipt] = useState<ApiPublicAdmissionReceipt | null>(
     null,
   );
@@ -491,12 +511,12 @@ export default function AdmissionsPage({
     setForm((prev) => {
       const nextCampus = campuses.some((c) => c.id.toUpperCase() === prev.campus.toUpperCase())
         ? prev.campus
-        : (campuses[0]?.id ?? 'TA');
+        : (campuses[0]?.id ?? '');
       const allowedAtCampus = programsForCampus(nextCampus, programs, campuses);
-      const pool = allowedAtCampus.length > 0 ? allowedAtCampus : programs;
+        const pool = allowedAtCampus;
       const nextClass = pool.some((p) => p.id.toUpperCase() === prev.licenseClass.toUpperCase())
         ? prev.licenseClass
-        : (pool.find((p) => p.id === 'B')?.id ?? pool[0]?.id ?? 'B');
+        : (pool.find((p) => p.id === 'B')?.id ?? pool[0]?.id ?? '');
       const prog = programById(nextClass, pool);
       const opts = intakesForSelection(nextCampus, nextClass, todayIsoDate(), intakes, prog);
       const matchedOpt =
@@ -519,6 +539,7 @@ export default function AdmissionsPage({
 
   const switchTab = (next: AdmissionsViewMode) => {
     setFormError(null);
+    setServerFieldErrors({});
     setLookupError(null);
     navigate(next === 'lookup' ? appRoutes.admissionsLookup : appRoutes.admissions);
   };
@@ -547,6 +568,24 @@ export default function AdmissionsPage({
   );
   const upgradeSelected = isUpgradeClass(form.licenseClass, selectedProgram);
   const activeDocSlots = useMemo(() => visibleDocSlots(upgradeSelected), [upgradeSelected]);
+  const showExistingLicenseDetails = upgradeSelected || form.existingLicense !== '';
+  const safeKm = selectedProgram.safeKm;
+  const showSafeKm = upgradeSelected && safeKm !== undefined && safeKm > 0;
+  const displayedErrorFields = [
+    'campus_code', 'training_class_code', 'course_id', 'intake_code', 'existing_license_class',
+    'full_name', 'date_of_birth', 'gender', 'cccd_number', 'cccd_issued_at', 'phone', 'email',
+    'health_check_date', 'address', 'referrer', 'applicant_note',
+    ...activeDocSlots.map(({ docType }) => docType),
+  ];
+  if (showExistingLicenseDetails) {
+    displayedErrorFields.push('existing_license_no', 'existing_license_issued_at', 'existing_license_expires_at');
+  }
+  if (upgradeSelected) {
+    displayedErrorFields.push('existing_license_issued_place', 'safe_driving_years', 'license_revoked');
+  }
+  if (showSafeKm) displayedErrorFields.push('declared_safe_km');
+  const otherFieldErrors = Object.entries(serverFieldErrors)
+    .filter(([field]) => !displayedErrorFields.includes(field));
 
   const programFee = (p: AdmissionProgram) => p.tuitionFee ?? null;
 
@@ -558,7 +597,7 @@ export default function AdmissionsPage({
 
   const handleCampusOrClassChange = (nextCampus: CampusId, requestedClass: AdmissionClass) => {
     const allowedAtNextCampus = programsForCampus(nextCampus, programs, campuses);
-    const pool = allowedAtNextCampus.length > 0 ? allowedAtNextCampus : programs;
+    const pool = allowedAtNextCampus;
     const nextClass = pool.some((p) => p.id.toUpperCase() === requestedClass.toUpperCase())
       ? requestedClass
       : (pool.find((p) => p.id === 'B')?.id ?? pool[0]?.id ?? requestedClass);
@@ -691,30 +730,31 @@ export default function AdmissionsPage({
     try {
       const wrapped = await buildSelectedDocFile(file);
       if (!wrapped) return;
-      if (target === 'apply') {
-        setDocFiles((prev) => {
-          if (prev[slot]?.previewUrl.startsWith('blob:')) {
-            URL.revokeObjectURL(prev[slot]!.previewUrl);
-          }
-          return { ...prev, [slot]: wrapped };
-        });
-        if (slot === 'cccdT' && !wrapped.isPdf && !form.cccd.trim()) {
-          const dataUrl = await readImageAsDataUrl(file);
-          const rawQr = await detectQrFromDataUrl(dataUrl);
-          if (rawQr) {
-            setQrRawInput(rawQr);
-            applyParsedQr(rawQr, 'ảnh căn cước mặt trước');
-          } else {
-            setQrNotice({ tone: 'warn', text: 'Đã lưu ảnh căn cước. Chưa đọc được QR hợp lệ; vui lòng chọn ảnh rõ mã QR hoặc nhập tay.' });
-          }
+      const setFiles = target === 'apply' ? setDocFiles : setSupplementFiles;
+      setFiles((prev) => {
+        const previousFile = prev[slot];
+        if (previousFile?.previewUrl.startsWith('blob:')) {
+          URL.revokeObjectURL(previousFile.previewUrl);
         }
-      } else {
-        setSupplementFiles((prev) => {
-          if (prev[slot]?.previewUrl.startsWith('blob:')) {
-            URL.revokeObjectURL(prev[slot]!.previewUrl);
-          }
-          return { ...prev, [slot]: wrapped };
+        return { ...prev, [slot]: wrapped };
+      });
+      if (slot === 'anh' && !wrapped.isPdf) {
+        void readImageDimensions(file).then((dimensions) => {
+          if (!dimensions || !isLowResolutionPortrait(dimensions.width, dimensions.height)) return;
+          setFiles((prev) => prev.anh === wrapped
+            ? { ...prev, anh: { ...wrapped, lowResolution: true } }
+            : prev);
         });
+      }
+      if (target === 'apply' && slot === 'cccdT' && !wrapped.isPdf && !form.cccd.trim()) {
+        const dataUrl = await readImageAsDataUrl(file);
+        const rawQr = await detectQrFromDataUrl(dataUrl);
+        if (rawQr) {
+          setQrRawInput(rawQr);
+          applyParsedQr(rawQr, 'ảnh căn cước mặt trước');
+        } else {
+          setQrNotice({ tone: 'warn', text: 'Đã lưu ảnh căn cước. Chưa đọc được QR hợp lệ; vui lòng chọn ảnh rõ mã QR hoặc nhập tay.' });
+        }
       }
       setFormError(null);
     } catch (err) {
@@ -755,8 +795,10 @@ export default function AdmissionsPage({
     }
   };
 
-  const handleSubmitApplication = async (event: FormEvent) => {
+  const handleSubmitApplication = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const formElement = event.currentTarget;
+    setServerFieldErrors({});
     if (listedCampuses.length === 0) {
       setFormError('Chưa tải được danh sách cơ sở ghi danh. Vui lòng tải lại trang rồi thử lại.');
       return;
@@ -807,6 +849,7 @@ export default function AdmissionsPage({
     if (form.existingLicenseExpiryDate) {
       fd.append('existing_license_expires_at', form.existingLicenseExpiryDate);
     }
+    appendUpgradeLicenseFields(fd, form, selectedProgram);
     if (form.declaredSafeKm && digitsOnly(form.declaredSafeKm)) {
       fd.append('declared_safe_km', digitsOnly(form.declaredSafeKm));
     }
@@ -837,11 +880,13 @@ export default function AdmissionsPage({
       setSubmittedReceipt(receipt);
       toast.success(`Đã gửi hồ sơ thành công · Mã ${receipt.code}`);
     } catch (err) {
-      const msg = getErrorMessage(err);
-      setFormError(msg);
-      toast.error(msg);
+      const fieldErrors = getAdmissionFieldErrors(err);
+      setServerFieldErrors(fieldErrors);
+      const message = Object.keys(fieldErrors).length ? null : getErrorMessage(err);
+      setFormError(message);
+      if (message) toast.error(message);
       setTimeout(() => {
-        errorBannerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        formElement.querySelector('[role="alert"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }, 40);
     }
   };
@@ -1041,8 +1086,13 @@ export default function AdmissionsPage({
                         </label>
                       ))}
                     </div>
+                    {serverFieldErrors.campus_code && (
+                      <p role="alert" className="mt-1 text-xs text-destructive">{serverFieldErrors.campus_code}</p>
+                    )}
 
-                    {campusPrograms.length === 0 ? (
+                    {campuses.length === 0 ? (
+                      <p className="mt-2.5 rounded-[10px] border border-warning/30 bg-warning-soft p-3 text-xs text-warning">Trung tâm chưa mở điểm ghi danh.</p>
+                    ) : campusPrograms.length === 0 ? (
                       <p className="mt-2.5 rounded-[10px] border border-warning/30 bg-warning-soft p-3 text-xs text-warning">
                         Nơi ghi danh này hiện chưa cấu hình hạng mở đăng ký trực tuyến. Vui
                         lòng chọn cơ sở ghi danh khác hoặc liên hệ trực tiếp số điện thoại
@@ -1128,6 +1178,9 @@ export default function AdmissionsPage({
                       </div>
                     )}
 
+                    {serverFieldErrors.training_class_code && (
+                      <p role="alert" className="mt-1 text-xs text-destructive">{serverFieldErrors.training_class_code}</p>
+                    )}
                     <p className="mb-0 mt-2 text-xs text-muted-foreground">
                       Hạng D (và C, D1, D2) theo Luật Trật tự, an toàn giao thông đường bộ
                       2024 là hạng nâng hạng: cần có giấy phép lái xe hạng thấp hơn, đủ độ
@@ -1136,7 +1189,11 @@ export default function AdmissionsPage({
                     </p>
 
                     <div className="mt-2.5 grid grid-cols-2 gap-2.5 max-[600px]:grid-cols-1">
-                      <FieldV10 label="Khoá học" required>
+                      <FieldV10
+                        label="Khoá học"
+                        required
+                        error={[serverFieldErrors.course_id, serverFieldErrors.intake_code].filter(Boolean).join(' ')}
+                      >
                         <select
                           aria-label="Khoá học"
                           className={v10Input}
@@ -1164,6 +1221,7 @@ export default function AdmissionsPage({
                         label={upgradeSelected ? 'Hạng GPLX đã có' : 'Đã có giấy phép lái xe'}
                         required={upgradeSelected}
                         hint={gplxHint}
+                        error={serverFieldErrors.existing_license_class}
                       >
                         <select
                           className={v10Input}
@@ -1184,11 +1242,12 @@ export default function AdmissionsPage({
                         </select>
                       </FieldV10>
 
-                      {(upgradeSelected || form.existingLicense !== '') && (
+                      {showExistingLicenseDetails && (
                         <>
                           <FieldV10
                             label="Số GPLX đã có"
                             required={upgradeSelected}
+                            error={serverFieldErrors.existing_license_no}
                             hint={
                               upgradeSelected
                                 ? 'Bắt buộc nhập số trên thẻ GPLX hiện có khi đăng ký nâng hạng'
@@ -1210,6 +1269,7 @@ export default function AdmissionsPage({
                           <FieldV10
                             label="Ngày cấp giấy phép lái xe đang có"
                             required={upgradeSelected}
+                            error={serverFieldErrors.existing_license_issued_at}
                             hint={
                               upgradeSelected
                                 ? 'Kiểm tra đủ 02 hoặc 03 năm lái xe an toàn theo Thông tư 17/2026/TT-BXD'
@@ -1232,6 +1292,7 @@ export default function AdmissionsPage({
                           <FieldV10
                             label="Ngày hết hạn GPLX đã có"
                             required={upgradeSelected}
+                            error={serverFieldErrors.existing_license_expires_at}
                             hint={
                               upgradeSelected
                                 ? 'Bắt buộc nhập ngày hết hạn ghi trên thẻ GPLX hiện có'
@@ -1254,28 +1315,72 @@ export default function AdmissionsPage({
                         </>
                       )}
 
-                      {upgradeSelected &&
-                        selectedProgram.safeKm !== undefined &&
-                        selectedProgram.safeKm > 0 && (
-                          <FieldV10
-                            label="Số km lái xe an toàn đã tích luỹ"
-                            required
-                            hint={`Tối thiểu ${selectedProgram.safeKm.toLocaleString('vi-VN')} km đối với hạng ${selectedProgram.id}`}
-                          >
+                      {upgradeSelected && (
+                        <>
+                          <FieldV10 label="Nơi cấp GPLX đã có" error={serverFieldErrors.existing_license_issued_place}>
                             <input
-                              inputMode="numeric"
                               className={v10Input}
-                              placeholder={String(selectedProgram.safeKm)}
-                              value={form.declaredSafeKm ?? ''}
+                              maxLength={150}
+                              value={form.existingLicenseIssuedPlace ?? ''}
                               onChange={(e) =>
-                                setForm((prev) => ({
-                                  ...prev,
-                                  declaredSafeKm: digitsOnly(e.target.value),
-                                }))
+                                setForm((prev) => ({ ...prev, existingLicenseIssuedPlace: e.target.value }))
                               }
                             />
                           </FieldV10>
-                        )}
+                          <FieldV10 label="Số năm lái xe an toàn" error={serverFieldErrors.safe_driving_years}>
+                            <input
+                              type="number"
+                              inputMode="numeric"
+                              min={0}
+                              max={60}
+                              step={1}
+                              className={v10Input}
+                              value={form.safeDrivingYears ?? ''}
+                              onChange={(e) =>
+                                setForm((prev) => ({ ...prev, safeDrivingYears: e.target.value }))
+                              }
+                            />
+                          </FieldV10>
+                          <FieldV10 label="Đã từng bị tước giấy phép" error={serverFieldErrors.license_revoked}>
+                            <select
+                              className={v10Input}
+                              value={form.licenseRevoked === undefined ? '' : String(form.licenseRevoked)}
+                              onChange={(e) =>
+                                setForm((prev) => ({
+                                  ...prev,
+                                  licenseRevoked: e.target.value === '' ? undefined : e.target.value === 'true',
+                                }))
+                              }
+                            >
+                              <option value="">Chưa khai</option>
+                              <option value="false">Không</option>
+                              <option value="true">Có</option>
+                            </select>
+                          </FieldV10>
+                        </>
+                      )}
+
+                      {showSafeKm && (
+                        <FieldV10
+                          label="Số km lái xe an toàn đã tích luỹ"
+                          required
+                          hint={`Tối thiểu ${safeKm.toLocaleString('vi-VN')} km đối với hạng ${selectedProgram.id}`}
+                          error={serverFieldErrors.declared_safe_km}
+                        >
+                          <input
+                            inputMode="numeric"
+                            className={v10Input}
+                            placeholder={String(safeKm)}
+                            value={form.declaredSafeKm ?? ''}
+                            onChange={(e) =>
+                              setForm((prev) => ({
+                                ...prev,
+                                declaredSafeKm: digitsOnly(e.target.value),
+                              }))
+                            }
+                          />
+                        </FieldV10>
+                      )}
                     </div>
                   </div>
 
@@ -1348,7 +1453,7 @@ export default function AdmissionsPage({
                     </div>
 
                     <div className="grid grid-cols-2 gap-2.5 max-[600px]:grid-cols-1">
-                      <FieldV10 label="Họ và tên (như trên căn cước)" required>
+                      <FieldV10 label="Họ và tên (như trên căn cước)" required error={serverFieldErrors.full_name}>
                         <input
                           autoComplete="name"
                           className={v10Input}
@@ -1361,6 +1466,7 @@ export default function AdmissionsPage({
                       <FieldV10
                         label="Ngày sinh"
                         required
+                        error={serverFieldErrors.date_of_birth}
                         hint={
                           form.birthDate
                             ? (() => {
@@ -1382,7 +1488,7 @@ export default function AdmissionsPage({
                           }
                         />
                       </FieldV10>
-                      <FieldV10 label="Giới tính">
+                      <FieldV10 label="Giới tính" error={serverFieldErrors.gender}>
                         <select
                           className={v10Input}
                           value={form.gender}
@@ -1397,7 +1503,7 @@ export default function AdmissionsPage({
                           <option value="Nữ">Nữ</option>
                         </select>
                       </FieldV10>
-                      <FieldV10 label="Số căn cước (12 số)" required>
+                      <FieldV10 label="Số căn cước (12 số)" required error={serverFieldErrors.cccd_number}>
                         <input
                           type="password"
                           autoComplete="off"
@@ -1411,7 +1517,7 @@ export default function AdmissionsPage({
                           }
                         />
                       </FieldV10>
-                      <FieldV10 label="Ngày cấp căn cước">
+                      <FieldV10 label="Ngày cấp căn cước" error={serverFieldErrors.cccd_issued_at}>
                         <input
                           type="date"
                           className={v10Input}
@@ -1422,7 +1528,7 @@ export default function AdmissionsPage({
                           }
                         />
                       </FieldV10>
-                      <FieldV10 label="Số điện thoại" required>
+                      <FieldV10 label="Số điện thoại" required error={serverFieldErrors.phone}>
                         <input
                           type="password"
                           inputMode="tel"
@@ -1435,7 +1541,7 @@ export default function AdmissionsPage({
                           }
                         />
                       </FieldV10>
-                      <FieldV10 label="Email">
+                      <FieldV10 label="Email" error={serverFieldErrors.email}>
                         <input
                           type="email"
                           autoComplete="email"
@@ -1446,7 +1552,7 @@ export default function AdmissionsPage({
                           }
                         />
                       </FieldV10>
-                      <FieldV10 label="Ngày khám sức khoẻ (nếu đã khám)">
+                      <FieldV10 label="Ngày khám sức khoẻ (nếu đã khám)" error={serverFieldErrors.health_check_date}>
                         <input
                           type="date"
                           className={v10Input}
@@ -1464,7 +1570,7 @@ export default function AdmissionsPage({
                         </p>
                       )}
 
-                      <FieldV10 label="Nơi cư trú hiện tại" required full>
+                      <FieldV10 label="Nơi cư trú hiện tại" required full error={serverFieldErrors.address}>
                         <input
                           autoComplete="street-address"
                           className={v10Input}
@@ -1475,7 +1581,7 @@ export default function AdmissionsPage({
                           }
                         />
                       </FieldV10>
-                      <FieldV10 label="Người giới thiệu / thầy hướng dẫn">
+                      <FieldV10 label="Người giới thiệu / thầy hướng dẫn" error={serverFieldErrors.referrer}>
                         <input
                           className={v10Input}
                           placeholder="Tên giáo viên hoặc người giới thiệu (nếu có)"
@@ -1485,7 +1591,7 @@ export default function AdmissionsPage({
                           }
                         />
                       </FieldV10>
-                      <FieldV10 label="Ghi chú cho trung tâm">
+                      <FieldV10 label="Ghi chú cho trung tâm" error={serverFieldErrors.applicant_note}>
                         <input
                           className={v10Input}
                           placeholder="Giờ có thể nghe máy, muốn học ca nào…"
@@ -1514,6 +1620,7 @@ export default function AdmissionsPage({
                           required={doc.required}
                           hint={doc.hint}
                           localFile={docFiles[doc.slot]}
+                          error={serverFieldErrors[doc.docType]}
                           maxUploadMB={maxUploadMB}
                           busy={busySlot !== null || submitMutation.isPending}
                           onSelectFile={(slot, file) => void handlePickDocFile(slot, file)}
@@ -1554,6 +1661,9 @@ export default function AdmissionsPage({
                         <span>{formError}</span>
                       </div>
                     )}
+                    {otherFieldErrors.map(([field, message]) => (
+                      <p key={field} role="alert" className="mt-2 text-xs text-destructive">{message}</p>
+                    ))}
 
                     <button
                       type="submit"
@@ -1660,7 +1770,7 @@ export default function AdmissionsPage({
 
                 {/* <div className={cn(v10Card, 'mt-3 p-2.5')}>
                   <div className="grid grid-cols-2 gap-2">
-                    {(['tuyensinh', 'san', 'xe', 'daxe'] as const).map((k) => (
+                    {(['tuyensinh', 'san', 'xe', 'daxe'] as const).map((k) => landingImg(k) && (
                       <img
                         key={k}
                         src={landingImg(k)}
@@ -1789,7 +1899,7 @@ export default function AdmissionsPage({
                     address: foundLookup.campus.address,
                     phone: foundLookup.campus.phone,
                   }
-                : campusById(foundLookup.campus_code || 'TA', campuses);
+                : campusById(foundLookup.campus_code || '', campuses);
               const courseLabel =
                 foundLookup.course_code || foundLookup.intake_code
                   ? ` · khoá ${foundLookup.course_code || foundLookup.intake_code}`

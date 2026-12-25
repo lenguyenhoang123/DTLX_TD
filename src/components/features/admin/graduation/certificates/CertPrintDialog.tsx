@@ -13,13 +13,15 @@ import { DetailRow } from '@/components/features/admin/common';
 import { useCertPreview, usePrintCertificate } from '@/api/endpoints/report2/report2';
 import type { CertificateView } from '@/api/models';
 import { STEP_LABELS } from '@/components/features/admin/graduation/graduation-meta';
+import { certNoInput } from '@/components/features/admin/graduation/certificates/certificate-rows';
 
 export function CertPrintDialog({ cert, onClose }: { cert: CertificateView | null; onClose: () => void }) {
   const eid = cert?.enrollment_id ?? '';
   const preview = useCertPreview(eid, { query: { enabled: !!eid } });
   const print = usePrintCertificate();
-  const [certNo, setCertNo] = useState('');
+  const [typed, setTyped] = useState<{ eid: string; value: string } | null>(null);
   const d = preview.data?.data;
+  const certNo = certNoInput(typed?.eid === eid ? typed.value : undefined, d?.suggested_cert_no);
 
   const onPrint = async (reprint: boolean) => {
     if (!eid) return;
@@ -86,10 +88,15 @@ export function CertPrintDialog({ cert, onClose }: { cert: CertificateView | nul
               <Field label="Số chứng chỉ (cấp lần đầu)" required className="flex-1">
                 <Input
                   value={certNo}
-                  onChange={(e) => setCertNo(e.target.value)}
+                  onChange={(e) => setTyped({ eid, value: e.target.value })}
                   placeholder="Nhập số chứng chỉ"
                 />
               </Field>
+              {!d?.suggested_cert_no?.trim() && (
+                <p className="max-w-48 text-xs text-muted-foreground">
+                  Khóa chưa có mã chính thức, nhập số giấy xác nhận.
+                </p>
+              )}
               <Can permission="exam:manage">
                 <Button
                   onClick={() => onPrint(false)}

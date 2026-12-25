@@ -20,4 +20,6 @@ export interface DocFileItem {
   file_size?: number;
   uploaded_at: string;
   uploaded_by: string;
+  /** Ảnh chân dung nhỏ hơn 400 x 600 điểm ảnh; chỉ cảnh báo. */
+  low_resolution?: boolean;
 }

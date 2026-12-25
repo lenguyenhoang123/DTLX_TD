@@ -73,6 +73,12 @@ const FIELD_LABELS: Record<string, string> = {
   score: 'Điểm',
   result: 'Kết quả',
   result_status: 'Kết quả chung',
+  identity_status: 'Trạng thái định danh',
+  identity_reason: 'Lý do định danh',
+  identity_checked_by: 'Người kiểm tra định danh',
+  identity_checked_at: 'Thời điểm kiểm tra định danh',
+  digital: 'Bản điện tử',
+  suggested_cert_no: 'Số giấy xác nhận gợi ý',
   reason: 'Lý do',
   exam_parts: 'Phần thi',
   // Giáo viên / xe / khoá / nhà đầu tư
@@ -187,6 +193,7 @@ const MONEY_FIELDS = new Set([
   'SUBMISSION_FEE',
   'OWNER',
   'DIRECTOR',
+  'ACCOUNTANT',
 ]);
 
 const SENSITIVE_FIELDS = new Set(['cccd_number', 'id_number', 'phone', 'phone_number', 'identity_number']);

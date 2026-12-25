@@ -20,4 +20,6 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 export type WorkSummary200DataSpendingPending = {
   count: number;
   amount: number;
+  /** @nullable */
+  needs_principal: number | null;
 } | null;

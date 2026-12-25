@@ -1,4 +1,5 @@
 import { type SettingKey } from '@/api/models';
+import type { IfMatchState } from '@/lib/if-match';
 
 export const panel = 'rounded-lg border bg-card p-4 sm:p-5';
 
@@ -17,15 +18,19 @@ export const KEY_META: Partial<Record<SettingKey, { title: string; description: 
   'training.programs': {
     title: 'Định mức chương trình đào tạo',
     description:
-      'Giờ lý thuyết, giờ cabin, km DAT và điều kiện đạt theo từng hạng — tự động áp dụng cố định vào khóa học tại thời điểm mở khóa.',
+      'Giờ học, quãng đường, thời lượng và điều kiện đạt theo từng hạng — tự động áp dụng cố định vào khóa học tại thời điểm mở khóa.',
   },
   'fees.schedule': {
     title: 'Biểu phí',
-    description: 'Đơn giá chuẩn cho các khoản phí và lệ phí dùng khi lập phiếu nộp hồ sơ và phiếu thu.',
+    description: 'Lệ phí sát hạch, thi lại và biểu phí phiếu nộp hồ sơ theo hạng.',
   },
   'spending.limits': {
     title: 'Hạn mức duyệt chi',
-    description: 'Số tiền tối đa mỗi vai trò được tự duyệt; vượt ngưỡng phải trình cấp trên.',
+    description: 'Khoản chi từ mức nào thì phải trình cấp nào duyệt.',
+  },
+  'calendar.holidays': {
+    title: 'Ngày nghỉ lễ',
+    description: 'Dùng để tính hạn theo ngày làm việc, ví dụ hạn gửi Báo cáo 1.',
   },
   'alerts.config': {
     title: 'Ngưỡng cảnh báo',
@@ -39,7 +44,7 @@ export const KEY_META: Partial<Record<SettingKey, { title: string; description: 
   'exam.config': {
     title: 'Cấu hình sát hạch',
     description:
-      'Điểm đạt từng phần thi, thứ tự phần thi và liên kết mã biểu phí tương ứng.',
+      'Điểm tối đa và điểm đạt từng phần thi theo hạng, gồm điểm lý thuyết áp dụng từ 01/3/2027.',
   },
   'documents.rules': {
     title: 'Quy tắc hồ sơ giấy tờ',
@@ -112,6 +117,8 @@ export function programSettingKeys(value: JsonMap): string[] {
 // ---------- Per-key typed editors ----------
 
 export interface FormProps {
+  /** Khoá chống lưu đè của mục đang sửa, cho form tự gọi API ngoài onSave. */
+  ifMatch?: IfMatchState;
   initial: JsonMap;
   onSave: (value: JsonMap) => void;
   pending: boolean;
@@ -134,6 +141,7 @@ export const SETTING_TAB_BY_KEY: Partial<Record<SettingKey, 'center' | 'training
   'exam.config': 'exam',
   'quality.targets': 'exam',
   'alerts.config': 'exam',
+  'calendar.holidays': 'exam',
   'fees.schedule': 'finance',
   'spending.limits': 'finance',
   'legal.faq': 'center',

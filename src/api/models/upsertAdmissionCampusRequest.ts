@@ -15,6 +15,11 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
  */
 
 export interface UpsertAdmissionCampusRequest {
+  /**
+   * Mã cơ sở đào tạo, đúng 5 chữ số. Bỏ qua thì giữ, chuỗi rỗng để xóa.
+   * @nullable
+   */
+  official_code?: string | null;
   short_name: string;
   name: string;
   address: string;

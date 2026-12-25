@@ -13,6 +13,7 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 
  * OpenAPI spec version: 1.0.0
  */
+import type { CreateEnrollmentRequestTheoryMode } from './createEnrollmentRequestTheoryMode';
 
 export interface CreateEnrollmentRequest {
   student_id: string;
@@ -29,4 +30,19 @@ export interface CreateEnrollmentRequest {
   existing_license_issued_at?: string | null;
   /** @nullable */
   existing_license_expires_at?: string | null;
+  /**
+   * @maxLength 150
+   * @nullable
+   */
+  existing_license_issued_place?: string | null;
+  /**
+   * @minimum 0
+   * @maximum 60
+   * @nullable
+   */
+  safe_driving_years?: number | null;
+  /** @nullable */
+  license_revoked?: boolean | null;
+  /** CENTER là học tập trung; REMOTE là học từ xa hoặc tự học có hướng dẫn. */
+  theory_mode?: CreateEnrollmentRequestTheoryMode;
 }

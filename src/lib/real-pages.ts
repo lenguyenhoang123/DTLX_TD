@@ -18,6 +18,7 @@ export const REAL_PAGE_IDS: readonly string[] = [
   'online-admissions',
   'report1',
   'workflow',
+  'timetable',
   'cabins',
   'dat',
   'graduation',

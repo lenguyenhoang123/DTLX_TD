@@ -19,8 +19,6 @@ import type { RejectVoucher200DataDetails } from './rejectVoucher200DataDetails'
  * @nullable
  */
 export type RejectVoucher200Data = {
-  approved_by_name?: string;
-  approved_at?: string;
   category: string;
   voucher_no?: string;
   voucher_date?: string;
@@ -33,13 +31,6 @@ export type RejectVoucher200Data = {
   can_approve: boolean;
   can_reject: boolean;
   can_pay: boolean;
-  investor_code?: string;
-  investor_name?: string;
-  course_code?: string;
-  /** @nullable */
-  investor_id?: string | null;
-  /** @nullable */
-  course_id?: string | null;
   tx_type: string;
   direction: string;
   amount: number;
@@ -54,9 +45,6 @@ export type RejectVoucher200Data = {
   /** @nullable */
   approval_status?: string | null;
   details: RejectVoucher200DataDetails;
-  /** @nullable */
-  rejected_by_name?: string | null;
-  version: number;
   created_at: string;
   /** @nullable */
   created_by?: string | null;

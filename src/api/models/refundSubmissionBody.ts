@@ -15,7 +15,11 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
  */
 
 export type RefundSubmissionBody = {
-  /** @nullable */
+  /**
+   * Truong nay chi co tac dung khi ghi nhan nop tien.
+   * @deprecated
+   * @nullable
+   */
   center_account?: boolean | null;
   /** @minimum 1 */
   amount: number;

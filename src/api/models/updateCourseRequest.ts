@@ -16,6 +16,11 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 import type { UpdateCourseRequestStatus } from './updateCourseRequestStatus';
 
 export interface UpdateCourseRequest {
+  /**
+   * Chuỗi rỗng để xóa. Khóa đã nộp Báo cáo 1 thì không đổi được mã đã cấp. Trùng mã đã cấp, kể cả của khóa đã xóa, trả 409.
+   * @nullable
+   */
+  official_code?: string | null;
   /** @maxLength 200 */
   name?: string;
   /** @maxLength 30 */

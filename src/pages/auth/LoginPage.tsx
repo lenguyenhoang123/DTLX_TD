@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Phone } from 'lucide-react';
 import { useForm } from 'react-hook-form';
+import { Link } from 'react-router-dom';
 import { z } from 'zod';
 import { cn } from '@/lib/utils';
 import { appConfig } from '@/configs/base';
@@ -12,6 +13,7 @@ import { publicBannerFees, publicCenterDetails, publicPhoneLink } from '@/lib/pu
 import { useLogin } from '@/hooks/use-auth';
 import { toApiError, validationDetails, normalizeFieldName } from '@/lib/api-error';
 import { useAuthStore } from '@/stores/auth';
+import { canPreviewAdmin } from '@/configs/app-routes';
 import {
   V10LacBanner,
   V10Footer,
@@ -84,6 +86,7 @@ function WheelIcon() {
 
 function LoginCardInner() {
   const login = useLogin();
+  const canPreview = canPreviewAdmin(!!appConfig.apiBaseUrl, appConfig.adminDemo);
   const endReason = useAuthStore((s) => s.sessionEndReason);
   const notice = endReason ? SESSION_NOTICES[endReason] : undefined;
   const {
@@ -177,6 +180,24 @@ function LoginCardInner() {
           {login.isPending ? 'Đang xác thực...' : 'Đăng nhập'}
         </button>
       </form>
+      {canPreview && (
+        <>
+          <div className="mb-0.5 mt-3.5 flex items-center gap-2.5 text-[12.5px] text-muted-foreground">
+            <span className="h-px flex-1 bg-border" />
+            hoặc
+            <span className="h-px flex-1 bg-border" />
+          </div>
+          <Link
+            to="/demo"
+            className="flex w-full items-center justify-center rounded-lg border border-border bg-white px-3 py-2 text-sm font-semibold text-foreground hover:bg-muted"
+          >
+            Xem thử không cần đăng nhập
+          </Link>
+          <p className="mt-3 text-[12.5px] text-muted-foreground">
+            Bản dùng thử: dữ liệu là minh hoạ, lưu trong trình duyệt của bạn.
+          </p>
+        </>
+      )}
       <p className="mt-3 text-[12.5px] text-muted-foreground">
         Tài khoản do quản trị hệ thống cấp. Quên mật khẩu: liên hệ quản trị để đặt lại.
       </p>
@@ -196,7 +217,7 @@ function ProgramsSection({ catalog }: { catalog?: ApiPublicAdmissionCatalog }) {
             <WheelIcon />
             <b className="text-base">{c.name}</b>
             <div className="text-[13px] text-muted-foreground">
-              {c.duration_months > 0 && `${c.duration_months} tháng · `}{c.total_hours} giờ
+              {c.durationLabel} · {c.total_hours} giờ
             </div>
             <div className="text-[12.5px]">
               Lý thuyết {c.theory_hours} giờ · thực hành {c.practice_hours} giờ

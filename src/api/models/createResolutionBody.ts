@@ -19,7 +19,7 @@ export type CreateResolutionBody = {
   number: string;
   issued_date: string;
   /** @maxLength 300 */
-  title: string;
+  title?: string;
   /** @nullable */
   content?: string | null;
   /** @nullable */
@@ -28,4 +28,7 @@ export type CreateResolutionBody = {
   owner_user_id?: string | null;
   /** @nullable */
   due_date?: string | null;
+  status?: string;
+  /** @nullable */
+  result?: string | null;
 };

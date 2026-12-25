@@ -15,6 +15,7 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
  */
 import type { ResourceStats } from './resourceStats';
 import type { QuotaRow } from './quotaRow';
+import type { UpcomingExam } from './upcomingExam';
 
 export interface InvestorDashboard {
   vehicles?: ResourceStats;
@@ -25,4 +26,5 @@ export interface InvestorDashboard {
   submissions_expected?: number;
   submissions_paid?: number;
   submissions_outstanding?: number;
+  upcoming_exam?: UpcomingExam;
 }

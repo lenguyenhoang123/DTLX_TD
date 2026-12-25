@@ -10,6 +10,7 @@ const sections: readonly { title: string; ids: readonly string[] }[] = [
       'students',
       'certificates',
       'report2',
+      'timetable',
       'cabins',
       'dat',
       'exams',

@@ -34,11 +34,9 @@ export type CreateVoucherBody = {
   paid_by?: string | null;
   /** @maxLength 500 */
   description: string;
+  investor_id?: string;
+  course_id?: string;
+  /** Với phiếu thu, đặt false để lập phiếu chưa thu tiền. */
+  collected?: boolean;
   pay_immediately?: boolean;
-  /** @nullable */
-  collected?: boolean | null;
-  /** @nullable */
-  investor_id?: string | null;
-  /** @nullable */
-  course_id?: string | null;
 };

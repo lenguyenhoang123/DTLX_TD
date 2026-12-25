@@ -58,6 +58,30 @@ export const ELIGIBILITY_TONE: Record<string, 'good' | 'bad' | 'warn' | 'muted'>
   UNDETERMINED: 'warn',
 };
 
+export const IDENTITY_STATUS_LABELS: Record<string, string> = {
+  UNVERIFIED: 'Chưa xác thực',
+  VERIFIED: 'Đã xác thực',
+  FAILED: 'Chưa xác thực được',
+};
+
+export function identityStatusLabel(status?: string): string {
+  return IDENTITY_STATUS_LABELS[status ?? 'UNVERIFIED'] ?? 'Chưa xác thực';
+}
+
+export function identityStatusTone(
+  status?: string,
+  identityRequired = false,
+): 'good' | 'bad' | 'warn' | 'muted' {
+  if (status === 'VERIFIED') return 'good';
+  if (status === 'FAILED') return 'bad';
+  return identityRequired ? 'warn' : 'muted';
+}
+
+export function identityReminderText(identityRequired?: boolean, count?: number): string | null {
+  if (!identityRequired || !count) return null;
+  return `Từ 01/01/2027 thí sinh phải được nhận diện bằng thiết bị định danh. Còn ${count} người chưa xác thực.`;
+}
+
 export function partLabel(code: string): string {
   return PART_LABELS[code] ?? code;
 }
@@ -144,6 +168,7 @@ export function candidateColumns(isGrad: boolean): string[] {
         'GV / nhà đầu tư',
         'Cảnh báo',
         'Lệ phí',
+        'Định danh',
         'Kết quả',
         'Thao tác',
       ];
@@ -361,16 +386,27 @@ export interface CandidateFilter {
   /** Tên giáo viên hoặc nhà đầu tư. */
   owner: string;
   debtOnly: boolean;
+  identityStatus?: string;
 }
 
 export function filterCandidates<
-  T extends { full_name?: string; student_code?: string; sbd?: string; instructor_name?: string; investor_name?: string; fee_amount?: number; fee_paid?: number },
->(rows: readonly T[], { text, owner, debtOnly }: CandidateFilter): T[] {
+  T extends {
+    full_name?: string;
+    student_code?: string;
+    sbd?: string;
+    instructor_name?: string;
+    investor_name?: string;
+    fee_amount?: number;
+    fee_paid?: number;
+    identity_status?: string;
+  },
+>(rows: readonly T[], { text, owner, debtOnly, identityStatus }: CandidateFilter): T[] {
   const needle = text.trim().toLocaleLowerCase('vi');
   return rows.filter(
     (row) =>
       (!needle || [row.full_name, row.student_code, row.sbd].some((value) => value?.toLocaleLowerCase('vi').includes(needle))) &&
       (!owner || row.instructor_name === owner || row.investor_name === owner) &&
-      (!debtOnly || (row.fee_amount ?? 0) > (row.fee_paid ?? 0)),
+      (!debtOnly || (row.fee_amount ?? 0) > (row.fee_paid ?? 0)) &&
+      (!identityStatus || (row.identity_status ?? 'UNVERIFIED') === identityStatus),
   );
 }

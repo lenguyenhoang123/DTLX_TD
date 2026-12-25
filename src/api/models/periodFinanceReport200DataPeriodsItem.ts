@@ -13,15 +13,17 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 
  * OpenAPI spec version: 1.0.0
  */
-import type { PeriodFinanceReport200DataPeriodsItemPassThroughItemsItem } from './periodFinanceReport200DataPeriodsItemPassThroughItemsItem';
+import type { PeriodPassThrough } from './periodPassThrough';
 import type { PeriodFinanceReport200DataPeriodsItemRevenueByCategory } from './periodFinanceReport200DataPeriodsItemRevenueByCategory';
 import type { PeriodFinanceReport200DataPeriodsItemExpenseByCategory } from './periodFinanceReport200DataPeriodsItemExpenseByCategory';
 
 export type PeriodFinanceReport200DataPeriodsItem = {
-  pass_through_items: PeriodFinanceReport200DataPeriodsItemPassThroughItemsItem[];
-  revenue_by_category: PeriodFinanceReport200DataPeriodsItemRevenueByCategory;
-  expense_by_category: PeriodFinanceReport200DataPeriodsItemExpenseByCategory;
+  pass_through_items: PeriodPassThrough[];
   label: string;
+  /** @nullable */
+  revenue_by_category?: PeriodFinanceReport200DataPeriodsItemRevenueByCategory;
+  /** @nullable */
+  expense_by_category?: PeriodFinanceReport200DataPeriodsItemExpenseByCategory;
   revenue: number;
   expense: number;
   net_operating: number;

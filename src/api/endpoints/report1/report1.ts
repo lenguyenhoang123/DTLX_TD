@@ -39,6 +39,7 @@ import type {
   NotFoundResponse,
   PreconditionRequiredResponse,
   Report1ExportDataBody,
+  Report1ExportResponse,
   Report1PreviewResponse,
   UnauthorizedResponse
 } from '../../models';
@@ -345,8 +346,8 @@ export const useFileReport1 = <TError = UnauthorizedResponse | ForbiddenResponse
       return useMutation(mutationOptions, queryClient);
     }
     /**
- * Danh sách gồm số căn cước đầy đủ. Cần report:read, course:read và ít nhất một trong
-enrollment:write, report:approve, data:export cùng phạm vi khóa hợp lệ.
+ * Danh sách gồm đầy đủ dữ liệu hồ sơ để tải xuống. Cần đồng thời
+report:read và report:download, ngoài phạm vi tài khoản scoped hoặc tổng hợp.
 Ghi nhật ký REPORT1_EXPORT trước khi trả dữ liệu. Dữ liệu chuẩn bị cho
 mẫu 01/02/03 của Sở.
 
@@ -443,8 +444,8 @@ export function useExportReport1<TData = Awaited<ReturnType<typeof exportReport1
 
 
 /**
- * Cùng điều kiện quyền và nhật ký với bản xuất CSV. Số căn cước đầy đủ chỉ xuất hiện trong bản xuất.
- * @summary Lấy dữ liệu Báo cáo 1 để sao chép hoặc in
+ * Cần đồng thời report:read và report:download. Ghi nhật ký REPORT1_EXPORT trước khi trả dữ liệu; nhật ký không chứa dữ liệu cá nhân.
+ * @summary Lấy dữ liệu đầy đủ Báo cáo 1 để tải Word
  */
 export const report1ExportData = (
     id: string,
@@ -453,7 +454,7 @@ export const report1ExportData = (
 ) => {
       
       
-      return customInstance<Report1PreviewResponse>(
+      return customInstance<Report1ExportResponse>(
       {url: `/api/v1/courses/${id}/report1/export-data`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: report1ExportDataBody, signal
@@ -493,7 +494,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type Report1ExportDataMutationError = ForbiddenResponse
 
     /**
- * @summary Lấy dữ liệu Báo cáo 1 để sao chép hoặc in
+ * @summary Lấy dữ liệu đầy đủ Báo cáo 1 để tải Word
  */
 export const useReport1ExportData = <TError = ForbiddenResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof report1ExportData>>, TError,{id: string;data: Report1ExportDataBody}, TContext>, request?: SecondParameter<typeof customInstance>}

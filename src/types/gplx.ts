@@ -11,6 +11,7 @@ export interface GplxIssuanceInfo {
   license_no?: string;
   issued_date?: string;
   delivered_date?: string;
+  digital?: boolean;
   receiver_name?: string;
   archive_code?: string;
   note?: string;

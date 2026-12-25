@@ -15,6 +15,8 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
  */
 import type { EkycInfo } from './ekycInfo';
 import type { StudentViolationsItem } from './studentViolationsItem';
+import type { StudentGender } from './studentGender';
+import type { StudentIdDocumentType } from './studentIdDocumentType';
 
 /**
  * Số căn cước và số điện thoại được che mặc định.
@@ -24,6 +26,8 @@ export interface Student {
   readonly version?: number;
   id?: string;
   code?: string;
+  /** Mã học viên chính thức theo Phụ lục XXVII; `code` là mã nội bộ. */
+  official_code?: string;
   full_name?: string;
   /** @nullable */
   cccd_number?: string | null;
@@ -39,6 +43,23 @@ export interface Student {
   /** Vi phạm C08 (nếu có). */
   violations?: StudentViolationsItem[];
   cccd_address_changed?: boolean;
+  /** @nullable */
+  gender?: StudentGender;
+  id_document_type?: StudentIdDocumentType;
+  /** @nullable */
+  cccd_issued_at?: string | null;
+  /**
+   * @maxLength 150
+   * @nullable
+   */
+  cccd_issued_place?: string | null;
+  /**
+   * @maxLength 150
+   * @nullable
+   */
+  email?: string | null;
+  /** @nullable */
+  data_consent_at?: string | null;
   created_at?: string;
   updated_at?: string;
 }
