@@ -70,9 +70,10 @@ export default function TasksPage({ schoolPath }: { schoolPath?: (page: string) 
   const [viewingId, setViewingId] = useState('');
   useDeepLinkParam('task', setViewingId);
   const detail = useGetTask(viewingId, { query: { enabled: !!viewingId } });
-  const viewing = viewingId
-    ? (query.data?.data ?? []).find((t) => t.id === viewingId) ?? detail.data?.data ?? null
-    : null;
+  const listedViewing = viewingId
+    ? (query.data?.data ?? []).find((task) => task.id === viewingId)
+    : undefined;
+  const viewing = listedViewing ?? detail.data?.data ?? null;
   const quickDone = useCompleteTask();
   const [progressing, setProgressing] = useState<Task | null>(null);
   const [completing, setCompleting] = useState<Task | null>(null);
@@ -368,7 +369,12 @@ export default function TasksPage({ schoolPath }: { schoolPath?: (page: string) 
               <span className="whitespace-pre-wrap">{viewing.result || '—'}</span>
             </DetailRow>
             <DetailRow label="Hoàn thành lúc">{fmtDate(viewing.completed_at)}</DetailRow>
-            <HistoryDisclosure key={viewing.id} entityType="governance_tasks" entityId={viewing.id} />
+            <HistoryDisclosure
+              key={viewing.id}
+              entityType="governance_tasks"
+              entityId={viewing.id}
+              version={listedViewing?.version ?? viewing.updated_at}
+            />
           </div>
         )}
       </FormDialog>

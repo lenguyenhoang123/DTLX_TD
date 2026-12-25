@@ -762,7 +762,12 @@ function UnitDrawer({
               </table>
             )}
           </div>
-          <HistoryDisclosure key={unit.id} entityType="org_units" entityId={unit.id} />
+          <HistoryDisclosure
+            key={unit.id}
+            entityType="org_units"
+            entityId={unit.id}
+            version={`${unit.version}:${(unit.members ?? []).map((member) => `${member.id}:${member.version}`).join('|')}`}
+          />
         </div>
       )}
 

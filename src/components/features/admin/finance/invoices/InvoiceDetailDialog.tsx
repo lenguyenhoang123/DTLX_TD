@@ -216,7 +216,7 @@ export function InvoiceDetailDialog({
               </p>
             )}
           </div>
-          <HistoryDisclosure entityType="financial_transactions" entityId={invoice.id} />
+          <HistoryDisclosure entityType="financial_transactions" entityId={invoice.id} version={invoice.version} />
         </div>
       )}
     </FormDialog>

@@ -54,13 +54,17 @@ export function ResolutionRegister({ school = false, renderHeading }: { school?:
   const units = useListOrgUnits({}, { query: { enabled: permissions.has('org:read') } });
   const assignees = useListResolutionAssignees({ query: { enabled: permissions.has('resolution:manage') } });
   const [form, setForm] = useState<Resolution | 'new' | null>(null);
-  const [opened, setOpened] = useState<Resolution | null>(null);
+  const [openedId, setOpenedId] = useState('');
   const [linkedId, setLinkedId] = useState('');
   useDeepLinkParam('resolution', setLinkedId);
-  const linked = useGetResolution(linkedId, { query: { enabled: !!linkedId } });
-  const viewing = opened ?? (linkedId ? linked.data?.data ?? null : null);
+  const viewingId = openedId || linkedId;
+  const detail = useGetResolution(viewingId, { query: { enabled: !!viewingId } });
+  const listedViewing = viewingId
+    ? (query.data?.data ?? []).find((resolution) => resolution.id === viewingId)
+    : undefined;
+  const viewing = listedViewing ?? detail.data?.data ?? null;
   const setViewing = (r: Resolution | null) => {
-    setOpened(r);
+    setOpenedId(r?.id ?? '');
     setLinkedId('');
   };
   const [resulting, setResulting] = useState<Resolution | null>(null);
@@ -306,7 +310,12 @@ export function ResolutionRegister({ school = false, renderHeading }: { school?:
               <span className="whitespace-pre-wrap">{viewing.result || '—'}</span>
             </DetailRow>
             <DetailRow label="Hoàn thành lúc">{fmtDate(viewing.completed_at)}</DetailRow>
-            <HistoryDisclosure key={viewing.id} entityType="resolutions" entityId={viewing.id} />
+            <HistoryDisclosure
+              key={viewing.id}
+              entityType="resolutions"
+              entityId={viewing.id}
+              version={listedViewing?.version ?? viewing.updated_at}
+            />
           </div>
         )}
       </FormDialog>
@@ -449,7 +458,7 @@ function ResolutionFormDialog({
       </div>
       {editing && (
         <div className="mt-4">
-          <HistoryDisclosure entityType="resolutions" entityId={editing.id} />
+          <HistoryDisclosure entityType="resolutions" entityId={editing.id} version={editing.version} />
         </div>
       )}
       <div className="ops-dialog-actions mt-4">

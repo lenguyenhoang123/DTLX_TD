@@ -103,7 +103,7 @@ export function SettingCard({ settingKey, configured }: CardProps) {
         saved={notConfigured ? undefined : fresh && saved ? saved : null}
       />
       <div className="mt-4">
-        <HistoryDisclosure key={saved?.version} entityType="settings" entityId={saved?.id} />
+        <HistoryDisclosure entityType="settings" entityId={saved?.id} version={saved?.version} />
       </div>
     </section>
   );

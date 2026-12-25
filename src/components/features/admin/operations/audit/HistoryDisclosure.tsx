@@ -10,10 +10,12 @@ export function HistoryDisclosure({
   entityType,
   entityId,
   label = 'Lịch sử thay đổi',
+  version,
 }: {
   entityType: HistoryEntityType;
   entityId?: string;
   label?: string;
+  version?: number | string;
 }) {
   const [open, setOpen] = useState(false);
   if (!entityId) return null;
@@ -24,7 +26,12 @@ export function HistoryDisclosure({
       </Button>
       {open && (
         <div className="mt-2">
-          <RecordHistoryTab entityType={entityType} entityId={entityId} enabled={open} />
+          <RecordHistoryTab
+            key={`${entityType}:${entityId}:${version ?? ''}`}
+            entityType={entityType}
+            entityId={entityId}
+            enabled={open}
+          />
         </div>
       )}
     </div>
