@@ -84,7 +84,7 @@ describe('GD-13 / YC-38 — kỳ sát hạch', () => {
 
   it('tiêu đề khớp thứ tự ô thân bảng ở cả hai loại kỳ', () => {
     // Thân bảng SessionDetail.tsx kỳ sát hạch: SBD · Học viên · Khoá ·
-    // Hạng · Nội dung · GV/NĐT · Cảnh báo · Lệ phí · Kết quả · Thao tác.
+    // Hạng · Nội dung · GV/NĐT · Cảnh báo · Lệ phí · Định danh · Kết quả · Thao tác.
     expect(candidateColumns(false)).toEqual([
       'SBD',
       'Học viên',
@@ -94,6 +94,7 @@ describe('GD-13 / YC-38 — kỳ sát hạch', () => {
       'GV / nhà đầu tư',
       'Cảnh báo',
       'Lệ phí',
+      'Định danh',
       'Kết quả',
       'Thao tác',
     ]);

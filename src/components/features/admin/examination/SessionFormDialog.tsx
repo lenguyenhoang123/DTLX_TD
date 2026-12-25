@@ -113,6 +113,8 @@ export function SessionFormDialog({
         toast.success('Đã tạo ' + title);
       }
       void queryClient.invalidateQueries({ queryKey: ['/api/v1/exam-sessions'] });
+      if (editing?.id)
+        void queryClient.invalidateQueries({ queryKey: [`/api/v1/exam-sessions/${editing.id}`] });
       onClose();
     } catch (err) {
       toast.error(getErrorMessage(err));

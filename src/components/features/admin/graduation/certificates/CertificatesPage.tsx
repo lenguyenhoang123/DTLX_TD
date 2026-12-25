@@ -163,7 +163,7 @@ export function CertificatesPage() {
         <div>
           <h1>Chứng chỉ & thẻ học viên</h1>
           <p>
-            Cấp số chứng chỉ khi in (số do người dùng nhập, duy nhất toàn hệ thống); in lại dùng
+            Cấp số chứng chỉ khi in (điền sẵn theo mã chính thức, sửa được, duy nhất toàn hệ thống); in lại dùng
             số cũ. Thẻ học viên và chứng chỉ là bản in nội bộ — chưa phải phôi chính thức.
           </p>
         </div>
@@ -288,7 +288,10 @@ export function CertificatesPage() {
                           <p className="text-xs text-muted-foreground">{c.full_name}</p>
                         </td>
                         <td className="p-3">
-                          <StatusBadge label={meta.label} tone={meta.tone} />
+                            <StatusBadge
+                              label={`${meta.label}${info?.digital ? ' · Bản điện tử' : ''}`}
+                              tone={meta.tone}
+                            />
                         </td>
                         <td className="p-3 text-xs">
                           <p className="font-mono font-medium">{info?.license_no || '—'}</p>
@@ -463,6 +466,7 @@ export function CertificatesPage() {
       <DossierDialog cert={dossierFor} onClose={() => setDossierFor(null)} />
       {gplxTarget && (
         <GplxIssuanceDialog
+          key={gplxTarget.enrollment_id}
           target={gplxTarget}
           initial={gplxTarget.info}
           courseId={courseId}

@@ -1,6 +1,11 @@
 import type { CertificateView } from '@/api/models';
 import { downloadEnrollmentDossier } from '@/api/endpoints/enrollments/enrollments';
 
+/** Số giấy xác nhận trong ô nhập: chữ người dùng đã gõ (kể cả đã xóa trắng) thắng số gợi ý. */
+export function certNoInput(typed: string | undefined, suggested: string | undefined): string {
+  return typed ?? suggested?.trim() ?? '';
+}
+
 const score = (value?: number | null) =>
   value == null ? '—' : value.toLocaleString('vi-VN', { maximumFractionDigits: 2 });
 

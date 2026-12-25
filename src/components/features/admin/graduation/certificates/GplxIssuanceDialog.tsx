@@ -7,6 +7,40 @@ import { getErrorMessage } from '@/utils/error';
 import { queryClient } from '@/lib/query-client';
 import { useUpdateEnrollmentGplx } from '@/api/endpoints/enrollments/enrollments';
 import type { GplxIssuanceInfo } from '@/types/gplx';
+import { todayInVietnam } from '@/components/features/admin/courses/quota/allocation-course-selection';
+
+type GplxStatus = 'WAITING_ISSUANCE' | 'ISSUED' | 'DELIVERED';
+
+export function validateGplxIssuance({
+  status,
+  licenseNo,
+  issuedDate,
+  deliveredDate,
+  today = todayInVietnam(),
+}: {
+  status: GplxStatus;
+  licenseNo: string;
+  issuedDate: string;
+  deliveredDate: string;
+  today?: string;
+}): string | undefined {
+  if ((status === 'ISSUED' || status === 'DELIVERED') && !licenseNo.trim()) {
+    return 'Vui lòng nhập số GPLX.';
+  }
+  if ((status === 'ISSUED' || status === 'DELIVERED') && !issuedDate) {
+    return 'Vui lòng nhập ngày cấp GPLX.';
+  }
+  if (issuedDate && issuedDate > today) {
+    return 'Ngày cấp GPLX không được ở tương lai theo giờ Việt Nam.';
+  }
+  if (deliveredDate && !issuedDate) {
+    return 'Vui lòng nhập ngày cấp GPLX trước ngày bàn giao.';
+  }
+  if (deliveredDate && issuedDate && deliveredDate < issuedDate) {
+    return 'Ngày bàn giao bằng không được trước ngày cấp GPLX.';
+  }
+  return undefined;
+}
 
 export function GplxIssuanceDialog({
   target,
@@ -19,12 +53,11 @@ export function GplxIssuanceDialog({
   onClose: () => void;
   courseId: string;
 }) {
-  const [status, setStatus] = useState<
-    'WAITING_ISSUANCE' | 'ISSUED' | 'DELIVERED'
-  >(initial?.status ?? 'ISSUED');
+  const [status, setStatus] = useState<GplxStatus>(initial?.status ?? 'ISSUED');
   const [licenseNo, setLicenseNo] = useState(initial?.license_no ?? '');
   const [issuedDate, setIssuedDate] = useState(initial?.issued_date ?? '');
   const [deliveredDate, setDeliveredDate] = useState(initial?.delivered_date ?? '');
+  const [digital, setDigital] = useState(initial?.digital ?? false);
   const [receiverName, setReceiverName] = useState(
     initial?.receiver_name ?? target?.full_name ?? '',
   );
@@ -35,6 +68,16 @@ export function GplxIssuanceDialog({
   if (!target) return null;
 
   const submit = async () => {
+    const validationError = validateGplxIssuance({
+      status,
+      licenseNo,
+      issuedDate,
+      deliveredDate,
+    });
+    if (validationError) {
+      toast.error(validationError);
+      return;
+    }
     try {
       await update.mutateAsync({
         id: target.enrollment_id,
@@ -42,7 +85,8 @@ export function GplxIssuanceDialog({
           status,
           license_no: licenseNo || undefined,
           issued_date: issuedDate || undefined,
-          delivered_date: deliveredDate || undefined,
+          delivered_date: deliveredDate || (status === 'DELIVERED' ? todayInVietnam() : undefined),
+          digital,
           receiver_name: receiverName || undefined,
           archive_code: archiveCode || undefined,
           note: note || undefined,
@@ -71,7 +115,7 @@ export function GplxIssuanceDialog({
           <Select
             value={status}
             onChange={(e) =>
-              setStatus(e.target.value as 'WAITING_ISSUANCE' | 'ISSUED' | 'DELIVERED')
+              setStatus(e.target.value as GplxStatus)
             }
           >
             <option value="WAITING_ISSUANCE">Chờ cấp GPLX</option>
@@ -79,6 +123,15 @@ export function GplxIssuanceDialog({
             <option value="DELIVERED">Đã trả bằng & lưu trữ hồ sơ</option>
           </Select>
         </Field>
+        <label className="col-span-2 flex items-center gap-2 text-sm font-medium">
+          <Input
+            type="checkbox"
+            checked={digital}
+            onChange={(e) => setDigital(e.target.checked)}
+            className="h-4 w-4"
+          />
+          Đã có bản điện tử
+        </label>
         <Field
           label="Số GPLX"
           required={status !== 'WAITING_ISSUANCE'}
@@ -91,7 +144,7 @@ export function GplxIssuanceDialog({
             placeholder="VD: 790249182736"
           />
         </Field>
-        <Field label="Ngày cấp GPLX">
+        <Field label="Ngày cấp GPLX" required={status !== 'WAITING_ISSUANCE'}>
           <Input
             type="date"
             value={issuedDate}
