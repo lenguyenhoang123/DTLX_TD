@@ -5,9 +5,12 @@ import {
   robotsTxt,
   sitemapXml,
   structuredData,
+  centerImages,
   pageTitle,
   verificationToken,
   HOME_TITLE,
+  homeTitle,
+  homeDescription,
   PRIVATE_ROBOTS,
   PUBLIC_ROBOTS,
 } from './seo';
@@ -68,9 +71,17 @@ describe('SEO configuration', () => {
   it('uses admissions branding instead of the legacy practice-site branding', () => {
     const data = structuredData(origin);
     expect(HOME_TITLE).toContain('Tuyển sinh học lái xe');
-    expect(HOME_TITLE).toContain('Trường Cao đẳng Long An');
+    expect(homeTitle()).toBe('Tuyển sinh học lái xe – DTLX360');
+    expect(homeTitle('Trung tâm Mẫu')).toBe('Tuyển sinh học lái xe | Trung tâm Mẫu – DTLX360');
+    expect(homeDescription()).not.toContain('Trung tâm');
+    expect(homeDescription('Trung tâm Mẫu')).toContain('Trung tâm Mẫu.');
     expect(data['@graph'][0].description).toContain('đăng ký và tra cứu hồ sơ trực tuyến');
-    expect(data['@graph'][1]).toMatchObject({ primaryImageOfPage: { url: origin + '/landing/san.jpg' } });
+    expect(JSON.stringify(data)).not.toContain('.jpg');
+    expect(centerImages('/landing/')).toEqual({ photo: '/landing/san.jpg', logo: 'landing/logo.jpg' });
+    expect(centerImages('')).toEqual({ photo: undefined, logo: 'logo.svg' });
+    const own = JSON.stringify(structuredData(origin, 'Tên riêng', 'Mô tả riêng', '/landing/san.jpg'));
+    expect(own).toContain(origin + '/landing/san.jpg');
+    expect(own).toContain('Tên riêng');
     expect(robotsDirective('/tuyen-sinh/tra-cuu', true)).toBe(PRIVATE_ROBOTS);
     expect(robotsDirective('/role-preview', true)).toBe(PRIVATE_ROBOTS);
     expect(robotsDirective('/students', true)).toBe(PRIVATE_ROBOTS);

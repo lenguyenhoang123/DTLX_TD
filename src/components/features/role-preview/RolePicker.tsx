@@ -3,7 +3,7 @@ import { Building2, GraduationCap, Handshake, Landmark, School, ShieldCheck } fr
 import type { UserRole } from '@/api/models';
 import { ROLE_LABELS } from '@/auth/permissions';
 import { useAuthStore } from '@/stores/auth';
-import { appConfig } from '@/configs/base';
+import { CenterLogo } from '@/components/shared/v10-landing';
 import type { HtmlMenuModel } from '@/configs/html-fidelity';
 import { Button } from '@/components/ui/button';
 import type { Records } from '../training/domain';
@@ -37,7 +37,7 @@ export function RolePicker({
     <main className="role-picker" aria-labelledby="role-picker-title">
       <div className="role-picker-inner">
         <header className="role-picker-header">
-          <img src={appConfig.logoUrl} alt="" width={36} height={36} />
+          <CenterLogo alt="" width={36} height={36} />
           <div className="role-picker-brand">
             <strong>Trung tâm Đào tạo lái xe</strong>
             <small>{username ? `Đã đăng nhập: ${username}` : 'Xem thử không cần đăng nhập'}</small>

@@ -17,7 +17,7 @@ const groups = [
     title: 'Ban Giám hiệu',
     roles: [
       ['PRINCIPAL', 'Điều hành chung, chủ tài khoản, duyệt chi lớn, ký báo cáo gửi Sở Xây dựng'],
-      ['VICE_PRINCIPAL', 'Chỉ đạo Trung tâm ĐTLX, kế hoạch đào tạo, sát hạch, cơ sở Bến Lức'],
+      ['VICE_PRINCIPAL', 'Chỉ đạo Trung tâm ĐTLX, kế hoạch đào tạo, sát hạch, các cơ sở'],
     ],
   },
   {

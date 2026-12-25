@@ -14,10 +14,6 @@ import {
 import type { ReactNode } from 'react';
 import type { ListOrgUnits200DataItem as Unit } from '@/api/models';
 import {
-  departments,
-  faculties,
-  campuses,
-  campusAddresses,
   workAreas,
   responsibilityColumns,
   responsibilityRows,
@@ -28,6 +24,7 @@ import './school-org.css';
 
 type Props = {
   units: Unit[];
+  center?: Record<string, unknown>;
   pending: boolean;
   error?: string;
   onSelect: (unit: Unit) => void;
@@ -36,12 +33,12 @@ type Props = {
 const icons = [BriefcaseBusiness, Megaphone, FolderOpen, Users, ClipboardCheck];
 const tones = ['blue', 'orange', 'gold', 'cyan', 'red'];
 
-export function SchoolOrgReference({ units, pending, error, onSelect, afterDiagram }: Props) {
+export function SchoolOrgReference({ units, center: centerInfo, pending, error, onSelect, afterDiagram }: Props) {
   const board = findReferenceUnit(units, 'Hội đồng trường', 'BOARD');
   const executive = findReferenceUnit(units, 'Ban Giám hiệu', 'EXECUTIVE', [
     'Ban giám hiệu nhà trường',
   ]);
-  const center = findReferenceUnit(units, 'Trung tâm Đào tạo lái xe', 'CENTER', ['Trung tâm ĐTLX']);
+  const centerUnit = findReferenceUnit(units, 'Trung tâm Đào tạo lái xe', 'CENTER', ['Trung tâm ĐTLX']);
   const status = pending ? 'Đang tải' : error ? 'Chưa tải được dữ liệu' : 'Chưa liên kết đơn vị';
   const linked = (label: string, aliases: string[] = []) =>
     findReferenceUnit(units, label, undefined, aliases);
@@ -52,11 +49,24 @@ export function SchoolOrgReference({ units, pending, error, onSelect, afterDiagr
     executive?.members?.find((m) => m.is_active && m.user_role === 'PRINCIPAL')?.user_name ||
     executive?.leader_name;
   const director =
-    center?.members?.find((m) => m.is_active && m.user_role === 'DIRECTOR')?.user_name ||
-    center?.leader_name;
+    centerUnit?.members?.find((m) => m.is_active && m.user_role === 'DIRECTOR')?.user_name ||
+    centerUnit?.leader_name;
   const deputies = executive?.members?.filter(
     (m) => m.is_active && m.user_role === 'VICE_PRINCIPAL',
   ).length;
+  const settingsList = (key: string) => {
+    const value = centerInfo?.[key];
+    if (Array.isArray(value)) return value.filter((item): item is string => typeof item === 'string' && !!item.trim());
+    return typeof value === 'string' ? value.split(/\r?\n/).map((item) => item.trim()).filter(Boolean) : [];
+  };
+  const departments = settingsList('departments');
+  const faculties = settingsList('faculties');
+  const facilities = settingsList('facilities');
+  const facilityDetails = (value: string) => {
+    const [name, address, phone] = value.split(/\s+[–—-]\s+/).map((part) => part.trim());
+    return { name: name || value, detail: [address, phone].filter(Boolean).join(' · ') };
+  };
+  const unconfigured = <p className="school-org-note">Chưa khai báo trong Cài đặt → Thông tin trung tâm</p>;
   function node(
     label: string,
     Icon: typeof Building2,
@@ -141,14 +151,14 @@ export function SchoolOrgReference({ units, pending, error, onSelect, afterDiagr
           <div className="school-org-columns">
             <div className="school-org-group">
               <h3>Khối phòng chức năng</h3>
-              {departments.map((label, i) =>
+              {departments.length ? departments.map((label, i) =>
                 node(
                   label,
                   i === 1 ? GraduationCap : i === 4 ? ShieldCheck : Building2,
-                  ['cyan', 'blue', 'green', 'pink', 'purple'][i],
+                  ['cyan', 'blue', 'green', 'pink', 'purple'][i % 5],
                   linked(label, [label.replace(/^Phòng /, '')]),
                 ),
-              )}
+              ) : unconfigured}
             </div>
             <div className="school-org-group center">
               <h3>Khối trung tâm và cơ sở</h3>
@@ -156,7 +166,7 @@ export function SchoolOrgReference({ units, pending, error, onSelect, afterDiagr
                 'Trung tâm Đào tạo lái xe',
                 CarFront,
                 'blue',
-                center,
+                centerUnit,
                 director ? 'Giám đốc: ' + director : undefined,
                 'driving',
               )}
@@ -167,20 +177,21 @@ export function SchoolOrgReference({ units, pending, error, onSelect, afterDiagr
                     node(area.title, icons[i + 1], tones[i + 1], linked(area.title)),
                   )}
               </div>
-              {campuses.map((label) =>
-                node(label, MapPin, 'purple', linked(label), campusAddresses[label]),
-              )}
+              {facilities.length ? facilities.map((value) => {
+                const facility = facilityDetails(value);
+                return node(facility.name, MapPin, 'purple', linked(facility.name), facility.detail || undefined);
+              }) : unconfigured}
             </div>
             <div className="school-org-group">
               <h3>Khối khoa chuyên môn</h3>
-              {faculties.map((label, i) =>
+              {faculties.length ? faculties.map((label, i) =>
                 node(
                   label,
                   GraduationCap,
-                  ['blue', 'gold', 'pink', 'cyan', 'orange', 'green', 'purple'][i],
+                  ['blue', 'gold', 'pink', 'cyan', 'orange', 'green', 'purple'][i % 7],
                   linked(label),
                 ),
-              )}
+              ) : unconfigured}
             </div>
           </div>
         </div>

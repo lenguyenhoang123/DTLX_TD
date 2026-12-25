@@ -16,8 +16,8 @@ import {
 } from 'lucide-react';
 import { useActionProgress } from '@/lib/action-progress';
 import { usePublicAdmissionCatalog } from '@/api/admissions';
-import { CENTER_INFO } from '@/configs/center-info';
 import { appRoutes } from '@/configs/app-routes';
+import { CenterLogo } from '@/components/shared/v10-landing';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { organizeAdminNavigation, normalizeNavigationText } from './navigation-presentation';
@@ -76,9 +76,9 @@ export function AdminShell({
   const activeActions = useActionProgress();
   const catalog = usePublicAdmissionCatalog(!preview);
   const center = preview ? undefined : catalog.data?.data.center;
-  const centerName = typeof center?.center_name === 'string' && center.center_name || CENTER_INFO.ten;
-  const centerAddress = typeof center?.address === 'string' && center.address || CENTER_INFO.diachi;
-  const centerPhone = typeof center?.hotline_primary === 'string' && center.hotline_primary || CENTER_INFO.dt;
+  const centerName = typeof center?.center_name === 'string' && center.center_name || typeof center?.name === 'string' && center.name || 'Trung tâm Đào tạo và Sát hạch lái xe';
+  const centerAddress = typeof center?.address === 'string' ? center.address : '';
+  const centerPhone = typeof center?.hotline_primary === 'string' ? center.hotline_primary : '';
 
   useEffect(() => {
     try {
@@ -168,7 +168,7 @@ export function AdminShell({
             {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
           </button>
           <Link to={home} className="ops-brand-link ops-header-brand" aria-label="DTLX360 - Tổng quan" onClick={() => setOpen(false)}>
-            <span className="ops-brand-mark"><img src={import.meta.env.BASE_URL + 'landing/logo.jpg'} alt="" width={44} height={44} /></span>
+            <span className="ops-brand-mark"><CenterLogo alt="" width={44} height={44} /></span>
             <span><strong>DTLX 360</strong><small>{centerName}</small></span>
           </Link>
           <nav aria-label="Đường dẫn" className="ops-breadcrumb">

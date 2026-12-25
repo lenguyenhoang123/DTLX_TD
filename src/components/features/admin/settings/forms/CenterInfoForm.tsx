@@ -163,7 +163,7 @@ export function CenterInfoForm({ initial, onSave, pending, canManage, ifMatch }:
             <Input
               value={String(v.admission_phones ?? '')}
               onChange={f('admission_phones')}
-              placeholder="VD: 02723 641 313 · 02723 871 242"
+              placeholder="VD: 02xx xxx xxx · 02xx xxx xxx"
               disabled={!canManage}
             />
           </Field>
@@ -207,7 +207,7 @@ export function CenterInfoForm({ initial, onSave, pending, canManage, ifMatch }:
             <Input
               value={String(v.authority ?? '')}
               onChange={f('authority')}
-              placeholder="VD: UBND tỉnh Tây Ninh"
+              placeholder="VD: Cơ quan chủ quản"
               disabled={!canManage}
             />
           </Field>
@@ -231,7 +231,7 @@ export function CenterInfoForm({ initial, onSave, pending, canManage, ifMatch }:
             <Input
               value={String(v.enrollment_phones ?? '')}
               onChange={f('enrollment_phones')}
-              placeholder="VD: 02723 641 313 - 02723 871 242"
+              placeholder="VD: 02xx xxx xxx - 02xx xxx xxx"
               disabled={!canManage}
             />
           </Field>
@@ -284,7 +284,7 @@ export function CenterInfoForm({ initial, onSave, pending, canManage, ifMatch }:
             <Input
               value={String(v.contact_phone ?? '')}
               onChange={f('contact_phone')}
-              placeholder="VD: 0908 123 456"
+              placeholder="VD: 02xx xxx xxx"
               disabled={!canManage}
             />
           </Field>

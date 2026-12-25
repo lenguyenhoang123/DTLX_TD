@@ -215,7 +215,7 @@ function ProgramsSection({ catalog }: { catalog?: ApiPublicAdmissionCatalog }) {
             <WheelIcon />
             <b className="text-base">{c.name}</b>
             <div className="text-[13px] text-muted-foreground">
-              {c.duration_months > 0 && `${c.duration_months} tháng · `}{c.total_hours} giờ
+              {c.durationLabel} · {c.total_hours} giờ
             </div>
             <div className="text-[12.5px]">
               Lý thuyết {c.theory_hours} giờ · thực hành {c.practice_hours} giờ

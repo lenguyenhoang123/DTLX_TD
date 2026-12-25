@@ -2,36 +2,6 @@
 // Nhân sự, trạng thái và ID đơn vị được lấy từ API, không dùng dữ liệu demo.
 import type { ListOrgUnits200DataItem as Unit } from '@/api/models';
 
-export const departments = [
-  'Phòng Tổ chức – Hành chính',
-  'Phòng Đào tạo',
-  'Phòng Kế hoạch – Tài chính',
-  'Phòng Công tác HSSV',
-  'Phòng Thanh tra, Khảo thí và Bảo đảm chất lượng',
-] as const;
-export const faculties = [
-  'Khoa Kinh tế – CNTT',
-  'Khoa Điện – Điện tử',
-  'Khoa May và Thiết kế thời trang',
-  'Khoa Cơ khí',
-  'Khoa Sư phạm',
-  'Khoa Nông nghiệp',
-  'Khoa Khoa học cơ bản',
-] as const;
-export const campuses = [
-  'Cơ sở Bến Lức',
-  'Cơ sở Đức Hòa',
-  'Cơ sở Cần Giuộc',
-  'Cơ sở Đồng Tháp Mười',
-] as const;
-
-export const campusAddresses = {
-  'Cơ sở Bến Lức': 'Số 277 QL1A, ấp Bến Lức 10, xã Bến Lức',
-  'Cơ sở Đức Hòa': 'Số 180A Đường 3/2, xã Hậu Nghĩa',
-  'Cơ sở Cần Giuộc': 'Số 97 ĐT835, xã Cần Giuộc',
-  'Cơ sở Đồng Tháp Mười': 'QL62, phường Kiến Tường',
-} as const;
-
 export const workAreas = [
   {
     title: 'Ban Giám đốc trung tâm',

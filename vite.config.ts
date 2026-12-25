@@ -8,7 +8,9 @@ import {
   sitemapXml,
   structuredData,
   verificationToken,
-  SOCIAL_IMAGE_PATH,
+  centerImages,
+  homeTitle,
+  homeDescription,
   PRIVATE_ROBOTS,
 } from './src/lib/seo';
 
@@ -24,7 +26,12 @@ const aliases = {
   '@utils': 'src/utils',
 };
 
-function seoPlugin(origin: string | null, indexable: boolean, googleToken: string | null): Plugin {
+function seoPlugin(origin: string | null, indexable: boolean, googleToken: string | null, centerName?: string, centerAssets?: string): Plugin {
+  const centerTitle = homeTitle(centerName);
+  const centerDescription = homeDescription(centerName);
+  const images = centerImages(centerAssets);
+  const attr = (value: string) =>
+    value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
   return {
     name: 'dtlx360-seo',
     transformIndexHtml(html, context) {
@@ -35,14 +42,20 @@ function seoPlugin(origin: string | null, indexable: boolean, googleToken: strin
         tags.push(
           { tag: 'link', attrs: { rel: 'canonical', href: origin + '/' }, injectTo: 'head' },
           { tag: 'meta', attrs: { property: 'og:url', content: origin + '/' } },
-          { tag: 'meta', attrs: { property: 'og:image', content: origin + SOCIAL_IMAGE_PATH } },
-          { tag: 'meta', attrs: { property: 'og:image:alt', content: 'Sân tập lái xe' } },
-          { tag: 'meta', attrs: { name: 'twitter:image', content: origin + SOCIAL_IMAGE_PATH } },
-          { tag: 'meta', attrs: { name: 'twitter:image:alt', content: 'Sân tập lái xe' } },
+          ...(images.photo
+            ? [
+                { tag: 'meta', attrs: { property: 'og:image', content: origin + images.photo } },
+                { tag: 'meta', attrs: { property: 'og:image:alt', content: 'Sân tập lái xe' } },
+                { tag: 'meta', attrs: { name: 'twitter:image', content: origin + images.photo } },
+                { tag: 'meta', attrs: { name: 'twitter:image:alt', content: 'Sân tập lái xe' } },
+              ]
+            : []),
           {
             tag: 'script',
             attrs: { id: 'dtlx-seo-schema', type: 'application/ld+json' },
-            children: JSON.stringify(structuredData(origin)),
+            children: JSON.stringify(
+              structuredData(origin, centerTitle, centerDescription, images.photo),
+            ),
             injectTo: 'head',
           },
         );
@@ -56,7 +69,25 @@ function seoPlugin(origin: string | null, indexable: boolean, googleToken: strin
         html: html.replace(
           'content="' + PRIVATE_ROBOTS + '"',
           'content="' + robotsDirective(home ? '/' : pathname, indexable) + '"',
-        ),
+        )
+          .replace(/<title>[^<]*<\/title>/, () => '<title>' + attr(centerTitle) + '</title>')
+          .replace(
+            /((?:property|name)="(?:og|twitter):title"\s+content=")[^"]*/g,
+            (_, head: string) => head + attr(centerTitle),
+          )
+          .replace(
+            /((?:property|name)="(?:og:|twitter:)?description"\s+content=")[^"]*/g,
+            (_, head: string) => head + attr(centerDescription),
+          )
+          .replace(
+            /(<link rel="icon" type=")[^"]*(" href="[^"]*)logo\.svg"/,
+            (_, head: string, href: string) =>
+              head + (images.photo ? 'image/jpeg' : 'image/svg+xml') + href + images.logo + '"',
+          )
+          .replace(
+            /(<link rel="apple-touch-icon" href="[^"]*)logo\.svg"/,
+            (_, head: string) => head + images.logo + '"',
+          ),
         tags,
       };
     },
@@ -92,7 +123,13 @@ export default defineConfig(({ command, mode }) => {
   return {
     plugins: [
       react(),
-      seoPlugin(origin, indexable, verificationToken(env.VITE_GOOGLE_SITE_VERIFICATION)),
+      seoPlugin(
+        origin,
+        indexable,
+        verificationToken(env.VITE_GOOGLE_SITE_VERIFICATION),
+        env.VITE_CENTER_NAME,
+        env.VITE_CENTER_ASSETS,
+      ),
     ],
     resolve: {
       alias: Object.fromEntries(

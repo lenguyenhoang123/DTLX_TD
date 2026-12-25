@@ -15,7 +15,7 @@ const expectedSchool = [
   ]],
   ['Ban Giám hiệu', [
     ['Hiệu trưởng', 'Điều hành chung, chủ tài khoản, duyệt chi lớn, ký báo cáo gửi Sở Xây dựng'],
-    ['Phó Hiệu trưởng phụ trách đào tạo lái xe', 'Chỉ đạo Trung tâm ĐTLX, kế hoạch đào tạo, sát hạch, cơ sở Bến Lức'],
+    ['Phó Hiệu trưởng phụ trách đào tạo lái xe', 'Chỉ đạo Trung tâm ĐTLX, kế hoạch đào tạo, sát hạch, các cơ sở'],
   ]],
   ['Phòng chức năng', [
     ['Phòng Đào tạo', 'Kế hoạch, chương trình, tiến độ đào tạo toàn trường'],

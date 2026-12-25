@@ -3,6 +3,7 @@
 // — mọi thao tác quản lý đều gate org:manage phía BE.
 import { useMemo, useState } from 'react';
 import { SchoolOrgReference } from './SchoolOrgReference';
+import { usePublicAdmissionCatalog } from '@/api/admissions';
 import { LiveOrganizationTree } from './LiveOrganizationTree';
 import { findReferenceUnit, orgSubtreeIds, schoolPersonnelGroups } from './school-org-reference';
 import './school-governance.css';
@@ -77,6 +78,7 @@ function buildTree(units: Unit[]): { unit: Unit; depth: number }[] {
 }
 
 export default function OrgUnitsPage({ school: schoolModel = false }: { school?: boolean }) {
+  const catalogQuery = usePublicAdmissionCatalog();
   const [kindFilter, setKindFilter] = useState('');
   const [manageOpen, setManageOpen] = useState(false);
   const [treeOpen, setTreeOpen] = useState(false);
@@ -162,7 +164,7 @@ export default function OrgUnitsPage({ school: schoolModel = false }: { school?:
           <h1 className="text-2xl font-semibold">Cơ cấu tổ chức</h1>
           <p className={school ? undefined : 'mt-1 text-sm text-muted-foreground'}>
             {school
-              ? 'Trường Cao đẳng Long An – tập trung vào Trung tâm Đào tạo lái xe. Mỗi bộ phận có tài khoản và trang làm việc riêng trong phần mềm.'
+              ? 'Cơ cấu tập trung vào Trung tâm Đào tạo lái xe. Mỗi bộ phận có tài khoản và trang làm việc riêng trong phần mềm.'
               : 'Sơ đồ đơn vị, nhân sự chủ chốt và phân công trách nhiệm.'}
           </p>
         </div>
@@ -187,6 +189,7 @@ export default function OrgUnitsPage({ school: schoolModel = false }: { school?:
       {school ? (
         <SchoolOrgReference
           units={fullOrg.isSuccess ? (fullOrg.data?.data ?? []) : []}
+          center={catalogQuery.data?.data.center}
           pending={fullOrg.isPending}
           error={fullOrg.isError ? getErrorMessage(fullOrg.error) : undefined}
           onSelect={setSelected}

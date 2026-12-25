@@ -2,7 +2,7 @@
 .timetable-heading {
   display:flex; align-items:center; justify-content:space-between;
   min-height:118px; border-radius:15px; padding:22px 24px;
-  background:linear-gradient(100deg,#0d285ced,color-mix(in srgb, var(--brand) 70.2%, transparent) 75%,#0f2a47a8),url('/landing/san.jpg') center 55%/cover;
+  background:linear-gradient(100deg,#0d285ced,color-mix(in srgb, var(--brand) 70.2%, transparent) 75%,#0f2a47a8),var(--center-photo, none) center 55%/cover;
   color:#fff; border:0; border-bottom:4px solid #e6b86a;
   box-shadow:0 5px 15px color-mix(in srgb, var(--brand-d) 12.9%, transparent);
 }
