@@ -799,7 +799,8 @@ export const useBulkAddExamCandidates = <TError = ForbiddenResponse | NotFoundRe
     }
     /**
  * CSV trao đổi nội bộ (không phải biểu mẫu chính thức). Perm:
-`exam:read`. _Đã triển khai (BC-05.1)._
+`exam:read`. Không gồm căn cước và không phải danh sách gửi CSGT.
+_Đã triển khai (BC-05.1)._
 
  * @summary Xuất CSV nội bộ danh sách học viên/thí sinh của kỳ
  */
@@ -894,7 +895,7 @@ export function useExportExamCandidates<TData = Awaited<ReturnType<typeof export
 
 
 /**
- * Cần exam:read, exam:manage và phạm vi kỳ thi hợp lệ. Ghi nhật ký EXAM_FILING_EXPORT trước khi trả số căn cước đầy đủ.
+ * Cần exam:read và report:download, cùng phạm vi kỳ thi hợp lệ. Ghi nhật ký EXAM_FILING_EXPORT trước khi trả số căn cước đầy đủ.
  * @summary Xuất danh sách đăng ký dự sát hạch
  */
 export const exportExamFilingCandidates = (

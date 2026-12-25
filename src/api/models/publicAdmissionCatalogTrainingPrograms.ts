@@ -22,4 +22,12 @@ export type PublicAdmissionCatalogTrainingPrograms = {[key: string]: {[key: stri
   duration_months?: number;
   total_hours?: number;
   practice_hours?: number;
+  /** @nullable */
+  yard_hours?: number | null;
+  /** @nullable */
+  yard_km?: number | null;
+  /** @nullable */
+  road_hours?: number | null;
+  /** @nullable */
+  duration_days?: number | null;
 }}};

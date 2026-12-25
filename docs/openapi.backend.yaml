@@ -588,6 +588,7 @@ paths:
               - ekyc.roadmap
               - org.model
               - vehicle.maintenance
+              - calendar.holidays
               - legal.faq
       responses:
         '200':
@@ -640,6 +641,7 @@ paths:
               - ekyc.roadmap
               - org.model
               - vehicle.maintenance
+              - calendar.holidays
               - legal.faq
       requestBody:
         required: true
@@ -2720,13 +2722,13 @@ paths:
     get:
       tags: [report1]
       operationId: exportReport1
-      x-permissions: [report:read]
-      x-permission-mode: any
+      x-permissions: [report:read, report:download]
+      x-permission-mode: all
       x-scope: linked-entity
       summary: Xuất CSV dữ liệu Báo cáo 1 để lập hồ sơ gửi Sở
       description: |
-        Danh sách gồm số căn cước đầy đủ. Cần report:read, course:read và ít nhất một trong
-        enrollment:write, report:approve, data:export cùng phạm vi khóa hợp lệ.
+        Danh sách gồm đầy đủ dữ liệu hồ sơ để tải xuống. Cần đồng thời
+        report:read và report:download, ngoài phạm vi tài khoản scoped hoặc tổng hợp.
         Ghi nhật ký REPORT1_EXPORT trước khi trả dữ liệu. Dữ liệu chuẩn bị cho
         mẫu 01/02/03 của Sở.
       parameters:
@@ -2750,11 +2752,11 @@ paths:
     post:
       tags: [report1]
       operationId: report1ExportData
-      x-permissions: [report:read]
-      x-permission-mode: any
+      x-permissions: [report:read, report:download]
+      x-permission-mode: all
       x-scope: linked-entity
-      summary: Lấy dữ liệu Báo cáo 1 để sao chép hoặc in
-      description: Cùng điều kiện quyền và nhật ký với bản xuất CSV. Số căn cước đầy đủ chỉ xuất hiện trong bản xuất.
+      summary: Lấy dữ liệu đầy đủ Báo cáo 1 để tải Word
+      description: Cần đồng thời report:read và report:download. Ghi nhật ký REPORT1_EXPORT trước khi trả dữ liệu; nhật ký không chứa dữ liệu cá nhân.
       parameters:
         - $ref: '#/components/parameters/IdParam'
       requestBody:
@@ -2765,14 +2767,14 @@ paths:
               type: object
               required: [format]
               properties:
-                format: { type: string, enum: [clipboard, print] }
+                format: { type: string, enum: [word] }
       responses:
         '200':
-          description: Dữ liệu Báo cáo 1 phục vụ sao chép hoặc in.
+          description: Dữ liệu đầy đủ Báo cáo 1 để tải Word.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Report1PreviewResponse'
+                $ref: '#/components/schemas/Report1ExportResponse'
         '403': { $ref: '#/components/responses/Forbidden' }
 
   /api/v1/courses/{id}/training-plan/generate:
@@ -5043,7 +5045,8 @@ paths:
       summary: Xuất CSV nội bộ danh sách học viên/thí sinh của kỳ
       description: |
         CSV trao đổi nội bộ (không phải biểu mẫu chính thức). Perm:
-        `exam:read`. _Đã triển khai (BC-05.1)._
+        `exam:read`. Không gồm căn cước và không phải danh sách gửi CSGT.
+        _Đã triển khai (BC-05.1)._
       parameters:
         - $ref: '#/components/parameters/IdParam'
       responses:
@@ -5061,11 +5064,11 @@ paths:
     post:
       tags: [examination]
       operationId: exportExamFilingCandidates
-      x-permissions: [exam:manage]
-      x-permission-mode: any
+      x-permissions: [exam:read, report:download]
+      x-permission-mode: all
       x-scope: linked-entity
       summary: Xuất danh sách đăng ký dự sát hạch
-      description: Cần exam:read, exam:manage và phạm vi kỳ thi hợp lệ. Ghi nhật ký EXAM_FILING_EXPORT trước khi trả số căn cước đầy đủ.
+      description: Cần exam:read và report:download, cùng phạm vi kỳ thi hợp lệ. Ghi nhật ký EXAM_FILING_EXPORT trước khi trả số căn cước đầy đủ.
       parameters:
         - $ref: '#/components/parameters/IfMatchParam'
         - $ref: '#/components/parameters/ChangeReasonParam'
@@ -5078,7 +5081,7 @@ paths:
               type: object
               required: [format]
               properties:
-                format: { type: string, enum: [clipboard, csv, print] }
+                format: { type: string, enum: [csv] }
       responses:
         '409':
           $ref: '#/components/responses/VersionConflict'
@@ -5620,8 +5623,9 @@ paths:
       summary: Preview Báo cáo 2 của khóa
       description: |
         Học viên đã đạt tốt nghiệp (PASS trong kỳ GRADUATION) chưa
-        `report2_sent` → eligible; kèm danh sách hồ sơ thiếu và trạng
-        thái đã gửi. Chỉ đọc. Perm: `report:read`. _Đã triển khai._
+        `report2_sent` → eligible. Chỉ người có enrollment:write hoặc
+        report:approve nhận entries; người khác nhận mảng rỗng cùng số đếm.
+        Perm: `report:read`.
       parameters:
         - $ref: '#/components/parameters/IdParam'
       responses:
@@ -5635,6 +5639,36 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+
+  /api/v1/courses/{id}/report2/export-data:
+    post:
+      tags: [report2]
+      operationId: report2ExportData
+      x-permissions: [report:read, report:download]
+      x-permission-mode: all
+      x-scope: linked-entity
+      summary: Lấy dữ liệu đầy đủ Báo cáo 2 để tải Word
+      description: Ghi nhật ký REPORT2_EXPORT trước khi trả dữ liệu; nhật ký không chứa dữ liệu cá nhân.
+      parameters:
+        - $ref: '#/components/parameters/IdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [format]
+              properties:
+                format: { type: string, enum: [word] }
+      responses:
+        '200':
+          description: Dữ liệu đầy đủ Báo cáo 2.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report2PreviewResponse'
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
 
   /api/v1/courses/{id}/report2/submit:
     post:
@@ -7858,13 +7892,13 @@ paths:
                   format: email
                 address:
                   type: string
-                  example: Số 15 Quốc lộ 1A, Phường Long An, Tây Ninh
+                  example: Số 15 đường Mẫu, Phường Mẫu, tỉnh Mẫu
                 health_check_date:
                   type: string
                   format: date
                 campus_code:
                   type: string
-                  description: Mã cơ sở ghi danh (`TA` Phường Long An, `BL` Cơ sở Bến Lức; hỗ trợ bí danh `campus`).
+                  description: Mã cơ sở ghi danh trong danh mục cơ sở của trung tâm (hỗ trợ bí danh `campus`).
                   example: TA
                 training_class_code:
                   type: string
@@ -18318,6 +18352,7 @@ components:
         - ekyc.roadmap
         - org.model
         - vehicle.maintenance
+        - calendar.holidays
         - legal.faq
 
     SettingKeyInfo:
@@ -18352,7 +18387,8 @@ components:
           description: |
             JSON payload theo schema của key:
             - center.info: {name*, address?, phone?, email?, license_no?, director_name?}
-            - training.programs: {"<license_class>": {theory_hours, cabin_hours, dat_km, dat_night_hours, dat_auto_hours, passing_score}}
+            - training.programs: {"<license_class>": {theory_hours, cabin_hours, dat_km, dat_night_hours, dat_auto_hours, yard_hours?, yard_km?, road_hours?, duration_days?, passing_score}}
+            - calendar.holidays: {days: [{date: YYYY-MM-DD, name}]}
             - fees.schedule: {"<fee_code>": {name*, amount>=0}}
             - spending.limits: {"<ROLE_CODE>": max_amount>=0}. Cấp cao nhất của bản trường là Hiệu trưởng. Bỏ qua quy tắc của Chủ tịch Hội đồng trường và Phó Hiệu trưởng (không duyệt chi).
             - alerts.config: {vehicle_expiry_warn_days, cert_expiry_warn_days, health_check_months, cash_warn_amount, deferment_months, deferment_warn_days}
@@ -19432,6 +19468,27 @@ components:
           type: string
           format: date-time
           nullable: true
+        report1_internal_due:
+          type: string
+          format: date
+          nullable: true
+          readOnly: true
+          description: Hạn nộp Báo cáo 1 nội bộ, lùi số ngày lịch theo cấu hình từ ngày khai giảng (mặc định 7 ngày).
+        report1_legal_due:
+          type: string
+          format: date
+          nullable: true
+          readOnly: true
+          description: Hạn Báo cáo 1 theo quy định, tính theo hạng và lịch nghỉ.
+        max_days:
+          type: integer
+          nullable: true
+          readOnly: true
+          description: Số ngày đào tạo tối đa theo hạng; null nếu không có trần.
+        duration_exceeds_limit:
+          type: boolean
+          readOnly: true
+          description: Đúng khi số ngày từ khai giảng đến bế giảng, tính cả hai mốc, vượt trần.
         rule_version_id:
           type: string
           format: uuid
@@ -19980,7 +20037,7 @@ components:
         students:
           type: array
           items:
-            $ref: '#/components/schemas/Report1Entry'
+            $ref: '#/components/schemas/Report1IncompleteStudent'
         instructors:
           type: array
           items:
@@ -20045,11 +20102,51 @@ components:
             $ref: '#/components/schemas/Report1HistoryEntry'
           description: Lịch sử vào/ra trung tâm (instructors.history).
 
+    Report1IncompleteStudent:
+      type: object
+      required: [enrollment_id, student_code, full_name, missing, complete]
+      properties:
+        enrollment_id: { type: string, format: uuid }
+        student_code: { type: string }
+        full_name: { type: string }
+        missing: { type: array, items: { type: string } }
+        complete: { type: boolean, enum: [false] }
+
     Report1PreviewResponse:
       type: object
       properties:
         data:
           $ref: '#/components/schemas/Report1Preview'
+
+    Report1Export:
+      type: object
+      description: Danh sách đầy đủ hồ sơ học viên; chỉ trả về qua API tải có đủ quyền.
+      properties:
+        course_id: { type: string, format: uuid }
+        course_code: { type: string }
+        course: { $ref: '#/components/schemas/Report1CourseInfo' }
+        training_plan: { $ref: '#/components/schemas/TrainingPlan' }
+        status: { type: string, enum: [SUBMITTED, APPROVED, FILED], nullable: true }
+        submitted_at: { type: string, format: date-time, nullable: true }
+        total_students: { type: integer }
+        complete_count: { type: integer }
+        incomplete_count: { type: integer }
+        quota_check:
+          type: array
+          items: { $ref: '#/components/schemas/Report1QuotaLine' }
+        exceeds_target: { type: boolean }
+        instructors:
+          type: array
+          items: { $ref: '#/components/schemas/Report1Instructor' }
+        center: { type: object, additionalProperties: true }
+        students:
+          type: array
+          items: { $ref: '#/components/schemas/Report1Entry' }
+
+    Report1ExportResponse:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/Report1Export' }
 
     # ----------------- Students (Sprint 2) -------------------
     EkycInfo:
@@ -20570,6 +20667,10 @@ components:
         dat_km: { type: number }
         dat_night_hours: { type: number }
         dat_auto_hours: { type: number }
+        yard_hours: { type: number, nullable: true }
+        yard_km: { type: number, nullable: true }
+        road_hours: { type: number, nullable: true }
+        duration_days: { type: integer, nullable: true }
         passing_score: { type: number }
 
     DomainStatus:
@@ -23368,10 +23469,10 @@ components:
           readOnly: true
           description: Số phiên bản của dòng (trigger audit tăng khi nội dung đổi).
         code: { type: string, example: TA }
-        short_name: { type: string, example: 'Phường Long An' }
-        name: { type: string, example: 'Trường Cao đẳng Long An – Trung tâm đào tạo lái xe' }
-        address: { type: string, example: 'Số 740, đường Đỗ Trình Thoại, Phường Long An, tỉnh Tây Ninh' }
-        phone: { type: string, example: '0393 121 280' }
+        short_name: { type: string, example: 'Cơ sở 1' }
+        name: { type: string, example: 'Trung tâm Đào tạo lái xe Mẫu – Cơ sở 1' }
+        address: { type: string, example: 'Số 1 đường Mẫu, Phường Mẫu, tỉnh Mẫu' }
+        phone: { type: string, example: '0900 000 000' }
         is_active: { type: boolean, example: true }
         sort_order: { type: integer, example: 10 }
         class_codes:
@@ -23386,10 +23487,10 @@ components:
       type: object
       required: [short_name, name, address, phone]
       properties:
-        short_name: { type: string, example: 'Phường Long An' }
-        name: { type: string, example: 'Trường Cao đẳng Long An – Trung tâm đào tạo lái xe' }
-        address: { type: string, example: 'Số 740, đường Đỗ Trình Thoại, Phường Long An, tỉnh Tây Ninh' }
-        phone: { type: string, example: '0393 121 280' }
+        short_name: { type: string, example: 'Cơ sở 1' }
+        name: { type: string, example: 'Trung tâm Đào tạo lái xe Mẫu – Cơ sở 1' }
+        address: { type: string, example: 'Số 1 đường Mẫu, Phường Mẫu, tỉnh Mẫu' }
+        phone: { type: string, example: '0900 000 000' }
         is_active: { type: boolean, example: true }
         sort_order: { type: integer, example: 10 }
         class_codes:
@@ -23570,6 +23671,10 @@ components:
                 duration_months: { type: number }
                 total_hours: { type: number }
                 practice_hours: { type: number }
+                yard_hours: { type: number, nullable: true }
+                yard_km: { type: number, nullable: true }
+                road_hours: { type: number, nullable: true }
+                duration_days: { type: integer, nullable: true }
 
     PublicCatalogProgram:
       type: object
@@ -23584,6 +23689,10 @@ components:
         duration_months: { type: number, nullable: true }
         total_hours:     { type: number, nullable: true }
         practice_hours:  { type: number, nullable: true }
+        yard_hours:      { type: number, nullable: true }
+        yard_km:         { type: number, nullable: true }
+        road_hours:      { type: number, nullable: true }
+        duration_days:   { type: integer, nullable: true }
 
     PublicAdmissionReceipt:
       type: object
