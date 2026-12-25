@@ -6,7 +6,7 @@ import { hasPermission } from '@/auth/permissions';
 import { getErrorMessage } from '@/utils/error';
 import { queryClient } from '@/lib/query-client';
 import { useAuthStore } from '@/stores/auth';
-import { downloadInstructorDocument, getGetInstructorQueryKey, useUpdateInstructor, useUploadInstructorDocument } from '@/api/endpoints/instructors/instructors';
+import { downloadInstructorDocument, getGetInstructorQueryKey, getListInstructorsQueryKey, useUpdateInstructor, useUploadInstructorDocument } from '@/api/endpoints/instructors/instructors';
 import type { DocEntry, Instructor } from '@/api/models';
 import { fmtDateTime } from '@/components/features/admin/format';
 import { DocumentsPanel, INSTRUCTOR_DOC_SLOTS } from '@/components/features/admin/DocumentsPanel';
@@ -42,6 +42,9 @@ export function InstructorPhoto({
             onSuccess: () => {
               void queryClient.invalidateQueries({
                 queryKey: getGetInstructorQueryKey(instructorId),
+              });
+              void queryClient.invalidateQueries({
+                queryKey: getListInstructorsQueryKey(),
               });
               toast.success('Đã cập nhật ảnh giáo viên');
             },

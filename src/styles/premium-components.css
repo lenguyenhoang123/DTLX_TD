@@ -707,6 +707,14 @@ select.ui-select {
 
 .ui-context-toolbar .ui-button[data-ui-button='outline'],
 .ui-v4-table .ui-context-toolbar .ui-button[data-ui-button='outline'],
+.ui-context-toolbar .ui-button[data-ui-button='soft'],
+.ui-v4-table .ui-context-toolbar .ui-button[data-ui-button='soft'],
+.ui-context-toolbar .ui-button[data-ui-button='default'],
+.ui-v4-table .ui-context-toolbar .ui-button[data-ui-button='default'],
+.ui-context-toolbar .ui-button[data-ui-button='success'],
+.ui-v4-table .ui-context-toolbar .ui-button[data-ui-button='success'],
+.ui-context-toolbar .ui-button[data-ui-button='warning'],
+.ui-v4-table .ui-context-toolbar .ui-button[data-ui-button='warning'],
 .ui-context-toolbar .ui-context-actions .ui-button[data-ui-button='ghost'],
 .ui-v4-table .ui-context-toolbar .ui-context-actions .ui-button[data-ui-button='ghost'] {
   background: rgba(255, 255, 255, 0.1);
@@ -718,6 +726,14 @@ select.ui-select {
 
 .ui-context-toolbar .ui-button[data-ui-button='outline']:hover,
 .ui-v4-table .ui-context-toolbar .ui-button[data-ui-button='outline']:hover,
+.ui-context-toolbar .ui-button[data-ui-button='soft']:hover,
+.ui-v4-table .ui-context-toolbar .ui-button[data-ui-button='soft']:hover,
+.ui-context-toolbar .ui-button[data-ui-button='default']:hover,
+.ui-v4-table .ui-context-toolbar .ui-button[data-ui-button='default']:hover,
+.ui-context-toolbar .ui-button[data-ui-button='success']:hover,
+.ui-v4-table .ui-context-toolbar .ui-button[data-ui-button='success']:hover,
+.ui-context-toolbar .ui-button[data-ui-button='warning']:hover,
+.ui-v4-table .ui-context-toolbar .ui-button[data-ui-button='warning']:hover,
 .ui-context-toolbar .ui-context-actions .ui-button[data-ui-button='ghost']:hover,
 .ui-v4-table .ui-context-toolbar .ui-context-actions .ui-button[data-ui-button='ghost']:hover {
   transform: none;

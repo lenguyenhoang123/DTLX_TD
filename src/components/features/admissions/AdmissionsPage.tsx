@@ -37,7 +37,6 @@ import {
   V10Footer,
   V10Steps,
   V10StepHead,
-  landingImg,
   vnDate,
   v10Btn,
   v10BtnPri,
@@ -1622,7 +1621,7 @@ export default function AdmissionsPage({
                   <p className="mb-0 mt-2 text-[12.5px] text-muted-foreground">{centerInfo.note}</p>
                 </div>
 
-                <div className={cn(v10Card, 'mt-3 p-2.5')}>
+                {/* <div className={cn(v10Card, 'mt-3 p-2.5')}>
                   <div className="grid grid-cols-2 gap-2">
                     {(['tuyensinh', 'san', 'xe', 'daxe'] as const).map((k) => landingImg(k) && (
                       <img
@@ -1637,7 +1636,7 @@ export default function AdmissionsPage({
                   <div className="mt-1.5 text-xs text-muted-foreground">
                     Phòng tuyển sinh, sân tập sa hình và xe tập lái của trung tâm
                   </div>
-                </div>
+                </div> */}
 
                 <div className={cn(v10Card, 'mt-3')}>
                   <h2 className="text-base font-semibold">Chuẩn bị trước</h2>

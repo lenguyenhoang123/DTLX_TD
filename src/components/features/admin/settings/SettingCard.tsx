@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Loading } from '@/components/shared/Feedback';
 import { toApiError } from '@/lib/api-error';
@@ -51,8 +52,9 @@ const FORM_BY_KEY: Partial<Record<SettingKey, (p: FormProps) => React.ReactNode>
 type CardProps = { settingKey: SettingKey; configured: boolean };
 
 export function SettingCard({ settingKey, configured }: CardProps) {
+  const [open, setOpen] = useState(false);
   const detail = useGetSetting(settingKey, {
-    query: { enabled: configured, retry: false },
+    query: { enabled: configured && open, retry: false },
   });
   const saved = detail.data?.data;
   const reloadEpoch = useVersionConflictReloadEpoch('settings', saved?.id, settingKey);
@@ -66,47 +68,67 @@ export function SettingCard({ settingKey, configured }: CardProps) {
   const detailError = detail.isError ? toApiError(detail.error) : null;
   // 404 = key hợp lệ nhưng chưa cấu hình → trạng thái riêng, không phải lỗi.
   const notConfigured = detailError?.status === 404 || (!configured && !(fresh && saved));
+  const panelId = `setting-panel-${settingKey.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
 
   return (
     <section className={panel}>
-      <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="flex items-center gap-2 text-lg font-semibold">
-            {meta.title}
-            {notConfigured ? (
-              <StatusBadge label="Chưa cấu hình" tone="warn" />
-            ) : (
-              <StatusBadge label="Đã cấu hình" tone="good" />
-            )}
-          </h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">{meta.description}</p>
-        </div>
+      <header>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={() => setOpen((value) => !value)}
+          className="flex w-full items-center justify-between gap-3 text-left"
+        >
+          <span className="min-w-0">
+            <span className="flex flex-wrap items-center gap-2 text-lg font-semibold">
+              {meta.title}
+              {notConfigured ? (
+                <StatusBadge label="Chưa cấu hình" tone="warn" />
+              ) : (
+                <StatusBadge label="Đã cấu hình" tone="good" />
+              )}
+            </span>
+            <span className="mt-0.5 block text-sm font-normal text-muted-foreground">
+              {meta.description}
+            </span>
+          </span>
+          {open ? (
+            <ChevronDown aria-hidden="true" className="h-5 w-5 shrink-0 text-muted-foreground" />
+          ) : (
+            <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0 text-muted-foreground" />
+          )}
+        </button>
       </header>
 
-      {configured && !fresh && <Loading label="Đang tải cấu hình..." />}
-      {detailError && detailError.status !== 404 && (
-        <div role="alert" className="flex items-center justify-between gap-3 text-sm">
-          <p className="text-destructive">{getErrorMessage(detailError)}</p>
-          <Button variant="outline" onClick={() => detail.refetch()}>
-            Thử lại
-          </Button>
+      {open && (
+        <div id={panelId} className="mt-4 border-t pt-4">
+          {configured && !fresh && <Loading label="Đang tải cấu hình..." />}
+          {detailError && detailError.status !== 404 && (
+            <div role="alert" className="flex items-center justify-between gap-3 text-sm">
+              <p className="text-destructive">{getErrorMessage(detailError)}</p>
+              <Button variant="outline" onClick={() => detail.refetch()}>
+                Thử lại
+              </Button>
+            </div>
+          )}
+          {detail.data?.data?.updated_at && (
+            <p className="mb-3 text-xs text-muted-foreground">
+              Cập nhật lần cuối: {fmtDateTime(detail.data.data.updated_at)}
+              {detail.data.data.description ? ` — ${detail.data.data.description}` : ''}
+            </p>
+          )}
+          <SettingEditor
+            key={`${settingKey}:${reloadEpoch}`}
+            settingKey={settingKey}
+            title={meta.title}
+            saved={notConfigured ? undefined : fresh && saved ? saved : null}
+          />
+          <div className="mt-4">
+            <HistoryDisclosure entityType="settings" entityId={saved?.id} version={saved?.version} />
+          </div>
         </div>
       )}
-      {detail.data?.data?.updated_at && (
-        <p className="mb-3 text-xs text-muted-foreground">
-          Cập nhật lần cuối: {fmtDateTime(detail.data.data.updated_at)}
-          {detail.data.data.description ? ` — ${detail.data.data.description}` : ''}
-        </p>
-      )}
-      <SettingEditor
-        key={`${settingKey}:${reloadEpoch}`}
-        settingKey={settingKey}
-        title={meta.title}
-        saved={notConfigured ? undefined : fresh && saved ? saved : null}
-      />
-      <div className="mt-4">
-        <HistoryDisclosure entityType="settings" entityId={saved?.id} version={saved?.version} />
-      </div>
     </section>
   );
 }

@@ -18,7 +18,6 @@ export default function SettingsPage() {
       : 'center',
   );
   const items = list.data?.data ?? [];
-  const centerInfoMeta = items.find((i) => i.key === 'center.info');
   const knownItems = items.filter((info) => info.key != null && info.key in KEY_META);
   const filteredItems =
     tab === 'admissions' || tab === 'rules'
@@ -79,10 +78,6 @@ export default function SettingsPage() {
                 <AdmissionCatalogManager defaultSection="campuses" embedded />
               </section>
 
-              <SettingCard
-                settingKey="center.info"
-                configured={Boolean(centerInfoMeta?.configured)}
-              />
             </div>
           ) : (
             <div className="space-y-4">
@@ -94,7 +89,7 @@ export default function SettingsPage() {
                 />
               ))}
               {!items.length && <EmptyState title="Chưa có key cấu hình nào" />}
-              {items.length > 0 && !filteredItems.length && (
+              {tab !== 'rules' && items.length > 0 && !filteredItems.length && (
                 <EmptyState title="Không có mục cấu hình trong nhóm này" />
               )}
             </div>
