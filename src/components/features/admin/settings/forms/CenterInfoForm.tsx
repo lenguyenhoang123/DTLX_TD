@@ -4,6 +4,7 @@ import { type JsonMap, type FormProps, stripEmpty } from '@/components/features/
 import { FormFooter } from '@/components/features/admin/settings/forms/FormFooter';
 import { canCreateSetting } from '@/components/features/admin/settings/setting-write';
 import { getGetSettingQueryKey, useUploadCenterLogo } from '@/api/endpoints/settings/settings';
+import { PUBLIC_ADMISSION_CATALOG_KEY } from '@/api/admissions';
 import { appConfig } from '@/configs/base';
 import { queryClient } from '@/lib/query-client';
 import { getErrorMessage } from '@/utils/error';
@@ -34,6 +35,8 @@ export function CenterInfoForm({ initial, onSave, pending, canManage, ifMatch }:
       await queryClient.cancelQueries({ queryKey, exact: true });
       ifMatch?.adopt(response.data?.version, response.data?.id);
       queryClient.setQueryData(queryKey, response);
+      void queryClient.invalidateQueries({ queryKey: ['/api/v1/settings'] });
+      void queryClient.invalidateQueries({ queryKey: PUBLIC_ADMISSION_CATALOG_KEY });
       const key = response.data?.value?.logo_file_key;
       if (typeof key === 'string' && key) setV((o) => ({ ...o, logo_file_key: key }));
       setLogoVer((n) => n + 1);
@@ -200,6 +203,22 @@ export function CenterInfoForm({ initial, onSave, pending, canManage, ifMatch }:
               value={String(v.facebook ?? '')}
               onChange={f('facebook')}
               placeholder="VD: fb.com/cdla.edu.vn"
+              disabled={!canManage}
+            />
+          </Field>
+          <Field label="Mã số thuế">
+            <Input
+              value={String(v.tax_code ?? '')}
+              onChange={f('tax_code')}
+              placeholder="VD: 3602227116"
+              disabled={!canManage}
+            />
+          </Field>
+          <Field label="Mã cơ sở đào tạo">
+            <Input
+              value={String(v.facility_code ?? '')}
+              onChange={f('facility_code')}
+              placeholder="VD: 75024"
               disabled={!canManage}
             />
           </Field>
