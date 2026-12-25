@@ -16,6 +16,8 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 import type { ListVouchers200DataItemDetails } from './listVouchers200DataItemDetails';
 
 export type ListVouchers200DataItem = {
+  approved_by_name?: string;
+  approved_at?: string;
   category: string;
   voucher_no?: string;
   voucher_date?: string;
@@ -25,16 +27,16 @@ export type ListVouchers200DataItem = {
   outstanding: number;
   required_tier?: string;
   tier_configured: boolean;
-  investor_id?: string;
-  investor_code?: string;
-  investor_name?: string;
-  course_id?: string;
-  course_code?: string;
-  approved_by_name?: string;
-  approved_at?: string;
   can_approve: boolean;
   can_reject: boolean;
   can_pay: boolean;
+  investor_code?: string;
+  investor_name?: string;
+  course_code?: string;
+  /** @nullable */
+  investor_id?: string | null;
+  /** @nullable */
+  course_id?: string | null;
   tx_type: string;
   direction: string;
   amount: number;
@@ -48,8 +50,10 @@ export type ListVouchers200DataItem = {
   ref_id?: string | null;
   /** @nullable */
   approval_status?: string | null;
-  rejected_by_name?: string;
   details: ListVouchers200DataItemDetails;
+  /** @nullable */
+  rejected_by_name?: string | null;
+  version: number;
   created_at: string;
   /** @nullable */
   created_by?: string | null;

@@ -20,6 +20,7 @@ export type UserPermDetail200DataOverridesItem = {
   effect: string;
   /** @nullable */
   reason?: string | null;
+  version: number;
   created_at: string;
   /** @nullable */
   created_by?: string | null;

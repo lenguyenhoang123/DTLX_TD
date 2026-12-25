@@ -28,6 +28,7 @@ export type UpdateMember200Data = {
   is_active: boolean;
   user_name?: string;
   user_role?: string;
+  version: number;
   created_at: string;
   /** @nullable */
   created_by?: string | null;

@@ -51,7 +51,8 @@ import type {
   UnauthorizedResponse,
   UpdateCourseRequest,
   ValidationErrorResponse,
-  VersionConflictResponse
+  VersionConflictResponse,
+  WorkflowStats200
 } from '../../models';
 
 import { customInstance } from '../../mutator/custom-instance';
@@ -982,6 +983,98 @@ export function useDownloadCourseDossiers<TData = Awaited<ReturnType<typeof down
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getDownloadCourseDossiersQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+/**
+ * @summary GET /api/v1/courses/workflow-stats
+ */
+export const workflowStats = (
+    
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<WorkflowStats200>(
+      {url: `/api/v1/courses/workflow-stats`, method: 'GET', signal
+    },
+      options);
+    }
+  
+
+
+
+export const getWorkflowStatsQueryKey = () => {
+    return [
+    `/api/v1/courses/workflow-stats`
+    ] as const;
+    }
+
+    
+export const getWorkflowStatsQueryOptions = <TData = Awaited<ReturnType<typeof workflowStats>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowStats>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getWorkflowStatsQueryKey();
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof workflowStats>>> = ({ signal }) => workflowStats(requestOptions, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof workflowStats>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type WorkflowStatsQueryResult = NonNullable<Awaited<ReturnType<typeof workflowStats>>>
+export type WorkflowStatsQueryError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse
+
+
+export function useWorkflowStats<TData = Awaited<ReturnType<typeof workflowStats>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowStats>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof workflowStats>>,
+          TError,
+          Awaited<ReturnType<typeof workflowStats>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useWorkflowStats<TData = Awaited<ReturnType<typeof workflowStats>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowStats>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof workflowStats>>,
+          TError,
+          Awaited<ReturnType<typeof workflowStats>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useWorkflowStats<TData = Awaited<ReturnType<typeof workflowStats>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowStats>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary GET /api/v1/courses/workflow-stats
+ */
+
+export function useWorkflowStats<TData = Awaited<ReturnType<typeof workflowStats>>, TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowStats>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getWorkflowStatsQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

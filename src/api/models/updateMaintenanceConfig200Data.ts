@@ -15,6 +15,7 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
  */
 import type { UpdateMaintenanceConfig200DataDocuments } from './updateMaintenanceConfig200DataDocuments';
 import type { UpdateMaintenanceConfig200DataCompliance } from './updateMaintenanceConfig200DataCompliance';
+import type { UpdateMaintenanceConfig200DataInstructorsItem } from './updateMaintenanceConfig200DataInstructorsItem';
 
 /**
  * @nullable
@@ -59,6 +60,10 @@ export type UpdateMaintenanceConfig200Data = {
   last_service_at?: string | null;
   investor_code?: string;
   investor_name?: string;
+  instructors: UpdateMaintenanceConfig200DataInstructorsItem[];
+  /** @nullable */
+  quota_points: number | null;
+  version: number;
   created_at: string;
   /** @nullable */
   created_by?: string | null;

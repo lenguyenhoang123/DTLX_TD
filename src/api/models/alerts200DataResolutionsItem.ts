@@ -34,6 +34,7 @@ export type Alerts200DataResolutionsItem = {
   org_unit_name?: string;
   owner_name?: string;
   overdue: boolean;
+  version: number;
   created_at: string;
   /** @nullable */
   created_by?: string | null;

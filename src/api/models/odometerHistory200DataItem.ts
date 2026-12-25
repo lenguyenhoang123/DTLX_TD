@@ -29,4 +29,5 @@ export type OdometerHistory200DataItem = {
   created_at: string;
   /** @nullable */
   created_by?: string | null;
+  version: number;
 };

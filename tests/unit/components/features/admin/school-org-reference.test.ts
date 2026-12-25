@@ -23,6 +23,7 @@ const unit = (name: string, id: string, active = true, kind = 'DEPARTMENT'): Uni
   display_order: 0,
   is_active: active,
   member_count: 0,
+  version: 0,
   created_at: '',
   updated_at: '',
 });

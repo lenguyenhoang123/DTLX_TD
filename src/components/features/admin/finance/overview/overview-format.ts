@@ -22,7 +22,7 @@ export function composition(periods: NonNullable<Report>['periods'], key: 'reven
   for (const period of periods) {
     for (const [code, amount] of Object.entries(period[key] ?? {})) {
       const label = VOUCHER_CATEGORIES[code]?.label ?? categories[code] ?? 'Khoản khác';
-      grouped.set(label, (grouped.get(label) ?? 0) + amount);
+      grouped.set(label, (grouped.get(label) ?? 0) + Number(amount));
     }
   }
   return [...grouped].sort((a,b) => b[1] - a[1]).map(([label, amount]) => ({ label, amount, share: total ? amount / total * 100 : null }));

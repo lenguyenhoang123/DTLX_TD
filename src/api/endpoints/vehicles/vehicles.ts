@@ -1128,7 +1128,7 @@ export const bulkUpdateOdometer = (
   
 
 
-export const getBulkUpdateOdometerMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | VersionConflictResponse | PreconditionRequiredResponse,
+export const getBulkUpdateOdometerMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bulkUpdateOdometer>>, TError,{data: BulkUpdateOdometerBody}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof bulkUpdateOdometer>>, TError,{data: BulkUpdateOdometerBody}, TContext> => {
 
@@ -1155,12 +1155,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type BulkUpdateOdometerMutationResult = NonNullable<Awaited<ReturnType<typeof bulkUpdateOdometer>>>
     export type BulkUpdateOdometerMutationBody = BulkUpdateOdometerBody
-    export type BulkUpdateOdometerMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | VersionConflictResponse | PreconditionRequiredResponse
+    export type BulkUpdateOdometerMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse
 
     /**
  * @summary POST /vehicles/odometer/bulk: per-item tx +
  */
-export const useBulkUpdateOdometer = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | VersionConflictResponse | PreconditionRequiredResponse,
+export const useBulkUpdateOdometer = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bulkUpdateOdometer>>, TError,{data: BulkUpdateOdometerBody}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof bulkUpdateOdometer>>,
@@ -1192,7 +1192,7 @@ export const updateMaintenanceConfig = (
   
 
 
-export const getUpdateMaintenanceConfigMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
+export const getUpdateMaintenanceConfigMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMaintenanceConfig>>, TError,{id: string;data: UpdateMaintenanceConfigBody}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof updateMaintenanceConfig>>, TError,{id: string;data: UpdateMaintenanceConfigBody}, TContext> => {
 
@@ -1219,12 +1219,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type UpdateMaintenanceConfigMutationResult = NonNullable<Awaited<ReturnType<typeof updateMaintenanceConfig>>>
     export type UpdateMaintenanceConfigMutationBody = UpdateMaintenanceConfigBody
-    export type UpdateMaintenanceConfigMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
+    export type UpdateMaintenanceConfigMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
 
     /**
  * @summary PUT /vehicles/:id/maintenance-config:
  */
-export const useUpdateMaintenanceConfig = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
+export const useUpdateMaintenanceConfig = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMaintenanceConfig>>, TError,{id: string;data: UpdateMaintenanceConfigBody}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateMaintenanceConfig>>,
@@ -1421,7 +1421,7 @@ export const updateOdometer = (
   
 
 
-export const getUpdateOdometerMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
+export const getUpdateOdometerMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOdometer>>, TError,{id: string;data: UpdateOdometerBody}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof updateOdometer>>, TError,{id: string;data: UpdateOdometerBody}, TContext> => {
 
@@ -1448,12 +1448,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type UpdateOdometerMutationResult = NonNullable<Awaited<ReturnType<typeof updateOdometer>>>
     export type UpdateOdometerMutationBody = UpdateOdometerBody
-    export type UpdateOdometerMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
+    export type UpdateOdometerMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
 
     /**
  * @summary PUT /vehicles/:id/odometer (không cho giảm km).
  */
-export const useUpdateOdometer = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
+export const useUpdateOdometer = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOdometer>>, TError,{id: string;data: UpdateOdometerBody}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateOdometer>>,
@@ -1586,7 +1586,7 @@ export const correctOdometer = (
   
 
 
-export const getCorrectOdometerMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
+export const getCorrectOdometerMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof correctOdometer>>, TError,{id: string;data: CorrectOdometerBody}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof correctOdometer>>, TError,{id: string;data: CorrectOdometerBody}, TContext> => {
 
@@ -1613,12 +1613,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type CorrectOdometerMutationResult = NonNullable<Awaited<ReturnType<typeof correctOdometer>>>
     export type CorrectOdometerMutationBody = CorrectOdometerBody
-    export type CorrectOdometerMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
+    export type CorrectOdometerMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
 
     /**
  * @summary POST /vehicles/:id/odometer/correction (được
  */
-export const useCorrectOdometer = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
+export const useCorrectOdometer = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof correctOdometer>>, TError,{id: string;data: CorrectOdometerBody}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof correctOdometer>>,

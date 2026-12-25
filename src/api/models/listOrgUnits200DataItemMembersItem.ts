@@ -25,6 +25,7 @@ export type ListOrgUnits200DataItemMembersItem = {
   is_active: boolean;
   user_name?: string;
   user_role?: string;
+  version: number;
   created_at: string;
   /** @nullable */
   created_by?: string | null;

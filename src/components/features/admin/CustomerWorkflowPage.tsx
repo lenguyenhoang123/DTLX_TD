@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { listCourses, getCourseStats } from '@/api/endpoints/courses/courses';
+import { listCourses, workflowStats } from '@/api/endpoints/courses/courses';
+import type { CourseStats, CourseStatsByWorkflowStep } from '@/api/models';
 import { fetchLookupPages } from '@/hooks/use-paged-lookups';
 import { Loading } from '@/components/shared/Feedback';
 import { getErrorMessage } from '@/utils/error';
@@ -21,22 +22,18 @@ export function CustomerWorkflowPage({ path, canOpenStudents }: {
   const overview = useQuery({
     queryKey: ['/api/v1/courses', 'customer-workflow-overview'],
     queryFn: async ({ signal }) => {
-      const { data: courses } = await fetchLookupPages(
-        (page, per_page) => listCourses({ page, per_page }, undefined, signal),
-        signal,
-      );
-      // Bounded concurrency; do not silently publish partial totals.
-      const stats = [];
-      for (let i = 0; i < courses.length; i += 4) {
-        signal.throwIfAborted();
-        const batch = await Promise.all(courses.slice(i, i + 4).map(async (course) => {
-          if (!course.id) throw new Error('Khoá học thiếu mã định danh.');
-          const result = await getCourseStats(course.id, undefined, signal);
-          if (!result.data) throw new Error('Không nhận được thống kê khoá học.');
-          return result.data;
-        }));
-        stats.push(...batch);
-      }
+      const [{ data: courses }, statsRes] = await Promise.all([
+        fetchLookupPages(
+          (page, per_page) => listCourses({ page, per_page }, undefined, signal),
+          signal,
+        ),
+        workflowStats(undefined, signal),
+      ]);
+      const stats: CourseStats[] = (statsRes.data ?? []).map((s) => ({
+        course_id: s.course_id,
+        enrolled_total: s.enrolled_total,
+        by_workflow_step: s.by_workflow_step as CourseStatsByWorkflowStep,
+      }));
       return workflowOverview(courses, stats);
     },
     retry: false,
