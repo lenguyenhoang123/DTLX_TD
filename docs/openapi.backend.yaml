@@ -6617,8 +6617,8 @@ paths:
       x-scope: linked-entity
       summary: Giáo viên đăng ký giờ tập sân (ngày + ca + giờ + HV)
       description: |-
-        Đơn giá từ exam.config.fee_codes.yard → fees.schedule —
-        thiếu → 409 CONFIGURATION_REQUIRED. Conflict HV/GV trùng giờ
+        Đơn giá từ exam.config.fee_codes.yard nếu mã có trong fees.schedule,
+        nếu không dùng fees.schedule[YARD_HOUR]. Thiếu cả hai → 409 CONFIGURATION_REQUIRED. Conflict HV/GV trùng giờ
         → 409 kèm conflicts[]. Đăng ký ≠ đã thanh toán.
       requestBody:
         required: true
@@ -22332,8 +22332,9 @@ components:
       required: [instructor_id, date, shift, hours, enrollment_ids]
       description: |-
         Đăng ký giờ tập sân (BC-05 §11). Đơn giá từ
-        exam.config.fee_codes.yard → fees.schedule — thiếu → 409
-        CONFIGURATION_REQUIRED. Đăng ký ≠ đã thanh toán.
+        exam.config.fee_codes.yard nếu mã có trong fees.schedule, nếu
+        không dùng fees.schedule[YARD_HOUR]. Thiếu cả hai → 409 CONFIGURATION_REQUIRED.
+        Đăng ký ≠ đã thanh toán.
       properties:
         course_id: {type: string, format: uuid, description: Bỏ trống được khi có exam_session_id.}
         instructor_id: {type: string, format: uuid}

@@ -1,26 +1,40 @@
 import { useMemo, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
-import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/shared/Field';
 import { Loading } from '@/components/shared/Feedback';
 import { toApiError } from '@/lib/api-error';
-import { useIfMatchHeader } from '@/lib/if-match';
-import { queryClient } from '@/lib/query-client';
 import { getErrorMessage } from '@/utils/error';
-import { getGetSettingQueryKey, useGetSetting, useUpsertSetting } from '@/api/endpoints/settings/settings';
+import { useGetSetting } from '@/api/endpoints/settings/settings';
 import { type JsonMap, type FormProps } from '@/components/features/admin/settings/settings-meta';
-import { canCreateSetting } from '@/components/features/admin/settings/setting-write';
 import { FormFooter } from '@/components/features/admin/settings/forms/FormFooter';
 import {
   buildFees, COMBO_FEES, comboLabel, COMBOS, configuredSlipClasses, feeCells, MAIN_FEES, newFeeCode, otherFees,
-  readFees, SLIP_FEES, YARD_CODE,
+  readFees, SLIP_FEES,
 } from '../fee-table';
 import { useSettingClasses } from '../use-setting-classes';
 
 const asMap = (v: unknown): JsonMap => (v && typeof v === 'object' && !Array.isArray(v) ? (v as JsonMap) : {});
 
-/** Mã tập sân và vài mã lệ phí được trỏ trong exam.config nên phải đọc xong mới dựng bảng. */
+// The form submit helper is exported so its save behavior can be tested without a browser DOM.
+// eslint-disable-next-line react-refresh/only-export-components
+export function submitFeeSchedule(
+  event: Pick<React.FormEvent, 'preventDefault'>,
+  initial: JsonMap,
+  cells: ReturnType<typeof feeCells>,
+  draft: Readonly<Record<string, string>>,
+  others: ReturnType<typeof otherFees>,
+  onSave: FormProps['onSave'],
+  setError: (message: string) => void,
+) {
+  event.preventDefault();
+  const next = buildFees(initial, cells, draft, others);
+  if ('error' in next) return setError(next.error);
+  setError('');
+  onSave(next.value);
+}
+
+/** Mã phí riêng và vài mã lệ phí được trỏ trong exam.config nên phải đọc xong mới dựng bảng. */
 export function FeeScheduleForm(props: FormProps) {
   const exam = useGetSetting('exam.config', { query: { retry: false } });
   if (!exam.isFetchedAfterMount) return <Loading label="Đang tải biểu phí..." />;
@@ -30,14 +44,13 @@ export function FeeScheduleForm(props: FormProps) {
   return (
     <>
       {refreshError && <p role="alert" className="mb-2 text-sm text-destructive">{getErrorMessage(exam.error)}</p>}
-      <FeeTables {...props} exam={asMap(exam.data?.data?.value)} examRow={exam.data?.data} />
+      <FeeTables {...props} exam={asMap(exam.data?.data?.value)} />
     </>
   );
 }
 
-function FeeTables({ initial, onSave, pending, canManage, exam, examRow }: FormProps & {
+function FeeTables({ initial, onSave, pending, canManage, exam }: FormProps & {
   exam: JsonMap;
-  examRow?: { id?: string; version?: number };
 }) {
   const configured = useMemo(() => configuredSlipClasses(initial), [initial]);
   const classes = useSettingClasses(configured);
@@ -47,8 +60,6 @@ function FeeTables({ initial, onSave, pending, canManage, exam, examRow }: FormP
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [others, setOthers] = useState(() => otherFees(initial, cells));
   const [err, setErr] = useState('');
-  const examMatch = useIfMatchHeader('settings', examRow?.id, examRow?.version);
-  const upsert = useUpsertSetting({ request: { headers: examMatch.header } });
 
   const input = (key: string, label?: string) => (
     <Input
@@ -61,33 +72,12 @@ function FeeTables({ initial, onSave, pending, canManage, exam, examRow }: FormP
       disabled={!canManage}
     />
   );
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const next = buildFees(initial, cells, draft, others);
-    if ('error' in next) return setErr(next.error);
-    setErr('');
-    if (YARD_CODE in next.value && !feeCodes.yard) {
-      // Máy chủ chỉ tính tiền giờ tập khi exam.config trỏ tới mã này.
-      try {
-        if (!examMatch.header && !(await canCreateSetting('exam.config', 'Cấu hình kỳ thi'))) return;
-        const response = await upsert.mutateAsync({
-          key: 'exam.config',
-          data: { value: { ...exam, passing_scores: exam.passing_scores ?? {}, fee_codes: { ...feeCodes, yard: YARD_CODE } } },
-        });
-        examMatch.adopt(response.data?.version, response.data?.id);
-        void queryClient.invalidateQueries({ queryKey: getGetSettingQueryKey('exam.config') });
-      } catch (error) {
-        toast.error(getErrorMessage(error));
-        return;
-      }
-    }
-    onSave(next.value);
-  };
+  const submit = (e: React.FormEvent) => submitFeeSchedule(e, initial, cells, draft, others, onSave, setErr);
   const patch = (i: number, change: { name?: string; amount?: string }) =>
     setOthers((rows) => rows.map((r, j) => (j === i ? { ...r, ...change } : r)));
 
   return (
-    <form className="space-y-5" onSubmit={(e) => void submit(e)}>
+    <form className="space-y-5" onSubmit={submit}>
       <div className="space-y-3">
         <h3 className="font-semibold">Lệ phí sát hạch, thi lại (thu hộ)</h3>
         <div className="grid grid-cols-2 items-end gap-3 lg:grid-cols-4">
@@ -154,7 +144,7 @@ function FeeTables({ initial, onSave, pending, canManage, exam, examRow }: FormP
           </Button>
         )}
       </div>
-      <FormFooter err={err} pending={pending || upsert.isPending} canManage={canManage} />
+      <FormFooter err={err} pending={pending} canManage={canManage} />
     </form>
   );
 }
