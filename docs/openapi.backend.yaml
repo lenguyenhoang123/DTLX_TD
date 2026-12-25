@@ -2412,6 +2412,36 @@ paths:
         '409':
           $ref: '#/components/responses/Conflict'
 
+  /api/v1/courses/{id}/official-codes:
+    post:
+      tags: [courses]
+      operationId: assignCourseOfficialCodes
+      x-permissions: [course:manage]
+      x-permission-mode: any
+      x-scope: linked-entity
+      summary: Cấp mã chính thức cho khóa và học viên
+      description: |
+        Cấp mã theo Phụ lục XXVII cho khóa và mọi học viên trong khóa chưa có
+        mã. Mã đã cấp giữ nguyên. Cơ sở chưa có mã 5 chữ số, khóa chưa chọn cơ
+        sở hoặc chưa có ngày khai giảng → 409.
+      parameters:
+        - $ref: '#/components/parameters/IdParam'
+      responses:
+        '200':
+          description: Mã khóa và số học viên vừa được cấp mã.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OfficialCodeResult'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /api/v1/courses/{id}/training-plan:
     put:
       tags: [courses]
@@ -2828,7 +2858,8 @@ paths:
       x-scope: linked-entity
       summary: Danh sách học viên
       description: |
-        Tìm kiếm (code/full_name/phone/CCCD), lọc `cccd_number`,
+        Tìm kiếm theo mã nội bộ, mã chính thức, họ tên, điện thoại, số giấy tờ hoặc email.
+        Lọc theo `official_code`, `email`, `cccd_number`,
         `cccd_last4` (4 số cuối), `alert` (nhóm cảnh báo:
         `health_check_expired|dossier_incomplete|c08_violations|
         ekyc_unverified|progress_below_standard|
@@ -2851,6 +2882,14 @@ paths:
           schema:
             type: string
             pattern: '^[0-9]{4}$'
+        - name: official_code
+          in: query
+          description: Tìm theo một phần mã chính thức.
+          schema: { type: string }
+        - name: email
+          in: query
+          description: Tìm theo một phần địa chỉ email.
+          schema: { type: string }
         - name: alert
           in: query
           description: Chỉ học viên đang mang nhóm cảnh báo này.
@@ -2944,6 +2983,14 @@ paths:
           in: query
           schema:
             type: string
+        - name: official_code
+          in: query
+          description: Tìm theo một phần mã chính thức.
+          schema: { type: string }
+        - name: email
+          in: query
+          description: Tìm theo một phần địa chỉ email.
+          schema: { type: string }
         - name: alert
           in: query
           schema:
@@ -3267,8 +3314,10 @@ paths:
         xóa), NĐT/GV hợp lệ, **chặt chỉ tiêu** bằng CAS trên
         `quota_allocations` (`submitted_slots < allocated_slots`) khi
         khóa đã chốt lưu lượng, tạo enrollment `workflow_step=1`,
-        audit. Ghi danh trùng (student, course) → `409`; hết chỉ tiêu
-        → `409`; FE **không ghi được** `workflow_step`/`progress`.
+        audit. Trả `409` nếu trùng khóa, hết chỉ tiêu, hoặc học viên đang
+        ghi danh ở bước ≤ 5 trong khóa khác cùng hạng còn OPEN và chưa
+        quá ngày bế giảng theo giờ Việt Nam (bao gồm khóa chưa có ngày
+        bế giảng). FE **không ghi được** `workflow_step`/`progress`.
         Perm: `enrollment:write`. _Trạng thái: đã triển khai._
       requestBody:
         required: true
@@ -3388,8 +3437,11 @@ paths:
       x-scope: linked-entity
       summary: Cập nhật ghi danh
       description: |
-        Chỉ `instructor_id`, `contact_instructor_id` (kèm cờ
-        `clear_*`), `health_check_date`. `investor_id` bất biến sau
+        Cập nhật giáo viên, ngày khám sức khỏe, thông tin GPLX đã có,
+        số năm lái xe an toàn, tình trạng bị tước GPLX và hình thức học lý
+        thuyết. Khi thay đổi thông tin GPLX hoặc số năm, với khóa nâng hạng
+        hệ thống kiểm tra hồ sơ sau khi ghép các trường đang lưu và các
+        trường thay đổi. `investor_id` bất biến sau
         ghi danh (toàn vẹn chỉ tiêu); `workflow_step`/`progress`
         do hệ thống quản lý. _Trạng thái: đã triển khai._
       parameters:
@@ -3635,6 +3687,10 @@ paths:
                         type: string
                         format: date
                         nullable: true
+                      existing_license_issued_place: { type: string, maxLength: 150, nullable: true }
+                      safe_driving_years: { type: integer, minimum: 0, maximum: 60, nullable: true }
+                      license_revoked: { type: boolean, nullable: true }
+                      theory_mode: { type: string, enum: [CENTER, REMOTE] }
                       workflow_step:
                         type: integer
                       documents:
@@ -4799,7 +4855,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ExamSessionResponse'
+                $ref: '#/components/schemas/ExamSessionDetailResponse'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
@@ -4927,6 +4983,7 @@ paths:
       summary: Danh sách thí sinh/học viên của kỳ
       description: |
         Graduation candidates kèm `eligibility` tính realtime.
+        Danh sách kỳ sát hạch kèm trạng thái định danh và tên người đã xác thực (nếu có).
         Perm: `exam:read`. _Đã triển khai._
       parameters:
         - $ref: '#/components/parameters/IdParam'
@@ -5162,6 +5219,45 @@ paths:
           $ref: '#/components/responses/PreconditionRequired'
         '204':
           description: Đã loại.
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/exam-sessions/{id}/candidates/{cid}/identity:
+    put:
+      tags: [examination]
+      operationId: updateCandidateIdentity
+      x-permissions: [exam:manage]
+      x-permission-mode: any
+      x-scope: linked-entity
+      summary: Ghi nhận định danh thí sinh kỳ sát hạch
+      description: |
+        Chỉ dùng cho kỳ sát hạch chưa chốt và chưa hủy. Thí sinh phải thuộc kỳ trong đường dẫn.
+        If-Match dùng phiên bản của dòng `exam_candidates`. Trạng thái định danh dùng để theo dõi;
+        không tự động chặn thi hay chốt kỳ.
+      parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+        - $ref: '#/components/parameters/ChangeReasonParam'
+        - $ref: '#/components/parameters/IdParam'
+        - $ref: '#/components/parameters/CidParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCandidateIdentityRequest'
+      responses:
+        '200':
+          description: Thí sinh sau cập nhật định danh.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExamCandidateResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
@@ -5766,19 +5862,16 @@ paths:
       x-permissions: [exam:manage]
       x-permission-mode: any
       x-scope: linked-entity
-      summary: Ghi nhận số chứng chỉ sơ cấp đã cấp
+      summary: Cấp số giấy xác nhận hoàn thành khóa học
       description: |
-        Yêu cầu bằng chứng đã đạt tốt nghiệp; `cert_no` do người dùng
-        nhập — duy nhất toàn hệ thống → `409`. Hệ thống KHÔNG tự sinh
-        số (chưa có quy tắc đánh số). Upload scan chứng chỉ dùng
-        endpoint documents hiện có. Perm: `exam:manage`.
-        _Đã triển khai._
+        Yêu cầu bằng chứng đã đạt tốt nghiệp. Nếu bỏ trống `cert_no`, dùng
+        `<mã chính thức học viên>-<hạng của khóa>` khi đã có mã chính thức.
+        Nếu chưa có mã chính thức thì nhập số bằng tay. Số giấy xác nhận trùng trả `409`.
       parameters:
         - $ref: '#/components/parameters/IfMatchParam'
         - $ref: '#/components/parameters/ChangeReasonParam'
         - $ref: '#/components/parameters/IdParam'
       requestBody:
-        required: true
         content:
           application/json:
             schema:
@@ -5811,8 +5904,9 @@ paths:
       summary: Preview dữ liệu in chứng chỉ/thẻ học viên (không cấp số)
       description: |
         Trả về đầy đủ dữ liệu cần để in giấy xác nhận hoàn thành khóa
-        học / chứng chỉ / thẻ học viên đi đường trường. Đọc-only —
-        KHÔNG cấp số chứng chỉ. Biểu mẫu pháp lý chưa có phôi chính
+        học / chứng chỉ / thẻ học viên đi đường trường. Nếu chưa có số đã cấp,
+        `suggested_cert_no` gợi ý số dựa trên mã chính thức của học viên.
+        Xem trước chỉ đọc. Biểu mẫu pháp lý chưa có phôi chính
         thức → NOT VERIFIED. Perm: `exam:read`. _Đã triển khai (BC-05.6)._
       parameters:
         - $ref: '#/components/parameters/IdParam'
@@ -5841,8 +5935,9 @@ paths:
       summary: In chứng chỉ — cấp số LẦN ĐẦU hoặc in lại số cũ (BC-05.6)
       description: |
         Quy tắc cấp số khi in theo hướng dẫn sử dụng:
-        - Lần in đầu tiên: `cert_no` bắt buộc trong body — phát hành
-          (ghi `meta.cert_no` của enrollment) rồi trả dữ liệu in.
+        - Lần in đầu tiên: dùng `cert_no` nhập tay; để trống thì lấy
+          mã chính thức của học viên ghép `-` và hạng của khóa. Chưa có
+          mã chính thức mà để trống → 400.
         - In lại: sử dụng lại số đã cấp, `reprint=true` — KHÔNG sinh
           số mới; `cert_no` khác số đã cấp → 409.
         - Chưa đạt tốt nghiệp → 409. Concurrent issuance: advisory
@@ -5859,7 +5954,7 @@ paths:
                 cert_no:
                   type: string
                   maxLength: 50
-                  description: Bắt buộc khi cấp lần đầu.
+                  description: Để trống khi cấp lần đầu thì số được tạo từ mã chính thức.
       responses:
         '200':
           description: Dữ liệu in + reprint flag.
@@ -8991,10 +9086,13 @@ paths:
 
   /api/v1/enrollments/{id}/gplx:
     put:
-      x-genswagger: auto
       tags: [enrollments]
       operationId: updateEnrollmentGplx
-      summary: 'PUT /enrollments/:id/gplx (V4 IV.8)'
+      summary: Cập nhật cấp và trả giấy phép lái xe sau sát hạch
+      description: |
+        ISSUED và DELIVERED yêu cầu số GPLX và ngày cấp. Ngày cấp không được ở
+        tương lai; ngày trả bằng không được trước ngày cấp. Khi chuyển sang
+        DELIVERED mà bỏ trống ngày trả, dùng ngày hiện tại theo giờ Việt Nam.
       x-permissions: [enrollment:write]
       x-permission-mode: any
       x-scope: linked-entity
@@ -9012,15 +9110,23 @@ paths:
               properties:
                 status:
                   type: string
+                  enum: [WAITING_ISSUANCE, ISSUED, DELIVERED]
                 license_no:
                   type: string
                   maxLength: 50
+                  description: Bỏ khoảng trắng và đổi thành chữ hoa trước khi lưu.
                 issued_date:
                   type: string
+                  format: date
                   maxLength: 20
                 delivered_date:
                   type: string
+                  format: date
                   maxLength: 20
+                digital:
+                  type: boolean
+                  default: false
+                  description: Đã có bản GPLX điện tử.
                 receiver_name:
                   type: string
                   maxLength: 150
@@ -9032,7 +9138,7 @@ paths:
                   maxLength: 500
       responses:
         '409':
-          $ref: '#/components/responses/VersionConflict'
+          $ref: '#/components/responses/Conflict'
         '428':
           $ref: '#/components/responses/PreconditionRequired'
         '200':
@@ -9087,6 +9193,10 @@ paths:
                         type: string
                         format: date
                         nullable: true
+                      existing_license_issued_place: { type: string, maxLength: 150, nullable: true }
+                      safe_driving_years: { type: integer, minimum: 0, maximum: 60, nullable: true }
+                      license_revoked: { type: boolean, nullable: true }
+                      theory_mode: { type: string, enum: [CENTER, REMOTE] }
                       workflow_step:
                         type: integer
                       documents:
@@ -9094,6 +9204,17 @@ paths:
                         additionalProperties: true
                       progress:
                         type: object
+                        properties:
+                          gplx_issuance:
+                            type: object
+                            description: Bản ghi cũ có thể thiếu ngày cấp hoặc cờ bản điện tử.
+                            properties:
+                              status: { type: string, enum: [WAITING_ISSUANCE, ISSUED, DELIVERED] }
+                              license_no: { type: string }
+                              issued_date: { type: string, description: 'YYYY-MM-DD khi có ngày cấp, hoặc rỗng.' }
+                              delivered_date: { type: string, description: 'YYYY-MM-DD khi có ngày trả, hoặc rỗng.' }
+                              digital: { type: boolean }
+                            additionalProperties: true
                         additionalProperties: true
                       cert_no:
                         type: string
@@ -18764,6 +18885,9 @@ components:
         uploaded_by:
           type: string
           format: uuid
+        low_resolution:
+          type: boolean
+          description: Ảnh chân dung nhỏ hơn 400 x 600 điểm ảnh; chỉ cảnh báo.
 
     DocEntry:
       type: object
@@ -19429,6 +19553,10 @@ components:
           format: uuid
         code:
           type: string
+        official_code:
+          type: string
+          description: Mã khóa chính thức theo Phụ lục XXVII; `code` là mã nội bộ.
+          example: 99001K260012
         name:
           type: string
         license_class:
@@ -19582,6 +19710,13 @@ components:
         data:
           $ref: '#/components/schemas/TrainingPlanDraft'
 
+    OfficialCodeResult:
+      type: object
+      required: [official_code, students_assigned, students_total]
+      properties:
+        official_code: { type: string, example: 99001K260012 }
+        students_assigned: { type: integer, description: Số học viên vừa được cấp mã. }
+        students_total: { type: integer, description: Tổng số học viên trong khóa. }
     CreateCourseRequest:
       type: object
       required: [name, license_class]
@@ -19590,6 +19725,11 @@ components:
           type: string
           maxLength: 50
           description: Tùy chọn — bỏ trống hệ thống tự sinh mã khóa quy chuẩn theo hạng, năm và cơ sở.
+        official_code:
+          type: string
+          nullable: true
+          description: Bỏ trống thì tự cấp khi cơ sở đã có mã 5 chữ số và khóa có ngày khai giảng. Trùng mã đã cấp, kể cả của khóa đã xóa, trả 409.
+          example: 99001K260012
         name:
           type: string
           maxLength: 200
@@ -19614,6 +19754,11 @@ components:
     UpdateCourseRequest:
       type: object
       properties:
+        official_code:
+          type: string
+          nullable: true
+          description: Chuỗi rỗng để xóa. Khóa đã nộp Báo cáo 1 thì không đổi được mã đã cấp. Trùng mã đã cấp, kể cả của khóa đã xóa, trả 409.
+          example: 99001K260012
         name:
           type: string
           maxLength: 200
@@ -20179,6 +20324,10 @@ components:
           format: uuid
         code:
           type: string
+        official_code:
+          type: string
+          description: Mã học viên chính thức theo Phụ lục XXVII; `code` là mã nội bộ.
+          example: 99001-20261222-000045
         full_name:
           type: string
         cccd_number:
@@ -20206,6 +20355,17 @@ components:
           description: Vi phạm C08 (nếu có).
         cccd_address_changed:
           type: boolean
+        gender:
+          type: string
+          enum: [Nam, Nữ, Khác]
+          nullable: true
+        id_document_type:
+          type: string
+          enum: [CCCD, PASSPORT]
+        cccd_issued_at: { type: string, format: date, nullable: true }
+        cccd_issued_place: { type: string, maxLength: 150, nullable: true }
+        email: { type: string, format: email, maxLength: 150, nullable: true }
+        data_consent_at: { type: string, format: date-time, nullable: true }
         created_at:
           type: string
           format: date-time
@@ -20215,17 +20375,23 @@ components:
 
     CreateStudentRequest:
       type: object
-      required: [code, full_name]
+      required: [full_name]
       properties:
         code:
           type: string
           maxLength: 50
+        official_code:
+          type: string
+          nullable: true
+          description: Bỏ trống thì tự cấp khi ghi danh vào khóa của cơ sở đã có mã. Trùng mã đã cấp trả 409.
+          example: 99001-20261222-000045
         full_name:
           type: string
-          maxLength: 150
+          maxLength: 50
         cccd_number:
           type: string
           maxLength: 20
+          description: CCCD đúng 12 chữ số; hộ chiếu gồm 6–20 chữ cái hoặc chữ số và được chuẩn hóa chữ hoa.
         date_of_birth:
           type: string
           format: date
@@ -20242,16 +20408,38 @@ components:
           $ref: '#/components/schemas/EkycInfo'
         cccd_address_changed:
           type: boolean
+        gender: { type: string, enum: [Nam, Nữ, Khác, ''] }
+        id_document_type: { type: string, enum: [CCCD, PASSPORT], default: CCCD }
+        cccd_issued_at:
+          description: Ngày cấp không trước ngày sinh và không ở tương lai.
+          anyOf:
+            - { type: string, format: date, nullable: true }
+            - { type: string, enum: [''] }
+        cccd_issued_place: { type: string, maxLength: 150 }
+        email:
+          anyOf:
+            - { type: string, format: email, maxLength: 150 }
+            - { type: string, enum: [''] }
+        data_consent:
+          type: boolean
+          description: Gửi true để ghi thời điểm đồng ý sử dụng dữ liệu.
 
     UpdateStudentRequest:
       type: object
+      description: Gửi chuỗi rỗng để xóa giới tính, ngày/nơi cấp giấy tờ hoặc email. Trường bỏ qua giữ giá trị đang lưu.
       properties:
+        official_code:
+          type: string
+          nullable: true
+          description: Chuỗi rỗng để xóa. Khóa của học viên đã nộp Báo cáo 1 thì không đổi được mã đã cấp. Trùng mã đã cấp trả 409.
+          example: 99001-20261222-000045
         full_name:
           type: string
-          maxLength: 150
+          description: Tối đa 50 ký tự khi đổi họ tên.
         cccd_number:
           type: string
           maxLength: 20
+          description: Kiểm theo loại giấy tờ sau khi ghép các trường đang lưu và các trường thay đổi.
         date_of_birth:
           type: string
           format: date
@@ -20270,6 +20458,21 @@ components:
           $ref: '#/components/schemas/EkycInfo'
         cccd_address_changed:
           type: boolean
+        gender: { type: string, enum: [Nam, Nữ, Khác, ''] }
+        id_document_type: { type: string, enum: [CCCD, PASSPORT] }
+        cccd_issued_at:
+          description: Ngày cấp không trước ngày sinh và không ở tương lai.
+          anyOf:
+            - { type: string, format: date, nullable: true }
+            - { type: string, enum: [''] }
+        cccd_issued_place: { type: string, maxLength: 150, nullable: true }
+        email:
+          anyOf:
+            - { type: string, format: email, maxLength: 150, nullable: true }
+            - { type: string, enum: [''] }
+        data_consent:
+          type: boolean
+          description: true ghi thời điểm đồng ý nếu chưa có; false xóa thời điểm; bỏ qua để giữ nguyên.
 
     StudentResponse:
       type: object
@@ -20480,6 +20683,10 @@ components:
           format: date
           nullable: true
           description: Ngày hết hạn GPLX đã có.
+        existing_license_issued_place: { type: string, maxLength: 150, nullable: true }
+        safe_driving_years: { type: integer, minimum: 0, maximum: 60, nullable: true }
+        license_revoked: { type: boolean, nullable: true }
+        theory_mode: { type: string, enum: [CENTER, REMOTE] }
         workflow_step:
           type: integer
           minimum: 1
@@ -20543,6 +20750,14 @@ components:
           type: string
           format: date
           nullable: true
+        existing_license_issued_place: { type: string, maxLength: 150, nullable: true }
+        safe_driving_years: { type: integer, minimum: 0, maximum: 60, nullable: true }
+        license_revoked: { type: boolean, nullable: true }
+        theory_mode:
+          type: string
+          enum: [CENTER, REMOTE]
+          default: CENTER
+          description: CENTER là học tập trung; REMOTE là học từ xa hoặc tự học có hướng dẫn.
 
     UpdateEnrollmentRequest:
       type: object
@@ -20579,6 +20794,10 @@ components:
           type: string
           format: date
           nullable: true
+        existing_license_issued_place: { type: string, maxLength: 150, nullable: true }
+        safe_driving_years: { type: integer, minimum: 0, maximum: 60, nullable: true }
+        license_revoked: { type: boolean, nullable: true }
+        theory_mode: { type: string, enum: [CENTER, REMOTE] }
 
     EnrollmentResponse:
       type: object
@@ -21261,6 +21480,21 @@ components:
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
 
+    ExamSessionDetail:
+      allOf:
+        - $ref: '#/components/schemas/ExamSession'
+        - type: object
+          required: [identity_required, identity_unverified_count]
+          properties:
+            identity_required:
+              type: boolean
+              description: Kỳ sát hạch có ngày thi muộn nhất từ 2027-01-01 trở đi.
+            identity_unverified_count:
+              type: integer
+              format: int64
+              minimum: 0
+              description: Số thí sinh sát hạch UNVERIFIED hoặc FAILED trong phạm vi người xem.
+
     CreateExamSessionRequest:
       type: object
       required: [session_type, code]
@@ -21339,6 +21573,10 @@ components:
         recorded_at: { type: string, format: date }
         session_id: { type: string, format: uuid }
 
+    CandidateIdentityStatus:
+      type: string
+      enum: [UNVERIFIED, VERIFIED, FAILED]
+
     ExamCandidate:
       type: object
       properties:
@@ -21368,6 +21606,14 @@ components:
         fee_paid: { type: integer, format: int64 }
         result_status:
           $ref: '#/components/schemas/ExamResultStatus'
+        identity_status:
+          $ref: '#/components/schemas/CandidateIdentityStatus'
+        identity_reason:
+          type: string
+          maxLength: 500
+          description: Lý do khi xác thực không thành công (FAILED).
+        identity_checked_by: { type: string, format: uuid }
+        identity_checked_at: { type: string, format: date-time }
         rule_version_id:
           type: string
           format: uuid
@@ -21410,6 +21656,9 @@ components:
             license_class:
               type: string
               description: Hạng đào tạo của khoá (hiển thị ở bảng thí sinh kỳ sát hạch).
+            identity_checked_by_name:
+              type: string
+              description: Tên người ghi nhận định danh, khi có trong danh sách thí sinh của kỳ.
             instructor_name:
               type: string
               description: Giáo viên phụ trách của enrollment.
@@ -21459,6 +21708,16 @@ components:
         exam_parts:
           type: array
           items: { type: string }
+
+    UpdateCandidateIdentityRequest:
+      type: object
+      required: [status]
+      properties:
+        status:
+          $ref: '#/components/schemas/CandidateIdentityStatus'
+        reason:
+          type: string
+          description: Bắt buộc với FAILED, tối đa 500 ký tự sau khi bỏ khoảng trắng hai đầu; bỏ qua với VERIFIED và UNVERIFIED.
 
     SetExamResultRequest:
       type: object
@@ -21528,6 +21787,7 @@ components:
         course_id: { type: string, format: uuid }
         license_class: { type: string }
         cert_no: { type: string }
+        suggested_cert_no: { type: string, description: Số dự kiến khi chưa cấp số và đã có mã chính thức của học viên. }
         issued: { type: boolean }
         graduated: { type: boolean }
         workflow_step: { type: integer }
@@ -21711,12 +21971,11 @@ components:
 
     IssueCertificateRequest:
       type: object
-      required: [cert_no]
       properties:
         cert_no:
           type: string
           maxLength: 50
-          description: Số chứng chỉ do người dùng nhập — duy nhất toàn hệ thống.
+          description: Số nhập tay; bỏ trống để dùng mã chính thức học viên ghép với hạng của khóa.
 
     ExamRetakeEntry:
       type: object
@@ -21760,6 +22019,12 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/ExamSession'
+
+    ExamSessionDetailResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ExamSessionDetail'
 
     ExamSessionListResponse:
       type: object
@@ -23469,6 +23734,7 @@ components:
           readOnly: true
           description: Số phiên bản của dòng (trigger audit tăng khi nội dung đổi).
         code: { type: string, example: TA }
+        official_code: { type: string, pattern: '^[0-9]{5}$', example: '99001', description: Mã cơ sở đào tạo do Sở Xây dựng cấp. }
         short_name: { type: string, example: 'Cơ sở 1' }
         name: { type: string, example: 'Trung tâm Đào tạo lái xe Mẫu – Cơ sở 1' }
         address: { type: string, example: 'Số 1 đường Mẫu, Phường Mẫu, tỉnh Mẫu' }
@@ -23487,6 +23753,7 @@ components:
       type: object
       required: [short_name, name, address, phone]
       properties:
+        official_code: { type: string, nullable: true, example: '99001', description: 'Mã cơ sở đào tạo, đúng 5 chữ số. Bỏ qua thì giữ, chuỗi rỗng để xóa.' }
         short_name: { type: string, example: 'Cơ sở 1' }
         name: { type: string, example: 'Trung tâm Đào tạo lái xe Mẫu – Cơ sở 1' }
         address: { type: string, example: 'Số 1 đường Mẫu, Phường Mẫu, tỉnh Mẫu' }
@@ -23819,6 +24086,9 @@ components:
         existing_license_no: { type: string, nullable: true }
         existing_license_issued_at: { type: string, format: date, nullable: true }
         existing_license_expires_at: { type: string, format: date, nullable: true }
+        existing_license_issued_place: { type: string, maxLength: 150, nullable: true }
+        safe_driving_years: { type: integer, minimum: 0, maximum: 60, nullable: true }
+        license_revoked: { type: boolean, nullable: true }
         declared_safe_km: { type: integer, nullable: true }
         referrer: { type: string, nullable: true }
         applicant_note: { type: string, nullable: true }

@@ -13,5 +13,10 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 
  * OpenAPI spec version: 1.0.0
  */
+import type { UpdateEnrollmentGplx200DataProgressGplxIssuance } from './updateEnrollmentGplx200DataProgressGplxIssuance';
 
-export type UpdateEnrollmentGplx200DataProgress = { [key: string]: unknown };
+export type UpdateEnrollmentGplx200DataProgress = {
+  /** Bản ghi cũ có thể thiếu ngày cấp hoặc cờ bản điện tử. */
+  gplx_issuance?: UpdateEnrollmentGplx200DataProgressGplxIssuance;
+  [key: string]: unknown;
+ };

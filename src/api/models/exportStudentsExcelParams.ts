@@ -24,6 +24,14 @@ search?: SearchParamParameter;
 bundle?: ExportStudentsExcelBundle;
 cccd_number?: string;
 cccd_last4?: string;
+/**
+ * Tìm theo một phần mã chính thức.
+ */
+official_code?: string;
+/**
+ * Tìm theo một phần địa chỉ email.
+ */
+email?: string;
 alert?: string;
 has_violations?: boolean;
 course_id?: string;

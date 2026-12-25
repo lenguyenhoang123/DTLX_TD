@@ -59,6 +59,19 @@ export interface OnlineAdmission {
   existing_license_issued_at?: string | null;
   /** @nullable */
   existing_license_expires_at?: string | null;
+  /**
+   * @maxLength 150
+   * @nullable
+   */
+  existing_license_issued_place?: string | null;
+  /**
+   * @minimum 0
+   * @maximum 60
+   * @nullable
+   */
+  safe_driving_years?: number | null;
+  /** @nullable */
+  license_revoked?: boolean | null;
   /** @nullable */
   declared_safe_km?: number | null;
   /** @nullable */

@@ -43,6 +43,7 @@ import type {
   ExamCandidateResponse,
   ExamHistoryResponse,
   ExamRetakeListResponse,
+  ExamSessionDetailResponse,
   ExamSessionListResponse,
   ExamSessionResponse,
   ExamSessionStatsResponse,
@@ -58,6 +59,7 @@ import type {
   TransferExamRetakes200,
   TransferExamRetakesBody,
   UnauthorizedResponse,
+  UpdateCandidateIdentityRequest,
   UpdateExamCandidateRequest,
   UpdateExamSessionRequest,
   ValidationErrorResponse,
@@ -245,7 +247,7 @@ export const getExamSession = (
 ) => {
       
       
-      return customInstance<ExamSessionResponse>(
+      return customInstance<ExamSessionDetailResponse>(
       {url: `/api/v1/exam-sessions/${id}`, method: 'GET', signal
     },
       options);
@@ -552,6 +554,7 @@ export function useExamSessionStats<TData = Awaited<ReturnType<typeof examSessio
 
 /**
  * Graduation candidates kèm `eligibility` tính realtime.
+Danh sách kỳ sát hạch kèm trạng thái định danh và tên người đã xác thực (nếu có).
 Perm: `exam:read`. _Đã triển khai._
 
  * @summary Danh sách thí sinh/học viên của kỳ
@@ -1088,6 +1091,75 @@ export const useRemoveExamCandidate = <TError = ForbiddenResponse | NotFoundResp
       > => {
 
       const mutationOptions = getRemoveExamCandidateMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * Chỉ dùng cho kỳ sát hạch chưa chốt và chưa hủy. Thí sinh phải thuộc kỳ trong đường dẫn.
+If-Match dùng phiên bản của dòng `exam_candidates`. Trạng thái định danh dùng để theo dõi;
+không tự động chặn thi hay chốt kỳ.
+
+ * @summary Ghi nhận định danh thí sinh kỳ sát hạch
+ */
+export const updateCandidateIdentity = (
+    id: string,
+    cid: string,
+    updateCandidateIdentityRequest: UpdateCandidateIdentityRequest,
+ options?: SecondParameter<typeof customInstance>,) => {
+      
+      
+      return customInstance<ExamCandidateResponse>(
+      {url: `/api/v1/exam-sessions/${id}/candidates/${cid}/identity`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: updateCandidateIdentityRequest
+    },
+      options);
+    }
+  
+
+
+export const getUpdateCandidateIdentityMutationOptions = <TError = BadRequestResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCandidateIdentity>>, TError,{id: string;cid: string;data: UpdateCandidateIdentityRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateCandidateIdentity>>, TError,{id: string;cid: string;data: UpdateCandidateIdentityRequest}, TContext> => {
+
+const mutationKey = ['updateCandidateIdentity'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateCandidateIdentity>>, {id: string;cid: string;data: UpdateCandidateIdentityRequest}> = (props) => {
+          const {id,cid,data} = props ?? {};
+
+          return  updateCandidateIdentity(id,cid,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateCandidateIdentityMutationResult = NonNullable<Awaited<ReturnType<typeof updateCandidateIdentity>>>
+    export type UpdateCandidateIdentityMutationBody = UpdateCandidateIdentityRequest
+    export type UpdateCandidateIdentityMutationError = BadRequestResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse
+
+    /**
+ * @summary Ghi nhận định danh thí sinh kỳ sát hạch
+ */
+export const useUpdateCandidateIdentity = <TError = BadRequestResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCandidateIdentity>>, TError,{id: string;cid: string;data: UpdateCandidateIdentityRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateCandidateIdentity>>,
+        TError,
+        {id: string;cid: string;data: UpdateCandidateIdentityRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getUpdateCandidateIdentityMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }

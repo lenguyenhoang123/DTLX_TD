@@ -23,6 +23,8 @@ export interface Course {
   readonly version?: number;
   id?: string;
   code?: string;
+  /** Mã khóa chính thức theo Phụ lục XXVII; `code` là mã nội bộ. */
+  official_code?: string;
   name?: string;
   license_class?: string;
   /**

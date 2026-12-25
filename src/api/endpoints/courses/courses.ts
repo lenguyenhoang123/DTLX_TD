@@ -33,6 +33,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AssignCourseOfficialCodes200,
   BadRequestResponse,
   ConflictResponse,
   CourseListResponse,
@@ -449,6 +450,72 @@ export const useDeleteCourse = <TError = UnauthorizedResponse | ForbiddenRespons
       > => {
 
       const mutationOptions = getDeleteCourseMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * Cấp mã theo Phụ lục XXVII cho khóa và mọi học viên trong khóa chưa có
+mã. Mã đã cấp giữ nguyên. Cơ sở chưa có mã 5 chữ số, khóa chưa chọn cơ
+sở hoặc chưa có ngày khai giảng → 409.
+
+ * @summary Cấp mã chính thức cho khóa và học viên
+ */
+export const assignCourseOfficialCodes = (
+    id: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<AssignCourseOfficialCodes200>(
+      {url: `/api/v1/courses/${id}/official-codes`, method: 'POST', signal
+    },
+      options);
+    }
+  
+
+
+export const getAssignCourseOfficialCodesMutationOptions = <TError = ForbiddenResponse | NotFoundResponse | ConflictResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof assignCourseOfficialCodes>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof assignCourseOfficialCodes>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['assignCourseOfficialCodes'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof assignCourseOfficialCodes>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  assignCourseOfficialCodes(id,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AssignCourseOfficialCodesMutationResult = NonNullable<Awaited<ReturnType<typeof assignCourseOfficialCodes>>>
+    
+    export type AssignCourseOfficialCodesMutationError = ForbiddenResponse | NotFoundResponse | ConflictResponse
+
+    /**
+ * @summary Cấp mã chính thức cho khóa và học viên
+ */
+export const useAssignCourseOfficialCodes = <TError = ForbiddenResponse | NotFoundResponse | ConflictResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof assignCourseOfficialCodes>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof assignCourseOfficialCodes>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+
+      const mutationOptions = getAssignCourseOfficialCodesMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }

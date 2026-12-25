@@ -14,11 +14,26 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
  * OpenAPI spec version: 1.0.0
  */
 import type { EkycInfo } from './ekycInfo';
+import type { UpdateStudentRequestGender } from './updateStudentRequestGender';
+import type { UpdateStudentRequestIdDocumentType } from './updateStudentRequestIdDocumentType';
+import type { UpdateStudentRequestCccdIssuedAt } from './updateStudentRequestCccdIssuedAt';
+import type { UpdateStudentRequestEmail } from './updateStudentRequestEmail';
 
+/**
+ * Gửi chuỗi rỗng để xóa giới tính, ngày/nơi cấp giấy tờ hoặc email. Trường bỏ qua giữ giá trị đang lưu.
+ */
 export interface UpdateStudentRequest {
-  /** @maxLength 150 */
+  /**
+   * Chuỗi rỗng để xóa. Khóa của học viên đã nộp Báo cáo 1 thì không đổi được mã đã cấp. Trùng mã đã cấp trả 409.
+   * @nullable
+   */
+  official_code?: string | null;
+  /** Tối đa 50 ký tự khi đổi họ tên. */
   full_name?: string;
-  /** @maxLength 20 */
+  /**
+   * Kiểm theo loại giấy tờ sau khi ghép các trường đang lưu và các trường thay đổi.
+   * @maxLength 20
+   */
   cccd_number?: string;
   /** @nullable */
   date_of_birth?: string | null;
@@ -33,4 +48,16 @@ export interface UpdateStudentRequest {
   address?: string | null;
   ekyc_info?: EkycInfo;
   cccd_address_changed?: boolean;
+  gender?: UpdateStudentRequestGender;
+  id_document_type?: UpdateStudentRequestIdDocumentType;
+  /** Ngày cấp không trước ngày sinh và không ở tương lai. */
+  cccd_issued_at?: UpdateStudentRequestCccdIssuedAt;
+  /**
+   * @maxLength 150
+   * @nullable
+   */
+  cccd_issued_place?: string | null;
+  email?: UpdateStudentRequestEmail;
+  /** true ghi thời điểm đồng ý nếu chưa có; false xóa thời điểm; bỏ qua để giữ nguyên. */
+  data_consent?: boolean;
 }

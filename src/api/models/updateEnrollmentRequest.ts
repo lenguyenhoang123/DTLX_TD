@@ -13,6 +13,7 @@ Kiến trúc: Modular Monolith — Go (Gin) + GORM + PostgreSQL.
 
  * OpenAPI spec version: 1.0.0
  */
+import type { UpdateEnrollmentRequestTheoryMode } from './updateEnrollmentRequestTheoryMode';
 
 export interface UpdateEnrollmentRequest {
   /** @nullable */
@@ -33,4 +34,18 @@ export interface UpdateEnrollmentRequest {
   existing_license_issued_at?: string | null;
   /** @nullable */
   existing_license_expires_at?: string | null;
+  /**
+   * @maxLength 150
+   * @nullable
+   */
+  existing_license_issued_place?: string | null;
+  /**
+   * @minimum 0
+   * @maximum 60
+   * @nullable
+   */
+  safe_driving_years?: number | null;
+  /** @nullable */
+  license_revoked?: boolean | null;
+  theory_mode?: UpdateEnrollmentRequestTheoryMode;
 }

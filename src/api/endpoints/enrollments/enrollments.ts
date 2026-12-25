@@ -176,8 +176,10 @@ export function useListEnrollments<TData = Awaited<ReturnType<typeof listEnrollm
 xóa), NĐT/GV hợp lệ, **chặt chỉ tiêu** bằng CAS trên
 `quota_allocations` (`submitted_slots < allocated_slots`) khi
 khóa đã chốt lưu lượng, tạo enrollment `workflow_step=1`,
-audit. Ghi danh trùng (student, course) → `409`; hết chỉ tiêu
-→ `409`; FE **không ghi được** `workflow_step`/`progress`.
+audit. Trả `409` nếu trùng khóa, hết chỉ tiêu, hoặc học viên đang
+ghi danh ở bước ≤ 5 trong khóa khác cùng hạng còn OPEN và chưa
+quá ngày bế giảng theo giờ Việt Nam (bao gồm khóa chưa có ngày
+bế giảng). FE **không ghi được** `workflow_step`/`progress`.
 Perm: `enrollment:write`. _Trạng thái: đã triển khai._
 
  * @summary Ghi danh học viên vào khóa
@@ -434,8 +436,11 @@ export function useGetEnrollment<TData = Awaited<ReturnType<typeof getEnrollment
 
 
 /**
- * Chỉ `instructor_id`, `contact_instructor_id` (kèm cờ
-`clear_*`), `health_check_date`. `investor_id` bất biến sau
+ * Cập nhật giáo viên, ngày khám sức khỏe, thông tin GPLX đã có,
+số năm lái xe an toàn, tình trạng bị tước GPLX và hình thức học lý
+thuyết. Khi thay đổi thông tin GPLX hoặc số năm, với khóa nâng hạng
+hệ thống kiểm tra hồ sơ sau khi ghép các trường đang lưu và các
+trường thay đổi. `investor_id` bất biến sau
 ghi danh (toàn vẹn chỉ tiêu); `workflow_step`/`progress`
 do hệ thống quản lý. _Trạng thái: đã triển khai._
 
@@ -1474,7 +1479,11 @@ export function useGetCourseDossierStatus<TData = Awaited<ReturnType<typeof getC
 
 
 /**
- * @summary PUT /enrollments/:id/gplx (V4 IV.8)
+ * ISSUED và DELIVERED yêu cầu số GPLX và ngày cấp. Ngày cấp không được ở
+tương lai; ngày trả bằng không được trước ngày cấp. Khi chuyển sang
+DELIVERED mà bỏ trống ngày trả, dùng ngày hiện tại theo giờ Việt Nam.
+
+ * @summary Cập nhật cấp và trả giấy phép lái xe sau sát hạch
  */
 export const updateEnrollmentGplx = (
     id: string,
@@ -1492,7 +1501,7 @@ export const updateEnrollmentGplx = (
   
 
 
-export const getUpdateEnrollmentGplxMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
+export const getUpdateEnrollmentGplxMutationOptions = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateEnrollmentGplx>>, TError,{id: string;data: UpdateEnrollmentGplxBody}, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof updateEnrollmentGplx>>, TError,{id: string;data: UpdateEnrollmentGplxBody}, TContext> => {
 
@@ -1519,12 +1528,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type UpdateEnrollmentGplxMutationResult = NonNullable<Awaited<ReturnType<typeof updateEnrollmentGplx>>>
     export type UpdateEnrollmentGplxMutationBody = UpdateEnrollmentGplxBody
-    export type UpdateEnrollmentGplxMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse
+    export type UpdateEnrollmentGplxMutationError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse
 
     /**
- * @summary PUT /enrollments/:id/gplx (V4 IV.8)
+ * @summary Cập nhật cấp và trả giấy phép lái xe sau sát hạch
  */
-export const useUpdateEnrollmentGplx = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | VersionConflictResponse | PreconditionRequiredResponse,
+export const useUpdateEnrollmentGplx = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | PreconditionRequiredResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateEnrollmentGplx>>, TError,{id: string;data: UpdateEnrollmentGplxBody}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateEnrollmentGplx>>,

@@ -20,6 +20,11 @@ export interface CreateCourseRequest {
    * @maxLength 50
    */
   code?: string;
+  /**
+   * Bỏ trống thì tự cấp khi cơ sở đã có mã 5 chữ số và khóa có ngày khai giảng. Trùng mã đã cấp, kể cả của khóa đã xóa, trả 409.
+   * @nullable
+   */
+  official_code?: string | null;
   /** @maxLength 200 */
   name: string;
   /**
