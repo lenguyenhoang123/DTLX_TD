@@ -37,7 +37,6 @@ import {
   V10Footer,
   V10Steps,
   V10StepHead,
-  landingImg,
   vnDate,
   v10Btn,
   v10BtnPri,
