@@ -16,6 +16,21 @@ export function fmtMoney(value?: number | null): string {
   return `${(value ?? 0).toLocaleString('vi-VN')}đ`;
 }
 
+/**
+ * Biển số xe VN: "36h12345" → "36H-123.45", "51ld1234" → "51LD-1234".
+ * Biển ngoài mẫu ô tô (ngoại giao, quân sự...) giữ nguyên — chỉ uppercase.
+ */
+export function formatPlate(value?: string | null): string {
+  if (!value) return '';
+  const raw = value.toUpperCase().replace(/[^0-9A-Z]/g, '');
+  const m = /^(\d{2}[A-Z]{1,2})(\d{4,5})$/.exec(raw);
+  if (!m) return value.toUpperCase().trim();
+  const serial = m[2];
+  return serial.length === 5
+    ? `${m[1]}-${serial.slice(0, 3)}.${serial.slice(3)}`
+    : `${m[1]}-${serial}`;
+}
+
 /** Định dạng các chuỗi tiền chưa có dấu phân cách nghìn (vd: 6000000đ → 6.000.000đ). */
 export function fmtInlineMoney(text?: string | null): string {
   if (!text) return '';

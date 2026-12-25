@@ -22,7 +22,7 @@ import type { AlertItem, InstructorAlert, MaintenanceAlert, VehicleAlert } from 
 import { detailLabel, MISSING_FIELD_LABELS, STUDENT_ALERT_LABELS, VEHICLE_ALERT_LABELS } from '@/components/features/admin/alerts-labels';
 import { MetricCard } from './MetricCard';
 import { StatusBadge } from './common';
-import { fmtDate } from './format';
+import { fmtDate, formatPlate } from './format';
 
 const panel = 'rounded-lg border bg-card p-4 sm:p-5';
 
@@ -50,7 +50,7 @@ function VehicleAlertRow({ alert }: { alert: VehicleAlert }) {
         />
         <div className="min-w-0">
           <p className="font-semibold text-foreground">
-            Xe {alert.plate_number} — {ALERT_TYPE_LABELS[alert.alert_type ?? ''] ?? alert.alert_type}
+            Xe {formatPlate(alert.plate_number)} — {ALERT_TYPE_LABELS[alert.alert_type ?? ''] ?? alert.alert_type}
           </p>
           <p className="text-xs text-muted-foreground">Hết hạn {fmtDate(alert.expires_at)}</p>
         </div>
@@ -87,7 +87,7 @@ function MaintenanceAlertRow({ alert }: { alert: MaintenanceAlert }) {
         />
         <div className="min-w-0">
           <p className="font-semibold text-foreground">
-            Xe {alert.plate_number} —{' '}
+            Xe {formatPlate(alert.plate_number)} —{' '}
             {MAINT_ALERT_STATE_LABELS[alert.state ?? ''] ?? alert.state}
           </p>
           <p className="text-xs text-muted-foreground">

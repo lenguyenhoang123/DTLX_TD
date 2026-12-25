@@ -19,6 +19,7 @@ import type { Vehicle, VehicleCreateRequest, VehicleUpdateRequest } from '@/api/
 import { OWNERSHIP_LABELS, VEHICLE_STATUS_LABELS, LICENSE_CLASSES, DAT_STATUS_LABELS } from './vehicle-meta';
 
 import { formSchema, type FormValues } from './vehicle.schema';
+import { formatPlate } from '../format';
 
 function InvestorPicker(props: { value: string; selectedLabel?: string; onChange: (value: string) => void; error?: string; disabled?: boolean }) {
   const [search, setSearch] = useState('');
@@ -105,7 +106,7 @@ export function VehicleFormDialog({
     };
     if (isNew) {
       const data: VehicleCreateRequest = {
-        plate_number: values.plate_number.trim(),
+        plate_number: formatPlate(values.plate_number),
         license_class: values.license_class,
         ownership_type: values.ownership_type as VehicleCreateRequest['ownership_type'],
         ...(values.investor_id ? { investor_id: values.investor_id } : {}),
@@ -132,7 +133,7 @@ export function VehicleFormDialog({
       create.mutate({ data }, { onSuccess: done(`Đã tạo xe ${values.plate_number}`), onError });
     } else if (editing?.id) {
       const data: VehicleUpdateRequest = {
-        plate_number: values.plate_number.trim(),
+        plate_number: formatPlate(values.plate_number),
         license_class: values.license_class,
         ownership_type: values.ownership_type as VehicleUpdateRequest['ownership_type'],
         ...(values.ownership_type === 'INVESTOR' && values.investor_id
@@ -169,7 +170,12 @@ export function VehicleFormDialog({
       <form onSubmit={onSubmit} className="ops-dialog-form space-y-4">
         <div className="grid gap-4 sm:grid-cols-3">
           <Field label="Biển số" required error={errors.plate_number?.message}>
-            <Input placeholder="51H-123.45" {...register('plate_number')} />
+            <Input
+              placeholder="51H-123.45"
+              {...register('plate_number', {
+                onBlur: (e) => setValue('plate_number', formatPlate(e.target.value)),
+              })}
+            />
           </Field>
           <Field label="Hạng đào tạo" required error={errors.license_class?.message}>
             <Select {...register('license_class')}>
